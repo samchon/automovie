@@ -5,4 +5,4 @@
  * texture coordinate, and a ripple shader scrolls along it. Leaving it out
  * would understate the one buffer a pond has that a wall does not.
  */
-export const AutoMovieEngineFlowBytes = 8;
+export const AutoMovieEngineFlowBytes: number = 8;

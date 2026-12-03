@@ -29,17 +29,17 @@ export namespace IAutoMovieMotionHumanRoot {
   /** A displacement over a window. */
   export interface ITravel {
     /** Seconds since the action's start from which the root is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the root is written. */
-    to: number;
+    end: number;
 
     /**
      * Where the body is from where the posture so far has it.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns The displacement.
      */
-    offset(seconds: number): IAutoMovieMotionHumanRoot.IOffset;
+    offset(t: number): IAutoMovieMotionHumanRoot.IOffset;
   }
 }

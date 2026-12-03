@@ -39,6 +39,11 @@ export namespace AutoMovieHumanForearmBelly {
   /** Girth at the junction, same basis: fitted, median 0.521, spread 0.18. */
   export const FALL_JUNCTION: number = 0.521;
 
+  /** Girth at the junction, in the same units as the two tapes. */
+  export function girthAtJunction(forearm: number, wrist: number): number {
+    return wrist + FALL_JUNCTION * (forearm - wrist);
+  }
+
   /**
    * The row and girth knot at the junction, which this span owns and the wrist
    * span copies.
@@ -53,7 +58,7 @@ export namespace AutoMovieHumanForearmBelly {
 
     return {
       row: AutoMovieHumanArmRows.row("f0.6", s),
-      knot: [s, wrist + FALL_JUNCTION * (forearm - wrist)],
+      knot: [s, girthAtJunction(forearm, wrist)],
     };
   }
 
@@ -73,6 +78,17 @@ export namespace AutoMovieHumanForearmBelly {
     function at(share: number): number {
       return inputs.axis.fore(share * inputs.stylion);
     }
+    const belly: number = at(BELLY);
+    const forty: number = at(0.4);
+    function girthsAtWrist(wrist: number): readonly number[] {
+      return [
+        near.knot[1],
+        forearm,
+        wrist + FALL_FORTY * (forearm - wrist),
+        girthAtJunction(forearm, wrist),
+      ];
+    }
+    const girths: readonly number[] = girthsAtWrist(wrist);
 
     return {
       name: "forearm-belly",
@@ -81,16 +97,17 @@ export namespace AutoMovieHumanForearmBelly {
       walk: [near.row.s, far.row.s],
       rows: [
         near.row,
-        AutoMovieHumanArmRows.row("f0.22", at(BELLY)),
-        AutoMovieHumanArmRows.row("f0.4", at(0.4)),
+        AutoMovieHumanArmRows.row("f0.22", belly),
+        AutoMovieHumanArmRows.row("f0.4", forty),
         far.row,
       ],
       knots: [
         near.knot,
-        [at(BELLY), forearm],
-        [at(0.4), wrist + FALL_FORTY * (forearm - wrist)],
-        far.knot,
+        [belly, girths[1]!],
+        [forty, girths[2]!],
+        [far.knot[0], girths[3]!],
       ],
+      girthsAtWrist,
     };
   }
 

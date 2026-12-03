@@ -1,10 +1,12 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanTrick,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -17,7 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When there is no figure, the last is not a seat, a
  * transfer has no length, a hold is negative, or a pickup names no prop.
  */
-export function humanTrickSchedule(
+export function prepareHumanTrickSchedule(
   figures: readonly IAutoMovieMotionHumanTrick.IFigure[],
 ): humanTrickSchedule.ISchedule {
   if (figures.length === 0 || figures[figures.length - 1]!.kind !== "seat")
@@ -34,8 +36,8 @@ export function humanTrickSchedule(
     });
   figures.forEach(
     (figure: IAutoMovieMotionHumanTrick.IFigure, i: number): void => {
-      HumanBound.above(`figures.${i}.transfer`, figure.transfer, 0, "s");
-      HumanBound.least(`figures.${i}.seconds`, figure.hold, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.above(`figures.${i}.transfer`, figure.transfer, 0, "s");
+      AutoMovieMotionHumanRefusal.Bound.least(`figures.${i}.seconds`, figure.hold, 0, "s");
       if (figure.kind === "pickup" && figure.object === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -54,6 +56,13 @@ export function humanTrickSchedule(
     clock += figure.transfer + figure.hold;
   }
   const duration: number = clock;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      figures.length,
+      (i: number): number => starts[i]!,
+    );
   return {
     starts,
     duration,
@@ -63,15 +72,15 @@ export function humanTrickSchedule(
         i: number,
       ): IAutoMovieMotionEvent => ({
         name: `${figure.kind}:${i}`,
-        share: (starts[i]! + figure.transfer) / duration,
+        time: (starts[i]! + figure.transfer),
       }),
     ),
     at: (t: number): humanTrickSchedule.IAt => {
-      let index: number = 0;
-      while (index + 1 < figures.length && t >= starts[index + 1]!) ++index;
+      // The last figure that has begun, the first before any has.
+      const index: number = Math.max(0, firstAfter(t) - 1);
       return {
         index,
-        share: AutoMovieEngineMotionSampling.minimumJerkShare(
+        ratio: share(
           Math.min(1, (t - starts[index]!) / figures[index]!.transfer),
         ),
       };
@@ -95,7 +104,7 @@ export namespace humanTrickSchedule {
     /*
      * The minimum-jerk share of its transfer, 0 to 1.
      */
-    share: number;
+    ratio: number;
   }
 
   /*

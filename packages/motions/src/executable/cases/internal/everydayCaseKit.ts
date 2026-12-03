@@ -1,17 +1,19 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
-import { poseBones } from "../../../posture/internal/poseBones";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../../internal/humanPolygonMan";
 
@@ -54,12 +56,13 @@ export namespace everydayCaseKit {
    * Parameter props: The scene's props; none when absent.
    * Returns: The performance.
    */
-  export const one = (
+  export function one(
     c: IContext,
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance =>
-    perform([[c.man, { x: 0, y: 0, z: 0 }, 0]], chain, props);
+  ): IAutoMovieMotionHumanPerformance.IView {
+    return perform([[c.man, { x: 0, y: 0, z: 0 }, 0]], chain, props);
+  }
 
   /*
    * A performance of polygon men at places and headings, the first `a` and the
@@ -67,9 +70,9 @@ export namespace everydayCaseKit {
    */
   export function perform(
     people: [humanPolygonMan.IPolygonMan, IAutoMovieVector3, number][],
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed: "everyday",
       props: [...props],
@@ -78,10 +81,11 @@ export namespace everydayCaseKit {
         body: AutoMovieMotionHumanBody.create(
           man.body.skeleton,
           man.body.profile,
+          man.body.anthropometry,
         ),
         at,
         yaw,
-        proficiency: { level: "trained" as const },
+        proficiency: { type: "level", level: "trained" as const },
       })),
       composition: chain.node,
     });
@@ -91,7 +95,7 @@ export namespace everydayCaseKit {
    * A drawn performer.
    */
   export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     color?: number,
@@ -99,8 +103,7 @@ export namespace everydayCaseKit {
     return {
       id: subject,
       body: man.body,
-      pose: (seconds: number): IAutoMoviePose =>
-        performance.pose(subject, seconds),
+      pose: performance.pose(subject),
       ...(color === undefined ? {} : { color }),
     };
   }
@@ -116,9 +119,8 @@ export namespace everydayCaseKit {
   ): number {
     const segment = performance.segments(subject)[index]!;
     return (
-      segment.start +
-      segment.plan.events.find((e) => e.name === name)!.share *
-        segment.plan.duration
+      segment.offset +
+      segment.motion.events.find((e) => e.name === name)!.time
     );
   }
 
@@ -130,7 +132,13 @@ export namespace everydayCaseKit {
       (Math.acos(
         Math.max(
           -1,
-          Math.min(1, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), AutoMovieEngineVector3.normalize(b))),
+          Math.min(
+            1,
+            AutoMovieEngineVector3.dot(
+              AutoMovieEngineVector3.normalize(a),
+              AutoMovieEngineVector3.normalize(b),
+            ),
+          ),
         ),
       ) *
         180) /
@@ -144,15 +152,23 @@ export namespace everydayCaseKit {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-  ): Parameters<IAutoMovieMotionHumanPerformance["aim"]>[2] {
+  ): IAutoMovieMotionHumanPerformanceAim.IOwn {
+    const neutral: IAutoMoviePose = {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: [],
+    };
     return {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
       heights: { low: 0, middle: 0, high: 0 },
       range: 1,
       body,
-      bones: () =>
-        poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] }),
+      prepareBones(requested) {
+        const bones: IAutoMovieResolvedBones = preparePoseBones(
+          body,
+          requested,
+        )(neutral);
+        return () => bones;
+      },
     };
   }
 }
@@ -169,12 +185,12 @@ interface IEventSegment {
   /*
    * Film seconds it starts.
    */
-  start: IAutoMovieMotionHumanSegment["start"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its prepared motion's events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 /*
  * A performance's segments, all an event reader reads.

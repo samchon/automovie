@@ -1,4 +1,10 @@
-import { AutoMovieEngineRenderSubject, AutoMovieEngineRenderTexture, AutoMovieEngineRenderSemanticMask, AutoMovieEngineRenderTarget, AutoMovieEngineRenderMeasure } from "@automovie/engine";
+import {
+  AutoMovieEngineRenderMeasure,
+  AutoMovieEngineRenderSemanticMask,
+  AutoMovieEngineRenderSubject,
+  AutoMovieEngineRenderTarget,
+  AutoMovieEngineRenderTexture,
+} from "@automovie/engine";
 import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieRenderBudgetAssessment,
@@ -22,11 +28,9 @@ import type {
  * assessment into an automatic render-job gate; accepting an explicit budget
  * here does not establish that integration.
  */
-export const assessRenderBudget: (
+export function assessRenderBudget(
   props: IAutoMovieAssessRenderBudgetProps,
-) => IAutoMovieRenderBudgetAssessment = (
-  props: IAutoMovieAssessRenderBudgetProps,
-): IAutoMovieRenderBudgetAssessment => {
+): IAutoMovieRenderBudgetAssessment {
   if (props.renderer === null)
     return {
       shot: props.shot,
@@ -41,7 +45,9 @@ export const assessRenderBudget: (
   try {
     // The film's settings are a draw-scene fact no compiled shot carries, so
     // they join the subject here, where the inventory reads them.
-    const subject: ReturnType<typeof AutoMovieEngineRenderSubject.autoMovieRenderSubjectOfCompiledShot> = {
+    const subject: ReturnType<
+      typeof AutoMovieEngineRenderSubject.autoMovieRenderSubjectOfCompiledShot
+    > = {
       ...AutoMovieEngineRenderSubject.autoMovieRenderSubjectOfCompiledShot({
         compiled: props.compiled,
         textures: props.textures,
@@ -49,46 +55,51 @@ export const assessRenderBudget: (
       }),
       ...(props.film === undefined ? {} : { film: props.film }),
     };
-    const mask: ReturnType<typeof AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask> =
-      AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
-    const targetBase: ReturnType<typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget> =
-      AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
-        renderer: props.renderer,
-        settings: props.settings,
-        assets: props.assets,
-      });
-    const inventory: ReturnType<typeof AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory> =
-      AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
-        subject,
-        mask,
-        settings: targetBase.settings,
-      });
+    const mask: ReturnType<
+      typeof AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask
+    > = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(subject);
+    const targetBase: ReturnType<
+      typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget
+    > = AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
+      renderer: props.renderer,
+      settings: props.settings,
+      assets: props.assets,
+    });
+    const inventory: ReturnType<
+      typeof AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory
+    > = AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
+      subject,
+      mask,
+      settings: targetBase.settings,
+    });
     const required: Set<string> = new Set(
       inventory.textures.flatMap(
         (row: (typeof inventory.textures)[number]): string[] =>
           row.assets ?? (row.asset === null ? [] : [row.asset]),
       ),
     );
-    const target: ReturnType<typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget> =
-      AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
-        renderer: props.renderer,
-        settings: targetBase.settings,
-        assets: props.assets,
-        textureDigest: AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
-          (props.textures ?? []).filter(
-            (source: IAutoMovieRenderTextureSource): boolean =>
-              required.has(source.asset),
-          ),
-          props.textureResidency,
+    const target: ReturnType<
+      typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget
+    > = AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
+      renderer: props.renderer,
+      settings: targetBase.settings,
+      assets: props.assets,
+      textureDigest: AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
+        (props.textures ?? []).filter(
+          (source: IAutoMovieRenderTextureSource): boolean =>
+            required.has(source.asset),
         ),
-      });
-    const report: ReturnType<typeof AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget> =
-      AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget({
-        inventory,
-        budget: props.budget,
-        mask,
-        target,
-      });
+        props.textureResidency,
+      ),
+    });
+    const report: ReturnType<
+      typeof AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget
+    > = AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget({
+      inventory,
+      budget: props.budget,
+      mask,
+      target,
+    });
     return {
       shot: props.shot,
       status: report.status,
@@ -105,4 +116,4 @@ export const assessRenderBudget: (
       { cause: error },
     );
   }
-};
+}

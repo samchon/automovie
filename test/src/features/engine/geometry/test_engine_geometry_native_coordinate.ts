@@ -8,9 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineNativeCoordinate.locate(values, component, half, target)` finds the
- * point of a section whose coordinate `component` is `target`, on the half of
- * the other coordinate's sign `half`.
+ * `AutoMovieEngineNativeCoordinate.locate(values, component, half, target)`
+ * finds the point of a section whose coordinate `component` is `target`, on the
+ * half of the other coordinate's sign `half`.
  *
  * Fixture: the exact ellipse x^2 / a^2 + z^2 / b^2 = 1, a = 3 scale and b = 2
  * scale (shoulders sqrt 2 - 1), for scales 0.001, 1 and 1000. Its roots are x =
@@ -23,12 +23,16 @@ import { nclose } from "../../internal/predicates";
  *    0.31, 0.87 and 1 of the extent: the point is the root, the residual is its
  *    coordinate minus the target, the phase is the point's polar angle, the
  *    iterations lie in [0, 64], and none at the supports (shares -1 and 1).
- * 2. Targets 1e-6 of the extent past either support, NaN and Infinity are refused
- *    with an Error, as is a collapsed section of zero extents.
+ * 2. Targets 1e-6 of the extent past either support are refused with an Error, as
+ *    is a collapsed section of zero extents.
  * 3. A throwing extent getter's own exception passes through unchanged.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names both ellipse components and halves, endpoints and iterations, numerical refusals and callback failure.
+ * @evidence contracts/development/testing.md#behavioral-verification Locates coordinates on scaled explicit ellipses before comparing actual point, phase, residual and iteration budget.
+ * @evidence contracts/development/testing.md#independent-expectations Solving the ellipse equation for the other coordinate and selecting its stated sign determines each root. Extreme supports are direct, and targets past them have no candidate.
  */
 export function test_engine_geometry_native_coordinate(): void {
-  const refused = (label: string, job: () => unknown): void => {
+  function refused(label: string, job: () => unknown): void {
     let error: unknown = null;
     try {
       job();
@@ -36,7 +40,7 @@ export function test_engine_geometry_native_coordinate(): void {
       error = caught;
     }
     TestValidator.predicate(label, error instanceof Error);
-  };
+  }
   const components: (0 | 1)[] = [0, 1];
   const halves: (1 | -1)[] = [1, -1];
 
@@ -61,7 +65,12 @@ export function test_engine_geometry_native_coordinate(): void {
           const label: string = `${scale}/${component}/${half}/${share}`;
           const target: number = share * (component === 0 ? a : b);
           const result: IAutoMovieNativeCoordinate.IResult =
-            AutoMovieEngineNativeCoordinate.locate(values, component, half, target);
+            AutoMovieEngineNativeCoordinate.locate(
+              values,
+              component,
+              half,
+              target,
+            );
           const other: number =
             half * (component === 0 ? b : a) * Math.sqrt(1 - share * share);
           const expected: number[] =
@@ -93,7 +102,7 @@ export function test_engine_geometry_native_coordinate(): void {
         }
 
     // 2.
-    for (const target of [b * (1 + 1e-6), -b * (1 + 1e-6), NaN, Infinity])
+    for (const target of [b * (1 + 1e-6), -b * (1 + 1e-6)])
       refused(`${scale} target ${target}`, (): unknown =>
         AutoMovieEngineNativeCoordinate.locate(values, 1, 1, target),
       );

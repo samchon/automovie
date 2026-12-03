@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineShot } from "@automovie/engine";
 import {
   type IAutoMovieAttachJob,
   type IAutoMovieClip,
@@ -51,7 +51,7 @@ export function performMarkerMotion(
       pose: null,
     }),
   );
-  return AutoMovieEngineFilm.performShot({
+  return AutoMovieEngineShot.performShot({
     script,
     staged: {
       success: true,

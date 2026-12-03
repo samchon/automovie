@@ -16,9 +16,12 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
+import {
+  preparePhysicalGeometryContact,
+  preparePhysicalGeometryProjection,
+  preparePhysicalGeometryShape,
+} from "./preparePhysicalGeometryQueries";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { physicalShapeSurfaceAnchor } from "./physicalShapeSurfaceAnchor";
-import { physicalSupportPoint } from "./physicalSupportPoint";
 
 /*
  * Compile contact and separation rows against resolved source and receiver
@@ -49,18 +52,42 @@ export function preparePhysicalContactBindingRows(
         binding.target.body,
         binding.target.bone,
       );
-      const bones: Set<string> = new Set();
-      if (sourcePose.key !== undefined) bones.add(sourcePose.key);
-      if (receiver.key !== undefined) bones.add(receiver.key);
+      const sourceCollider = {
+        body: input.body,
+        bone: binding.source.bone,
+        shape: source,
+      };
+      const receiverCollider = {
+        body: binding.target.body,
+        bone: binding.target.bone,
+        shape: receiverShape,
+      };
+      const sourceGeometry = preparePhysicalGeometryShape(
+        input.geometry,
+        sourceCollider,
+      );
+      const query = preparePhysicalGeometryContact(
+        input.geometry,
+        sourceGeometry,
+        preparePhysicalGeometryShape(input.geometry, receiverCollider),
+      );
+      const bones: string[] = [
+        ...(sourcePose.key === undefined ? [] : [sourcePose.key]),
+        ...(receiver.key === undefined || receiver.key === sourcePose.key
+          ? []
+          : [receiver.key]),
+      ];
       if (binding.kind === "separate") {
-        const contact: (
+        const linearize = AutoMovieEnginePhysics.prepareLinearizePhysicalSeparation(
+          input.geometry,
+          sourceCollider,
+          receiverCollider,
+        );
+        function contact(
           poses: IAutoMoviePoses,
-        ) => ReturnType<
-          IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
-        > = (
-          poses: IAutoMoviePoses,
-        ): ReturnType<IAutoMoviePreparePhysicalGeometry.IQueries["contact"]> =>
-          input.geometry.contact(first(poses), second(poses), 0);
+        ): ReturnType<IAutoMoviePreparePhysicalGeometry.IQueries["contact"]> {
+          return query(sourcePose.read(poses), receiver.read(poses), 0);
+        }
         return {
           id: binding.id,
           rows: {
@@ -72,15 +99,9 @@ export function preparePhysicalContactBindingRows(
             linearize: (
               poses: IAutoMoviePoses,
             ): ((probe: IAutoMoviePoses) => number[]) => {
-              const model: (
-                first: IAutoMovieRigidTransform,
-                second: IAutoMovieRigidTransform,
-              ) => number = AutoMovieEnginePhysics.linearizePhysicalSeparation(
-                input.geometry,
-                first(poses),
-                second(poses),
-                contact(poses),
-              );
+              const first: IAutoMovieRigidTransform = sourcePose.read(poses);
+              const second: IAutoMovieRigidTransform = receiver.read(poses);
+              const model = linearize(first, second, query(first, second, 0));
               return (probe: IAutoMoviePoses): number[] => [
                 model(sourcePose.read(probe), receiver.read(probe)) *
                   binding.weight,
@@ -92,9 +113,9 @@ export function preparePhysicalContactBindingRows(
       const pose: IAutoMovieRigidTransform = receiver.read(input.initial);
       const measured: ReturnType<
         IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
-      > = input.geometry.contact(
-        first(input.initial),
-        second(input.initial),
+      > = query(
+        sourcePose.read(input.initial),
+        receiver.read(input.initial),
         0,
         100,
       );
@@ -102,11 +123,14 @@ export function preparePhysicalContactBindingRows(
         throw new Error("Contact binding exceeds query domain: " + binding.id);
       const anchor: IAutoMoviePhysicalShapeSurfaceAnchor.IResult = binding
         .target.normal
-        ? physicalShapeSurfaceAnchor(pose, receiverShape, binding.target.normal)
+        ? AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(receiverShape)(pose, binding.target.normal)
         : {
             point: AutoMovieEngineVector3.add(
               measured.point,
-              AutoMovieEngineVector3.scale(measured.normal, measured.separation / 2),
+              AutoMovieEngineVector3.scale(
+                measured.normal,
+                measured.separation / 2,
+              ),
             ),
             normal: AutoMovieEngineVector3.scale(measured.normal, -1),
           };
@@ -118,16 +142,19 @@ export function preparePhysicalContactBindingRows(
         AutoMovieEngineQuaternion.inverse(pose.rotation),
         anchor.normal,
       );
-      const start: IAutoMovieVector3 = input.geometry.project(
-        first(input.initial),
+      const project = preparePhysicalGeometryProjection(
+        input.geometry,
+        sourceGeometry,
+      );
+      const start: IAutoMovieVector3 = project(
+        sourcePose.read(input.initial),
         anchor.point,
       );
-      const measure: (poses: IAutoMoviePoses) => number[] = (
-        poses: IAutoMoviePoses,
-      ): number[] => {
+      const endpointOf = AutoMovieEnginePhysics.preparePhysicalSupportPoint(point);
+      function measure(poses: IAutoMoviePoses): number[] {
         const target: IAutoMovieRigidTransform = receiver.read(poses);
         const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          physicalSupportPoint(target, point),
+          endpointOf(target),
           AutoMovieEngineVector3.scale(
             AutoMovieEngineQuaternion.rotateVector(target.rotation, normal),
             binding.compression,
@@ -135,45 +162,21 @@ export function preparePhysicalContactBindingRows(
         );
         const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           start,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(endpoint, start), binding.weight),
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(endpoint, start),
+            binding.weight,
+          ),
         );
         const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          input.geometry.project(first(poses), goal),
+          project(sourcePose.read(poses), goal),
           goal,
         );
         return [difference.x, difference.y, difference.z];
-      };
+      }
       return {
         id: binding.id,
         rows: { bones, measure, linearize: (): typeof measure => measure },
       };
-
-      /*
-       * Borrow the actual source collider at the candidate transform.
-       */
-      function first(
-        poses: IAutoMoviePoses,
-      ): IAutoMoviePreparePhysicalGeometry.ICollider {
-        return {
-          body: input.body,
-          bone: binding.source.bone,
-          shape: source,
-          pose: sourcePose.read(poses),
-        };
-      }
-      /*
-       * Borrow the same receiver used by both nonlinear and local model rows.
-       */
-      function second(
-        poses: IAutoMoviePoses,
-      ): IAutoMoviePreparePhysicalGeometry.ICollider {
-        return {
-          body: binding.target.body,
-          bone: binding.target.bone,
-          shape: receiverShape,
-          pose: receiver.read(poses),
-        };
-      }
     },
   );
 }
@@ -184,7 +187,7 @@ export function preparePhysicalContactBindingRows(
  */
 function shape(
   profile: IAutoMoviePhysicalProfile,
-  selector: { bone: string; shape: string },
+  selector: IShapeSelector,
 ): IAutoMoviePhysicalShape {
   return profile.segments
     .find(
@@ -195,4 +198,9 @@ function shape(
       (candidate: IAutoMoviePhysicalShape): boolean =>
         candidate.id === selector.shape,
     )!;
+}
+
+interface IShapeSelector {
+  bone: string;
+  shape: string;
 }

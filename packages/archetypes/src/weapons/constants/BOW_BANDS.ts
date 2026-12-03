@@ -1,10 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBow } from "../AutoMovieArchetypeBow";
 import { BowBandsData } from "./internal/BowBandsData";
 
@@ -18,7 +16,9 @@ import { BowBandsData } from "./internal/BowBandsData";
 export const BOW_BANDS: Readonly<
   Record<
     AutoMovieArchetypeBow.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   longbow: {
@@ -44,7 +44,13 @@ export const BOW_BANDS: Readonly<
       BowBandsData.KSL,
       true,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 1.133, 1.338, BowBandsData.RISERS, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      1.133,
+      1.338,
+      BowBandsData.RISERS,
+      true,
+    ),
     nockHeight: AutoMovieArchetypeBand.metres(
       0.5 * AutoMovieArchetypeUnits.INCH,
       0.5 * AutoMovieArchetypeUnits.INCH,

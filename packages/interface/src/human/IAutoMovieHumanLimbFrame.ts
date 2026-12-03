@@ -24,7 +24,7 @@ export namespace IAutoMovieHumanLimbFrame {
    * from a ring in its own frame. The two arrays retain their source phase
    * correspondence and physical chart units.
    */
-  export type IControlsResult = {
+  export interface IControlsResult {
     /**
      * Section's packed closed-curve coefficients in its physical local chart,
      * millimetres.
@@ -35,5 +35,5 @@ export namespace IAutoMovieHumanLimbFrame {
      * curve's declared parameter.
      */
     lift: number[];
-  };
+  }
 }

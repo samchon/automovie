@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { HumanMountedMembers } from "./HumanMountedMembers";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
@@ -16,65 +20,181 @@ import type {
  * next figure drops is released when that transfer begins. The seat bears
  * through every seated figure, and the entry's seat and planted feet are held
  * from the start into a first figure that keeps them.
+ * Parameter figures: The admitted figures.
+ * Parameter gripped: The hands the entry already holds on the first figure's
+ * contacts.
+ * Returns: The clock, its fixed seconds and its readers.
  */
-export class HumanMountedTimeline {
+export function prepareHumanMountedTimeline(
+  figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
+  gripped: readonly AutoMovieHumanSide[] = [],
+): HumanMountedTimeline {
+  const starts: number[] = [];
+  const arrivals: number[] = [];
+  const spans: number[] = [];
+  let end: number = 0;
+  for (const figure of figures) {
+    const start: number = end;
+    starts.push(start);
+    end += figure.transfer;
+    arrivals.push(end);
+    spans.push(end - start);
+    end += figure.hold;
+  }
+  const duration: number = end;
+  const find: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      starts.length,
+      (index: number): number => starts[index]!,
+    );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const at = (t: number): IAutoMovieMotionHumanMounted.IPhase => {
+    const index: number = Math.max(0, find(t) - 1);
+    return {
+      index,
+      ratio: share(
+        Math.max(0, Math.min(1, (t - starts[index]!) / spans[index]!)),
+      ),
+    };
+  };
+  const leftNamed: boolean[] = figures.map(
+    (figure: IAutoMovieMotionHumanMounted.IFigure): boolean =>
+      figure.supports?.leftHand !== undefined,
+  );
+  const rightNamed: boolean[] = figures.map(
+    (figure: IAutoMovieMotionHumanMounted.IFigure): boolean =>
+      figure.supports?.rightHand !== undefined,
+  );
+  let leftEntered: boolean = false;
+  let rightEntered: boolean = false;
+  for (const side of gripped)
+    if (side === "left") leftEntered = true;
+    else rightEntered = true;
+  return {
+    starts,
+    arrivals,
+    duration,
+    at,
+    prepareHand: (side: AutoMovieHumanSide): ((t: number) => number) => {
+      const named: readonly boolean[] =
+        side === "left" ? leftNamed : rightNamed;
+      const entered: boolean = side === "left" ? leftEntered : rightEntered;
+      return (t: number): number => {
+        const { index, ratio: share }: IAutoMovieMotionHumanMounted.IPhase = at(t);
+        const now: boolean = named[index]!;
+        const was: boolean = index > 0 ? named[index - 1]! : entered;
+        return now ? (was ? 1 : share) : was ? 1 - share : 0;
+      };
+    },
+    windows: (
+      members: readonly (readonly HumanMountedMembers.ISupport[])[],
+      entry: readonly HumanMountedMembers.ISupport[],
+    ): IAutoMovieMotionHumanContactWindow[] => {
+      const out: IAutoMovieMotionHumanContactWindow[] = [];
+      // Each support is told apart once, where the figures' lists enter: the
+      // one scan that pairs two supports of one part and point (`same`) gives
+      // each distinct support its number, and every later step reads by it.
+      const distinct: HumanMountedMembers.ISupport[] = [];
+      const numberOf = (support: HumanMountedMembers.ISupport): number => {
+        for (const [k, known] of distinct.entries())
+          if (HumanMountedMembers.same(known, support)) return k;
+        distinct.push(support);
+        return distinct.length - 1;
+      };
+      const numbers: number[][] = members.map(
+        (figure: readonly HumanMountedMembers.ISupport[]): number[] =>
+          figure.map(numberOf),
+      );
+      const entering: boolean[] = [];
+      for (const held of entry) entering[numberOf(held)] = true;
+      // The supports held by the figure before, by number, and from what ratio each is.
+      let open: IOpen[] = [];
+      let opened: boolean[] = [];
+      members.forEach(
+        (
+          figure: readonly HumanMountedMembers.ISupport[],
+          i: number,
+        ): void => {
+          const present: boolean[] = [];
+          for (const id of numbers[i]!) present[id] = true;
+          const kept: IOpen[] = [];
+          const stays: boolean[] = [];
+          for (const one of open)
+            if (present[one.id] === true) {
+              kept.push(one);
+              stays[one.id] = true;
+            } else
+              out.push({
+                ...one.support.window,
+                start: one.start,
+                end: starts[i]! / duration,
+              });
+          open = kept;
+          opened = stays;
+          figure.forEach(
+            (support: HumanMountedMembers.ISupport, k: number): void => {
+              const id: number = numbers[i]![k]!;
+              if (opened[id] === true) return;
+              opened[id] = true;
+              open.push({
+                support,
+                id,
+                start:
+                  i === 0 && entering[id] === true
+                    ? 0
+                    : arrivals[i]! / duration,
+              });
+            },
+          );
+        },
+      );
+      // What the last figure holds, by number.
+      const last: HumanMountedMembers.ISupport[] = [];
+      const lastNumbers: number[] = numbers[members.length - 1]!;
+      members[members.length - 1]!.forEach(
+        (support: HumanMountedMembers.ISupport, k: number): void => {
+          if (last[lastNumbers[k]!] === undefined)
+            last[lastNumbers[k]!] = support;
+        },
+      );
+      for (const { id, start } of open)
+        out.push({
+          ...last[id]!.window,
+          start,
+          end: 1,
+        });
+      return out;
+    },
+  };
+}
+
+/*
+ * The clock of a mounted performance.
+ */
+export interface HumanMountedTimeline {
   /*
    * Each figure's transfer start, local seconds.
    */
-  public readonly starts: readonly number[];
+  readonly starts: readonly number[];
 
   /*
    * Each figure's arrival, the transfer's end, local seconds.
    */
-  public readonly arrivals: readonly number[];
+  readonly arrivals: readonly number[];
 
   /*
    * The whole performance, seconds.
    */
-  public readonly duration: number;
-
-  /*
-   * Lay the clock out.
-   * Parameter figures: The admitted figures.
-   * Parameter gripped: The hands the entry already holds on the first figure's
-   * contacts.
-   */
-  public constructor(
-    private readonly figures: readonly IAutoMovieMotionHumanMounted.IFigure[],
-    private readonly gripped: ReadonlySet<AutoMovieHumanSide> = new Set(),
-  ) {
-    const starts: number[] = [];
-    const arrivals: number[] = [];
-    let at: number = 0;
-    for (const figure of figures) {
-      starts.push(at);
-      at += figure.transfer;
-      arrivals.push(at);
-      at += figure.hold;
-    }
-    this.starts = starts;
-    this.arrivals = arrivals;
-    this.duration = at;
-  }
+  readonly duration: number;
 
   /*
    * The figure a second falls in and how far its transfer has gone, 0 to 1
    * eased by minimum jerk; 1 through its hold.
-   * Parameter at: Local seconds.
-   * Returns: The figure's index and the eased share.
+   * Parameter t: Local seconds.
+   * Returns: The figure's index and the eased ratio.
    */
-  public at(at: number): IAutoMovieMotionHumanMounted.IPhase {
-    let index: number = 0;
-    for (let i: number = 1; i < this.starts.length; ++i)
-      if (at >= this.starts[i]!) index = i;
-    const span: number = this.arrivals[index]! - this.starts[index]!;
-    return {
-      index,
-      share: AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, Math.min(1, (at - this.starts[index]!) / span)),
-      ),
-    };
-  }
+  readonly at: (t: number) => IAutoMovieMotionHumanMounted.IPhase;
 
   /*
    * How far a hand has taken the contact it holds at a second, 0 free to 1
@@ -83,61 +203,27 @@ export class HumanMountedTimeline {
    * a transfer into a figure that newly names it, and let go over a transfer
    * into one that drops it.
    * Parameter side: The hand.
-   * Parameter at: Local seconds.
-   * Returns: The share.
+   * Returns: A reader of local seconds, giving the ratio.
    */
-  public hand(side: AutoMovieHumanSide, at: number): number {
-    const { index, share }: IAutoMovieMotionHumanMounted.IPhase = this.at(at);
-    const now: boolean =
-      this.figures[index]!.supports?.[`${side}Hand`] !== undefined;
-    const was: boolean =
-      index > 0
-        ? this.figures[index - 1]!.supports?.[`${side}Hand`] !== undefined
-        : this.gripped.has(side);
-    return now ? (was ? 1 : share) : was ? 1 - share : 0;
-  }
+  readonly prepareHand: (side: AutoMovieHumanSide) => (t: number) => number;
 
   /*
-   * The contact windows of every support, as shares of the duration.
-   * Parameter members: Each figure's supports, keyed by an identity that tells two
-   * contacts of one part apart, with the window each holds.
-   * Parameter entry: The supports the entry holds, keyed the same way.
+   * The contact windows of every support, as ratios of the duration.
+   * Parameter members: Each figure's supports, with the window each holds.
+   * Parameter entry: The supports the entry holds.
    * Returns: The windows.
    */
-  public windows(
-    members: readonly ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>[],
-    entry: ReadonlySet<string>,
-  ): IAutoMovieMotionHumanContactWindow[] {
-    const out: IAutoMovieMotionHumanContactWindow[] = [];
-    const open: Map<string, number> = new Map();
-    members.forEach(
-      (
-        figure: ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>,
-        i: number,
-      ): void => {
-        const before:
-          | ReadonlyMap<string, IAutoMovieMotionHumanContactWindow>
-          | undefined = members[i - 1];
-        if (before !== undefined)
-          for (const [key, window] of before)
-            if (!figure.has(key)) {
-              out.push({
-                ...window,
-                from: open.get(key)!,
-                to: this.starts[i]! / this.duration,
-              });
-              open.delete(key);
-            }
-        for (const key of figure.keys())
-          if (!open.has(key))
-            open.set(
-              key,
-              i === 0 && entry.has(key) ? 0 : this.arrivals[i]! / this.duration,
-            );
-      },
-    );
-    for (const [key, from] of open)
-      out.push({ ...members[members.length - 1]!.get(key)!, from, to: 1 });
-    return out;
-  }
+  readonly windows: (
+    members: readonly (readonly HumanMountedMembers.ISupport[])[],
+    entry: readonly HumanMountedMembers.ISupport[],
+  ) => IAutoMovieMotionHumanContactWindow[];
+}
+
+/*
+ * A support a figure holds and the share it is held from.
+ */
+interface IOpen {
+  support: HumanMountedMembers.ISupport;
+  id: number;
+  start: number;
 }

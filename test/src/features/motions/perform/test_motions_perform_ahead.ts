@@ -1,180 +1,148 @@
 import type {
   IAutoMovieIntent,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformanceAhead
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAhead";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanAheadDemands } from "../../../../../packages/motions/src/perform/internal/prepareHumanAheadDemands";
+import { readHumanAheadCut } from "../../../../../packages/motions/src/perform/internal/readHumanAheadCut";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
-import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /**
- * `HumanPerformanceAhead.reader` asks the first later action naming a grip's
- * prop what it demands of the grip, and `cut` states how an action is cut into
- * the next one, with what that action plants.
- *
- * The actor's chain is a stand, a `wave` naming nothing, a `draw` naming the
- * sword its law resolves, and a `sheathe` naming it too; the `draw` law plants
- * the sword's tip at a lean its resolved parameters carry.
+ * The first later playing that names a prop owns its grip demands. A cut at
+ * the current action's own event or share can publish the next playing's plant.
  *
  * Scenarios:
  *
- * 1. A grip on the sword asks the `draw`, with its resolved parameters, the
- *    performer and the grip, and its aim places a point in that grip's stance.
- * 2. A grip on a prop no later action names asks nothing; nor does one whose
- *    first naming action has no demands, or a capability the vocabulary lacks.
- * 3. A cut at an event or a share of the stand is that event or share, with the
- *    plant the next action's law states for its resolved parameters; a cut
- *    cued by another anchor or by a proximity, or no cut, is none.
+ * 1. Select the sword demand of the first playing naming it and prepare it
+ *    once for both right-hand candidates. Pass each candidate through intact.
+ * 2. Ask nothing for the other side, an unnamed prop or a prop first named by
+ *    a playing with no demands.
+ * 3. Read an own event with the next playing's plant and a share without one.
+ *    An absent, external or proximity cut gives no own cut.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names first-match demand ownership, hand selection and own versus external cut cues.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the former action's grip demand and own cut from typed playings in the actor's intended sequence.
+ * @evidence contracts/development/testing.md#independent-expectations Wave names neither prop, draw names sword and shield and asks only the right hand, and sheathe's later demand cannot override it. The event carries draw's tip plant and the half-share cut gives ratio 0.5.
  */
 export async function test_motions_perform_ahead(): Promise<void> {
-  const sword = AutoMovieMotionHumanObject.prop(
-    "sword",
-    { affordances: [testAffordance("tip", "handle", { x: 0, y: 1, z: 0 })] },
-    { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
-  );
-  const { state, context } = await standingPerformanceState([sword]);
-  const stand: IAutoMovieMotionHumanActionLaw<never> = state.laws.get("stand")!;
-  const asked: object[] = [];
-  const planted: unknown[] = [];
-  const draw: IAutoMovieMotionHumanActionLaw = {
-    ...stand,
-    resolve: (given: object): object => ({ ...given, weapon: "sword", lean: 0.2 }),
-    demands: (ahead) => {
-      asked.push({
-        subject: ahead.subject,
-        params: ahead.params,
-        prop: ahead.grip.prop,
-        point: ahead.aim(
-          { kind: "point", frame: "performer", at: { x: 1, y: 2, z: 3 } },
-          0,
-        ).point,
-      });
-      return [];
-    },
-    plants: (params: object) => {
-      planted.push(params);
-      return { prop: "sword", end: "tip", lean: 0.2 };
-    },
+  const { state, context } = await standingPerformanceState();
+  const stand = state.people[0]!.intended[0]!.parameters!
+    .playing as IAutoMovieMotionHumanPlaying;
+  const preparedAt: number[] = [];
+  const candidates: IAutoMovieMotionHumanActionLaw.IGrip[] = [];
+  const plant: IAutoMovieMotionHumanActionContext.IPlant = {
+    prop: "sword",
+    end: "tip",
+    lean: 0.2,
   };
-  const sheathe: IAutoMovieMotionHumanActionLaw<never> = {
+  const draw: IAutoMovieMotionHumanPlaying = {
     ...stand,
-    resolve: (given: object): object => ({ ...given, held: "shield" }),
+    name: "draw",
+    params: { weapon: "sword", carried: "shield" },
+    plant,
+    demands: [
+      {
+        prop: "sword",
+        side: "right",
+        prepare: (earlier) => {
+          preparedAt.push(earlier.offset);
+          return (grip) => {
+            candidates.push(grip);
+            return [];
+          };
+        },
+      },
+    ],
   };
-  const intent = (
-    capability: string,
-    params: object = {},
-  ): IAutoMovieIntent => ({
-    subject: "actor",
-    capability,
-    parameters: { params },
-  });
+  const sheathe: IAutoMovieMotionHumanPlaying = {
+    ...stand,
+    name: "sheathe",
+    params: { weapon: "sword", carried: "shield" },
+    demands: ["sword", "shield"].map(
+      (prop): IAutoMovieMotionHumanPlaying.IDemand => ({
+        prop,
+        side: "right",
+        prepare: () => {
+          throw new Error("the first naming action owns the demand");
+        },
+      }),
+    ),
+  };
+  function intent(playing: IAutoMovieMotionHumanPlaying): IAutoMovieIntent {
+    return {
+      subject: "actor",
+      capability: playing.name,
+      parameters: { playing },
+    };
+  }
+  const wave: IAutoMovieIntent = intent({ ...stand, name: "wave" });
   const self: IAutoMovieMotionHumanPerformanceState = {
     ...state,
-    laws: new Map([
-      ...state.laws,
-      ["wave", stand],
-      ["draw", draw],
-      ["sheathe", sheathe],
-    ]),
-    intended: new Map([
-      [
-        "actor",
-        [
-          intent("stand"),
-          intent("wave"),
-          intent("draw", { hand: "right" }),
-          intent("sheathe"),
-        ],
-      ],
-    ]),
+    people: [
+      {
+        ...state.people[0]!,
+        intended: [intent(stand), wave, intent(draw), intent(sheathe)],
+      },
+    ],
   };
-  const grip = (prop: string, x: number = 0): IAutoMovieMotionHumanActionLaw.IGrip => ({
-    prop,
-    side: "right",
-    posture: { ...context.entry.posture, root: { x, y: 0, z: 0 } },
-    tool: () => {
-      throw new Error("the tool is not read ahead");
-    },
-  });
+  function grip(x: number): IAutoMovieMotionHumanActionLaw.IGrip {
+    return {
+      prop: "sword",
+      side: "right",
+      posture: { ...context.entry.posture, root: { x, y: 0, z: 0 } },
+      tool: () => {
+        throw new Error("the tool is not read ahead");
+      },
+    };
+  }
 
-  // 1. The first action naming the sword.
-  const read = HumanPerformanceAhead.reader(self, context, 0);
-  const first = read(grip("sword"));
-  const again = read(grip("sword", 2));
+  const demands = prepareHumanAheadDemands(self, context, 0);
+  const read = demands("sword", "right")!;
+  const first = grip(0);
+  const second = grip(2);
   TestValidator.predicate(
-    "the draw is asked",
-    first.length === 0 &&
-      again.length === 0 &&
-      asked.length === 2 &&
-      JSON.stringify(asked[0]) ===
-        JSON.stringify({
-          subject: "actor",
-          params: { hand: "right", weapon: "sword", lean: 0.2 },
-          prop: "sword",
-          point: { x: 1, y: 2, z: 3 },
-        }) &&
-      JSON.stringify(asked[1]) ===
-        JSON.stringify({
-          subject: "actor",
-          params: { hand: "right", weapon: "sword", lean: 0.2 },
-          prop: "sword",
-          point: { x: 3, y: 2, z: 3 },
-        }),
+    "one preparation serves both candidate grips",
+    read(first).length === 0 &&
+      read(second).length === 0 &&
+      preparedAt.length === 1 &&
+      preparedAt[0] === context.offset &&
+      candidates.length === 2 &&
+      candidates[0] === first &&
+      candidates[1] === second,
   );
-
-  // 2. Nothing asked.
-  const before: number = asked.length;
-  const unknown: Map<string, IAutoMovieMotionHumanActionLaw<never>> = new Map(
-    self.laws,
-  );
-  unknown.delete("wave");
   TestValidator.predicate(
-    "nothing asked",
-    read(grip("shield")).length === 0 &&
-      read(grip("lamp")).length === 0 &&
-      HumanPerformanceAhead.reader(self, context, 2)(grip("shield")).length ===
-        0 &&
-      HumanPerformanceAhead.reader(
-        { ...self, laws: unknown },
-        context,
-        0,
-      )(grip("sword")).length === 0 &&
-      asked.length === before,
+    "a different hand, an unnamed prop and a first match without a demand read nothing",
+    demands("sword", "left") === undefined &&
+      demands("lamp", "right") === undefined &&
+      demands("shield", "right") === undefined &&
+      preparedAt.length === 1,
   );
 
-  // 3. Cuts.
-  const cut = (until: IAutoMovieIntent["until"], ordinal: number = 1) =>
-    HumanPerformanceAhead.cut(
+  function cut(until: IAutoMovieIntent["until"], ordinal: number = 1) {
+    return readHumanAheadCut(
       self,
-      { ...intent("wave"), ...(until === undefined ? {} : { until }) },
+      { ...wave, ...(until === undefined ? {} : { until }) },
       ordinal,
     );
+  }
   TestValidator.equals(
-    "a cut at an event",
+    "a cut at its own event",
     cut({ type: "event", event: "peak" }),
-    {
-      event: "peak",
-      plant: { prop: "sword", end: "tip", lean: 0.2 },
-    },
+    { event: "peak", plant },
   );
-  TestValidator.equals("the plant reads the resolved parameters", planted, [
-    { hand: "right", weapon: "sword", lean: 0.2 },
-  ]);
   TestValidator.equals(
     "a cut at a share",
-    cut({ type: "share", share: 0.5 }, 2),
-    { share: 0.5 },
+    cut({ type: "share", ratio: 0.5 }, 2),
+    { ratio: 0.5 },
   );
   TestValidator.predicate(
     "no cut of its own",
     cut(undefined) === undefined &&
-      cut({ type: "anchor-event", of: "bell", event: "ring" }) ===
-        undefined &&
+      cut({ type: "anchor-event", of: "bell", event: "ring" }) === undefined &&
       cut({
         type: "proximity",
         proximity: {

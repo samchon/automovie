@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeRefusal, AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeArmour,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type {
   IAutoMovieBodyMeasure,
@@ -40,20 +43,15 @@ import { armourJointObservation } from "../../internal/armourJointObservation";
  * lattice dimensions or expected profile vertices are reproduced.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States actual row/sector/brim joint observations, causal head-size regressions, fitted exact/unfitted minimum gauge, independent guard lengths and original plate/pad precision.
- * @evidence contracts/development/testing.md#behavioral-verification Builds public actual pieces, matches transformed cell corners, measures noncollinear shared faces and clips actual bowl/brim sections; independently reads real hull-plane support and structured refusal instead of accepting individually valid disconnected cells.
- * @evidence contracts/development/testing.md#independent-expectations Positive contact area and matching actual boundaries define a connected wall; original1.5/3mm and0.75inch source values and museum guard lengths remain literal. Actual cell coordinates and engine hull-plane observations supply contact/gauge, without copying the producer's lattice or homothety formula.
- * @evidence contracts/development/testing.md#distinguishing-cases All six helmet source states fitted/unfitted at both band ends, two head sizes including0.3m row failure, row/azimuth joints and the0.148m disconnected-brim refusal with valid controls; every gauntlet/limb record in fitted and unfitted circumferential courses plus exact guard lengths.
- * @evidence contracts/development/testing.md#execution-ownership One portable actual-producer and numerical-geometry unit; it starts no Human generator, renderer, capture, file or process.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds real pieces and checks their transformed cells in memory. Matches shared faces and clips bowl and brim sections to expose disconnected cells.
+ * @evidence contracts/development/testing.md#independent-expectations Matching boundaries and positive contact area establish connected walls. Uses the sourced 1.5 and 3 mm gauges, 0.75 inch pad and catalogue guard lengths. Varies source record, fit, gauge and head radius, with both feasible and refused brim fits.
  */
 export function test_archetype_armour_joints(): void {
   const findings: string[] = [];
   const EPSILON: number = 1e-12;
   const PLATE: readonly [number, number] = [0.0015, 0.003];
   const PAD: number = 0.75 * 0.0254;
-  const helmets: readonly {
-    kind: AutoMovieArchetypeArmour.Kind;
-    model: AutoMovieArchetypeArmour.Model;
-  }[] = [
+  const helmets: readonly AutoMovieArchetypeArmour.IParams[] = [
     { kind: "openHelmet", model: "met26453" },
     { kind: "openHelmet", model: "met25388" },
     { kind: "closedHelmet", model: "met23232" },
@@ -62,15 +60,16 @@ export function test_archetype_armour_joints(): void {
   for (const headRadius of [undefined, 0.1, 0.3])
     for (const helmet of helmets)
       for (const thickness of PLATE) {
-        const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-          ...helmet,
-          measure: headRadius === undefined ? undefined : { headRadius },
-          thickness,
-        });
+        const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+          AutoMovieArchetypeArmour.create({
+            ...helmet,
+            ...(headRadius === undefined ? {} : { measure: { headRadius } }),
+            thickness,
+          });
         const cells: ReadonlyMap<string, readonly IAutoMovieVector3[]> =
           armourJointObservation.cells(piece);
         bowlCourse(
-          helmet.model + " " + headRadius,
+          `${helmet.model} ${headRadius}`,
           cells,
           thickness,
           headRadius !== undefined,
@@ -86,7 +85,7 @@ export function test_archetype_armour_joints(): void {
               ),
             );
             if (Math.abs(inner + headRadius + PAD) > EPSILON)
-              findings.push(helmet.model + " " + id + " changed actual cavity");
+              findings.push(`${helmet.model} ${id} changed actual cavity`);
           }
       }
   const measures: readonly (Partial<IAutoMovieBodyMeasure> | undefined)[] = [
@@ -96,12 +95,13 @@ export function test_archetype_armour_joints(): void {
   for (const model of ["met26512", "met21972"] as const) {
     for (const measure of measures)
       for (const thickness of PLATE) {
-        const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-          kind: "brimmedHelmet",
-          model,
-          measure,
-          thickness,
-        });
+        const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+          AutoMovieArchetypeArmour.create({
+            kind: "brimmedHelmet",
+            model,
+            measure,
+            thickness,
+          });
         const cells: ReadonlyMap<string, readonly IAutoMovieVector3[]> =
           armourJointObservation.cells(piece);
         let contacts: number = 0;
@@ -164,11 +164,10 @@ export function test_archetype_armour_joints(): void {
         );
     }
   }
-  const limbs: readonly {
-    kind: AutoMovieArchetypeArmour.Kind;
-    model: AutoMovieArchetypeArmour.Model;
+  // Each row pairs a kind with one of its own read models.
+  const limbs: readonly (AutoMovieArchetypeArmour.IParams & {
     length: number;
-  }[] = [
+  })[] = [
     { kind: "gauntlet", model: "met23255", length: 0.294 },
     { kind: "gauntlet", model: "met23256", length: 0.21 },
     { kind: "gauntlet", model: "met23199", length: 0.267 },
@@ -180,20 +179,22 @@ export function test_archetype_armour_joints(): void {
   for (const limb of limbs)
     for (const fitted of [false, true])
       for (const thickness of PLATE) {
-        const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-          kind: limb.kind,
-          model: limb.model,
-          thickness,
-          measure: fitted
-            ? {
-                forearmRadius: 0.05,
-                forearm: 0.22,
-                shankRadius: 0.07,
-                shank: 0.37,
-                hand: 0.19,
-              }
-            : undefined,
-        });
+        const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+          AutoMovieArchetypeArmour.create({
+            ...limb,
+            thickness,
+            ...(fitted
+              ? {
+                  measure: {
+                    forearmRadius: 0.05,
+                    forearm: 0.22,
+                    shankRadius: 0.07,
+                    shank: 0.37,
+                    hand: 0.19,
+                  },
+                }
+              : {}),
+          });
         const prefix: string = limb.kind === "gauntlet" ? "cuff-" : "guard-";
         const cells: ReadonlyMap<string, readonly IAutoMovieVector3[]> =
           armourJointObservation.cells(piece);

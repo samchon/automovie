@@ -24,7 +24,7 @@ export interface IAutoMovieRecoveryFeasibleTrials {
    */
   qualifiedUnselected: number;
 
-  /** First rejection cause was null or nonfinite actual cost/qualification. */
+  /** First rejection cause was null or overflowed actual cost/qualification. */
   infeasible: number;
 
   /** First rejection cause was cost greater than or equal to current cost. */

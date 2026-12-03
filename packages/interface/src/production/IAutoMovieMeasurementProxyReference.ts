@@ -1,18 +1,12 @@
-import type { IAutoMovieGeneratedMeasurementProxy } from "./IAutoMovieGeneratedMeasurementProxy";
+import type { IAutoMovieMeasurementProxyReferenceAsset } from "./IAutoMovieMeasurementProxyReferenceAsset";
+import type { IAutoMovieMeasurementProxyReferenceGeneratedBoxV1 } from "./IAutoMovieMeasurementProxyReferenceGeneratedBoxV1";
+import type { IAutoMovieMeasurementProxyReferenceGeneratedHumanoidLandmarksV1 } from "./IAutoMovieMeasurementProxyReferenceGeneratedHumanoidLandmarksV1";
 
 /**
  * An explicitly selected projection envelope from registered JSON bytes or a
  * closed generated recipe.
  */
 export type IAutoMovieMeasurementProxyReference =
-  | {
-      /** Manifest-owned proxy bytes. */
-      kind: "asset";
-
-      /** Exact path of a typed JSON proxy asset in this manifest. */
-      asset: string;
-    }
-  | ({
-      /** Compiler-owned deterministic proxy recipe. */
-      kind: "generated";
-    } & IAutoMovieGeneratedMeasurementProxy);
+  | IAutoMovieMeasurementProxyReferenceAsset
+  | IAutoMovieMeasurementProxyReferenceGeneratedBoxV1
+  | IAutoMovieMeasurementProxyReferenceGeneratedHumanoidLandmarksV1;

@@ -9,31 +9,34 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformancePropSnapshot
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
-import {
-  HumanPerformanceSite
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { TestValidator } from "@nestia/e2e";
-
+import { prepareHumanPerformancePropSnapshot } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePropSnapshot";
+import { prepareHumanPropSites } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSite";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
 /** The neutral rotation, exact in binary64. */
 const NEUTRAL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
- * An externally posed model supplies the snapshot at the very same film
- * second as the displayed frame. It owns even an absent collider list. An
- * internally driven model supplies local geometry only without an external
- * pose; a rigid model uses its declared rest geometry.
- * A named world site uses the same posed payload when no explicit world point
- * owns it, including a site that the payload removes.
+ * An externally posed model supplies the snapshot at the very same film second
+ * as the displayed frame, posed with the performance's articulation state of
+ * that second. It owns even an absent collider list. An internally driven model
+ * supplies local geometry only without an external pose; a rigid model uses its
+ * declared rest geometry. A named world site uses the same posed payload when
+ * no explicit world point owns it, including a site that the payload removes.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names carrier time, external geometry precedence, absent colliders, driven and rigid fallbacks, and world site ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the snapshot and site owners with literal carrier, posed model and articulation callbacks, recording which reader runs and at what seconds. It checks geometry, removes the external site's payload, and tests the explicit world point without a model read.
+ * @evidence contracts/development/testing.md#independent-expectations At 2 s the carrier X is 18 and the posed seat offset is 1/4, so its named world X is 18.25. The collider is another 1/4 m away. At 3 s the model omits its collider. The state reader gives a slide of t/4, so the external pose receives 1/2 at 2 s and 3/4 at 3 s. An explicit world site at X = 32 + t returns 35 at 3 s.
  */
 export function test_motions_perform_prop_snapshot(): void {
   const modelReads: number[] = [];
   const drivenReads: number[] = [];
-  const atRest: IAutoMovieMotionHumanObject.Placement = { at: x(0), yaw: 0 };
+  const composed: Readonly<Record<string, number>>[] = [];
+  function travel(seconds: number): Record<string, number> {
+    return { slide: seconds / 4 };
+  }
+  const atRest: IAutoMovieMotionHumanObject.IPlacement = { at: x(0), yaw: 0 };
   const stateful: IAutoMovieMotionHumanObject.IModel = {
     ...model(1 / 8),
     articulate: (
@@ -42,41 +45,47 @@ export function test_motions_perform_prop_snapshot(): void {
   };
   const moving: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "moving",
-    stateful,
+    {
+      ...stateful,
+      articulate: () => {
+        throw new Error("external models own their posed geometry");
+      },
+    },
     atRest,
-    (seconds: number): IAutoMovieMotionHumanObject.Placement => ({
+    (seconds: number): IAutoMovieMotionHumanObject.IPlacement => ({
       at: x(4 + seconds),
       yaw: 0,
     }),
     undefined,
     undefined,
-    (seconds: number): IAutoMovieMotionHumanObject.IModel => {
+    (
+      seconds: number,
+      state: Readonly<Record<string, number>>,
+    ): IAutoMovieMotionHumanObject.IModel => {
       modelReads.push(seconds);
+      composed.push(state);
       return seconds === 4
         ? { affordances: [] }
         : model(seconds / 8, seconds < 3);
     },
   );
-  const articulated: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "articulated",
-    stateful,
-    atRest,
-  );
+  const articulated: IAutoMovieMotionHumanProp =
+    AutoMovieMotionHumanObject.prop("articulated", stateful, atRest);
   const rigid: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "rigid",
     model(1 / 8),
     atRest,
   );
-  const frame = (seconds: number): IAutoMovieRigidTransform => ({
-    position: x(16 + seconds),
-    rotation: NEUTRAL,
-  });
-  const driven = (
-    seconds: number,
-  ): IAutoMovieMotionHumanProp.IPosed | undefined => {
+  function frame(seconds: number): IAutoMovieRigidTransform {
+    return {
+      position: x(16 + seconds),
+      rotation: NEUTRAL,
+    };
+  }
+  function driven(seconds: number): Record<string, number> {
     drivenReads.push(seconds);
-    return articulated.articulate?.({ slide: seconds / 2 });
-  };
+    return { slide: seconds / 2 };
+  }
 
   moving.motion?.(2);
   TestValidator.equals(
@@ -85,10 +94,9 @@ export function test_motions_perform_prop_snapshot(): void {
     [],
   );
 
-  const tracked: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(moving, 2, frame, driven);
-  const absent: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(moving, 3, frame, driven);
+  const snapshot = prepareHumanPerformancePropSnapshot(moving, frame, travel);
+  const tracked: IAutoMovieMotionHumanPropReader.ISnapshot = snapshot(2);
+  const absent: IAutoMovieMotionHumanPropReader.ISnapshot = snapshot(3);
   TestValidator.equals(
     "the carrier view and posed geometry share film time",
     [
@@ -104,17 +112,20 @@ export function test_motions_perform_prop_snapshot(): void {
     "the external pose owns missing colliders too",
     absent.posed.shapes === undefined,
   );
-  TestValidator.equals("exactly one external pose per sample", modelReads, [2, 3]);
   TestValidator.equals(
-    "the external pose bypasses articulation",
-    drivenReads,
-    [],
+    "exactly one external pose per sample",
+    modelReads,
+    [2, 3],
   );
-
+  TestValidator.equals(
+    "the external pose receives the articulation state of its second",
+    composed,
+    [{ slide: 1 / 2 }, { slide: 3 / 4 }],
+  );
   const swung: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(articulated, 2, frame, driven);
+    prepareHumanPerformancePropSnapshot(articulated, frame, driven)(2);
   const still: IAutoMovieMotionHumanPropReader.ISnapshot =
-    HumanPerformancePropSnapshot(rigid, 2, frame, () => undefined);
+    prepareHumanPerformancePropSnapshot(rigid, frame, driven)(2);
   TestValidator.equals(
     "driven and rigid geometry stay in prop space",
     [
@@ -126,7 +137,7 @@ export function test_motions_perform_prop_snapshot(): void {
     [1, 5 / 4, 1 / 8, 3 / 8],
   );
   TestValidator.equals(
-    "articulation uses the requested film time",
+    "only the driven model reads articulation travel",
     drivenReads,
     [2],
   );
@@ -134,66 +145,43 @@ export function test_motions_perform_prop_snapshot(): void {
   const override: IAutoMovieMotionHumanProp = {
     ...moving,
     subject: "override",
-    point: (_id, seconds) => ({
+    point: () => (seconds) => ({
       point: x(32 + seconds),
       normal: { x: 0, y: 1, z: 0 },
       rotation: NEUTRAL,
     }),
   };
-  const state: IAutoMovieMotionHumanPerformanceState = {
-    props: new Map([[moving.subject, moving], [override.subject, override]]),
-    schedule: { entries: [], duration: 4 },
-    duration: 4,
-    performers: [],
-    people: new Map(),
-    tethered: new Map(),
-    anchors: new Map(),
-    grips: new Map(),
-    meetings: new Map(),
-    laws: new Map(),
-    riding: new Set(),
-    obstacles: [],
-    forces: [],
-    cues: {},
-    clipped: new Map(),
-    layered: new Map(),
-    intended: new Map(),
-    blasts: [],
-    strikes: [],
-    resolving: false,
-    demand: undefined,
-    horizon: undefined,
-    meeting: undefined,
-    demandAnchor: undefined,
-    flight: "staged",
-    placements: 0,
-    trial: undefined,
-    handovers: new Map(),
-    soft: new Map(),
-    writers: new Map(),
-    flights: new Map(),
-    flying: new Map(),
-    hits: undefined,
-  };
+  function siteOf(prop: IAutoMovieMotionHumanProp) {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
+      prop,
+      sharedCarry: [],
+      tethered: [],
+      writers: () => [],
+      travel,
+      flights: () => [],
+      frame,
+    };
+    return prepareHumanPropSites(state, frame)("saddle");
+  }
+  const site = siteOf(moving);
   TestValidator.equals(
     "the named site shares the snapshot's film time and carrier frame",
-    HumanPerformanceSite(state, moving.subject, "saddle", 2, frame).position,
+    site(2).position,
     x(18 + 1 / 4),
   );
   TestValidator.equals(
     "an explicit world point owns the named site",
-    HumanPerformanceSite(state, override.subject, "saddle", 3, frame).position,
+    siteOf(override)(3).position,
     x(35),
   );
   TestValidator.error("the external payload can remove the named site", () =>
-    HumanPerformanceSite(state, moving.subject, "saddle", 4, frame),
+    site(4),
   );
-  TestValidator.equals("one pose per demanded external site", modelReads, [
-    2,
-    3,
-    2,
-    4,
-  ]);
+  TestValidator.equals(
+    "one pose per demanded external site",
+    modelReads,
+    [2, 3, 2, 4],
+  );
 }
 
 /** The model's named seat and collider maintain a quarter-metre offset. */

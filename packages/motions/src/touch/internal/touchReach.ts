@@ -14,20 +14,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { touchHold } from "./touchHold";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * How long a touch's reach must take for its arms to keep within the audit's
- * travel bound (`AutoMovieMotionHumanArmPlanned.reaching`).
+ * travel bound (`humanArmObservationReaching`).
  */
 export namespace touchReach {
   /*
@@ -55,23 +53,14 @@ export namespace touchReach {
     laid: touchHold.Lay,
   ): number {
     let longest: number = 0;
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution();
-    const project: ReturnType<typeof prepareHumanPostureProjection> =
-      prepareHumanPostureProjection(body);
+    const project: IAutoMovieMotionHumanPosture.Projection =
+      body.projection;
     for (const [side, target] of hands) {
       longest = Math.max(
         longest,
-        laidReach(
-          body,
-          reached,
-          entry,
-          side,
-          effector,
-          region(target)(reached, 0, read, project),
+        prepareLaidReach(body, reached, entry, side, effector)(
+          region(target)(reached, 0, project),
           laid(side, target).tangent,
-          read,
-          project,
         ),
       );
     }
@@ -80,7 +69,7 @@ export namespace touchReach {
 
   /*
    * How long a hand's reach to a mutual meeting's point takes: the free-space
-   * time of its distance (`motionHumanTiming.transport`), and at least
+   * time of its distance (`humanTimingTransport`), and at least
    * what its arm's arc needs within the audit's travel bound (`place`) where
    * the performer's posture is known, so the reach the meeting's instant pins
    * meets the bound its arm is laid by.
@@ -100,14 +89,9 @@ export namespace touchReach {
     surface: MeetingSurface,
     point: IAutoMovieVector3,
   ): number {
-    const from: IAutoMovieVector3 = HumanHand.frame(
-      body,
-      bones,
-      side,
-      surface,
-      "relaxed",
-    ).point;
-    const free: number = motionHumanTiming.transport(
+    const from: IAutoMovieVector3 =
+      HumanHand.prepareFrame(body, side, surface, "relaxed")(bones).point;
+    const free: number = humanTimingTransport(
       AutoMovieEngineVector3.distance(point, from),
     );
     return entry === undefined
@@ -161,15 +145,13 @@ export namespace touchReach {
       (length > 1e-6
         ? { x: back.x / length, y: 0, z: back.z / length }
         : { x: -Math.sin(yaw), y: 0, z: -Math.cos(yaw) });
-    return laidReach(
+    return prepareLaidReach(
       body,
       reached,
       entry.pose,
       side,
       effector,
-      { point, normal },
-      tangent,
-    );
+    )({ point, normal }, tangent);
   }
 }
 
@@ -200,54 +182,45 @@ type ILaidReachPlace = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
  * Parameter entry: The pose the arm leaves from.
  * Parameter side: The hand.
  * Parameter effector: The part of the hand laid on the place.
- * Parameter place: The place's point and outward normal, world.
- * Parameter tangent: Which tangent the effector lies along.
- * Parameter read: The caller's exact FK workspace, when it lends one.
- * Parameter project: The caller's range-of-motion projector, when it lends one.
- * Returns: Seconds.
+ * Returns: For the place's point and outward normal, world, and the tangent
+ * the effector lies along, seconds.
  */
-function laidReach(
+function prepareLaidReach(
   body: IAutoMovieMotionHumanBody,
   reached: IAutoMovieMotionHumanPosture,
   entry: IAutoMoviePose,
   side: AutoMovieHumanSide,
   effector: IAutoMovieMotionHumanTouchEffector.IEffector,
+): (
   place: ILaidReachPlace,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
-  read?: ReturnType<typeof prepareHumanPoseResolution>,
-  project?: ReturnType<typeof prepareHumanPostureProjection>,
-): number {
-  const goal: IAutoMovieHumanLimbGoal = AutoMovieMotionHumanTouchLaid.rest(
-    body,
-    reached,
-    side,
-    effector,
-    place,
-    tangent,
-    AutoMovieMotionHumanBend.hang(body, reached, side),
-    "arm",
-  );
-  const arrival: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.angles(
-      resolveHumanPosture.seeded(
-        body,
-        {
-          ...reached,
-          limbs: { ...reached.limbs, [`${side}Arm`]: goal },
-        },
-        undefined,
-        undefined,
-        read,
-        undefined,
-        project,
-      ).pose,
+) => number {
+  const hang: IAutoMovieVector3 =
+    AutoMovieMotionHumanBend.prepareHang(body, side)(reached);
+  const angles = prepareHumanArmAnglesAngles(side);
+  const leaving: IAutoMovieMotionHumanArmAngles.IAngles = angles(entry);
+  const resolve = prepareResolveHumanPosture(body);
+  const reaching = prepareHumanArmObservationReaching(body, side);
+  const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+  return (
+    place: ILaidReachPlace,
+    tangent: IAutoMovieMotionHumanTouchForm.Tangent,
+  ): number => {
+    const laid = prepareHumanTouchLaidRest(
+      body,
       side,
+      effector,
+      tangent,
+      "arm",
     );
-  return AutoMovieMotionHumanArmPlanned.reaching(
-    body,
-    reached,
-    side,
-    AutoMovieMotionHumanArm.angles(entry, side),
-    arrival,
-  );
+    const goal: IAutoMovieHumanLimbGoal = laid(reached, place, hang);
+    const arrival: IAutoMovieMotionHumanArmAngles.IAngles =
+      angles(
+        resolve({
+            ...reached,
+            limbs: { ...reached.limbs, [limb]: goal },
+          }).pose,
+      );
+    return reaching(reached, leaving, arrival);
+  };
 }

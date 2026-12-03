@@ -6,15 +6,16 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { contourStripOracle as O } from "./contourStripOracle";
-import { throwsError } from "./throwsError";
 import type { assertContourLoftBoundaryCore } from "./assertContourLoftBoundaryCore";
 import { contourLoftBoundaryOracle as B } from "./contourLoftBoundaryOracle";
+import { contourStripOracle as O } from "./contourStripOracle";
+import { throwsError } from "./throwsError";
 
 const { rectangle, edges, aligned }: typeof B = B;
 
 /**
- * Preserve explicit extrema, interior slits, empty input and global refusal scenarios.
+ * Preserve explicit extrema, interior slits, empty input and global refusal
+ * scenarios.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Executes the original portable loft calls and their actual mesh, construction, phase and omission assertions in the same order.
  * @evidence contracts/development/testing.md#independent-expectations Original polynomial formulas, oriented identity-edge counts and dimensioned expectations remain unchanged; no implementation snapshot supplies an oracle.
@@ -178,7 +179,7 @@ export function assertContourLoftBoundaryCompletion(
           ...input,
           sections: [...sections].reverse(),
         }),
-      "Finite increasing",
+      "Increasing section coordinates",
     ),
   );
 

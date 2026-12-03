@@ -22,7 +22,7 @@ import type { IAutoMovieCompiledFormation } from "./IAutoMovieCompiledFormation"
 import type { IAutoMovieFormationMotion } from "./IAutoMovieFormationMotion";
 import type { IAutoMoviePracticalLightBinding } from "./IAutoMoviePracticalLightBinding";
 import type { IAutoMovieProductionFrameRate } from "./IAutoMovieProductionFrameRate";
-import type { IAutoMovieStagedSet } from "./IAutoMovieStagedSet";
+import type { IAutoMovieStagedSetSuccess } from "./IAutoMovieStagedSetSuccess";
 
 /**
  * The inputs of {@link performShot}: the script, the staged world and the beat's
@@ -37,7 +37,7 @@ export interface IAutoMoviePerformShotProps {
   script: IAutoMovieScript;
 
   /** The validated stage result, the one coordinate authority for the shot. */
-  staged: IAutoMovieStagedSet.ISuccess;
+  staged: IAutoMovieStagedSetSuccess;
 
   /** The beat's performance: beat id, duration, draft and revise pass. */
   performance: IAutoMoviePerformance;
@@ -89,30 +89,7 @@ export interface IAutoMoviePerformShotProps {
    * height. The clock sets the frames moving camera paths are keyed at:
    * omitted, the camera compiler keys at 24 frames per second.
    */
-  frameFormat?: {
-    /**
-     * Delivery width in pixels used only through width/height. A side that is
-     * not greater than zero selects the square-frame fallback; finite positive
-     * dimensions are the caller's premise.
-     */
-    width: number;
-    /**
-     * Delivery height in pixels used as the aspect-ratio denominator; the same
-     * non-positive-side fallback applies.
-     */
-    height: number;
-
-    /**
-     * Delivery frames per second. Omitted, the camera compiler's 24 fps
-     * fallback applies. Without `frameRate` it must be a positive safe integer;
-     * with it, it must equal that rate's quotient. A violation of either is
-     * reported at `$input.frameFormat.fps`.
-     */
-    fps?: number;
-
-    /** Exact delivery frame rate when `fps` is fractional; read only with `fps`. */
-    frameRate?: IAutoMovieProductionFrameRate;
-  };
+  frameFormat?: IAutoMoviePerformShotProps.IFrameFormat;
 
   /**
    * Actor-registry membership; omitted, a bone target's actor is not checked
@@ -230,4 +207,33 @@ export interface IAutoMoviePerformShotProps {
    * restages `staged` from it beforehand, as `compileDefinedShot` does.
    */
   previous?: IAutoMovieBeatEndState | null;
+}
+
+/** Named shapes of `IAutoMoviePerformShotProps`. */
+export namespace IAutoMoviePerformShotProps {
+  /** The `frameFormat` of `IAutoMoviePerformShotProps`. */
+  export interface IFrameFormat {
+    /**
+     * Delivery width in pixels used only through width/height. A side that is
+     * not greater than zero selects the square-frame fallback; finite positive
+     * dimensions are the caller's premise.
+     */
+    width: number;
+    /**
+     * Delivery height in pixels used as the aspect-ratio denominator; the same
+     * non-positive-side fallback applies.
+     */
+    height: number;
+
+    /**
+     * Delivery frames per second. Omitted, the camera compiler's 24 fps
+     * fallback applies. Without `frameRate` it must be a positive safe integer;
+     * with it, it must equal that rate's quotient. A violation of either is
+     * reported at `$input.frameFormat.fps`.
+     */
+    fps?: number;
+
+    /** Exact delivery frame rate when `fps` is fractional; read only with `fps`. */
+    frameRate?: IAutoMovieProductionFrameRate;
+  }
 }

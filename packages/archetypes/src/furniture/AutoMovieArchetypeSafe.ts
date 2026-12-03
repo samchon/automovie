@@ -1,140 +1,129 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSafeData } from "./internal/AutoMovieArchetypeSafeData";
 
-/** Constructs the safe archetype from its recipe. */
+/** Constructs a closed steel safe with a fixed front-door hinge frame. */
 export namespace AutoMovieArchetypeSafe {
-/**
- * A gun safe: a steel body whose door fills the front's clear opening, hung on
- * a hinge at one side.
- *
- * The safe stands on the floor with its back on the origin's `Z` and its front
- * at `+Z`, centred on `X`. The door is a slab of the maker's thickness and
- * clear opening, flush with the front and centred in it, framed by the front's
- * stiles and rails, which leave the outside's width and height. `door` is its
- * hinge on the side `hinge` names as seen from in front; a positive travel
- * would swing the door out toward `+Z`, but the hinge states no travel, since
- * no source read gives the door's swing. The dial and the handle are not built:
- * no source read places them.
- *
- * It rests on its steel body: steel on concrete (`AutoMovieArchetypeFriction`).
- *
- * @param params The hinge side and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The safe.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeSafe.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeSafe.Affordance, AutoMovieArchetypeSafe.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension>(
-      "safe",
-      AutoMovieArchetypeSafe.UNITS,
-      seed,
-      params,
-    );
-  const s: number =
-    ArchetypeDraw.choice("safe", "hinge", params.hinge ?? "right", [
-      "left",
-      "right",
-    ]) === "right"
-      ? 1
-      : -1;
-  const d: Record<AutoMovieArchetypeSafe.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeSafe.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * Build a closed steel safe with its back at model Z zero.
+   *
+   * The body is centred in X and rests on the floor. The front door fills the
+   * opening between the two stiles and two horizontal rails.
+   *
+   * @param params Optional hinge side, scene object ID and dimensions equal to
+   *   their recorded band values.
+   * @param seed Numeric seed for omitted dimensions. This model's bands have
+   *   equal endpoints.
+   * @returns The closed safe and its resting `door` hinge frame.
+   * @throws {AutoMovieArchetypeRefusal} If hinge side or a fixed value is
+   *   inadmissible.
+   */
+  export function create(
+    params: AutoMovieArchetypeSafe.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeSafe.Affordance,
     AutoMovieArchetypeSafe.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "gun safe",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const steel: string = "#2f3236";
-  const door: number = d.door;
-  const back: number = d.depth - door;
-  const front: number = d.depth - door / 2;
-  const middle: number = d.height / 2;
-  const stile: number = (d.width - d.clearWidth) / 2;
-  const rail: number = (d.height - d.clearHeight) / 2;
-  const options: AutoMovieArchetypeBuilder.IOptions = {
-    color: steel,
-    surface: "steel",
-  };
-  builder.box(
-    "body",
-    v(d.width, d.height, back),
-    v(0, middle, back / 2),
-    options,
-  );
-  for (const [id, sign] of [
-    ["stile-left", 1],
-    ["stile-right", -1],
-  ] as const)
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension>(
+        "safe",
+        AutoMovieArchetypeSafe.UNITS,
+        seed,
+        params,
+      );
+    const s: number = (params.hinge ?? "right") === "right" ? 1 : -1;
+    const d: Record<AutoMovieArchetypeSafe.Dimension, number> = draw.dimensions(
+      AutoMovieArchetypeSafe.BANDS,
+    );
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeSafe.Affordance,
+      AutoMovieArchetypeSafe.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "steel",
+      id: params.id,
+      name: "gun safe",
+      draw,
+    });
+    const steel: string = "#2f3236";
+    const door: number = d.door;
+    const back: number = d.depth - door;
+    const front: number = d.depth - door / 2;
+    const middle: number = d.height / 2;
+    const stile: number = (d.width - d.clearWidth) / 2;
+    const rail: number = (d.height - d.clearHeight) / 2;
+    const options: AutoMovieArchetypeBuilder.IOptions = {
+      color: steel,
+      surface: "steel",
+    };
     builder.box(
-      id,
-      v(stile, d.height, door),
-      v((sign * (d.width - stile)) / 2, middle, front),
+      "body",
+      AutoMovieEngineVector3.create(d.width, d.height, back),
+      AutoMovieEngineVector3.create(0, middle, back / 2),
       options,
     );
-  for (const [id, y] of [
-    ["rail-top", d.height - rail / 2],
-    ["rail-bottom", rail / 2],
-  ] as const)
-    builder.box(id, v(d.clearWidth, rail, door), v(0, y, front), options);
-  builder.box(
-    "door",
-    v(d.clearWidth, d.clearHeight, door),
-    v(0, middle, front),
-    {
-      color: "#3a3e43",
-    },
-  );
-  builder.affordance({
-    id: "door",
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(
-      v((s * d.clearWidth) / 2, middle, d.depth),
-      v(0, s, 0),
-      v(-s, 0, 0),
-    ),
-    extent: null,
-    parts: ["door"],
-  });
-  return builder.build(d.mass, { rests: "steel" });
-}
+    for (const [id, sign] of [
+      ["stile-left", 1],
+      ["stile-right", -1],
+    ] as const)
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(stile, d.height, door),
+        AutoMovieEngineVector3.create(
+          (sign * (d.width - stile)) / 2,
+          middle,
+          front,
+        ),
+        options,
+      );
+    for (const [id, y] of [
+      ["rail-top", d.height - rail / 2],
+      ["rail-bottom", rail / 2],
+    ] as const)
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(d.clearWidth, rail, door),
+        AutoMovieEngineVector3.create(0, y, front),
+        options,
+      );
+    builder.box(
+      "door",
+      AutoMovieEngineVector3.create(d.clearWidth, d.clearHeight, door),
+      AutoMovieEngineVector3.create(0, middle, front),
+      {
+        color: "#3a3e43",
+      },
+    );
+    builder.affordance({
+      id: "door",
+      kind: "hinge",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create((s * d.clearWidth) / 2, middle, d.depth),
+        AutoMovieEngineVector3.create(0, s, 0),
+        AutoMovieEngineVector3.create(-s, 0, 0),
+      ),
+      extent: null,
+      parts: ["door"],
+    });
+    return builder.build(d.mass, { rests: "steel" });
+  }
 
   /**
-   * The affordance id: `door`, the door's hinge on the side the parameter
-   * names, swinging toward `+Z`; it states no travel.
+   * `door` names the resting hinge frame on the selected side. The frame has no
+   * authored travel.
    */
   export type Affordance = "door";
 
   /**
-   * The free dimensions, metres unless stated:
-   *
-   * - `height`, `width`, `depth`: outside.
-   * - `clearHeight`, `clearWidth`: the door's clear opening.
-   * - `door`: the door's thickness.
-   * - `mass`: kilograms.
+   * Outside height, width and depth, door opening height and width and slab
+   * thickness in metres. `mass` is in kilograms.
    */
   export type Dimension =
     | "height"
@@ -145,7 +134,7 @@ export function create(
     | "door"
     | "mass";
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /** Metres for body and door geometry, kilograms for body mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
   > = {
@@ -158,22 +147,19 @@ export function create(
     mass: "kg",
   };
 
-  /**
-   * The parameters: the hinge side, and any free dimension fixed to a value
-   * inside its band.
-   */
+  /** Optional scene object ID, hinge side and values equal to the model's bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    /**
-     * The side the hinge is on, as seen by someone in front of the safe facing
-     * it: `left` is `-X`. Right when absent.
-     */
+    /** `left` places the hinge on `-X` and `right` on `+X`. Defaults to `right`. */
     hinge?: "left" | "right";
 
-    /** The model's id, unique in a scene; `safe` when absent. */
+    /** Scene object ID, defaulting to `safe`. */
     id?: string;
   }
 
-  /** The band of each free dimension. */
+  /**
+   * Fixed outside dimensions, door opening, slab thickness and mass from the
+   * BFX6030 catalogue record.
+   */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
     height: AutoMovieArchetypeBand.metres(
       59.25 * AutoMovieArchetypeUnits.INCH,

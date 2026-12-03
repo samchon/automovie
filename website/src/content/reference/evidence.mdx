@@ -53,7 +53,9 @@ These options select these respondents:
 | `development.behaviors` | Exports under `src/laws/`, `src/interactions/` and `src/consequences/` |
 | `development.composition` | Exports under `src/composition/`, which also cite the screenplay |
 
-With `development.composition`, every screenplay section and beat must be realized by some scene composition, and every scene file by the film that orders it. Under `narrative: { mode: "none" }`, the composition and entities must also realize every section of `docs/instructions/`, with no exclusion allowed, because no narrative layer cites them.
+With `development.composition`, the film must account for every screenplay scene file. Scene compositions account for every authored screenplay section and beat. For supplied text kept verbatim, use `narrative: { mode: "none", screenplay: "fixed" }`. Cite its scene files without adding headings.
+
+Under `narrative: { mode: "none" }`, composition and entities also realize every section of `docs/instructions/`. Those references require positive evidence.
 
 ## Writing an answer
 

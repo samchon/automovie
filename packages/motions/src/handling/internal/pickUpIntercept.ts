@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineViolationCollector } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -11,7 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGrasp } from "./HumanGrasp";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { pickUpAlong } from "./pickUpAlong";
 
 /*
  * Resolve a mounted prop's closure frame and incoming translation before
@@ -29,7 +34,7 @@ export function pickUpIntercept(
   /*
    * Report what the authored closure could not intercept.
    */
-  const refuse = (reason: string): never => {
+  function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "closeAt",
@@ -37,11 +42,11 @@ export function pickUpIntercept(
       reason,
       fix: `set closure within ${maximumTime} s and mount an unheld prop directly on a support translating steadily along the floor at up to ${maximumSpeed} m/s`,
     });
-  };
+  }
   if (
-    !(closeAt > 0) ||
-    !(closeAt <= maximumTime) ||
-    !(context.start + closeAt > context.start)
+    closeAt <= 0 ||
+    closeAt > maximumTime ||
+    context.offset + closeAt <= context.offset
   )
     return refuse(
       `the closure must be in (0, ${maximumTime}] s after the pickup starts`,
@@ -54,7 +59,8 @@ export function pickUpIntercept(
     prop.prop.mounted;
   if (
     mount === undefined ||
-    Object.values(context.entry.holds).includes(prop.prop.subject)
+    context.entry.holds.left === prop.prop.subject ||
+    context.entry.holds.right === prop.prop.subject
   )
     return refuse(
       "interception requires a prop on its initial mount with neither hand already holding it",
@@ -74,7 +80,8 @@ export function pickUpIntercept(
       "interception requires a rigid socket on a directly driven support",
     );
 
-  const frames: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const frames: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   frames.unitQuaternion(
     "socket.rotation",
     socket.frame.rotation,
@@ -92,39 +99,48 @@ export function pickUpIntercept(
   // an initial mount declaration, but its displayed frame no longer follows it.
   const localPosition: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     socket.frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(socket.frame.rotation, mount.offset.position),
+    AutoMovieEngineQuaternion.rotateVector(
+      socket.frame.rotation,
+      mount.offset.position,
+    ),
   );
   const localRotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(socket.frame.rotation, mount.offset.rotation);
+    AutoMovieEngineQuaternion.multiply(
+      socket.frame.rotation,
+      mount.offset.rotation,
+    );
 
-  const from: IAutoMovieRigidTransform = prop.frame(context.start);
-  const to: IAutoMovieRigidTransform = prop.frame(context.start + closeAt);
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to.position, from.position);
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(delta, 1 / closeAt);
+  const from: IAutoMovieRigidTransform = prop.frame(context.offset);
+  const to: IAutoMovieRigidTransform = prop.frame(context.offset + closeAt);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    to.position,
+    from.position,
+  );
+  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    delta,
+    1 / closeAt,
+  );
 
-  // This variant covers a slow conveyor with a constant horizontal course.
+  // This variant covers a slow conveyor with a constant horizontal trajectory.
   // The speed cap and frame tolerance are provisional domain bounds.
   const tolerance: number = 1e-6;
   if (
-    !(
-      Math.abs(velocity.y) <= tolerance &&
-      AutoMovieEngineVector3.length(velocity) > tolerance &&
-      AutoMovieEngineVector3.length(velocity) <= maximumSpeed + tolerance
-    )
+    Math.abs(velocity.y) > tolerance ||
+    AutoMovieEngineVector3.length(velocity) <= tolerance ||
+    AutoMovieEngineVector3.length(velocity) > maximumSpeed + tolerance
   )
     refuse(
       "the mounted prop's translation exceeds the horizontal conveyor bounds",
     );
   // The callback authors a first-degree translation and constant rotation.
-  // Samples check that premise at frame resolution; the velocity retains its
-  // signed world direction so either direction along the belt is supported.
-  const intervals: number = Math.ceil(closeAt * samplesPerSecond);
-  for (let i: number = 0; i <= intervals; ++i) {
-    const share: number = i / intervals;
-    const seconds: number = context.start + closeAt * share;
+  // Its ends and its middle check that premise, as three points decide a
+  // line; the velocity retains its signed world direction so either
+  // direction along the belt is supported.
+  for (const ratio of [0, 0.5, 1]) {
+    const t: number = context.offset + closeAt * ratio;
     const sample: IAutoMovieRigidTransform =
-      i === 0 ? from : i === intervals ? to : prop.frame(seconds);
-    const carrier: IAutoMovieRigidTransform = support.frame(seconds);
+      ratio === 0 ? from : ratio === 1 ? to : prop.frame(t);
+    const carrier: IAutoMovieRigidTransform = support.frame(t);
     frames.unitQuaternion(
       "support.rotation",
       carrier.rotation,
@@ -133,48 +149,54 @@ export function pickUpIntercept(
     frames.unitQuaternion("prop.rotation", sample.rotation, "prop rotation");
     if (frames.items.length !== 0)
       refuse(
-        `the conveyor frame at ${seconds} s is invalid: ${frames.items[0]!.expected}`,
+        `the conveyor frame at ${t} s is invalid: ${frames.items[0]!.expected}`,
       );
 
     if (
-      !(
-        AutoMovieEngineQuaternion.angle(
-          sample.rotation,
-          AutoMovieEngineQuaternion.multiply(carrier.rotation, localRotation),
-        ) <= tolerance &&
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            sample.position,
-            AutoMovieEngineVector3.add(
-              carrier.position,
-              AutoMovieEngineQuaternion.rotateVector(carrier.rotation, localPosition),
+      AutoMovieEngineQuaternion.angle(
+        sample.rotation,
+        AutoMovieEngineQuaternion.multiply(carrier.rotation, localRotation),
+      ) > tolerance ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          sample.position,
+          AutoMovieEngineVector3.add(
+            carrier.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              carrier.rotation,
+              localPosition,
             ),
           ),
-        ) <= tolerance
-      )
+        ),
+      ) > tolerance
     )
       refuse(
         "the prop's displayed frame does not follow its initial mount through closure",
       );
     if (
-      !(
-        AutoMovieEngineQuaternion.angle(from.rotation, sample.rotation) <= tolerance &&
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            sample.position,
-            AutoMovieEngineVector3.add(from.position, AutoMovieEngineVector3.scale(delta, share)),
+      AutoMovieEngineQuaternion.angle(from.rotation, sample.rotation) >
+        tolerance ||
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(
+          sample.position,
+          AutoMovieEngineVector3.add(
+            from.position,
+            AutoMovieEngineVector3.scale(delta, ratio),
           ),
-        ) <= tolerance
-      )
+        ),
+      ) > tolerance
     )
       refuse(
         "the mounted prop's sampled frames turn or depart from uniform translation",
       );
   }
   return {
-    target: HumanGrasp.at(prop.prop, context.params.handle, to),
+    target: pickUpAlong(
+      context,
+      HumanGraspTarget(prop.prop, context.params.handle).at(to),
+    ),
     frame: to,
-    seconds: closeAt,
+    time: closeAt,
     velocity: { ...velocity, y: 0 },
   };
 }
@@ -185,13 +207,9 @@ export function pickUpIntercept(
 const maximumSpeed: number = 0.25;
 
 /*
- * The provisional interception horizon bounds the number of frame reads.
+ * The provisional interception horizon, seconds.
  */
 const maximumTime: number = 2;
-/*
- * Frame checks are at most one 120 Hz interval apart.
- */
-const samplesPerSecond: number = 120;
 
 /*
  * The record of `IPickUpInterceptResult`'s site.
@@ -208,7 +226,7 @@ type IPickUpInterceptResult = {
   /*
    * Seconds from action time zero to closure.
    */
-  seconds: number;
+  time: number;
   /*
    * The support's horizontal velocity in world metres per second.
    */

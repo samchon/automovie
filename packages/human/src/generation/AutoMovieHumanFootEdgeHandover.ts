@@ -1,6 +1,5 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
-
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The hand-over of a plantar contact edge's tangent and curvature from the
@@ -16,19 +15,16 @@ import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
  */
 export namespace AutoMovieHumanFootEdgeHandover {
   /**
-   * An edge's curvature: none on the floor, the derived channel once round the
-   * heel's corner.
+   * Share of the derived tangent and curvature as a contact edge rises over
+   * the floor.
    *
-   * @param height The edge's height over the floor, mm.
    * @param corner The heel's posterior corner's height, mm.
-   * @param derived The edge's derived curvature from its neighbours.
+   * @returns The share at an edge height over the floor, in millimetres.
    */
-  export function curvature(
-    height: number,
-    corner: number,
-    derived: number,
-  ): number {
-    return G.smooth(height / corner) * derived;
+  export function prepareCorner(corner: number): (height: number) => number {
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    return (height: number): number => smooth(height / corner);
   }
 
   /**
@@ -42,20 +38,17 @@ export namespace AutoMovieHumanFootEdgeHandover {
    * the edge at the far border, 75 mm off against the other edge's 22 mm, and
    * the sole's piece turned back on itself.
    *
-   * @param height The edge's height over the floor, mm.
-   * @param corner The heel's posterior corner's height, mm.
+   * @param weight The prepared share at the edge's height.
    * @param before The neighbour before the edge in the ring's sense.
    * @param edge The edge's own point.
    * @param after The neighbour after it.
    */
   export function tangent(
-    height: number,
-    corner: number,
+    weight: number,
     before: AutoMovieVector2Tuple,
     edge: AutoMovieVector2Tuple,
     after: AutoMovieVector2Tuple,
   ): AutoMovieVector2Tuple {
-    const w: number = G.smooth(height / corner);
     const d1: number =
       Math.hypot(edge[0] - before[0], edge[1] - before[1]) || 1;
     const d2: number = Math.hypot(after[0] - edge[0], after[1] - edge[1]) || 1;
@@ -73,7 +66,7 @@ export namespace AutoMovieHumanFootEdgeHandover {
     const from: number = Math.PI;
     let delta: number = Math.atan2(by, bx) - from;
     delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-    const angle: number = from + w * delta;
+    const angle: number = from + weight * delta;
 
     return [Math.cos(angle), Math.sin(angle)];
   }

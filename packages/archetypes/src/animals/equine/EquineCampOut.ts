@@ -1,14 +1,14 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineComfortCue } from "../AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { EquineBodyPose } from "./EquineBodyPose";
@@ -53,7 +53,10 @@ export namespace EquineCampOut {
     const shoulders: IAutoMovieVector3 = EquineBodyPose.point(
       start.trunk,
       AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(body.chains.leftFore[0]!, body.chains.rightFore[0]!),
+        AutoMovieEngineVector3.add(
+          body.chains.leftFore[0]!,
+          body.chains.rightFore[0]!,
+        ),
         0.5,
       ),
     );
@@ -87,6 +90,22 @@ export namespace EquineCampOut {
       });
     }
     const half: number = (1 - LOWER) / HINDS.length;
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const timeOf: (travel: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    const transfers: readonly ReturnType<typeof EquineStanceSupport.prepareBlend>[] =
+      loads.map((motion: AutoMovieArchetypeFrame.IMotion, index: number) =>
+        EquineStanceSupport.prepareBlend(states[index]!.trunk, motion),
+      );
+    const arcs: readonly ((share: number) => IAutoMovieVector3)[] = HINDS.map(
+      (limb: AutoMovieArchetypeQuadrupedBody.Limb, index: number): (share: number) => IAutoMovieVector3 =>
+        EquineStanceSupport.prepareArc(
+          states[index]!.anchors[limb],
+          states[index + 1]!.anchors[limb],
+          LIFT,
+        ),
+    );
     return {
       cue,
       start,
@@ -109,12 +128,16 @@ export namespace EquineCampOut {
           {
             label: `${limb}Off`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime(LOWER + (k + LOAD) * half),
+            time: timeOf(
+              LOWER + (k + LOAD) * half,
+            ),
           },
           {
             label: `${limb}On`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime(LOWER + (k + 1) * half),
+            time: timeOf(
+              LOWER + (k + 1) * half,
+            ),
           },
         ],
       ),
@@ -140,11 +163,7 @@ export namespace EquineCampOut {
         const limb: AutoMovieArchetypeQuadrupedBody.Limb = HINDS[k]!;
         if (local <= LOAD)
           return {
-            trunk: EquineStanceSupport.blend(
-              before.trunk,
-              loads[k]!,
-              local / LOAD,
-            ),
+            trunk: transfers[k]!(local / LOAD),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
         return {
@@ -153,12 +172,7 @@ export namespace EquineCampOut {
             ...EquineStanceSupport.placed(before.anchors),
             [limb]: {
               kind: "placed",
-              anchor: EquineStanceSupport.arc(
-                before.anchors[limb],
-                states[k + 1]!.anchors[limb],
-                AutoMovieEngineMotionSampling.minimumJerkShare((local - LOAD) / (1 - LOAD)),
-                LIFT,
-              ),
+              anchor: arcs[k]!(eased((local - LOAD) / (1 - LOAD))),
               fold: 0,
             },
           },
@@ -186,33 +200,42 @@ export namespace EquineCampOut {
     heading: IAutoMovieQuaternion,
   ): number {
     const chain: readonly IAutoMovieVector3[] = body.chains[limb];
-    const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(chain[4]!, chain[3]!);
+    const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      chain[4]!,
+      chain[3]!,
+    );
     const hip: IAutoMovieVector3 = EquineBodyPose.point(start.trunk, chain[0]!);
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       start.anchors[limb],
       terminal,
     );
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(heading);
-    const local = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(point, shoulders));
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(heading);
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, shoulders),
+      );
+    }
     const h: IAutoMovieVector3 = local(hip);
-    const a: IAutoMovieVector3 = local(AutoMovieEngineVector3.add(ankle, offset));
+    const a: IAutoMovieVector3 = local(
+      AutoMovieEngineVector3.add(ankle, offset),
+    );
     const wanted: number = AutoMovieEngineVector3.distance(hip, ankle) - ROOM;
     const across: number = h.x - a.x;
     const r: number = Math.sqrt(Math.max(0, wanted * wanted - across * across));
     const rho: number = Math.hypot(h.y, h.z);
     const q: number = Math.hypot(a.y, a.z);
-    const angle = (y: number, z: number): number => {
+    function angle(y: number, z: number): number {
       const raw: number = Math.atan2(y, z);
       return raw < 0 ? raw + 2 * Math.PI : raw;
-    };
+    }
     const cosine: number = (rho * rho + q * q - r * r) / (2 * rho * q);
     const phi: number = Math.acos(Math.max(-1, Math.min(1, cosine)));
     const needed: number = angle(a.y, a.z) - angle(h.y, h.z) - phi;
     return Math.max(0, (needed * 180) / Math.PI);
   }
 }
-
 
 /*
  * The share of a lifting step spent moving the weight off the hoof before it

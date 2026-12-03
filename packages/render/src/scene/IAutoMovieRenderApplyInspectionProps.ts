@@ -33,6 +33,13 @@ export interface IAutoMovieRenderApplyInspectionProps {
   markKinds?: readonly string[];
 
   /**
+   * Reference images the subject supplies by name, such as a storyboard, plan
+   * or photo, which a request's `underlay` lays on the floor. The inspection
+   * borrows them and never disposes them. Absent supplies none.
+   */
+  references?: Readonly<Record<string, THREE.Texture>>;
+
+  /**
    * The WebGL renderer drawing the scene, whose local clipping a section needs
    * switched on. Absent, a section sets the planes on the materials and a
    * renderer must have local clipping on to honour them.

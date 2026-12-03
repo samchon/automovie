@@ -1,14 +1,15 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSwing } from "../AutoMovieArchetypeSwing";
 
 /*
@@ -39,7 +40,7 @@ export function rideSwing(
 ): AutoMovieArchetypeSwing.IRideResult {
   const length: number = ride.length;
   const hanging: number = swing.dimensions.pivot! - swing.dimensions.clearance!;
-  if (!(length > 0 && length <= hanging + 1))
+  if (length <= 0 || length > hanging + 1)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "swing",
@@ -50,9 +51,7 @@ export function rideSwing(
         "the pendulum length runs from the pivot to the seated centre of mass",
       fix: "give the distance from the beam to the rider's centre of mass",
     });
-  if (
-    !(Math.abs(ride.start) < 60 && ride.increment >= 0 && ride.increment < 15)
-  )
+  if (Math.abs(ride.start) >= 60 || ride.increment < 0 || ride.increment >= 15)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "swing",
@@ -76,25 +75,27 @@ export function rideSwing(
     );
     turns.push(turns[k]! >= 0 ? -amplitude : amplitude);
   }
-  const angle = (seconds: number): number => {
+  const swung: (angleDeg: number) => IAutoMovieTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle(AXIS);
+  function angle(t: number): number {
     const k: number = Math.max(
       0,
-      Math.min(ride.halves - 1, Math.floor(seconds / half)),
+      Math.min(ride.halves - 1, Math.floor(t / half)),
     );
-    const tau: number = Math.max(0, Math.min(half, seconds - k * half));
+    const tau: number = Math.max(0, Math.min(half, t - k * half));
     const from: number = turns[k]!;
     const to: number = turns[k + 1]!;
     return (from + to) / 2 + ((from - to) / 2) * Math.cos(omega * tau);
-  };
+  }
   return {
     half,
     turns,
     angle,
-    seat: (seconds: number): IAutoMovieTransform =>
+    seat: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
         translation: { x: 0, y: swing.dimensions.pivot!, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(AXIS, -angle(seconds)),
+        rotation: swung(-angle(t)),
       }),
   };
 }

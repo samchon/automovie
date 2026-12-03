@@ -11,10 +11,10 @@
  */
 export interface IAutoMovieMotionHumanSimulationWindow {
   /** First film second of the window, its frame zero. */
-  from: number;
+  start: number;
 
   /** Last film second; the window ends at the 120 Hz grid instant nearest it. */
-  to: number;
+  end: number;
 
   /** The performers the solver takes; every performer when absent. */
   subjects?: string[];

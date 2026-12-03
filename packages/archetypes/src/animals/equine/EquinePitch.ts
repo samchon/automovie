@@ -1,7 +1,15 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /*
  * The trunk's height and pitch through a jump: the push-off, a flight about the
@@ -96,7 +104,7 @@ export namespace EquinePitch {
   }
 
   /**
-   * The root's offset from its course placement and the trunk's pitch at one
+   * The root's offset from its trajectory placement and the trunk's pitch at one
    * second.
    */
   export interface ITilt {
@@ -125,7 +133,6 @@ export namespace EquinePitch {
     absorb: number,
   ): IPlan {
     const flight: number = landing - takeoff;
-    const g: number = AutoMovieEngineGravity.STANDARD;
     return {
       push,
       takeoff,
@@ -135,7 +142,9 @@ export namespace EquinePitch {
       rise: (TURN * flight) / 2,
       turn: -TURN,
       launch:
-        (g * flight * (flight + absorb - landing)) /
+        (AutoMovieEngineGravity.STANDARD *
+          flight *
+          (flight + absorb - landing)) /
         (2 * flight + takeoff - push + absorb - landing),
     };
   }
@@ -143,98 +152,120 @@ export namespace EquinePitch {
   /*
    * The tilt at a film second.
    * Parameter pitch: The plan.
-   * Parameter seconds: The film second.
-   * Returns: The tilt; zero outside the push-off, flight and landing stance.
+   * Returns: The reader of the film second: the tilt; zero outside the
+   * push-off, flight and landing stance.
    */
-  export function at(pitch: IPlan, seconds: number): ITilt {
+  export function prepareAt(pitch: IPlan): (t: number) => ITilt {
     const { push, takeoff, landing, absorb, centre, rise, turn, launch } =
       pitch;
-    if (!(seconds > push && seconds < absorb)) return { y: 0, z: 0, pitch: 0 };
-    const g: number = AutoMovieEngineGravity.STANDARD;
     const flight: number = landing - takeoff;
-    let height: number;
-    let angle: number;
-    if (seconds <= takeoff) {
-      const tau: number = seconds - push;
-      height = (launch * tau * tau) / (2 * (takeoff - push));
-      angle = hermite(0, 0, rise, turn, tau / (takeoff - push), takeoff - push);
-    } else if (seconds >= landing) {
-      const left: number = absorb - seconds;
-      height =
-        (-(launch - g * flight) * left * left) / (2 * (absorb - landing));
-      angle = hermite(
+    const lifting: (u: number) => number =
+      AutoMovieEngineMath.prepareCubicHermiteValue(
+        0,
+        0,
+        rise,
+        turn,
+        takeoff - push,
+      );
+    const settling: (u: number) => number =
+      AutoMovieEngineMath.prepareCubicHermiteValue(
         rise + turn * flight,
         turn,
         0,
         0,
-        (seconds - landing) / (absorb - landing),
         absorb - landing,
       );
-    } else {
-      const tau: number = seconds - takeoff;
-      height =
-        (launch * (takeoff - push)) / 2 + launch * tau - (g * tau * tau) / 2;
-      angle = rise + turn * tau;
-    }
-    const turned: ITilt = about(centre, angle);
-    return { ...turned, y: turned.y + height };
+    return (t: number): ITilt => {
+      if (t <= push || t >= absorb) return { y: 0, z: 0, pitch: 0 };
+      let height: number;
+      let angle: number;
+      if (t <= takeoff) {
+        const tau: number = t - push;
+        height = (launch * tau * tau) / (2 * (takeoff - push));
+        angle = lifting(tau / (takeoff - push));
+      } else if (t >= landing) {
+        const left: number = absorb - t;
+        height =
+          (-(launch - AutoMovieEngineGravity.STANDARD * flight) * left * left) /
+          (2 * (absorb - landing));
+        angle = settling((t - landing) / (absorb - landing));
+      } else {
+        const tau: number = t - takeoff;
+        height =
+          (launch * (takeoff - push)) / 2 +
+          launch * tau -
+          (AutoMovieEngineGravity.STANDARD * tau * tau) / 2;
+        angle = rise + turn * tau;
+      }
+      const turned: ITilt = about(centre, angle);
+      return { ...turned, y: turned.y + height };
+    };
   }
 
   /*
-   * The body's world placement: a course placement turned about the body's up
+   * The body's world placement: a trajectory placement turned about the body's up
    * axis by a lateral figure's heading offset, then offset and pitched by a
    * tilt in the body's own frame.
-   * Parameter placement: The course placement.
-   * Parameter yaw: The heading offset, degrees, positive to the left.
-   * Parameter tilt: The tilt, if any.
-   * Returns: The placement unchanged without either, else a new one.
+   * Returns: The reader of the trajectory placement, the heading offset in
+   * degrees, positive to the left, and the tilt, if any: the placement
+   * unchanged without either, else a new one.
    */
-  export function place(
+  export function preparePlace(): (
     placement: IAutoMovieTransform,
     yaw: number,
     tilt: ITilt | undefined,
-  ): IAutoMovieTransform {
-    if (
-      yaw === 0 &&
-      (tilt === undefined || (tilt.y === 0 && tilt.z === 0 && tilt.pitch === 0))
-    )
-      return placement;
-    return {
-      translation: AutoMovieEngineVector3.add(
-        placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-          x: 0,
-          y: tilt?.y ?? 0,
-          z: tilt?.z ?? 0,
-        }),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          placement.rotation,
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+  ) => IAutoMovieTransform {
+    const turnUp: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const turnSide: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    return (
+      placement: IAutoMovieTransform,
+      yaw: number,
+      tilt: ITilt | undefined,
+    ): IAutoMovieTransform => {
+      if (
+        yaw === 0 &&
+        (tilt === undefined ||
+          (tilt.y === 0 && tilt.z === 0 && tilt.pitch === 0))
+      )
+        return placement;
+      return {
+        translation: AutoMovieEngineVector3.add(
+          placement.translation,
+          AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+            x: 0,
+            y: tilt?.y ?? 0,
+            z: tilt?.z ?? 0,
+          }),
         ),
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          (-(tilt?.pitch ?? 0) * 180) / Math.PI,
+        rotation: AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(placement.rotation, turnUp(yaw)),
+          turnSide((-(tilt?.pitch ?? 0) * 180) / Math.PI),
         ),
-      ),
-      scale: AutoMovieArchetypeFrame.UNIT,
+        scale: AutoMovieArchetypeFrame.UNIT,
+      };
     };
   }
 
   /*
    * A placement pitched by a lean about its own root on the floor.
-   * Parameter placement: The placement.
-   * Parameter degrees: The lean, degrees, positive nose-down.
-   * Returns: The placement unchanged without a lean, else a new one.
+   * Returns: The reader of the placement and the lean, degrees, positive
+   * nose-down: the placement unchanged without a lean, else a new one.
    */
-  export function lean(
+  export function prepareLean(): (
     placement: IAutoMovieTransform,
     degrees: number,
-  ): IAutoMovieTransform {
-    return degrees === 0
-      ? placement
-      : place(placement, 0, about({ y: 0, z: 0 }, (-degrees * Math.PI) / 180));
+  ) => IAutoMovieTransform {
+    const place: (
+      placement: IAutoMovieTransform,
+      yaw: number,
+      tilt: ITilt | undefined,
+    ) => IAutoMovieTransform = preparePlace();
+    return (placement: IAutoMovieTransform, degrees: number): IAutoMovieTransform =>
+      degrees === 0
+        ? placement
+        : place(placement, 0, about({ y: 0, z: 0 }, (-degrees * Math.PI) / 180));
   }
 
   /*
@@ -256,7 +287,7 @@ export namespace EquinePitch {
    * How far a tilt moves a point of the trunk forward.
    * Parameter tilt: The tilt.
    * Parameter point: The point, model metres.
-   * Returns: The fore-aft displacement in the course's frame, metres, positive
+   * Returns: The fore-aft displacement in the trajectory's frame, metres, positive
    * forward.
    */
   export function shift(tilt: ITilt, point: IPivot): number {
@@ -264,27 +295,6 @@ export namespace EquinePitch {
       tilt.z -
       point.y * Math.sin(tilt.pitch) +
       point.z * (Math.cos(tilt.pitch) - 1)
-    );
-  }
-
-  /*
-   * The cubic Hermite value at a share of an interval.
-   */
-  function hermite(
-    p0: number,
-    m0: number,
-    p1: number,
-    m1: number,
-    s: number,
-    length: number,
-  ): number {
-    const s2: number = s * s;
-    const s3: number = s2 * s;
-    return (
-      (2 * s3 - 3 * s2 + 1) * p0 +
-      (s3 - 2 * s2 + s) * length * m0 +
-      (-2 * s3 + 3 * s2) * p1 +
-      (s3 - s2) * length * m1
     );
   }
 }

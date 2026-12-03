@@ -3,10 +3,8 @@
  * owning mesh supplies the attribute; this transformation adds no fallback
  * value that could conceal an absent per-vertex input.
  */
-export const reliefWeightVertex: (vertexShader: string) => string = (
-  vertexShader: string,
-): string =>
-  vertexShader
+export function reliefWeightVertex(vertexShader: string): string {
+  return vertexShader
     .replace(
       "#include <common>",
       "#include <common>\nattribute float reliefWeight;\nvarying float vReliefWeight;",
@@ -15,3 +13,4 @@ export const reliefWeightVertex: (vertexShader: string) => string = (
       "#include <begin_vertex>",
       "#include <begin_vertex>\n\tvReliefWeight = reliefWeight;",
     );
+}

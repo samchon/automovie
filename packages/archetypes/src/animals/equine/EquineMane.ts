@@ -1,10 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
 
 /*
@@ -33,7 +31,10 @@ export function EquineMane(
     AutoMovieEngineVector3.subtract(rig.poll, rig.neck),
   );
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract({ x: 0, y: 1, z: 0 }, AutoMovieEngineVector3.scale(along, along.y)),
+    AutoMovieEngineVector3.subtract(
+      { x: 0, y: 1, z: 0 },
+      AutoMovieEngineVector3.scale(along, along.y),
+    ),
   );
 
   // The hair the hand closes on: a rod of the handful's diameter along the

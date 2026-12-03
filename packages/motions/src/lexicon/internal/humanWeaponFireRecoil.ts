@@ -8,14 +8,14 @@ import type {
  * A shot's muzzle rise: the held hand turns about the horizontal axis square to
  * the bore (`bore × up`, carrying the muzzle up), or about the tool's own side
  * (`axis × edge` in the hand) when the bore stands vertical, by `rise` degrees
- * over the shot's progress.
+ * over the shot's ratio.
  * Parameter rotation: The held hand's rotation at the shot.
  * Parameter axis: The tool's bore axis in the hand.
  * Parameter edge: The tool's edge direction in the hand.
  * Parameter rise: The muzzle's rise, degrees.
- * Returns: The bore, the rise's axis and the hand's rotation at a progress.
+ * Returns: The bore, the rise's axis and the hand's rotation at a ratio.
  */
-export function humanWeaponFireRecoil(
+export function prepareHumanWeaponFireRecoil(
   rotation: IAutoMovieQuaternion,
   axis: IAutoMovieVector3,
   edge: IAutoMovieVector3,
@@ -27,12 +27,14 @@ export function humanWeaponFireRecoil(
     AutoMovieEngineVector3.length(across) < 1e-6
       ? AutoMovieEngineQuaternion.rotateVector(rotation, AutoMovieEngineVector3.cross(axis, edge))
       : AutoMovieEngineVector3.normalize(across);
+  const turning: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(about);
   return {
     bore,
     about,
-    turned: (progress: number): IAutoMovieQuaternion =>
+    turned: (ratio: number): IAutoMovieQuaternion =>
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(about, rise * Math.min(1, progress)),
+        turning(rise * Math.min(1, ratio)),
         rotation,
       ),
   };
@@ -57,10 +59,10 @@ export namespace humanWeaponFireRecoil {
     about: IAutoMovieVector3;
 
     /*
-     * The hand's rotation at a progress, clamped at the rise.
-     * Parameter progress: The shot's progress.
+     * The hand's rotation at a ratio, clamped at the rise.
+     * Parameter ratio: The shot's ratio.
      * Returns: The hand's world rotation.
      */
-    turned(progress: number): IAutoMovieQuaternion;
+    turned(ratio: number): IAutoMovieQuaternion;
   }
 }

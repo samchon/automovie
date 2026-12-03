@@ -1,8 +1,8 @@
 import type {
   IAutoMovieRecoveryCameraSceneInput,
+  IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryMapPose,
-  IAutoMovieRecoveryImageFeaturesExtractionOperation,
-  IAutoMovieRecoveryCameraTracksLinkageOperation,
+  IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 import { AutoMovieRecoveryTrackLineage } from "@automovie/recovery";
 
@@ -13,12 +13,16 @@ interface IRecoverySceneFixture {
   points: [number, number, number][];
   poses: IAutoMovieRecoveryMapPose[];
   identities: number[][];
-  features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[];
-  pairs: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[1][number][];
+  features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[];
+  pairs: (readonly IAutoMovieRecoveryTrackPair[])[number][];
   comparisons: number;
 }
 
-/** Prescribed five-camera nonplanar visibility chain and artificial separated identities; this numerical seam neither extracts RGB features nor models photographic appearance. */
+/**
+ * Prescribed five-camera nonplanar visibility chain and artificial separated
+ * identities; this numerical seam neither extracts RGB features nor models
+ * photographic appearance.
+ */
 export function createRecoverySceneNumericalFixture(): IRecoverySceneFixture {
   const base: ReturnType<typeof createRecoveryMapNumericalFixture> =
     createRecoveryMapNumericalFixture();
@@ -100,58 +104,57 @@ export function createRecoverySceneNumericalFixture(): IRecoverySceneFixture {
           : [],
       ),
   );
-  const features: ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation>[] = views.map(
-    (
-      view: (typeof views)[number],
-      at: number,
-    ): ReturnType<IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation> => ({
-      rawCorners: identities[at]!.length,
-      validCandidates: identities[at]!.length,
-      selectedBeforeDescriptor: identities[at]!.length,
-      zeroDescriptors: 0,
-      invalidSupportDescriptors: 0,
-      points: identities[at]!.map(
-        (
-          identity: number,
-        ): ReturnType<
-          IAutoMovieRecoveryImageFeaturesExtractionOperation.Operation
-        >["points"][number] => {
-          const point: [number, number, number] = points[identity]!,
-            pose: IAutoMovieRecoveryMapPose = poses[at]!;
-          const x: number =
-            pose.rotation[0]! * point[0] +
-            pose.rotation[1]! * point[1] +
-            pose.rotation[2]! * point[2] +
-            pose.translation[0];
-          const y: number =
-            pose.rotation[3]! * point[0] +
-            pose.rotation[4]! * point[1] +
-            pose.rotation[5]! * point[2] +
-            pose.translation[1];
-          const z: number =
-            pose.rotation[6]! * point[0] +
-            pose.rotation[7]! * point[1] +
-            pose.rotation[8]! * point[2] +
-            pose.translation[2];
-          const descriptor: Float64Array = new Float64Array(128);
-          descriptor[identity] = 1;
-          return {
-            point: [
-              (view.camera.focalPx[0] * x + view.camera.skewPx * y) / z +
-                view.camera.principalPointPx[0],
-              (view.camera.focalPx[1] * y) / z +
-                view.camera.principalPointPx[1],
-            ],
-            descriptor,
-            scale: 1,
-            orientationRadians: 0,
-            response: 1,
-          };
-        },
-      ),
-    }),
-  );
-  const pairs: Parameters<IAutoMovieRecoveryCameraTracksLinkageOperation.Operation>[1][number][] = [];
+  const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] =
+    views.map(
+      (
+        view: (typeof views)[number],
+        at: number,
+      ): IAutoMovieRecoveryImageFeaturesExtraction.IResult => ({
+        rawCorners: identities[at]!.length,
+        validCandidates: identities[at]!.length,
+        selectedBeforeDescriptor: identities[at]!.length,
+        zeroDescriptors: 0,
+        invalidSupportDescriptors: 0,
+        points: identities[at]!.map(
+          (
+            identity: number,
+          ): IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number] => {
+            const point: [number, number, number] = points[identity]!,
+              pose: IAutoMovieRecoveryMapPose = poses[at]!;
+            const x: number =
+              pose.rotation[0]! * point[0] +
+              pose.rotation[1]! * point[1] +
+              pose.rotation[2]! * point[2] +
+              pose.translation[0];
+            const y: number =
+              pose.rotation[3]! * point[0] +
+              pose.rotation[4]! * point[1] +
+              pose.rotation[5]! * point[2] +
+              pose.translation[1];
+            const z: number =
+              pose.rotation[6]! * point[0] +
+              pose.rotation[7]! * point[1] +
+              pose.rotation[8]! * point[2] +
+              pose.translation[2];
+            const descriptor: Float64Array = new Float64Array(128);
+            descriptor[identity] = 1;
+            return {
+              point: [
+                (view.camera.focalPx[0] * x + view.camera.skewPx * y) / z +
+                  view.camera.principalPointPx[0],
+                (view.camera.focalPx[1] * y) / z +
+                  view.camera.principalPointPx[1],
+              ],
+              descriptor,
+              scale: 1,
+              orientationRadians: 0,
+              response: 1,
+            };
+          },
+        ),
+      }),
+    );
+  const pairs: (readonly IAutoMovieRecoveryTrackPair[])[number][] = [];
   let comparisons: number = 0;
   for (let first: number = 0; first < views.length; first++)
     for (let second: number = first + 1; second < views.length; second++) {

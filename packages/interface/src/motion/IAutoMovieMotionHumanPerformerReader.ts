@@ -1,8 +1,8 @@
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * A capability for reading another performer's body, resolved bones, root and
@@ -14,18 +14,16 @@ export interface IAutoMovieMotionHumanPerformerReader {
   body: IAutoMovieMotionHumanBody;
 
   /**
-   * Their displayed world bones at a film second.
+   * Prepare a demand for their displayed world bones.
    *
-   * @param seconds Film seconds.
    * @param requested Optional observed bone names; omission requests the
    *   complete displayed hierarchy.
-   * @returns Fresh resolved bones by rig bone, containing only requested
-   *   reachable bones when supplied.
+   * @returns The reader at a film second, giving fresh resolved bones by rig
+   *   bone. Only requested reachable bones are included when supplied.
    */
-  bones(
-    seconds: number,
-    requested?: ReadonlySet<AutoMovieHumanoidBone>,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  prepareBones(
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): (t: number) => IAutoMovieResolvedBones;
 
   /**
    * Where their placed actions put their root at a film second, readable while
@@ -44,13 +42,13 @@ export interface IAutoMovieMotionHumanPerformerReader {
    * group part by part), so the person read is composed before the one who
    * reads.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Their root.
    * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the second lies after
    *   their last placed action while later actions of theirs are still to be
    *   placed.
    */
-  root(seconds: number): IAutoMovieMotionHumanActionContext.IRoot;
+  root(t: number): IAutoMovieMotionHumanActionContext.IRoot;
 
   /**
    * Their placed posture at a film second, read under the same rule as `root`:
@@ -58,9 +56,9 @@ export interface IAutoMovieMotionHumanPerformerReader {
    * offset of a cut. An instanced member displays it moved (`instance`). Absent
    * where the context reads no placed path.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns Their posture.
    * @throws {AutoMovieMotionHumanRefusal} As `root` does.
    */
-  posture?(seconds: number): IAutoMovieMotionHumanPosture;
+  posture?(t: number): IAutoMovieMotionHumanPosture;
 }

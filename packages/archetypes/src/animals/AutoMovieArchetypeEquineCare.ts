@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -7,13 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 
 /**
  * The places a handler touches when caring for an equid, read from its parts:
@@ -46,7 +48,9 @@ export namespace AutoMovieArchetypeEquineCare {
    * @param animal The equid at rest.
    * @returns Its care points.
    */
-  export function of(animal: Pick<AutoMovieArchetype, "parts">): IPoints {
+  export function of(
+    animal: Pick<AutoMovieArchetype, "archetype" | "record" | "parts">,
+  ): IPoints {
     const parts: Map<string, IAutoMovieModelPart> = new Map(
       animal.parts.map(
         (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
@@ -57,14 +61,14 @@ export namespace AutoMovieArchetypeEquineCare {
     );
     const bound: Map<string, string> = new Map();
     const affordances: IAutoMovieAffordance[] = [];
-    const add = (
+    function add(
       id: string,
       part: string,
       point: IAutoMovieVector3,
       normal: IAutoMovieVector3,
       along: IAutoMovieVector3,
       held: number | null,
-    ): void => {
+    ): void {
       bound.set(id, part);
       affordances.push({
         id,
@@ -75,11 +79,14 @@ export namespace AutoMovieArchetypeEquineCare {
           ? {}
           : { grip: "power", aperture: 2 * held, symmetry: "round" }),
       });
-    };
+    }
 
-    // The barrel's sides at the middle of the trunk capsule, stroked backward.
-    const trunk: IBar = bar(parts.get("trunk")!);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(trunk.from, trunk.to, 0.5);
+    // The barrel's flanks at the middle of the trunk, stroked backward.
+    const trunk: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(animal, "trunk");
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      trunk.from,
+      trunk.to,
+    )(0.5);
     const back: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(trunk.from, trunk.to),
     );
@@ -90,7 +97,11 @@ export namespace AutoMovieArchetypeEquineCare {
       add(
         id,
         "trunk",
-        AutoMovieEngineVector3.addScaled(middle, { x: sign, y: 0, z: 0 }, trunk.radius),
+        AutoMovieEngineVector3.addScaled(
+          middle,
+          { x: sign, y: 0, z: 0 },
+          trunk.section.halfWidth,
+        ),
         { x: sign, y: 0, z: 0 },
         back,
         null,
@@ -126,7 +137,7 @@ export namespace AutoMovieArchetypeEquineCare {
       extent: null,
     });
 
-    // The saddle socket is the model's own frame carried by the trunk: a saddle prop made in that frame (`AutoMovieArchetypeEquineSaddleProp`) is laid on it.
+    // The saddle socket is the model's own frame carried by the trunk: a saddle prop made in that frame (`EquineSaddleProp`) is laid on it.
     bound.set("saddle", "trunk");
     affordances.push({
       id: "saddle",
@@ -145,24 +156,36 @@ export namespace AutoMovieArchetypeEquineCare {
       );
       const sign: number = limb.startsWith("left") ? 1 : -1;
       const outside: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.addScaled({ x: sign, y: 0, z: 0 }, axis, -sign * axis.x),
+        AutoMovieEngineVector3.addScaled(
+          { x: sign, y: 0, z: 0 },
+          axis,
+          -sign * axis.x,
+        ),
       );
       add(
         `${limb}Hoof`,
         id,
-        AutoMovieEngineVector3.lerp(pastern.from, pastern.to, 0.5),
+        AutoMovieEngineVector3.prepareLerp(pastern.from, pastern.to)(0.5),
         outside,
         axis,
         pastern.radius,
       );
     }
-    const rest: Map<string, IAutoMovieTransform> = new Map(
-      [...new Set(bound.values())].map(
-        (id: string): [string, IAutoMovieTransform] => [
-          id,
-          parts.get(id)!.transform!,
-        ],
-      ),
+    const bindings: Map<string, IBinding> = new Map(
+      affordances.map((record): [string, IBinding] => {
+        const part: string = bound.get(record.id)!;
+        const was: IAutoMovieTransform = parts.get(part)!.transform!;
+        return [
+          record.id,
+          {
+            part,
+            index: animal.parts.findIndex((candidate) => candidate.id === part),
+            record,
+            origin: { ...was.translation },
+            inverse: AutoMovieEngineQuaternion.inverse(was.rotation),
+          },
+        ];
+      }),
     );
     return {
       affordances,
@@ -170,11 +193,8 @@ export namespace AutoMovieArchetypeEquineCare {
         sample: AutoMovieArchetypeRide.IPose<string, string>,
         id: string,
       ): IAutoMovieTransform => {
-        const part: string | undefined = bound.get(id);
-        const record: IAutoMovieAffordance | undefined = affordances.find(
-          (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
-        );
-        if (part === undefined || record === undefined)
+        const binding: IBinding | undefined = bindings.get(id);
+        if (binding === undefined)
           throw new AutoMovieArchetypeRefusal({
             kind: "parameter",
             archetype: "equid",
@@ -184,13 +204,16 @@ export namespace AutoMovieArchetypeEquineCare {
             reason: `no care point ${id}`,
             fix: "name one of the equid's care points",
           });
-        const now: IAutoMovieTransform = sample.archetype.parts.find(
-          (candidate: IAutoMovieModelPart): boolean => candidate.id === part,
-        )!.transform!;
-        const was: IAutoMovieTransform = rest.get(part)!;
+        const posed: readonly IAutoMovieModelPart[] = sample.archetype.parts;
+        const indexed: IAutoMovieModelPart | undefined = posed[binding.index];
+        const now: IAutoMovieTransform = (
+          indexed?.id === binding.part
+            ? indexed
+            : posed.find((candidate) => candidate.id === binding.part)!
+        ).transform!;
         const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           now.rotation,
-          AutoMovieEngineQuaternion.inverse(was.rotation),
+          binding.inverse,
         );
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
@@ -199,14 +222,22 @@ export namespace AutoMovieArchetypeEquineCare {
               rotation: turn,
               translation: AutoMovieEngineVector3.subtract(
                 now.translation,
-                AutoMovieEngineQuaternion.rotateVector(turn, was.translation),
+                AutoMovieEngineQuaternion.rotateVector(turn, binding.origin),
               ),
             },
-            record.frame,
+            binding.record.frame,
           ),
         );
       },
     };
+  }
+
+  interface IBinding {
+    part: string;
+    index: number;
+    record: IAutoMovieAffordance;
+    origin: IAutoMovieVector3;
+    inverse: IAutoMovieQuaternion;
   }
 
   /*

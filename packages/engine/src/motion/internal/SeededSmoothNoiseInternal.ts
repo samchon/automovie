@@ -30,7 +30,7 @@ export namespace SeededSmoothNoiseInternal {
     maxFrequency: number,
     terms: number,
   ): void {
-    if (!(duration > 0) || !(maxFrequency > 0) || !(terms > 0))
+    if (duration <= 0 || maxFrequency <= 0 || terms <= 0)
       throw new Error(
         "Smooth noise needs a positive duration, frequency and term count",
       );
@@ -39,20 +39,23 @@ export namespace SeededSmoothNoiseInternal {
   /*
    * Preserve the original multiplication grouping for every actual term.
    */
-  export function oscillation(
+  export function prepareOscillation(
     rate: number,
     phase: number,
-    u: number,
     duration: number,
-  ): number {
-    return Math.sin(rate * u * duration + phase);
+  ): (u: number) => number {
+    return (u: number): number => Math.sin(rate * u * duration + phase);
   }
 
   /*
    * One owner of the original contact-preserving window and normalization.
    */
-  export function windowed(sum: number, u: number, normalizer: number): number {
-    const bump: number = 16 * u * u * (1 - u) * (1 - u);
-    return (bump * bump * sum) / normalizer;
+  export function prepareWindowed(
+    normalizer: number,
+  ): (sum: number, u: number) => number {
+    return (sum: number, u: number): number => {
+      const bump: number = 16 * u * u * (1 - u) * (1 - u);
+      return (bump * bump * sum) / normalizer;
+    };
   }
 }

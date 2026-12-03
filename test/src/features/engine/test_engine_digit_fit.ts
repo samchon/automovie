@@ -1,11 +1,30 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineVector3, AutoMovieEngineViolationCollector, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieFitDigitToTarget, IAutoMovieHumanoidSurfaces, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieViolationCollector } from "@automovie/interface";
 import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineSkeletonPose,
+  AutoMovieEngineVector3,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieFitDigitToTarget,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanBody } from "../internal/motionHumanBody";
+import { humanFixture } from "../internal/fixtures/humanFixture";
+import type { IHumanFixture } from "../internal/fixtures/IHumanFixture";
 
 /**
  * A reached point's bound, metres: #3444's first two acceptance lines (each
@@ -33,97 +52,124 @@ const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
  * A deterministic generator in [0, 1): Park and Miller's minimal standard
  * (1988).
  */
-const lcg = (seed: number): (() => number) => {
+function lcg(seed: number): () => number {
   let s: number = seed;
   return (): number => {
     s = (s * 16807) % 2147483647;
     return s / 2147483647;
   };
-};
+}
 
 /** A digit's joints, proximal to distal, as the rig names them. */
-const digitBones = (
+function digitBones(
   side: "left" | "right",
   digit: (typeof DIGITS)[number],
-): AutoMovieHumanoidBone[] =>
-  (digit === "Thumb"
-    ? ["Metacarpal", "Proximal", "Distal"]
-    : ["Proximal", "Intermediate", "Distal"]
-  ).map(
-    (s: string): AutoMovieHumanoidBone =>
-      `${side}${digit}${s}` as AutoMovieHumanoidBone,
-  );
+): readonly AutoMovieHumanoidBone[] {
+  return AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`);
+}
 
 /** A pose with the given digit joints over the rest. */
-const posed = (
-  body: IAutoMovieMotionHumanBody,
+function posed(
+  body: IDigitBody,
   joints: readonly IAutoMovieJointPose[],
-): IAutoMoviePose => ({
-  skeleton: body.skeleton.id,
-  root: null,
-  joints: [...joints],
-});
+): IAutoMoviePose {
+  return {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: [...joints],
+  };
+}
 
 /** A digit region's world point under a pose. */
-const surfaceAt = (
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
+function prepareSurfacePoint(
+  body: IDigitBody,
   region: AutoMovieHumanoidRegion,
-): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } => {
+): (pose: IAutoMoviePose) => IAutoMovieVector3 {
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[region];
-  const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(frame.bone)!;
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(frame, bone);
-};
+  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones([frame.bone]);
+  const point: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      frame,
+    );
+  return (pose: IAutoMoviePose): IAutoMovieVector3 =>
+    point(demand.map(pose)[index]!);
+}
 
 /** Random in-range angles of a digit's free axes. */
-const random = (
-  body: IAutoMovieMotionHumanBody,
+function random(
   bones: readonly AutoMovieHumanoidBone[],
+  constraints: readonly (IAutoMovieJointConstraint | null)[],
   draw: () => number,
-): IAutoMovieJointPose[] =>
-  bones.map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-    const c = AutoMovieEngineKinematics.getConstraint(
-      bone,
-      body.skeleton.bones.find((b) => b.bone === bone)?.constraint ?? null,
-    );
-    const pick = (
-      r: { min: number; max: number } | null | undefined,
-    ): number | null =>
-      r === null || r === undefined ? null : r.min + (r.max - r.min) * draw();
-    return {
-      bone,
-      flexion: pick(c?.flexion),
-      abduction: pick(c?.abduction),
-      twist: c?.swingTwist ? pick(c.swingTwist.twist) : pick(c?.twist),
-    };
-  });
+): IAutoMovieJointPose[] {
+  return bones.map(
+    (bone: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose => {
+      const c: IAutoMovieJointConstraint | null = constraints[i]!;
+      function pick(
+        r: { min: number; max: number } | null | undefined,
+      ): number | null {
+        return r === null || r === undefined
+          ? null
+          : r.min + (r.max - r.min) * draw();
+      }
+      return {
+        bone,
+        flexion: pick(c?.flexion),
+        abduction: pick(c?.abduction),
+        twist: c?.swingTwist ? pick(c.swingTwist.twist) : pick(c?.twist),
+      };
+    },
+  );
+}
 
 /** Fit a digit's tip to a point from the rest. */
-const fit = (
-  body: IAutoMovieMotionHumanBody,
+function prepareFit(
+  body: IDigitBody,
   side: "left" | "right",
   digit: (typeof DIGITS)[number],
-  target: IAutoMovieVector3,
-  from: IAutoMoviePose = posed(body, []),
   rate?: number,
-): IAutoMovieFitDigitToTarget.IResult => {
+): ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget> {
   const region: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[
       `${digit.toLowerCase()}Tip${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
     ];
-  return AutoMovieEngineKinematics.fitDigitToTarget({
+  return AutoMovieEngineKinematics.prepareFitDigitToTarget({
     skeleton: body.skeleton,
-    pose: from,
+    topology: body.topology,
     bones: digitBones(side, digit),
     effector: { bone: region.bone, point: region.point, normal: region.normal },
-    target,
     ...(digit === "Thumb" ? {} : { coupling: 2 / 3 }),
     ...(rate === undefined ? {} : { rate }),
     jointAxes: AutoMovieEngineHumanoidJointAxes,
     restFrames: AutoMovieEngineHumanoidRestFrame,
   });
-};
+}
+
+/** The stored rig and surfaces with the readers each case needs. */
+interface IDigitBody extends IHumanFixture {
+  topology: IAutoMovieSkeletonTopology;
+  poseResolution: IAutoMovieSkeletonPoseResolution.IRig;
+}
+
+async function digitBody(name: humanFixture.Name): Promise<IDigitBody> {
+  const stored: IHumanFixture = await humanFixture(name);
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(stored.skeleton);
+  return {
+    ...stored,
+    topology,
+    poseResolution: AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      stored.skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+      topology,
+    ),
+  };
+}
 
 /**
  * The digit's inverse kinematics puts a tip on a point inside the range of
@@ -145,59 +191,107 @@ const fit = (
  *    mm, the joints move at most 5 degrees per step and the original target's
  *    residual, once out of reach, only grows. Below that band the answer is
  *    bit-identical to the unsoftened fit.
- * 4. Opposition: either thumb's tip reaches the pad of an index in the tip pinch
- *    within 1 mm on every body of `EXTREMES`. The index takes the tip pinch's
+ * 4. Either thumb reaches the index pad within 1 mm on both stored bodies.
+ *    The index takes the tip pinch's
  *    posture of An, Chao, Cooney and Linscheid's normative hand model (J
  *    Biomech 1979, 12:775-788, as relayed by Ergonomic Evaluation of
- *    Biomechanical Hand Function, PMC4372184): flexion 48 at the knuckle, 50
- *    at the middle joint and 25 at the end joint.
+ *    Biomechanical Hand Function, PMC4372184): flexion 48 at the knuckle, 50 at
+ *    the middle joint and 25 at the end joint.
  * 5. No fitted joint leaves its range.
- * 6. A zero, negative or non-finite radial rate is refused.
+ * 6. A zero or negative radial rate is refused.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's digit fit on generated bodies and measures the displayed tip by forward kinematics. A portable unit test on prepared bodies; no host.
- * @evidence contracts/development/testing.md#independent-expectations Targets are forward kinematics of in-range angles, so reachable by construction; the bounds are the issue's (0.5 mm, 5 degrees, 1 mm) and the rig's own ranges. The soft band's width follows the cosine rule for the body's link lengths and the exponential soft-IK law, independently of the solver's output. In-workspace, out-of-reach, a continuous path through full extension with the reach trade measured, unchanged targets below the band, malformed rates and opposition across four bodies.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the six scenarios and the behaviour each pins.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's digit fit on generated bodies and measures the displayed tip by forward kinematics.
+ * @evidence contracts/development/testing.md#independent-expectations Targets are forward kinematics of in-range angles, so reachable by construction; the bounds are the issue's (0.5 mm, 5 degrees, 1 mm) and the rig's own ranges. The soft band's width follows the cosine rule for the body's link lengths and the exponential soft-IK law, independently of the solver's output.
+ * @evidence contracts/development/common.md#meaningful-documentation Reachable digit tips, an out-of-range radial target, a swept target and both thumbs' opposition exercise the fit. Authored ranges and invalid radial rates exercise admission.
  */
-export function test_engine_digit_fit(): void {
+export async function test_engine_digit_fit(): Promise<void> {
   const complaints: string[] = [];
-  const check = (label: string, ok: boolean): void => {
+  function check(label: string, ok: boolean): void {
     if (!ok) complaints.push(label);
-  };
-  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  }
+  const body: IDigitBody = await digitBody("m-average");
   const draw: () => number = lcg(3444);
+  const neutral: IAutoMoviePose = posed(body, []);
+  const indexBones: readonly AutoMovieHumanoidBone[] = digitBones(
+    "right",
+    "Index",
+  );
+  const overrides: (IAutoMovieJointConstraint | null | undefined)[] = [];
+  for (const bone of body.skeleton.bones)
+    overrides[AutoMovieEngineBoneIndex[bone.bone]] = bone.constraint;
+  function constraintsOf(
+    bones: readonly AutoMovieHumanoidBone[],
+  ): (IAutoMovieJointConstraint | null)[] {
+    return bones.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint | null =>
+        AutoMovieEngineKinematics.getConstraint(
+          bone,
+          overrides[AutoMovieEngineBoneIndex[bone]] ?? null,
+        ),
+    );
+  }
+  const indexConstraints: readonly (IAutoMovieJointConstraint | null)[] =
+    constraintsOf(indexBones);
+  const indexTip: ReturnType<typeof prepareSurfacePoint> = prepareSurfacePoint(
+    body,
+    "indexTipRight",
+  );
+  const fitIndex: ReturnType<typeof prepareFit> = prepareFit(
+    body,
+    "right",
+    "Index",
+  );
+  const softIndex: ReturnType<typeof prepareFit> = prepareFit(
+    body,
+    "right",
+    "Index",
+    STEP * 1000,
+  );
 
   // 1. Workspace points.
   let worst: number = 0;
   const outside: string[] = [];
   for (const digit of DIGITS) {
-    const bones: AutoMovieHumanoidBone[] = digitBones("right", digit);
+    const bones: readonly AutoMovieHumanoidBone[] =
+      digit === "Index" ? indexBones : digitBones("right", digit);
+    const constraints: readonly (IAutoMovieJointConstraint | null)[] =
+      digit === "Index" ? indexConstraints : constraintsOf(bones);
+    const fit: ReturnType<typeof prepareFit> =
+      digit === "Index" ? fitIndex : prepareFit(body, "right", digit);
+    const point: ReturnType<typeof prepareSurfacePoint> =
+      digit === "Index"
+        ? indexTip
+        : prepareSurfacePoint(
+            body,
+            `${digit.toLowerCase()}TipRight` as AutoMovieHumanoidRegion,
+          );
+    const validate: readonly (
+      | ReturnType<typeof AutoMovieEngineKinematics.prepareValidateJointRom>
+      | undefined
+    )[] = constraints.map(
+      (constraint: IAutoMovieJointConstraint | null, i: number) =>
+        constraint === null
+          ? undefined
+          : AutoMovieEngineKinematics.prepareValidateJointRom(
+              bones[i]!,
+              constraint,
+            ),
+    );
     for (let k: number = 0; k < 6; k++) {
-      const goal: IAutoMoviePose = posed(body, random(body, bones, draw));
-      const target: IAutoMovieVector3 = surfaceAt(
+      const goal: IAutoMoviePose = posed(
         body,
-        goal,
-        `${digit.toLowerCase()}TipRight` as AutoMovieHumanoidRegion,
-      ).point;
-      const result: IAutoMovieFitDigitToTarget.IResult = fit(
-        body,
-        "right",
-        digit,
-        target,
+        random(bones, constraints, draw),
       );
+      const target: IAutoMovieVector3 = point(goal);
+      const result: IAutoMovieFitDigitToTarget.IResult = fit(neutral, target);
       worst = Math.max(worst, result.residual);
       // The rig's own ranges, read by the engine's range validator (the
       // verdicts' measure), not by the clamp the fit projects with: a
       // thumb base gated by swing and twist is judged by its cone.
-      for (const j of result.joints) {
-        const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-          j.bone,
-          body.skeleton.bones.find((b) => b.bone === j.bone)?.constraint ??
-            null,
-        );
-        if (constraint === null) continue;
+      for (const [i, j] of result.joints.entries()) {
         const collector: IAutoMovieViolationCollector =
           new AutoMovieEngineViolationCollector();
-        AutoMovieEngineKinematics.validateJointRom({ joint: j, constraint, path: j.bone, collector });
+        validate[i]?.(j, j.bone, collector);
         for (const item of collector.items)
           outside.push(JSON.stringify(item).slice(0, 160));
       }
@@ -213,35 +307,33 @@ export function test_engine_digit_fit(): void {
   );
 
   // 2. Out of reach.
-  const rest: IAutoMovieVector3 = surfaceAt(
-    body,
-    posed(body, []),
-    "indexTipRight",
-  ).point;
-  const far: IAutoMovieVector3 = AutoMovieEngineVector3.add(rest, { x: -0.2, y: 0, z: 0 });
-  const beyond: IAutoMovieFitDigitToTarget.IResult = fit(
-    body,
-    "right",
-    "Index",
-    far,
-  );
+  const rest: IAutoMovieVector3 = indexTip(neutral);
+  const far: IAutoMovieVector3 = AutoMovieEngineVector3.add(rest, {
+    x: -0.2,
+    y: 0,
+    z: 0,
+  });
+  const beyond: IAutoMovieFitDigitToTarget.IResult = fitIndex(neutral, far);
   let nearest: number = Infinity;
   for (let k: number = 0; k < 200; k++) {
     const pose: IAutoMoviePose = posed(
       body,
-      random(body, digitBones("right", "Index"), draw),
+      random(indexBones, indexConstraints, draw),
     );
     nearest = Math.min(
       nearest,
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(surfaceAt(body, pose, "indexTipRight").point, far),
+        AutoMovieEngineVector3.subtract(indexTip(pose), far),
       ),
     );
   }
   check(
     `an unreachable point leaves ${beyond.residual.toFixed(4)} m, the reached point's own distance, and no sampled point is nearer by more than 0.5 mm`,
     Math.abs(
-      beyond.residual - AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(beyond.point, far)),
+      beyond.residual -
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(beyond.point, far),
+        ),
     ) <= REACH && beyond.residual <= nearest + REACH,
   );
 
@@ -256,19 +348,16 @@ export function test_engine_digit_fit(): void {
     },
     { bone: "rightIndexDistal", flexion: 20, abduction: null, twist: null },
   ]);
-  const origin: IAutoMovieVector3 = surfaceAt(
-    body,
-    start,
-    "indexTipRight",
-  ).point;
+  const origin: IAutoMovieVector3 = indexTip(start);
   // The path runs from the tip toward the finger's knuckle, so it stays
   // inside the workspace: a path that drew the tip away would straighten
   // the finger toward its full reach, the kinematic singularity where the
   // joints' rate per millimetre grows without bound and no continuity is
   // owed (#3444 asks it of targets the digit reaches).
-  const knuckle: IAutoMovieVector3 = poseBones(body, start).get(
-    "rightIndexProximal",
-  )!.worldPosition;
+  const initial: IAutoMovieResolvedBones =
+    body.poseResolution.resolveMap(start);
+  const knuckle: IAutoMovieVector3 =
+    initial[AutoMovieEngineBoneIndex.rightIndexProximal]!.worldPosition;
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(knuckle, origin),
   );
@@ -277,14 +366,14 @@ export function test_engine_digit_fit(): void {
   let where: string = "";
   let previous: IAutoMovieJointPose[] | undefined;
   for (let mm: number = 0; mm <= 20; mm++) {
-    const result: IAutoMovieFitDigitToTarget.IResult = fit(
-      body,
-      "right",
-      "Index",
-      AutoMovieEngineVector3.add(origin, AutoMovieEngineVector3.scale(inward, mm / 1000)),
+    const result: IAutoMovieFitDigitToTarget.IResult = fitIndex(
+      previous === undefined ? start : posed(body, previous),
+      AutoMovieEngineVector3.add(
+        origin,
+        AutoMovieEngineVector3.scale(inward, mm / 1000),
+      ),
       // Continuation: each fit seeded from the one before, as a caller
       // following a moving target does.
-      previous === undefined ? start : posed(body, previous),
     );
     pathMiss = Math.max(pathMiss, result.residual);
     if (previous !== undefined)
@@ -312,19 +401,16 @@ export function test_engine_digit_fit(): void {
   // 3b. The cosine rule for the chain divided at either internal hinge:
   // L-d = ab/(2L) theta² near full extension, with theta in radians.
   // The least curvature gives the widest band required by #3444's rate.
-  const initial: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    start,
-  );
-  const middle: IAutoMovieVector3 = initial.get(
-    "rightIndexIntermediate",
-  )!.worldPosition;
+  const middle: IAutoMovieVector3 =
+    initial[AutoMovieEngineBoneIndex.rightIndexIntermediate]!.worldPosition;
   const distal: IAutoMovieVector3 =
-    initial.get("rightIndexDistal")!.worldPosition;
+    initial[AutoMovieEngineBoneIndex.rightIndexDistal]!.worldPosition;
   const proximalLength: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(middle, knuckle),
   );
-  const middleLength: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(distal, middle));
+  const middleLength: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(distal, middle),
+  );
   const tipLength: number = AutoMovieEngineVector3.length(
     body.surfaces.regions.indexTipRight.point,
   );
@@ -343,10 +429,8 @@ export function test_engine_digit_fit(): void {
   );
   check(
     "soft reach leaves a target below its band bit-identical",
-    JSON.stringify(fit(body, "right", "Index", interiorTarget, start)) ===
-      JSON.stringify(
-        fit(body, "right", "Index", interiorTarget, start, STEP * 1000),
-      ),
+    JSON.stringify(fitIndex(start, interiorTarget)) ===
+      JSON.stringify(softIndex(start, interiorTarget)),
   );
 
   // Through full reach, the tip follows the independently eased radius.
@@ -362,25 +446,25 @@ export function test_engine_digit_fit(): void {
       y: -mm / 1000,
       z: 0,
     });
-    const distance: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(target, knuckle));
+    const distance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(target, knuckle),
+    );
     const expected: number =
       distance <= chainLength - softWidth
         ? distance
         : chainLength -
           softWidth *
             Math.exp(-(distance - chainLength + softWidth) / softWidth);
-    const result: IAutoMovieFitDigitToTarget.IResult = fit(
-      body,
-      "right",
-      "Index",
-      target,
+    const result: IAutoMovieFitDigitToTarget.IResult = softIndex(
       before === undefined ? start : posed(body, before.joints),
-      STEP * 1000,
+      target,
     );
     radialMiss = Math.max(
       radialMiss,
       Math.abs(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(result.point, knuckle)) - expected,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(result.point, knuckle),
+        ) - expected,
       ),
     );
     if (before !== undefined) {
@@ -412,9 +496,10 @@ export function test_engine_digit_fit(): void {
     radialMiss <= REACH,
   );
 
-  // 4. Opposition on every body.
-  for (const name of motionHumanBody.EXTREMES) {
-    const person: IAutoMovieMotionHumanBody = motionHumanBody(name);
+  // 4. Opposition on both stored bodies.
+  for (const name of humanFixture.NAMES) {
+    const person: IDigitBody =
+      name === body.name ? body : await digitBody(name);
     for (const side of ["right", "left"] as const) {
       const pinch: IAutoMoviePose = posed(person, [
         {
@@ -436,18 +521,15 @@ export function test_engine_digit_fit(): void {
           twist: null,
         },
       ]);
-      const pad: IAutoMovieVector3 = surfaceAt(
+      const pad: IAutoMovieVector3 = prepareSurfacePoint(
         person,
-        pinch,
         side === "right" ? "indexPadRight" : "indexPadLeft",
-      ).point;
-      const result: IAutoMovieFitDigitToTarget.IResult = fit(
+      )(pinch);
+      const result: IAutoMovieFitDigitToTarget.IResult = prepareFit(
         person,
         side,
         "Thumb",
-        pad,
-        pinch,
-      );
+      )(pinch, pad);
       check(
         `${name} ${side}: the thumb tip reaches the pinching index pad within 1 mm (${(result.residual * 1000).toFixed(3)} mm)`,
         result.residual <= PINCH,
@@ -455,11 +537,11 @@ export function test_engine_digit_fit(): void {
     }
   }
 
-  // 6. A radial rate must be finite and positive.
-  for (const rate of [0, -1, Infinity, NaN]) {
+  // 6. A radial rate is a positive rate, not a division by zero.
+  for (const rate of [0, -1]) {
     let refused: boolean = false;
     try {
-      fit(body, "right", "Index", origin, start, rate);
+      prepareFit(body, "right", "Index", rate);
     } catch {
       refused = true;
     }

@@ -4,9 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePlanarEpsilon } from "../../AutoMovieEnginePlanarEpsilon";
-import { planarCross } from "../../internal/planarCross";
-import { planarSegmentsMeet } from "../../internal/planarSegmentsMeet";
-import { pointInPlanarRing } from "../../internal/pointInPlanarRing";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Triangulate a canonical region without changing its point identities.
@@ -127,7 +125,7 @@ function bridgeIsClear(
     if (
       edge !== at &&
       edge !== (at + size - 1) % size &&
-      planarSegmentsMeet(
+      AutoMovieEngineGeometry.planarSegmentsMeet(
         start,
         end,
         points[ring[edge]!]!,
@@ -141,7 +139,7 @@ function bridgeIsClear(
       if (
         (other !== hole ||
           (edge !== from && edge !== (from + loop.length - 1) % loop.length)) &&
-        planarSegmentsMeet(
+        AutoMovieEngineGeometry.planarSegmentsMeet(
           start,
           end,
           points[loop[edge]!]!,
@@ -155,10 +153,10 @@ function bridgeIsClear(
     y: (start.y + end.y) / 2,
   };
   return (
-    pointInPlanarRing(middle, shapes[0]!) &&
+    AutoMovieEngineGeometry.pointInPlanarRing(middle, shapes[0]!) &&
     shapes.every(
       (shape: readonly IAutoMovieProfilePoint[], index: number): boolean =>
-        index === 0 || pointInPlanarRing(middle, shape) === false,
+        index === 0 || AutoMovieEngineGeometry.pointInPlanarRing(middle, shape) === false,
     )
   );
 }
@@ -214,7 +212,7 @@ function isEar(
   const previous: IAutoMovieProfilePoint = points[ring[previousAt]!]!;
   const corner: IAutoMovieProfilePoint = points[ring[at]!]!;
   const next: IAutoMovieProfilePoint = points[ring[nextAt]!]!;
-  if (planarCross(previous, corner, next) <= AutoMovieEnginePlanarEpsilon) return false;
+  if (AutoMovieEngineGeometry.planarCross(previous, corner, next) <= AutoMovieEnginePlanarEpsilon) return false;
   return ring.every((vertex: number): boolean => {
     if (
       vertex === ring[previousAt] ||
@@ -238,8 +236,8 @@ function insideOrOnTriangle(
   point: IAutoMovieProfilePoint,
 ): boolean {
   return (
-    planarCross(a, b, point) >= -AutoMovieEnginePlanarEpsilon &&
-    planarCross(b, c, point) >= -AutoMovieEnginePlanarEpsilon &&
-    planarCross(c, a, point) >= -AutoMovieEnginePlanarEpsilon
+    AutoMovieEngineGeometry.planarCross(a, b, point) >= -AutoMovieEnginePlanarEpsilon &&
+    AutoMovieEngineGeometry.planarCross(b, c, point) >= -AutoMovieEnginePlanarEpsilon &&
+    AutoMovieEngineGeometry.planarCross(c, a, point) >= -AutoMovieEnginePlanarEpsilon
   );
 }

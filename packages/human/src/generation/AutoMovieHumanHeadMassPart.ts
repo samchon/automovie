@@ -1,7 +1,9 @@
 import {
   AutoMovieEngineViewCurves,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
@@ -33,7 +35,7 @@ import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
  * - Front view: L, the head's front-view silhouette, one outline through
  *   the vertex, the eurion's level (half the head breadth), the tragion's
  *   (half the cranial base width t-t), the gonion's (half go-go) and the
- *   neck's original radius source, whose normal plane and named base course
+ *   neck's original radius source, whose normal plane and named base path
  *   have distinct measurement definitions.
  * - Axis: parallel level planes whose source origin drifts from the neck
  *   centre to the skull's centre. An axis leaning to the neck tilted
@@ -48,7 +50,7 @@ import { AutoMovieHumanHeadMassSource } from "./AutoMovieHumanHeadMassSource";
  *
  * The vertex is a pole. The actual lower domain starts at the supplied
  * regular neck boundary. Original support controls below it preserve the
- * same scalar functions without exposing an overlap. Public head-tape closure on the actual oblique source course
+ * same scalar functions without exposing an overlap. Public head-tape closure on the actual oblique source path
  * remains distinct from the horizontal proxy and the final joined skin.
  *
  * @evidence contracts/common.md#principled-implementation Authors the four signed original scalar fields and level-plane axis; the lower actual neck source and upper head share a root-clock bridge with their available endpoint jets.
@@ -126,24 +128,6 @@ export namespace AutoMovieHumanHeadMassPart {
       faceExponent,
       bottom,
     );
-  }
-
-  /**
-   * The conic shoulder of a quarter super-ellipse of exponent `n`: its
-   * diagonal point `2^(-1/n) (a, b)` written as `(1 + r)(a, b) / 2`.
-   *
-   * @param n The exponent, 2 for the ellipse.
-   *
-   * @evidence contracts/common.md#principled-implementation Transfers a Lame diagonal to the existing conic shoulder convention.
-   * @evidence contracts/common.md#clear-and-simple-design One scalar conversion is shared by the mass's vault and face quarters.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts The declared shoulder bounds are representation policy, not actual tape closure or measured curvature.
-   * @evidence contracts/common.md#meaningful-documentation Gives the transfer equation and ellipse reference.
-   * @evidence contracts/performance.md#efficient-algorithms Constant scalar arithmetic.
-   * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
-   * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources Returns one scalar.
-   */
-  export function shoulder(n: number): number {
-    return AutoMovieHumanHeadMassProfile.shoulder(n);
   }
 
   /**
@@ -401,7 +385,7 @@ export namespace AutoMovieHumanHeadMassPart {
         throw new Error(
           `Head attachment: ${source.diagnostics.map((d: IAutoMovieViewCurves.IResult["diagnostics"][number]): string => d.detail).join("; ")}`,
         );
-      const valueResult = AutoMovieEngineViewOutline.value(outline, y);
+      const valueResult = AutoMovieEngineViewOutlineRead.value(outline, y);
       if (!valueResult.success)
         throw new Error(`Head attachment: ${valueResult.reason}`);
       return valueResult.value;
@@ -426,7 +410,7 @@ export namespace AutoMovieHumanHeadMassPart {
       if (!preparedResult.success)
         throw new Error(`Head attachment fullness: ${preparedResult.detail}`);
       const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
-      const valueResult = AutoMovieEngineViewOutline.value(prepared, y);
+      const valueResult = AutoMovieEngineViewOutlineRead.value(prepared, y);
       if (!valueResult.success)
         throw new Error(`Head attachment fullness: ${valueResult.reason}`);
       return valueResult.value;
@@ -447,7 +431,7 @@ export namespace AutoMovieHumanHeadMassPart {
         common + departure(3),
       ],
     );
-    const fault: string | null = AutoMovieEngineViewSection.geometryFault(section);
+    const fault: string | null = AutoMovieEngineViewSectionConic.geometryFault(section);
     if (fault !== null)
       throw new Error(`Head attachment section at ${y}: ${fault}`);
     return { section, extents, frame: part.axis.at(y) };

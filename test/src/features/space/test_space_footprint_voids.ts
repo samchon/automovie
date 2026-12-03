@@ -1,4 +1,7 @@
-import { AutoMovieEngineSpace, AutoMovieEnginePlanarRegion } from "@automovie/engine";
+import {
+  AutoMovieEnginePlanarRegion,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import {
   IAutoMovieBuiltEnvironment,
   type IAutoMovieFootprint,
@@ -12,15 +15,13 @@ import { assertFootprintVoidGeometry } from "../internal/assertFootprintVoidGeom
 import { createModel } from "../internal/fixtures";
 import { namedFacts, nclose } from "../internal/predicates";
 
-const v: (
-  x: number,
-  z: number,
-  y?: number,
-) => { x: number; y: number; z: number } = (
+function v(
   x: number,
   z: number,
   y: number = 0,
-): { x: number; y: number; z: number } => ({ x, y, z });
+): { x: number; y: number; z: number } {
+  return { x, y, z };
+}
 
 /** An 8x8 floor plate with a 4x4 atrium void cut through the middle of it. */
 const plate: IAutoMovieSurface = {
@@ -82,8 +83,8 @@ const relief: IAutoMovieSurface = {
 };
 
 /** A one-room building whose only support patch is the holed plate. */
-const gallery: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function gallery(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "gallery",
     units: "meter",
@@ -110,27 +111,29 @@ const gallery: () => IAutoMovieBuiltEnvironment =
     connectors: [],
     surfaces: [{ space: "hall", surface: plate }],
     walkable: [plate.id],
-  });
+  };
+}
 
-const spaceOf: (surface: IAutoMovieSurface) => IAutoMovieSpace = (
-  surface: IAutoMovieSurface,
-): IAutoMovieSpace => ({
-  id: "set",
-  surfaces: [surface],
-  walkable: [surface.id],
-});
+function spaceOf(surface: IAutoMovieSurface): IAutoMovieSpace {
+  return {
+    id: "set",
+    surfaces: [surface],
+    walkable: [surface.id],
+  };
+}
 
 /** Plan area of one convex piece, by the shoelace formula. */
-const pieceArea: (piece: readonly IAutoMovieVector3[]) => number = (
-  piece: readonly IAutoMovieVector3[],
-): number =>
-  Math.abs(
-    AutoMovieEngineSpace.footprintRing(
-      piece.map((p: IAutoMovieVector3): { x: number; y: number; z: number } =>
-        v(p.x, p.z),
-      ),
-    ).doubleArea,
-  ) / 2;
+function pieceArea(piece: readonly IAutoMovieVector3[]): number {
+  return (
+    Math.abs(
+      AutoMovieEngineSpace.footprintRing(
+        piece.map((p: IAutoMovieVector3): { x: number; y: number; z: number } =>
+          v(p.x, p.z),
+        ),
+      ).doubleArea,
+    ) / 2
+  );
+}
 
 /**
  * A support patch is the region its own rings describe, notch and void
@@ -190,9 +193,7 @@ const pieceArea: (piece: readonly IAutoMovieVector3[]) => number = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Footprint membership, support/ground outputs, convex-piece area and emitted surface triangles exercise actual region readers and consumers; the dyadic thin L catches both hull-filled notches and dropped positive slabs.
  * @evidence contracts/development/testing.md#independent-expectations Authored rectangles give plate area 64-16=48 and thin L area three times its binary-exact width. Shoelace sums check the actual decomposition, while downstream membership and emitted triangle probes establish the asserted local void cases rather than universal polygon exactness.
- * @evidence contracts/development/testing.md#distinguishing-cases Holed and filled plates, concave L, both rims, ordinary convex input, zero-area and crossing rings, point-closing slabs, relief and supported/unsupported props preserve the existing cases; the admitted thin L and narrow band distinguish feature preservation from the separate containment rim tolerance.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_space_footprint_voids; this export owns its assertions and invokes assertFootprintVoidGeometry for the existing geometric/consumer cases. It neither installs a viewer nor proves GPU appearance or another OS.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 15 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A holed plate is one surface. A point inside the void is outside the).
+ * @evidence contracts/development/common.md#meaningful-documentation Checks holed and concave footprints in containment, support, decomposition, tessellation and take-off. Exercises closed rims, degenerate and crossed rings, a thin positive band and relief over a void.
  */
 export function test_space_footprint_voids(): void {
   // An admitted dyadic L is three width-by-one rectangles. Normalize its area
@@ -214,7 +215,9 @@ export function test_space_footprint_voids(): void {
     AutoMovieEnginePlanarRegion.failure({ outer: thin.outer.plan }),
     null,
   );
-  const thinArea: number = AutoMovieEngineSpace.footprintConvexPieces(thin).reduce(
+  const thinArea: number = AutoMovieEngineSpace.footprintConvexPieces(
+    thin,
+  ).reduce(
     (sum: number, piece: readonly IAutoMovieVector3[]): number =>
       sum + pieceArea(piece),
     0,
@@ -223,19 +226,62 @@ export function test_space_footprint_voids(): void {
     `convex pieces preserve the independently authored thin L area: measured ${thinArea / width}, expected 3`,
     nclose(thinArea / width, 3, 1e-12),
   );
-  const holed: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(plate);
-  const filled: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint(solid);
+  const holed: IAutoMovieFootprint =
+    AutoMovieEngineSpace.surfaceFootprint(plate);
+  const filled: IAutoMovieFootprint =
+    AutoMovieEngineSpace.surfaceFootprint(solid);
 
+  const containsPlate = AutoMovieEngineSpace.prepareSurfaceContains(plate);
+  const containsSolid = AutoMovieEngineSpace.prepareSurfaceContains(solid);
+  const containsEll = AutoMovieEngineSpace.prepareSurfaceContains(ell);
+  const placeHole = AutoMovieEngineSpace.prepareFootprintRingPlacement(holed.holes[0]!);
+  const containsHoled = AutoMovieEngineSpace.prepareFootprintContains(holed);
   TestValidator.equals(
     "a void in a plate is off the surface while its arms are on it",
     namedFacts([
-      ["inTheVoid", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 4, 4) === false],
-      ["southArm", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 4, 1)],
-      ["northArm", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 4, 7)],
-      ["westArm", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 1, 4)],
-      ["eastArm", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 7, 4)],
-      ["beyondThePlate", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 9, 4) === false],
-      ["voidCorner", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 5.9, 5.9) === false],
+      [
+        "inTheVoid",
+        (): boolean =>
+          containsPlate(4, 4) === false,
+      ],
+      [
+        "southArm",
+        (): boolean => containsPlate(
+          4,
+          1,
+        ),
+      ],
+      [
+        "northArm",
+        (): boolean => containsPlate(
+          4,
+          7,
+        ),
+      ],
+      [
+        "westArm",
+        (): boolean => containsPlate(
+          1,
+          4,
+        ),
+      ],
+      [
+        "eastArm",
+        (): boolean => containsPlate(
+          7,
+          4,
+        ),
+      ],
+      [
+        "beyondThePlate",
+        (): boolean =>
+          containsPlate(9, 4) === false,
+      ],
+      [
+        "voidCorner",
+        (): boolean =>
+          containsPlate(5.9, 5.9) === false,
+      ],
     ]),
     {
       inTheVoid: true,
@@ -251,15 +297,45 @@ export function test_space_footprint_voids(): void {
   TestValidator.equals(
     "both rims belong to the slab, because the concrete reaches them",
     namedFacts([
-      ["onTheVoidRim", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 2, 4)],
-      ["onTheVoidCorner", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 6, 6)],
-      ["onTheOuterRim", (): boolean => AutoMovieEngineSpace.surfaceContains(plate, 0, 4)],
+      [
+        "onTheVoidRim",
+        (): boolean => containsPlate(
+          2,
+          4,
+        ),
+      ],
+      [
+        "onTheVoidCorner",
+        (): boolean => containsPlate(
+          6,
+          6,
+        ),
+      ],
+      [
+        "onTheOuterRim",
+        (): boolean => containsPlate(
+          0,
+          4,
+        ),
+      ],
       [
         "ringPlacementSaysBoundary",
         (): boolean =>
-          AutoMovieEngineSpace.footprintRingPlacement(holed.holes[0]!, 2, 4) === "boundary" &&
-          AutoMovieEngineSpace.footprintRingPlacement(holed.holes[0]!, 4, 4) === "inside" &&
-          AutoMovieEngineSpace.footprintRingPlacement(holed.holes[0]!, 7, 4) === "outside",
+          placeHole(
+            2,
+            4,
+          ) ===
+            "boundary" &&
+          placeHole(
+            4,
+            4,
+          ) ===
+            "inside" &&
+          placeHole(
+            7,
+            4,
+          ) ===
+            "outside",
       ],
     ]),
     {
@@ -273,13 +349,53 @@ export function test_space_footprint_voids(): void {
   TestValidator.equals(
     "without the void the same plate answers what the convex query answered",
     namedFacts([
-      ["theVoidsPlace", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 4, 4)],
-      ["southArm", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 4, 1)],
-      ["northArm", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 4, 7)],
-      ["westArm", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 1, 4)],
-      ["eastArm", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 7, 4)],
-      ["beyondThePlate", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 9, 4) === false],
-      ["onTheOuterRim", (): boolean => AutoMovieEngineSpace.surfaceContains(solid, 0, 4)],
+      [
+        "theVoidsPlace",
+        (): boolean => containsSolid(
+          4,
+          4,
+        ),
+      ],
+      [
+        "southArm",
+        (): boolean => containsSolid(
+          4,
+          1,
+        ),
+      ],
+      [
+        "northArm",
+        (): boolean => containsSolid(
+          4,
+          7,
+        ),
+      ],
+      [
+        "westArm",
+        (): boolean => containsSolid(
+          1,
+          4,
+        ),
+      ],
+      [
+        "eastArm",
+        (): boolean => containsSolid(
+          7,
+          4,
+        ),
+      ],
+      [
+        "beyondThePlate",
+        (): boolean =>
+          containsSolid(9, 4) === false,
+      ],
+      [
+        "onTheOuterRim",
+        (): boolean => containsSolid(
+          0,
+          4,
+        ),
+      ],
     ]),
     {
       theVoidsPlace: true,
@@ -295,11 +411,28 @@ export function test_space_footprint_voids(): void {
   TestValidator.equals(
     "an L-shaped plate keeps its notch out and both arms in",
     namedFacts([
-      ["inTheNotch", (): boolean => AutoMovieEngineSpace.surfaceContains(ell, 3, 3) === false],
-      ["longArm", (): boolean => AutoMovieEngineSpace.surfaceContains(ell, 3, 1)],
-      ["shortArm", (): boolean => AutoMovieEngineSpace.surfaceContains(ell, 1, 3)],
-      ["onTheInnerCorner", (): boolean => AutoMovieEngineSpace.surfaceContains(ell, 2, 2)],
-      ["outside", (): boolean => AutoMovieEngineSpace.surfaceContains(ell, 5, 5) === false],
+      [
+        "inTheNotch",
+        (): boolean =>
+          containsEll(3, 3) === false,
+      ],
+      [
+        "longArm",
+        (): boolean => containsEll(3, 1),
+      ],
+      [
+        "shortArm",
+        (): boolean => containsEll(1, 3),
+      ],
+      [
+        "onTheInnerCorner",
+        (): boolean => containsEll(2, 2),
+      ],
+      [
+        "outside",
+        (): boolean =>
+          containsEll(5, 5) === false,
+      ],
     ]),
     {
       inTheNotch: true,
@@ -311,32 +444,52 @@ export function test_space_footprint_voids(): void {
   );
 
   const holedSpace: IAutoMovieSpace = spaceOf(plate);
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(holedSpace);
+  const isWalkable = AutoMovieEngineSpace.prepareIsWalkable(holedSpace);
   TestValidator.equals(
     "every query built on containment reads the void as nothing",
     namedFacts([
       [
         "heightOverTheArm",
-        (): boolean => nclose(AutoMovieEngineSpace.heightAt(holedSpace, 4, 1) ?? NaN, 3, 0),
+        (): boolean =>
+          nclose(heightAt(4, 1) ?? NaN, 3, 0),
       ],
-      ["heightOverTheVoid", (): boolean => AutoMovieEngineSpace.heightAt(holedSpace, 4, 4) === null],
-      ["walkableOverTheArm", (): boolean => AutoMovieEngineSpace.isWalkable(holedSpace, 4, 1)],
+      [
+        "heightOverTheVoid",
+        (): boolean => heightAt(4, 4) === null,
+      ],
+      [
+        "walkableOverTheArm",
+        (): boolean => isWalkable(
+          4,
+          1,
+        ),
+      ],
       [
         "walkableOverTheVoid",
-        (): boolean => AutoMovieEngineSpace.isWalkable(holedSpace, 4, 4) === false,
+        (): boolean =>
+          isWalkable(4, 4) === false,
       ],
       [
         "onlyTheArmCornersSupport",
         (): boolean =>
-          AutoMovieEngineSpace.supportContactsFor(holedSpace, [v(4, 1), v(4, 4), v(4, 7)]).length ===
-          2,
+          AutoMovieEngineSpace.prepareSupportContacts(holedSpace)(
+            [
+                v(4, 1),
+                v(4, 4),
+                v(4, 7),
+              ],
+          ).length === 2,
       ],
       [
         "groundOverTheArm",
-        (): boolean => nclose(AutoMovieEngineSpace.spaceGround(holedSpace)(4, 1), 3, 0),
+        (): boolean =>
+          nclose(AutoMovieEngineSpace.spaceGround(holedSpace)(4, 1), 3, 0),
       ],
       [
         "groundOverTheVoid",
-        (): boolean => nclose(AutoMovieEngineSpace.spaceGround(holedSpace, -1)(4, 4), -1, 0),
+        (): boolean =>
+          nclose(AutoMovieEngineSpace.spaceGround(holedSpace, -1)(4, 4), -1, 0),
       ],
     ]),
     {
@@ -353,16 +506,26 @@ export function test_space_footprint_voids(): void {
   TestValidator.equals(
     "the plate's plan area is its outer ring less the void",
     namedFacts([
-      ["holed", (): boolean => nclose(AutoMovieEngineSpace.footprintArea(holed), 8 * 8 - 4 * 4)],
-      ["filled", (): boolean => nclose(AutoMovieEngineSpace.footprintArea(filled), 8 * 8)],
+      [
+        "holed",
+        (): boolean =>
+          nclose(AutoMovieEngineSpace.footprintArea(holed), 8 * 8 - 4 * 4),
+      ],
+      [
+        "filled",
+        (): boolean =>
+          nclose(AutoMovieEngineSpace.footprintArea(filled), 8 * 8),
+      ],
     ]),
     { holed: true, filled: true },
   );
 
-  const holedPieces: IAutoMovieVector3[][] = AutoMovieEngineSpace.footprintConvexPieces(holed);
-  const ellPieces: IAutoMovieVector3[][] = AutoMovieEngineSpace.footprintConvexPieces(
-    AutoMovieEngineSpace.surfaceFootprint(ell),
-  );
+  const holedPieces: IAutoMovieVector3[][] =
+    AutoMovieEngineSpace.footprintConvexPieces(holed);
+  const ellPieces: IAutoMovieVector3[][] =
+    AutoMovieEngineSpace.footprintConvexPieces(
+      AutoMovieEngineSpace.surfaceFootprint(ell),
+    );
   TestValidator.equals(
     "the convex decomposition is exactly the region, no more and no less",
     namedFacts([
@@ -395,24 +558,24 @@ export function test_space_footprint_voids(): void {
         (): boolean =>
           holedPieces.every(
             (piece: IAutoMovieVector3[]): boolean =>
-              AutoMovieEngineSpace.footprintContains(
-                holed,
+              containsHoled(
                 piece.reduce(
-                  (sum: number, point: IAutoMovieVector3): number =>
-                    sum + point.x,
-                  0,
-                ) / piece.length,
+                    (sum: number, point: IAutoMovieVector3): number =>
+                      sum + point.x,
+                    0,
+                  ) / piece.length,
                 piece.reduce(
-                  (sum: number, point: IAutoMovieVector3): number =>
-                    sum + point.z,
-                  0,
-                ) / piece.length,
+                    (sum: number, point: IAutoMovieVector3): number =>
+                      sum + point.z,
+                    0,
+                  ) / piece.length,
               ) === true,
           ),
       ],
       [
         "aConvexPatchIsOnePiece",
-        (): boolean => AutoMovieEngineSpace.footprintConvexPieces(filled).length === 1,
+        (): boolean =>
+          AutoMovieEngineSpace.footprintConvexPieces(filled).length === 1,
       ],
     ]),
     {
@@ -432,7 +595,11 @@ export function test_space_footprint_voids(): void {
           const anchor: { x: number; z: number } | null =
             AutoMovieEngineSpace.footprintInteriorPoint(holed);
           return (
-            anchor !== null && AutoMovieEngineSpace.footprintContains(holed, anchor.x, anchor.z)
+            anchor !== null &&
+            containsHoled(
+              anchor.x,
+              anchor.z,
+            )
           );
         },
       ],
@@ -440,10 +607,14 @@ export function test_space_footprint_voids(): void {
         "ellAnchorIsOutOfTheNotch",
         (): boolean => {
           const anchor: { x: number; z: number } | null =
-            AutoMovieEngineSpace.footprintInteriorPoint(AutoMovieEngineSpace.surfaceFootprint(ell));
+            AutoMovieEngineSpace.footprintInteriorPoint(
+              AutoMovieEngineSpace.surfaceFootprint(ell),
+            );
           return (
             anchor !== null &&
-            AutoMovieEngineSpace.footprintContains(AutoMovieEngineSpace.surfaceFootprint(ell), anchor.x, anchor.z)
+            AutoMovieEngineSpace.prepareFootprintContains(
+              AutoMovieEngineSpace.surfaceFootprint(ell),
+            )(anchor.x, anchor.z)
           );
         },
       ],
@@ -459,7 +630,11 @@ export function test_space_footprint_voids(): void {
         "aRegionWithNoAreaHasNoAnchor",
         (): boolean =>
           AutoMovieEngineSpace.footprintInteriorPoint({
-            outer: AutoMovieEngineSpace.footprintRing([v(0, 0), v(1, 1), v(2, 2)]),
+            outer: AutoMovieEngineSpace.footprintRing([
+              v(0, 0),
+              v(1, 1),
+              v(2, 2),
+            ]),
             holes: [],
           }) === null,
       ],

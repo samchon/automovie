@@ -29,46 +29,53 @@ import type { AutoMovieEngineMotionDistalTwist } from "../AutoMovieEngineMotionD
  * axis and its fixed distal-twist readings (`solveDistalTwist.prepare` under
  * the same rest, basis and frame); the branch's poser; the requested
  * model-frame effector rotation.
- * Returns: The breakpoints and the admission test; null when the mid joint has
+ * Returns: A reader of the breakpoints and the admission test, by the branch's
+ * poser and the requested rotation; null when the mid joint has
  * no box range of twist to read (no constraint, a swing-twist gate, or an
  * immobile twist).
  */
-export function distalTwistRange(props: {
-  prepared: Pick<
-    IAutoMoviePreparedChainPlant,
-    "upper" | "lowerRotation" | "lowerDomain"
-  >;
-  axis: IAutoMovieVector3;
-  frame: IAutoMovieAxisFrame | undefined;
-  flexion: IAutoMovieVector3;
-  fixed: AutoMovieEngineMotionDistalTwist.IPrepared;
-  posed: ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>;
-  rotation: IAutoMovieQuaternion;
-}): AutoMovieEngineDistalTwistSwivelRange.IRange | null {
+export function prepareDistalTwistRange(
+  props: IDistalTwistRangeProps,
+): (
+  request: IDistalTwistRangeRequest,
+) => AutoMovieEngineDistalTwistSwivelRange.IRange | null {
   const constraint: IAutoMovieJointConstraint | null =
     props.prepared.lowerDomain.constraint;
-  if (constraint === null) return null;
+  if (constraint === null) return (): null => null;
   if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
-    return null;
+    return (): null => null;
   const twist: IAutoMovieAngleRange | null = constraint.twist;
-  if (twist === null) return null;
-  const { cosine, sine }: AutoMovieEngineMotionDistalTwist.IZero = props.fixed.zero();
+  if (twist === null) return (): null => null;
+  const { cosine, sine }: AutoMovieEngineMotionDistalTwist.IZero =
+    props.fixed.zero();
   const abduction: IAutoMovieVector3 = props.fixed.abduction();
   const flexion: IAutoMovieVector3 = props.fixed.flexion();
-  const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(props.rotation);
-  return AutoMovieEngineDistalTwistSwivelRange.of({
-    axis: AutoMovieEngineVector3.normalize(props.axis),
-    normal: AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.scale(abduction, cosine),
-      AutoMovieEngineVector3.scale(flexion, sine),
-    ),
-    ahead: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(abduction, sine),
-      AutoMovieEngineVector3.scale(flexion, cosine),
-    ),
-    carried: (swivel: number): IAutoMovieVector3 => {
-      const at: ReturnType<ReturnType<typeof AutoMovieEngineHingedArmSwivel.pose>> =
-        props.posed(swivel);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.axis);
+  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieEngineVector3.scale(abduction, cosine),
+    AutoMovieEngineVector3.scale(flexion, sine),
+  );
+  const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    AutoMovieEngineVector3.scale(abduction, sine),
+    AutoMovieEngineVector3.scale(flexion, cosine),
+  );
+  const read: (
+    carried: (swivel: number) => IAutoMovieVector3,
+  ) => AutoMovieEngineDistalTwistSwivelRange.IRange =
+    AutoMovieEngineDistalTwistSwivelRange.prepare({
+      axis,
+      normal,
+      ahead,
+      range: AutoMovieEngineSwivelJointReadings.rig(twist, props.frame),
+    });
+  return ({
+    posed,
+    rotation,
+  }: IDistalTwistRangeRequest): AutoMovieEngineDistalTwistSwivelRange.IRange | null => {
+    const wanted: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.normalize(rotation);
+    return read((swivel: number): IAutoMovieVector3 => {
+      const at: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(swivel);
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.inverse(
@@ -87,7 +94,22 @@ export function distalTwistRange(props: {
         ),
         props.flexion,
       );
-    },
-    range: AutoMovieEngineSwivelJointReadings.rig(twist, props.frame),
-  });
+    });
+  };
+}
+
+interface IDistalTwistRangeProps {
+  prepared: Pick<
+    IAutoMoviePreparedChainPlant,
+    "upper" | "lowerRotation" | "lowerDomain"
+  >;
+  axis: IAutoMovieVector3;
+  frame: IAutoMovieAxisFrame | undefined;
+  flexion: IAutoMovieVector3;
+  fixed: AutoMovieEngineMotionDistalTwist.IPrepared;
+}
+
+interface IDistalTwistRangeRequest {
+  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult;
+  rotation: IAutoMovieQuaternion;
 }

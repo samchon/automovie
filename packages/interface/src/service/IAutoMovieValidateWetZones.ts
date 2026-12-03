@@ -27,7 +27,7 @@ export namespace IAutoMovieValidateWetZones {
    * upturn are declared scalars; this gate does not measure an actual floor
    * gradient or infer waterproof construction from mesh geometry.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed graph containing wet zones, drain nodes and systems; no zones
      * produces a successful empty validation.
@@ -39,5 +39,5 @@ export namespace IAutoMovieValidateWetZones {
      * zone coverage; no geometry is inferred from meshes.
      */
     environment: IAutoMovieBuiltEnvironment;
-  };
+  }
 }

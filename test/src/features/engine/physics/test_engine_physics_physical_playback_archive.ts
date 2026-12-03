@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicsCache as Cache, AutoMovieEnginePhysicalPlayback as Playback, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEnginePhysicsCache as Cache,
+  AutoMovieEnginePhysicalPlayback as Playback,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSimulation,
@@ -22,6 +27,10 @@ import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
  *    refuse.
  * 5. Recovery histories require chronological steps, landings and handoffs; early
  *    cancellation remains distinct from early claimed landing/failure.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains archived performance identity, causal contact and recovery history, owned bytes and refusal boundaries.
+ * @evidence contracts/development/testing.md#behavioral-verification Encodes an actual simulation, seeks it at sampled and fractional times, mutates the input bytes, and submits bad identity, sizes and causal records.
+ * @evidence contracts/development/testing.md#independent-expectations Live reads are the exact transport reference. The fixture's newest valid landing retains its endpoint offset, while stale, truncated, excessive and temporally invalid archives fail.
  */
 export async function test_engine_physics_physical_playback_archive(): Promise<void> {
   const input: IAutoMoviePhysicalSimulationInput.IInput =
@@ -41,7 +50,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
   } = { maximumBytes: 1_000_000, maximumFrames: 241, maximumSegments: 1 };
   const playback: IAutoMoviePhysicalPlayback = await Playback.decode(
     bytes,
-    Simulation.inputDigest(input),
+    Simulation.identity(input),
     budget,
   );
   for (const seconds of [1.72, 0, 2, 0.001, 1 / 120, 0.75])
@@ -104,7 +113,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
       cache.contacts[0]!.normal = { x: 0, y: 0, z: 0 };
     },
     (cache: IAutoMoviePhysicsCache): void => {
-      cache.contacts[0]!.endSeconds = 3;
+      cache.contacts[0]!.end = 3;
     },
     (cache: IAutoMoviePhysicsCache): void => {
       cache.contacts[0]!.a.bone = "absent-owner";
@@ -113,7 +122,8 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
       cache.contacts[0]!.impulse = -1;
     },
     (cache: IAutoMoviePhysicsCache): void => {
-      cache.contacts[0]!.samples![0]!.duration = 0;
+      const sample = cache.contacts[0]!.samples![0]!;
+      sample.end = sample.start;
     },
     (cache: IAutoMoviePhysicsCache): void => {
       cache.contacts[0]!.source = "geometric";
@@ -147,7 +157,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
         end: start + 0.1,
         from: { point: [0, 0], yaw: 0, pitch: 0, clearance: 0 },
         to: { point: [0.1, 0], yaw: 0, pitch: 0, clearance: 0 },
-        resolved: { seconds: start + 0.11, status: "landed" },
+        resolved: { time: start + 0.11, status: "landed" },
       }),
     ),
     landings: [0.31, 0.71].map(
@@ -158,22 +168,22 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
         IAutoMoviePhysicsCache["recovery"][string]["landings"]
       >[number] => ({
         bone: "root",
-        seconds,
+        time: seconds,
         position: { x: 0.1, y: 0, z: 0 },
         offset: { x: index === 0 ? 0.1 : 0.3, y: 0, z: 0 },
         rootOffset: { x: index === 0 ? 0.1 : 0.2, y: 0, z: 0 },
       }),
     ),
     handoffs: [
-      { bone: "root", seconds: 0.4 },
-      { bone: "root", seconds: 0.9 },
+      { bone: "root", time: 0.4 },
+      { bone: "root", time: 0.9 },
     ],
   };
   /**
    * Own only codec metadata; the existing numeric frame stream is borrowed
    * unchanged.
    */
-  const copy: () => IAutoMoviePhysicsCache = (): IAutoMoviePhysicsCache => {
+  function copy(): IAutoMoviePhysicsCache {
     const cache: IAutoMoviePhysicsCache = new Cache(
       simulation.cache.identity,
       120,
@@ -187,7 +197,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
     );
     cache.recovery.ball = structuredClone(recovery);
     return cache;
-  };
+  }
   const ordered: IAutoMoviePhysicalPlayback = await Playback.decode(
     await Playback.encode(copy(), 1_000_000),
     simulation.cache.identity,
@@ -195,12 +205,15 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
   );
   TestValidator.equals(
     "latest admitted landing retains its independent endpoint offset",
-    AutoMovieEnginePhysics.samplePhysicalRecoverySupport(ordered.recovery.ball, "root", 0.8).offset.x,
+    AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport("root")(
+      ordered.recovery.ball,
+      0.8,
+    ).offset.x,
     0.3,
   );
   const cancelled: IAutoMoviePhysicsCache = copy();
   cancelled.recovery.ball!.steps[0]!.resolved = {
-    seconds: 0.25,
+    time: 0.25,
     status: "cancelled",
   };
   cancelled.recovery.ball!.landings!.shift();
@@ -223,7 +236,7 @@ export async function test_engine_physics_physical_playback_archive(): Promise<v
     else if (kind === "handoffs") cache.recovery.ball!.handoffs!.reverse();
     else
       cache.recovery.ball!.steps[0]!.resolved = {
-        seconds: 0.25,
+        time: 0.25,
         status: kind === "early-landing" ? "landed" : "failed",
       };
     try {

@@ -12,7 +12,7 @@ export namespace IAutoMovieSampleSurfaceNetwork {
    * refusal. A caller that poses the network every frame compiles the rig once
    * and calls its `pose` instead of sampling a posed network again.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Rest network in model metres. The sampler delegates admission and
      * topology construction to rigSurfaceNetwork and returns its newly
@@ -32,5 +32,5 @@ export namespace IAutoMovieSampleSurfaceNetwork {
      * pins and rest girth constraints still apply.
      */
     fit?: boolean;
-  };
+  }
 }

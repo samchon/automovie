@@ -1,166 +1,97 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import type {
-  IAutoMovieAdvancePhysicalBalance,
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieSamplePhysicalRecoveryGoal,
-  IAutoMovieStepPlanner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieEnginePhysicalBalanceTrace } from "../IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalRecoverySwing } from "./physicalRecoverySwing";
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceSwing } from "../AutoMovieEnginePhysicalStanceSwing";
-import { samplePhysicalRecoveryGoal } from "./samplePhysicalRecoveryGoal";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
+import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
-/*
- * What physicalBalanceSwing asks for.
- */
-export namespace physicalBalanceSwing {
-  /*
-   * The balance controller's swing phase (`advancePhysicalBalance`): each lifted
-   * limb's path sampled and its drive's feed-forward asked for. The landing is
-   * placed by the prepared span (`preparePhysicalDisturbanceSpan`).
-   *
-   * A biped's recovery swing's clearance is lowered to what the stance can carry
-   * at its peak in the swing's time (`AutoMovieEnginePhysicalStanceSwing.clearance`); a
-   * quadruped's step carries its own ground clearance (IHMC 201903
-   * `QuadrupedSwingState` l.357), which the path rises by. Either is the sole's:
-   * a foot pitched so its lowest point hangs further below its endpoint than when
-   * planted flat has the endpoint raised by the difference (Pratt et al., M2V2,
-   * Section VII-D1). The joints track the path with their own servos, within
-   * their caps; the drive adds only the path's feed-forward through J^T
-   * (`AutoMovieEnginePhysicalStanceSwing.swingForce`).
-   *
-   * The path is this phase's own, a known non-port: IHMC 201903 swings a biped by
-   * an optimized two-waypoint trajectory (`TwoWaypointSwingGenerator`) and a
-   * quadruped by a blended two-waypoint one (`QuadrupedSwingState`), each tracked
-   * by a whole-body task in space, which this engine does not have.
-   * Parameter input: The recovery's state after the plan phase, the body's readings
-   * and the trace to record into, if any.
-   * Returns: The state, the input itself; each lifted limb's endpoint goal; the
-   * drives to apply, in the swings' order; and the path the joints' reference
-   * fits (`trackPhysicalBalanceTargets`), the first swing's and a second's as
-   * `pair`. The input is never written.
-   */
-  export function run(
-    input: Parameters<typeof physicalBalanceSwingImplementation>[0],
-  ): ReturnType<typeof physicalBalanceSwingImplementation> {
-    return physicalBalanceSwingImplementation(input);
-  }
-
-  /*
-   * A drive's feed-forward: a force at a lifted limb's endpoint, world newtons.
-   */
-  export interface IDrive {
-    /*
-     * The limb's endpoint bone.
-     */
-    bone: string;
-    /*
-     * Where the force acts, world metres.
-     */
-    point: IAutoMovieVector3;
-    /*
-     * The force, world newtons.
-     */
-    force: IAutoMovieVector3;
-  }
-
-  /*
-   * The swing's result.
-   */
-  export interface IResult {
-    /*
-     * The state after the swing phase.
-     */
-    state: IAutoMoviePhysicalRecoveryState;
-    /*
-     * Each lifted limb's endpoint goal, world metres, by bone.
-     */
-    goals: Record<string, IAutoMovieVector3>;
-    /*
-     * The drives to apply, in the swing's order.
-     */
-    drives: IDrive[];
-    /*
-     * The swing's path as its drive takes it; absent while no limb swings.
-     */
-    path?: NonNullable<IAutoMovieAdvancePhysicalBalance.IResult["swing"]>;
-  }
-}
-
-function physicalBalanceSwingImplementation(input: {
-  state: Readonly<IAutoMoviePhysicalRecoveryState>;
-  sense: AutoMovieEnginePhysicalBalanceTypes.ISense;
-  trace?: IAutoMovieEnginePhysicalBalanceTrace[];
-}): physicalBalanceSwing.IResult {
+export function preparePhysicalBalanceSwingImplementation(
+  fixed: Pick<
+    AutoMovieEnginePhysicalBalanceTypes.ISense,
+    "profile" | "segments" | "limbs" | "policy" | "gravity"
+  >,
+): (
+  input: AutoMovieEnginePhysicalBalance.ISwingInput,
+) => AutoMovieEnginePhysicalBalance.ISwingResult {
+  const limbs: ISwingLimb[] = fixed.limbs.map(
+    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISwingLimb => ({
+      read: AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(fixed.profile, limb),
+      rigid: fixed.segments[physicalSegmentIndex(fixed.profile, limb.bone)]!,
+    }),
+  );
+  return (
+    input: AutoMovieEnginePhysicalBalance.ISwingInput,
+  ): AutoMovieEnginePhysicalBalance.ISwingResult => {
   const { sense } = input;
   const state: IAutoMoviePhysicalRecoveryState = input.state;
   const goals: Record<string, IAutoMovieVector3> = Object.create(null);
-  const drives: physicalBalanceSwing.IDrive[] = [];
-  const lifted: IAutoMovieStepPlanner.IStep[] = physicalRecoverySwing(
-    state,
-  ).filter(
-    (step: IAutoMovieStepPlanner.IStep): boolean => !state.seating?.[step.bone],
+  const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
+  const lifted: AutoMovieEnginePhysicalBalance.ILimbStep[] = input.steps.filter(
+    ({ step }: AutoMovieEnginePhysicalBalance.ILimbStep): boolean =>
+      !state.seating?.[step.bone],
   );
   if (lifted.length === 0) return { state, goals, drives };
-  const paths: { height: number; hang: number }[] = [];
-  for (const swing of lifted) {
-    const limb: AutoMovieEnginePhysicalBalanceTypes.ILimb = sense.limb(swing.bone);
+  const paths: IPhysicalBalanceSwingImplementationPath[] = [];
+  for (const { limb: place, step: swing } of lifted) {
+    const { read, rigid }: ISwingLimb = limbs[place]!;
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
     // `.swingMass`).
-    const carried: number = AutoMovieEnginePhysicalStanceSwing.swingMass(
-      sense.profile,
-      sense.segments,
-      limb,
-    );
-    const time: number = swing.end - swing.start;
+    const carried: number = read(sense.segments).mass;
+    const duration: number = swing.end - swing.start;
     const rise: number =
       swing.to.clearance > 0
         ? swing.to.clearance
         : AutoMovieEnginePhysicalStanceSwing.clearance(
-            time,
+            duration,
             sense.profile.mass,
             carried,
             sense.gravity,
             sense.policy.height,
           );
     const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
-      samplePhysicalRecoveryGoal({
+      AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
         swing,
-        point: sense.authored(swing.bone),
-        velocity: sense.velocities?.[swing.bone] ?? { x: 0, y: 0, z: 0 },
         height: rise,
-        seconds: sense.seconds,
+      })({
+        point: sense.authored(place),
+        velocity: sense.velocities?.[swing.bone] ?? { x: 0, y: 0, z: 0 },
+        time: sense.time,
       });
-    const lowered: number = sense.hang(limb);
+    const lowered: number = sense.hang(place);
     const point: IAutoMovieVector3 = {
       ...motion.point,
       y: motion.point.y + lowered,
     };
     goals[swing.bone] = point;
     paths.push({ height: rise, hang: lowered });
-    const position: IAutoMovieVector3 = sense.actual(swing.bone);
-    const force: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.swingForce({
-      mass: carried,
-      gravity: sense.gravity,
-      acceleration: motion.acceleration,
-    });
-    drives.push({ bone: swing.bone, point: position, force });
+    const position: IAutoMovieVector3 = sense.actual(place);
+    const force: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalStanceSwing.swingForce({
+        mass: carried,
+        gravity: sense.gravity,
+        acceleration: motion.acceleration,
+      });
+    drives.push({ limb: place, point: position, force });
     input.trace?.push({
       kind: "swing",
-      seconds: sense.seconds,
+      seconds: sense.time,
       bone: swing.bone,
-      progress: (sense.seconds - swing.start) / time,
-      duration: time,
+      progress: (sense.time - swing.start) / duration,
+      duration,
       rise,
       hang: lowered,
       goal: { ...point },
       at: { ...position },
       goalVelocity: { ...motion.velocity },
-      velocity: sense.segments.get(swing.bone)!.velocityAtPoint(position),
+      velocity: rigid.velocityAtPoint(position),
       force: { ...force },
     });
   }
@@ -170,4 +101,18 @@ function physicalBalanceSwingImplementation(input: {
     drives,
     path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
   };
+  };
+}
+
+/*
+ * One support limb with its endpoint's native segment.
+ */
+interface ISwingLimb {
+  read: ReturnType<typeof AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg>;
+  rigid: AutoMovieEngineXpbdBody;
+}
+
+interface IPhysicalBalanceSwingImplementationPath {
+  height: number;
+  hang: number;
 }

@@ -24,7 +24,6 @@ export * from "./IAutoMovieRenderModelObject";
 
 export * from "./AutoMovieRenderSkinnedMesh";
 
-
 export * from "./buildSpace";
 export * from "./deliveryCrop";
 export * from "./cameraDepthPrecision";
@@ -32,10 +31,8 @@ export * from "./cameraDepthPrecision";
 export * from "./IAutoMovieRenderSceneObject";
 export * from "./IAutoMovieRenderSceneSoftProps";
 
-
 export * from "./IAutoMovieRenderSectionRenderer";
 export * from "./IAutoMovieRenderApplySectionPlanesProps";
-
 
 export * from "./IAutoMovieRendererEnvironmentHandle";
 
@@ -46,8 +43,6 @@ export * from "./IAutoMovieRenderShadowRetirementHost";
 export * from "./IAutoMovieRenderShadowTextureHost";
 
 export * from "./AutoMovieRenderPlayer";
-export * from "./IAutoMovieRenderSpringConfig";
-export * from "./IAutoMovieRenderSpringAxisSettlement";
 
 export * from "./IAutoMovieRenderModeHandle";
 export * from "./AutoMovieRenderDepthNormalizationRange";
@@ -118,7 +113,6 @@ export type * from "./IAutoMovieRenderFormationCycle";
 export type * from "./IAutoMovieRenderFormationCadence";
 export * from "./AutoMovieRenderFormationCyclePatchKey";
 export * from "./AutoMovieRenderFormationCycle";
-export * from "./AutoMovieRenderFormationGeometry";
 export type * from "./IAutoMovieRenderImportedModelOptions";
 export * from "./AutoMovieRenderImportedModel";
 export type * from "./IAutoMovieRenderObservePlacedSceneResult";
@@ -187,6 +181,8 @@ export * from "./AutoMovieRenderSubsurfaceTarget";
 export * from "./AutoMovieRenderSubsurfaceShading";
 export * from "./AutoMovieRenderSurfaceGraphicKey";
 export type * from "./IAutoMovieRenderSurfaceGraphicsObject";
+export type * from "./IAutoMovieRenderSurfaceGraphicLegibility";
+export type * from "./IAutoMovieRenderExpressionReadiness";
 export type * from "./IAutoMovieRenderPrepareSurfaceGraphicsProps";
 export * from "./AutoMovieRenderSurfaceGraphic";
 export * from "./AutoMovieRenderWearShading";

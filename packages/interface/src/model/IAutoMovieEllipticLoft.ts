@@ -1,10 +1,11 @@
 import type { IAutoMovieEllipticLoftSpan } from "./IAutoMovieEllipticLoftSpan";
 
 /**
- * Parallel elliptical sections driven by piecewise cubic Bernstein profiles.
- * The local section plane is XZ and the physical station is Y, all in metres.
- * This family assumes aligned ellipse axes and describes an open lateral
- * surface. End caps and hidden interior shape require separate observations.
+ * Parallel elliptical sections driven by piecewise cubic Bernstein profiles, in
+ * metres: the section plane is XZ and the station is Y.
+ *
+ * Assumes aligned ellipse axes and describes an open lateral surface; end caps
+ * and hidden interior shape need separate observations.
  */
 export interface IAutoMovieEllipticLoft {
   /**

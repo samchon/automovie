@@ -23,10 +23,10 @@ export namespace IAutoMovieMatchAssemblyJunction {
    * hosts share a line. `overlap` is negative when the spans are apart, and a
    * role is `aligned` when the gap is no larger than `tolerance`. Continuous
    * roles follow the left side's first-appearance order; broken roles list the
-   * left side's first, then the right side's. A negative or non-finite
-   * tolerance throws an `Error`.
+   * left side's first, then the right side's. A negative tolerance throws an
+   * `Error`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Build-up on one side of the junction, resolved on the shared line. */
     left: IAutoMovieResolvedAssembly;
 
@@ -35,5 +35,5 @@ export namespace IAutoMovieMatchAssemblyJunction {
 
     /** Greatest metre gap between two spans still counted as aligned. */
     tolerance: number;
-  };
+  }
 }

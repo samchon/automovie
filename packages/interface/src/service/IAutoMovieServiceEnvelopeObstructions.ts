@@ -15,7 +15,7 @@ export namespace IAutoMovieServiceEnvelopeObstructions {
    * World metre boxes are expected to be admitted. This query currently has no
    * product caller and is exercised only by service geometry tests.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed nodes; null maintenance boxes are skipped and matched node ids
      * retain declaration order.
@@ -27,5 +27,5 @@ export namespace IAutoMovieServiceEnvelopeObstructions {
      * translated maintenance envelopes; exterior contact is excluded.
      */
     bounds: IAutoMoviePropBox;
-  };
+  }
 }

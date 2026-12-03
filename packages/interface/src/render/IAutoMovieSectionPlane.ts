@@ -14,8 +14,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * the production rather than evidence about that image; `IAutoMovieCamera`
  * states the exclusion and the condition that reopens it.
  * `sectionPlaneDistance`, `sectionPlanesKeepPoint` and
- * `classifySectionPlaneBox` evaluate it, and the viewer's
- * `applySectionPlanes` hands the same plane to `three.js` clipping.
+ * `classifySectionPlaneBox` evaluate it, and the viewer's `applySectionPlanes`
+ * hands the same plane to `three.js` clipping.
  */
 export interface IAutoMovieSectionPlane {
   /** A point the plane passes through, in world space, metres; finite. */
@@ -23,8 +23,8 @@ export interface IAutoMovieSectionPlane {
 
   /**
    * Direction of the half-space that is removed. It need not be unit length,
-   * because it is normalized on use, but it must be finite and non-zero: such a
-   * vector names no half-space, so it is refused rather than read as "keep
+   * because it is normalized on use, but it must be non-zero: such a vector
+   * names no half-space, so it is refused rather than read as "keep
    * everything".
    */
   normal: IAutoMovieVector3;

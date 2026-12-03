@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootReflection } from "./AutoMovieHumanFootReflection";
 import { AutoMovieHumanFootToeSection } from "./AutoMovieHumanFootToeSection";
 import { AutoMovieHumanFootToeStations } from "./AutoMovieHumanFootToeStations";
@@ -30,16 +30,16 @@ export namespace AutoMovieHumanFootToeChain {
   ): IAutoMovieLoftChain {
     // The section's axes: along the line, the foot's lateral made square to it,
     // up from the two, and across from up and the line.
-    const lateral: Vec3 = G.unit(
-      G.sub(t.lateral, G.scale(t.tangent, G.dot(t.lateral, t.tangent))),
+    const lateral: Vec3 = AutoMovieHumanFootGeometry.unit(
+      AutoMovieHumanFootGeometry.sub(t.lateral, AutoMovieHumanFootGeometry.scale(t.tangent, AutoMovieHumanFootGeometry.dot(t.lateral, t.tangent))),
     );
-    const dorsal: Vec3 = G.cross(t.tangent, lateral);
-    const up: Vec3 = dorsal[1] >= 0 ? dorsal : G.scale(dorsal, -1);
-    const across: Vec3 = G.cross(up, t.tangent);
+    const dorsal: Vec3 = AutoMovieHumanFootGeometry.cross(t.tangent, lateral);
+    const up: Vec3 = dorsal[1] >= 0 ? dorsal : AutoMovieHumanFootGeometry.scale(dorsal, -1);
+    const across: Vec3 = AutoMovieHumanFootGeometry.cross(up, t.tangent);
     const side: Vec3 =
-      G.dot(across, lateral) >= 0 ? across : G.scale(across, -1);
+      AutoMovieHumanFootGeometry.dot(across, lateral) >= 0 ? across : AutoMovieHumanFootGeometry.scale(across, -1);
     function ringAt(s: number): Vec3[] {
-      const c: Vec3 = G.plus(t.head, G.scale(t.tangent, s));
+      const c: Vec3 = AutoMovieHumanFootGeometry.plus(t.head, AutoMovieHumanFootGeometry.scale(t.tangent, s));
       const size: [number, number, number] = t.size(s);
 
       return AutoMovieHumanFootToeSection.of(
@@ -49,13 +49,13 @@ export namespace AutoMovieHumanFootToeChain {
         t.order,
       ).map(
         (q: AutoMovieVector2Tuple): Vec3 =>
-          G.plus(c, G.plus(G.scale(side, q[0]), G.scale(up, q[1]))),
+          AutoMovieHumanFootGeometry.plus(c, AutoMovieHumanFootGeometry.plus(AutoMovieHumanFootGeometry.scale(side, q[0]), AutoMovieHumanFootGeometry.scale(up, q[1]))),
       );
     }
-    const normal: Vec3 = G.scale(t.tangent, -1);
+    const normal: Vec3 = AutoMovieHumanFootGeometry.scale(t.tangent, -1);
     function frameAt(s: number): IAutoMovieLoftSectionFrame {
       return AutoMovieHumanLimbFrame.frame(
-        G.plus(t.head, G.scale(t.tangent, s)),
+        AutoMovieHumanFootGeometry.plus(t.head, AutoMovieHumanFootGeometry.scale(t.tangent, s)),
         normal,
         up,
       );
@@ -113,17 +113,17 @@ export namespace AutoMovieHumanFootToeChain {
     name: string,
     sign: 1 | -1,
   ): IAutoMovieHumanNailWindow {
-    const lateral: Vec3 = G.unit(
-      G.sub(t.lateral, G.scale(t.tangent, G.dot(t.lateral, t.tangent))),
+    const lateral: Vec3 = AutoMovieHumanFootGeometry.unit(
+      AutoMovieHumanFootGeometry.sub(t.lateral, AutoMovieHumanFootGeometry.scale(t.tangent, AutoMovieHumanFootGeometry.dot(t.lateral, t.tangent))),
     );
-    const dorsal: Vec3 = G.cross(t.tangent, lateral);
-    const up: Vec3 = dorsal[1] >= 0 ? dorsal : G.scale(dorsal, -1);
+    const dorsal: Vec3 = AutoMovieHumanFootGeometry.cross(t.tangent, lateral);
+    const up: Vec3 = dorsal[1] >= 0 ? dorsal : AutoMovieHumanFootGeometry.scale(dorsal, -1);
     return {
       chain: name,
       root: t.cap - t.nail.root,
       edge: Math.max(0, t.cap - t.nail.edge),
       width: t.nail.width,
-      dorsal: G.sided(up, sign),
+      dorsal: AutoMovieHumanFootGeometry.sided(up, sign),
     };
   }
 }

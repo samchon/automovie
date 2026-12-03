@@ -6,14 +6,13 @@ import type {
   IAutoMovieMotionHumanTouchForm,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "./AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanDrinkingArm } from "./AutoMovieMotionHumanDrinkingArm";
-import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanTouchContacts } from "./AutoMovieMotionHumanTouchContacts";
-import { AutoMovieMotionHumanTouchForm } from "./AutoMovieMotionHumanTouchForm";
+import { humanArmCarryCarried } from "./humanArmCarryCarried";
+import { prepareHumanDrinkingArmCarried } from "./humanDrinkingArmCarried";
+import { humanHandForm } from "./humanHandForm";
+import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
+import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
-import { touchEnvelope } from "./touchEnvelope";
-import { touchGoal } from "./touchGoal";
+import { prepareTouchGoal } from "./touchGoal";
 
 /*
  * A touch: the arm and the fingers on one clock. The arm's whole touch is
@@ -24,7 +23,7 @@ import { touchGoal } from "./touchGoal";
  * `strokeStart` and `strokeEnd` the goal is lifted along the region's normal by
  * `lift sin^2(pi n u)`, which touches down at every repetition's end, and moved
  * along its tangent by the clock's windowed wave of `n` cycles. A held vessel
- * keeps its attitude on the way (`AutoMovieMotionHumanDrinkingArm.carried`).
+ * keeps its attitude on the way (`humanDrinkingArmCarried`).
  * Parameter props: The touch.
  * Returns: The arm's and the hand's primitives, the arm's alone when the
  * fingers are kept; the arm carries the contact window from `ready` to
@@ -38,29 +37,37 @@ export function touchPrimitive(
 ): IAutoMovieMotionHumanPrimitive[] {
   const { body, clock, side } = props;
   const form: IAutoMovieMotionHumanTouchForm.IForm =
-    AutoMovieMotionHumanTouchForm.FORMS[props.kind];
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
+    HUMAN_TOUCH_FORM_FORMS[props.kind];
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const weight = clock.envelope(["start", "ready"], ["relax", "end"]);
+  const goal = prepareTouchGoal(props);
+  const perceived =
+    props.perceived === undefined
+      ? undefined
+      : prepareTouchGoal({ ...props, ...props.perceived }).goal;
+  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
-    from: 0,
-    to: clock.duration,
+    start: 0,
+    end: clock.end,
     rest: props.rest,
-    weight: (seconds: number): number => touchEnvelope(clock, seconds),
-    goal: touchGoal(props),
+    weight,
+    ...goal,
     // A person read as perceived when the plan starts, then followed on the hold.
-    ...(props.perceived === undefined
+    ...(perceived === undefined
       ? {}
       : {
-          perceived: touchGoal({ ...props, ...props.perceived }),
+          perceived,
           tracked: true,
         }),
     // The whole touch planned as one trajectory: the reach from `start`,
     // the hold from `ready` to `relax` and the return by `end`.
     span: {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     },
     ...(props.together === undefined ? {} : { together: props.together }),
     ...(props.rests === undefined ? {} : { rests: props.rests }),
@@ -72,13 +79,11 @@ export function touchPrimitive(
     ...(props.lay !== "upright"
       ? {}
       : {
-          attitude: AutoMovieMotionHumanDrinkingArm.carried(
+          attitude: prepareHumanDrinkingArmCarried(
             props,
             // The lean's share shown at a weight: none until the last `TIP`.
             (weight: number): number =>
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.max(0, (weight - (1 - TOUCH_TIP)) / TOUCH_TIP),
-              ),
+              share(Math.max(0, (weight - (1 - TOUCH_TIP)) / TOUCH_TIP)),
           ),
         }),
   });
@@ -88,7 +93,7 @@ export function touchPrimitive(
   const tool: boolean =
     props.held !== undefined || props.effector.tool !== undefined;
   const contacts: IAutoMovieMotionHumanContactWindow[] =
-    AutoMovieMotionHumanTouchContacts.windows(
+    humanTouchContactsWindows(
       clock,
       side,
       tool && props.contact?.kind === "person" ? undefined : props.contact,
@@ -102,7 +107,7 @@ export function touchPrimitive(
     ...(props.fingers === "keep"
       ? []
       : [
-          AutoMovieMotionHumanHand.form(
+          humanHandForm(
             clock,
             side,
             ["start", "ready"],

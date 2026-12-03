@@ -1,10 +1,28 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanTouchEffector, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanTouchEffector,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * Measures of a touch on displayed poses, shared by the touch families' capture
@@ -37,20 +55,26 @@ export namespace TouchVerdicts {
    * A region's world point and normal at a film second.
    * Parameter performance: The performance.
    * Parameter region: The region.
-   * Parameter seconds: Film seconds.
-   * Returns: The point and normal.
+   * Returns: The reader of the point and normal at a film second.
    */
-  export function place(
-    performance: IAutoMovieMotionHumanPerformance,
+  export function preparePlace(
+    performance: IAutoMovieMotionHumanPerformance.IView,
     region: IRegion,
-    seconds: number,
-  ): IPlaceResult {
+  ): (t: number) => IPlaceResult {
     const frame = region.body.surfaces.regions[region.region];
-    const placed = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
-      performance.bones(region.subject, seconds).get(frame.bone)!,
     );
-    return { point: placed.point, normal: placed.normal };
+    const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+    const bonesOf: ReturnType<typeof performance.bones> = performance.bones(
+      region.subject,
+    );
+    return (t: number): IPlaceResult => {
+      const placed = place(bonesOf(t)[bone]!);
+      return { point: placed.point, normal: placed.normal };
+    };
   }
 
   /*
@@ -63,35 +87,38 @@ export namespace TouchVerdicts {
    * Parameter effector: The effector.
    * Parameter region: The region.
    * Parameter standoff: The stand-off along the normal, metres.
-   * Parameter seconds: Film seconds.
-   * Returns: Metres.
+   * Returns: The reader of the miss at a film second, metres.
    */
-  export function miss(
-    performance: IAutoMovieMotionHumanPerformance,
+  export function prepareMiss(
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
     region: IRegion,
     standoff: number,
-    seconds: number,
-  ): number {
-    const at = place(performance, region, seconds);
-    const want: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      at.point,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(at.normal), standoff),
+  ): (t: number) => number {
+    const placeAt: ReturnType<typeof preparePlace> = preparePlace(
+      performance,
+      region,
     );
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieMotionHumanTouchEffector.point(
-          body,
-          performance.bones(subject, seconds),
-          side,
-          effector,
+    const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+      prepareHumanTouchEffectorPoint(body, side, effector);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    return (t: number): number => {
+      const at = placeAt(t);
+      const want: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        at.point,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(at.normal),
+          standoff,
         ),
-        want,
-      ),
-    );
+      );
+      return AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(pointAt(bonesOf(t)), want),
+      );
+    };
   }
 
   /*
@@ -105,34 +132,34 @@ export namespace TouchVerdicts {
    * Parameter effector: The effector.
    * Parameter region: The region.
    * Parameter standoff: The stand-off along the normal, metres.
-   * Parameter seconds: Film seconds.
-   * Returns: Metres.
+   * Returns: The reader of the offset at a film second, metres.
    */
-  export function off(
-    performance: IAutoMovieMotionHumanPerformance,
+  export function prepareOff(
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
     region: IRegion,
     standoff: number,
-    seconds: number,
-  ): number {
-    const at = place(performance, region, seconds);
-    return (
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieMotionHumanTouchEffector.point(
-            body,
-            performance.bones(subject, seconds),
-            side,
-            effector,
-          ),
-          at.point,
-        ),
-        AutoMovieEngineVector3.normalize(at.normal),
-      ) - standoff
+  ): (t: number) => number {
+    const placeAt: ReturnType<typeof preparePlace> = preparePlace(
+      performance,
+      region,
     );
+    const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+      prepareHumanTouchEffectorPoint(body, side, effector);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    return (t: number): number => {
+      const at = placeAt(t);
+      return (
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(pointAt(bonesOf(t)), at.point),
+          AutoMovieEngineVector3.normalize(at.normal),
+        ) - standoff
+      );
+    };
   }
 
   /*
@@ -146,7 +173,7 @@ export namespace TouchVerdicts {
    */
   export function within(
     name: string,
-    measure: (seconds: number) => number,
+    measure: (t: number) => number,
     instants: readonly number[],
     limit: number,
   ): IMotionCaptureCase.IVerdict {
@@ -179,45 +206,56 @@ export namespace TouchVerdicts {
    * Parameter side: The acting arm.
    * Parameter other: The body entered and its subject (the performer's own, or a
    * partner's).
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds.
    * Returns: The least gap, metres, and its second.
    */
   export function entry(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     other: IEntryOther,
-    from: number,
-    to: number,
-  ): IEntryResult {
-    const own = (bone: AutoMovieHumanoidBone): boolean =>
-      other.subject === subject &&
-      bone.startsWith(side) &&
-      !bone.endsWith("UpperLeg") &&
-      !bone.endsWith("LowerLeg") &&
-      !bone.endsWith("Foot") &&
-      !bone.endsWith("Toes") &&
-      bone !== `${side}Shoulder`;
-    let best: IEntryBest = { gap: Infinity, at: from };
-    for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const arm = performance.bones(subject, t);
-      const a: IAutoMovieVector3 = arm.get(`${side}LowerArm`)!.worldPosition;
-      const b: IAutoMovieVector3 = arm.get(`${side}Hand`)!.worldPosition;
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-        [...performance.bones(other.subject, t)].filter(
-          ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
-            !own(bone),
-        ),
+    start: number,
+    end: number,
+  ): IEntryBest {
+    function own(bone: AutoMovieHumanoidBone): boolean {
+      return (
+        other.subject === subject &&
+        bone.startsWith(side) &&
+        !bone.endsWith("UpperLeg") &&
+        !bone.endsWith("LowerLeg") &&
+        !bone.endsWith("Foot") &&
+        !bone.endsWith("Toes") &&
+        bone !== `${side}Shoulder`
       );
-      let d: number = HumanColliders.distanceToSegment(
-        other.body,
-        bones,
-        a,
-        b,
-      ).distance;
-      for (const segment of HumanColliders.placed(body, arm))
+    }
+    const armOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const othersOf: ReturnType<typeof performance.bones> = performance.bones(
+      other.subject,
+    );
+    const lowerArm: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+    const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+    const toSegment: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
+      prepareHumanCollidersDistanceToSegment(other.body);
+    const toPoint: ReturnType<typeof prepareHumanCollidersDistance> =
+      prepareHumanCollidersDistance(other.body);
+    const placement: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    let best: IEntryBest = { gap: Infinity, time: start };
+    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
+      const arm = armOf(t);
+      const a: IAutoMovieVector3 = arm[lowerArm]!.worldPosition;
+      const b: IAutoMovieVector3 = arm[hand]!.worldPosition;
+      // The other body's bones, the acting arm's own left out.
+      const bones: (IAutoMovieResolvedBone | undefined)[] = othersOf(t).map(
+        (posed: IAutoMovieResolvedBone | undefined) =>
+          posed !== undefined && own(posed.bone) ? undefined : posed,
+      );
+      let d: number = toSegment(bones)(a, b).distance;
+      const distance: ReturnType<typeof toPoint> = toPoint(bones);
+      for (const segment of placement(arm))
         if (segment.bone === `${side}LowerArm`)
           for (const shape of segment.shapes)
             for (const local of skin(shape)) {
@@ -227,16 +265,16 @@ export namespace TouchVerdicts {
                   segment.pose.rotation,
                   AutoMovieEngineVector3.add(
                     shape.transform.position,
-                    AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, local),
+                    AutoMovieEngineQuaternion.rotateVector(
+                      shape.transform.rotation,
+                      local,
+                    ),
                   ),
                 ),
               );
-              d = Math.min(
-                d,
-                HumanColliders.distance(other.body, bones, point).distance,
-              );
+              d = Math.min(d, distance(point).distance);
             }
-      if (d < best.gap) best = { gap: d, at: t };
+      if (d < best.gap) best = { gap: d, time: t };
     }
     return best;
   }
@@ -247,20 +285,20 @@ export namespace TouchVerdicts {
    * first sample is where the effector already lies, not a coming down, and is
    * not counted.
    * Parameter measure: The miss at a film second, metres.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds.
    * Parameter limit: Metres.
    * Returns: The count.
    */
   export function touches(
-    measure: (seconds: number) => number,
-    from: number,
-    to: number,
+    measure: (t: number) => number,
+    start: number,
+    end: number,
     limit: number,
   ): number {
     const step: number = 1 / 96;
     const values: number[] = [];
-    for (let t: number = from; t <= to + 1e-9; t += step)
+    for (let t: number = start; t <= end + 1e-9; t += step)
       values.push(measure(t));
     let n: number = 0;
     for (let i: number = 0; i < values.length; i++) {
@@ -281,7 +319,7 @@ export namespace TouchVerdicts {
    * Returns: The figure.
    */
   export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     color?: number,
@@ -289,8 +327,7 @@ export namespace TouchVerdicts {
     return {
       id: subject,
       body: man.body,
-      pose: (seconds: number): IAutoMoviePose =>
-        performance.pose(subject, seconds),
+      pose: performance.pose(subject),
       ...(color === undefined ? {} : { color }),
     };
   }
@@ -310,35 +347,35 @@ export namespace TouchVerdicts {
     index: number = 0,
   ): number {
     const segment = performance.segments(subject)[index]!;
-    const found = segment.plan.events.find((e) => e.name === name);
+    const found = segment.motion.events.find((e) => e.name === name);
     if (found === undefined)
       throw new Error(`The action ${segment.name} has no event ${name}`);
-    return segment.start + found.share * segment.plan.duration;
+    return segment.offset + found.time;
   }
 
   /*
    * The whole performance at a fixed step, with named instants in their order.
-   * Parameter duration: Seconds.
+   * Parameter end: Seconds.
    * Parameter step: Seconds.
    * Parameter named: Instants with their captions.
    * Returns: The drawn instants.
    */
   export function times(
-    duration: number,
+    end: number,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
-    const out: IMotionCaptureCase.ITime[] = named.map(([seconds, label]) => ({
-      seconds,
+    const out: IMotionCaptureCase.ITime[] = named.map(([time, label]) => ({
+      time,
       label,
     }));
-    const count: number = Math.ceil(duration / step - 1e-9);
+    const count: number = Math.ceil(end / step - 1e-9);
     for (let i: number = 0; i <= count; i++) {
-      const seconds: number = Math.min(duration, i * step);
-      if (out.every((t) => Math.abs(t.seconds - seconds) > step / 4))
-        out.push({ seconds, label: `${seconds.toFixed(2)} s` });
+      const time: number = Math.min(end, i * step);
+      if (out.every((item) => Math.abs(item.time - time) > step / 4))
+        out.push({ time, label: `${time.toFixed(2)} s` });
     }
-    return out.sort((a, b) => a.seconds - b.seconds);
+    return out.sort((a, b) => a.time - b.time);
   }
 }
 
@@ -354,12 +391,12 @@ interface IEventSegment {
   /*
    * Film seconds it starts.
    */
-  start: IAutoMovieMotionHumanSegment["start"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its prepared motion's events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 /*
  * A performance's segments, all an event reader reads.
@@ -374,12 +411,7 @@ interface IEventPerformance {
 /*
  * The record of `IEntryBest`'s site.
  */
-type IEntryBest = { gap: number; at: number };
-
-/*
- * The record of `IEntryResult`'s site.
- */
-type IEntryResult = { gap: number; at: number };
+type IEntryBest = { gap: number; time: number };
 
 /*
  * The record of `IEntryOther`'s site.
@@ -396,7 +428,7 @@ type IPlaceResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
  * box's corners, and the six axis ends of a sphere or of each end and the
  * middle of a capsule.
  */
-const skin = (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] => {
+function skin(shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] {
   if (shape.kind === "hull") return shape.points;
   if (shape.kind === "box") {
     const h: IAutoMovieVector3 = shape.halfExtents;
@@ -425,4 +457,4 @@ const skin = (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] => {
       { x: 0, y, z: -r },
     ]),
   ];
-};
+}

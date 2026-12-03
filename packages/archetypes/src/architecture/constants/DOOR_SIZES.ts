@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDoor } from "../AutoMovieArchetypeDoor";
 import { DoorSizesData } from "./internal/DoorSizesData";
 
@@ -15,27 +15,7 @@ import { DoorSizesData } from "./internal/DoorSizesData";
  * lever style's length and projection from its cut sheet
  * (https://cdn.shopify.com/s/files/1/0610/8813/7372/files/Schlage_ND_Series_Cut_Sheet.pdf?v=1717757895).
  */
-export const DOOR_SIZES: Readonly<{
-  width: Readonly<Record<AutoMovieArchetypeDoor.Width, DoorSizesData.Figures>>;
-  height: Readonly<Record<AutoMovieArchetypeDoor.Height, DoorSizesData.Figures>>;
-  thickness: Readonly<Record<AutoMovieArchetypeDoor.Thickness, DoorSizesData.Figures>>;
-  backset: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeDoor.Hardware | "sliding",
-        Readonly<Record<AutoMovieArchetypeDoor.Backset, DoorSizesData.Figures>>
-      >
-    >
-  >;
-  lever: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeDoor.Hardware | "sliding",
-        Readonly<Record<AutoMovieArchetypeDoor.Lever, DoorSizesData.Figures>>
-      >
-    >
-  >;
-}> = {
+export const DOOR_SIZES: Readonly<IDoorSizes> = {
   width: {
     "2ft10in": {
       width:
@@ -54,7 +34,11 @@ export const DOOR_SIZES: Readonly<{
     "1-3/8in": { thickness: (1 + 3 / 8) * AutoMovieArchetypeUnits.INCH },
     "1-3/4in": { thickness: (1 + 3 / 4) * AutoMovieArchetypeUnits.INCH },
   },
-  backset: { lever: DoorSizesData.BACKSETS, knob: DoorSizesData.BACKSETS, sliding: DoorSizesData.BACKSETS },
+  backset: {
+    lever: DoorSizesData.BACKSETS,
+    knob: DoorSizesData.BACKSETS,
+    sliding: DoorSizesData.BACKSETS,
+  },
   lever: {
     lever: {
       ATH: {
@@ -96,3 +80,29 @@ export const DOOR_SIZES: Readonly<{
     },
   },
 };
+
+interface IDoorSizes {
+  width: Readonly<Record<AutoMovieArchetypeDoor.Width, DoorSizesData.Figures>>;
+  height: Readonly<
+    Record<AutoMovieArchetypeDoor.Height, DoorSizesData.Figures>
+  >;
+  thickness: Readonly<
+    Record<AutoMovieArchetypeDoor.Thickness, DoorSizesData.Figures>
+  >;
+  backset: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeDoor.Hardware | "sliding",
+        Readonly<Record<AutoMovieArchetypeDoor.Backset, DoorSizesData.Figures>>
+      >
+    >
+  >;
+  lever: Readonly<
+    Partial<
+      Record<
+        AutoMovieArchetypeDoor.Hardware | "sliding",
+        Readonly<Record<AutoMovieArchetypeDoor.Lever, DoorSizesData.Figures>>
+      >
+    >
+  >;
+}

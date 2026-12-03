@@ -1,24 +1,30 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FootSlip } from "./FootSlip";
 import { locomotionCaseInstants } from "./internal/locomotionCaseInstants";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * One walk or run capture case of `locomotionCases`: one body walks or runs to
@@ -34,49 +40,62 @@ export function locomotionCase(
   const { who, names, gait, froude: fr, label, to, extra, men, bodies } = input;
   const lanes: number[] = names.map((): number => 0);
   const goals: IAutoMovieVector3[] = names.map((): IAutoMovieVector3 => to);
-  let chain: IAutoMovieMotionHumanChain | undefined;
+  let chain: AutoMovieMotionHumanChain | undefined;
   names.forEach((_, i: number): void => {
-    const one: IAutoMovieMotionHumanChain =
+    const one: AutoMovieMotionHumanChain =
       gait.law === "walk"
-        ? AutoMovieMotionHumanChain.subject(`w${i}`).walk({
-            to: goals[i]!,
-            pace: gait.pace,
-            ...extra,
+        ? AutoMovieMotionHumanChain.subject(`w${i}`).play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: goals[i]!, pace: gait.pace, ...extra },
           })
-        : AutoMovieMotionHumanChain.subject(`w${i}`).run({
-            to: goals[i]!,
-            pace: gait.pace,
-            ...extra,
+        : AutoMovieMotionHumanChain.subject(`w${i}`).play({
+            name: "run",
+            template: AutoMovieMotionHumanGait.run,
+            params: { to: goals[i]!, pace: gait.pace, ...extra },
           });
     chain = chain === undefined ? one : chain.with(one);
   });
-  const performance: IAutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "walk",
-    performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
-      subject: `w${i}`,
-      body,
-      at: { x: lanes[i]!, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { level: "trained" as const },
-    })),
-    composition: chain!.node,
-  });
-  const end: number = performance.duration;
+  const performance: IAutoMovieMotionHumanPerformance.IView =
+    new AutoMovieMotionHumanPerformance({
+      seed: "walk",
+      performers: bodies.map((body: IAutoMovieMotionHumanBody, i: number) => ({
+        subject: `w${i}`,
+        body,
+        at: { x: lanes[i]!, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" as const },
+      })),
+      composition: chain!.node,
+    });
+  const end: number = performance.end;
+  const segments: IAutoMovieMotionHumanSegment[] = names.map(
+    (_, i: number): IAutoMovieMotionHumanSegment => {
+      const segment: IAutoMovieMotionHumanSegment =
+        performance.segments(`w${i}`)[0]!;
+      return gait.law === "walk"
+        ? {
+            ...segment,
+            motion: { ...segment.motion, events: walkingEvents(segment.motion) },
+          }
+        : segment;
+    },
+  );
   const trails: ILocomotionCaseTrailsItem[] = [];
   const drift: ILocomotionCaseDriftItem[] = [];
-  let slip: ILocomotionCaseSlip = {
+  let slip: ILocomotionCasePop = {
     value: 0,
     where: "none",
   };
-  let sink: ILocomotionCaseSink = {
+  let sink: ILocomotionCasePop = {
     value: 0,
     where: "none",
   };
-  let reach: ILocomotionCaseReach = {
+  let reach: ILocomotionCasePop = {
     value: 0,
     where: "none",
   };
-  const turn: Record<LocomotionCaseTurnEntry, ILocomotionCaseTurnEntry> = {
+  const turn: Record<LocomotionCaseTurnEntry, ILocomotionCasePop> = {
     stance: { value: 0, where: "none" },
     swing: { value: 0, where: "none" },
   };
@@ -92,50 +111,60 @@ export function locomotionCase(
   names.forEach((_, i: number): void => {
     const subject: string = `w${i}`;
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
-    const segment = performance.segments(subject)[0]!;
-    const at = (name: string): number =>
-      segment.start +
-      segment.plan.events.find((e) => e.name === name)!.share *
-        segment.plan.duration;
-    const stances = segment.plan.contacts.map((c) => ({
+    const segment: IAutoMovieMotionHumanSegment = segments[i]!;
+    function at(event: IAutoMovieMotionEvent): number {
+      return segment.offset + event.time;
+    }
+    const stances = segment.motion.contacts.map((c) => ({
       part: c.part,
-      from: segment.start + c.from * segment.plan.duration,
-      to: segment.start + c.to * segment.plan.duration,
+      start: segment.offset + c.start * segment.motion.end,
+      end: segment.offset + c.end * segment.motion.end,
     }));
     const ankles: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
       left: [],
       right: [],
     };
-    const touched: Map<string, IAutoMovieVector3> = new Map();
+    // Where each stance's planted point first stood, by the stance's place.
+    const anchored: FootSlip.Anchors[] = stances.map(
+      (): FootSlip.Anchors => ({}),
+    );
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const postureOf: ReturnType<typeof performance.posture> =
+      performance.posture(subject);
+    const poseOf: ReturnType<typeof performance.pose> =
+      performance.pose(subject);
+    const soles: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanFootSockets>
+    > = {
+      left: prepareHumanFootSockets(body, "left"),
+      right: prepareHumanFootSockets(body, "right"),
+    };
     for (let k: number = 0; k <= Math.ceil(end * 24); k++) {
       const t: number = Math.min(end, k / 24);
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        performance.bones(subject, t);
-      const posture = performance.posture(subject, t);
+      const bones: IAutoMovieResolvedBones = bonesOf(t);
+      const posture = postureOf(t);
       for (const v of extra.via ?? [])
         via = Math.min(
           via,
           Math.hypot(
-            bones.get("hips")!.worldPosition.x - v.x,
-            bones.get("hips")!.worldPosition.z - v.z,
+            bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.x - v.x,
+            bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.z - v.z,
           ),
         );
       for (const side of ["left", "right"] as const) {
-        const ankle: IAutoMovieVector3 = bones.get(
-          `${side}Foot`,
-        )!.worldPosition;
+        const ankle: IAutoMovieVector3 =
+          bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
         ankles[side].push(ankle);
         const n: number = stances.findIndex(
-          (st) =>
-            st.part === `${side}Foot` &&
-            t >= st.from + 1e-9 &&
-            t <= st.to - 1e-9,
+          (st) => st.part === `${side}Foot` && t >= st.start && t < st.end,
         );
         const phase: LocomotionCasePhase = n < 0 ? "swing" : "stance";
         const within: string =
           n < 0
             ? ""
-            : ` u=${((t - stances[n]!.from) / (stances[n]!.to - stances[n]!.from)).toFixed(2)}`;
+            : ` u=${((t - stances[n]!.start) / (stances[n]!.end - stances[n]!.start)).toFixed(2)}`;
         let error: number = 0;
         const limb = posture.limbs[side === "left" ? "leftLeg" : "rightLeg"];
         if (limb !== undefined) {
@@ -151,12 +180,21 @@ export function locomotionCase(
               where: `${names[i]} ${side} ${phase} t=${t.toFixed(2)}`,
             };
           if (limb.rotation !== undefined) {
-            const q = bones.get(`${side}Foot`)!.worldRotation;
+            const q =
+              bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldRotation;
             const r = limb.rotation;
             // Heading, pitch and roll of a rotation, degrees.
-            const parts = (o: typeof q): ILocomotionCasePartsResult => {
-              const fw = AutoMovieEngineQuaternion.rotateVector(o, { x: 0, y: 0, z: 1 });
-              const up = AutoMovieEngineQuaternion.rotateVector(o, { x: 0, y: 1, z: 0 });
+            function parts(o: typeof q): ILocomotionCasePartsResult {
+              const fw = AutoMovieEngineQuaternion.rotateVector(o, {
+                x: 0,
+                y: 0,
+                z: 1,
+              });
+              const up = AutoMovieEngineQuaternion.rotateVector(o, {
+                x: 0,
+                y: 1,
+                z: 0,
+              });
               const h: number = Math.atan2(fw.x, fw.z);
               return {
                 h: (h * 180) / Math.PI,
@@ -166,7 +204,7 @@ export function locomotionCase(
                     180) /
                   Math.PI,
               };
-            };
+            }
             const full: number =
               (2 *
                 Math.acos(
@@ -195,7 +233,7 @@ export function locomotionCase(
             error = angle;
             if (angle > turn[phase].value) {
               // Read both rotations as heading, pitch and roll, and the shank's lean.
-              const read = (o: typeof q) => {
+              function read(o: typeof q) {
                 const fw = AutoMovieEngineQuaternion.rotateVector(o, {
                   x: 0,
                   y: 0,
@@ -207,10 +245,10 @@ export function locomotionCase(
                   z: 0,
                 });
                 return `h${((Math.atan2(fw.x, fw.z) * 180) / Math.PI).toFixed(1)} p${((Math.asin(fw.y) * 180) / Math.PI).toFixed(1)} r${((Math.atan2(up.x * Math.cos(Math.atan2(fw.x, fw.z)) - up.z * Math.sin(Math.atan2(fw.x, fw.z)), up.y) * 180) / Math.PI).toFixed(1)}`;
-              };
-              const knee: IAutoMovieVector3 = bones.get(
-                `${side}LowerLeg`,
-              )!.worldPosition;
+              }
+              const knee: IAutoMovieVector3 =
+                bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
+                  .worldPosition;
               const shankLean: number =
                 (Math.atan2(knee.z - ankle.z, knee.y - ankle.y) * 180) /
                 Math.PI;
@@ -221,11 +259,7 @@ export function locomotionCase(
             }
           }
         }
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
-          body,
-          bones,
-          side,
-        );
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = soles[side](bones);
         for (const { socket, point } of sole)
           if (-point.y > sink.value)
             sink = {
@@ -236,7 +270,7 @@ export function locomotionCase(
         const planted: IAutoMovieMotionHumanFoot.ISocket =
           FootSlip.contact(sole);
         if (n >= 0 && planted.point.y <= 0.01) {
-          const d: number = FootSlip.drift(touched, `${side}${n}`, planted);
+          const d: number = FootSlip.drift(anchored[n]!, planted);
           if (d > slip.value)
             slip = {
               value: d,
@@ -250,26 +284,25 @@ export function locomotionCase(
       { color: 0x3070c0, points: ankles.left },
       { color: 0xc07030, points: ankles.right },
     );
-    const hips: IAutoMovieVector3 = performance
-      .bones(subject, segment.end)
-      .get("hips")!.worldPosition;
+    const stopped: IAutoMovieResolvedBones = bonesOf(segment.end);
+    const hips: IAutoMovieVector3 =
+      stopped[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     misses.push(Math.hypot(hips.x - goals[i]!.x, hips.z - goals[i]!.z));
     const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      performance.bones(subject, segment.end).get("hips")!.worldRotation,
+      stopped[AutoMovieEngineBoneIndex.hips]!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
     facing = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
     // Steady speed: the pelvis between the first and the last left heel strike after it.
-    const strikes: number[] = segment.plan.events
+    const strikes: number[] = segment.motion.events
       .filter((e) => /^leftHeelStrike\d+$/.test(e.name))
-      .map((e) => at(e.name));
-    const a: IAutoMovieVector3 = performance
-      .bones(subject, strikes[0]!)
-      .get("hips")!.worldPosition;
+      .map(at);
+    const a: IAutoMovieVector3 = bonesOf(strikes[0]!)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
     const until: number = strikes[Math.max(0, strikes.length - 2)]!;
-    const b: IAutoMovieVector3 = performance
-      .bones(subject, until)
-      .get("hips")!.worldPosition;
+    const b: IAutoMovieVector3 = bonesOf(until)[AutoMovieEngineBoneIndex.hips]!
+      .worldPosition;
     const span: number = until - strikes[0]!;
     const speed: number =
       span > 0 ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0;
@@ -279,50 +312,48 @@ export function locomotionCase(
     speeds.push(`${names[i]} ${speed.toFixed(2)}/${froude.toFixed(2)} m/s`);
     if (Math.abs(speed / froude - 1) > 0.1) speedOk = false;
     // Continuity of every displayed channel at every contact event.
-    const channels = (seconds: number): Map<string, number> => {
-      const pose: IAutoMoviePose = performance.pose(subject, seconds);
+    function channels(t: number): IChannel[] {
+      const pose: IAutoMoviePose = poseOf(t);
       const r: IAutoMovieVector3 = pose.root?.translation ?? {
         x: 0,
         y: 0,
         z: 0,
       };
-      const out: Map<string, number> = new Map([
-        ["root.tx", r.x * 1000],
-        ["root.ty", r.y * 1000],
-        ["root.tz", r.z * 1000],
-      ]);
-      for (const j of pose.joints) {
-        out.set(`${j.bone}.flexion`, j.flexion ?? 0);
-        out.set(`${j.bone}.abduction`, j.abduction ?? 0);
-        out.set(`${j.bone}.twist`, j.twist ?? 0);
-      }
-      return out;
-    };
-    for (const e of segment.plan.events) {
+      return [
+        { name: "root.tx", value: r.x * 1000 },
+        { name: "root.ty", value: r.y * 1000 },
+        { name: "root.tz", value: r.z * 1000 },
+        ...pose.joints.flatMap((j): IChannel[] => [
+          { name: `${j.bone}.flexion`, value: j.flexion ?? 0 },
+          { name: `${j.bone}.abduction`, value: j.abduction ?? 0 },
+          { name: `${j.bone}.twist`, value: j.twist ?? 0 },
+        ]),
+      ];
+    }
+    for (const e of segment.motion.events) {
       if (!/HeelStrike|ToeOff/.test(e.name)) continue;
-      const t: number = at(e.name);
+      const t: number = at(e);
       if (t <= 1e-3 || t >= end - 1e-3) continue;
-      const before: Map<string, number> = channels(t - 1e-6);
-      const after: Map<string, number> = channels(t + 1e-6);
-      for (const [key, x] of before) {
-        const d: number = Math.abs((after.get(key) ?? 0) - x);
+      const before: IChannel[] = channels(t - 1e-6);
+      const after: IChannel[] = channels(t + 1e-6);
+      for (const [i, { name: key, value: x }] of before.entries()) {
+        const d: number = Math.abs((after[i]?.value ?? 0) - x);
         if (d > pop.value)
           pop = {
             value: d,
-            where: `${names[i]} ${e.name} t=${t.toFixed(3)} ${key} ${x.toFixed(2)}->${(after.get(key) ?? 0).toFixed(2)}`,
+            where: `${names[i]} ${e.name} t=${t.toFixed(3)} ${key} ${x.toFixed(2)}->${(after[i]?.value ?? 0).toFixed(2)}`,
           };
       }
     }
   });
   return {
     name: `${gait.law}-${label}-${who}`,
-    times: locomotionCaseInstants(performance, end),
+    times: locomotionCaseInstants({ segments: () => [segments[0]!] }, end),
     performers: names.map(
       (_, i: number): IMotionCaptureCase.IPerformer => ({
         id: `w${i}`,
         body: men[i]!.body,
-        pose: (seconds: number): IAutoMoviePose =>
-          performance.pose(`w${i}`, seconds),
+        pose: performance.pose(`w${i}`),
       }),
     ),
     trails,
@@ -372,7 +403,10 @@ export function locomotionCase(
         : [
             {
               name: "faces the requested heading within 3 degrees",
-              passed: Math.abs(((facing - extra.face + 540) % 360) - 180) <= 3,
+              passed:
+                Math.abs(
+                  AutoMovieEngineMath.wrapDegrees(facing - extra.face),
+                ) <= 3,
               detail: `${facing.toFixed(1)} against ${extra.face}`,
             },
           ]),
@@ -399,6 +433,41 @@ export function locomotionCase(
         : []),
     ],
   };
+}
+
+/*
+ * The walk publishes strikes. A prior plant's end is its toe-off, or time
+ * zero for the first swing when the leading foot leaves on entry.
+ */
+function walkingEvents(
+  motion: IAutoMovieMotionHumanSegment["motion"],
+): readonly IAutoMovieMotionEvent[] {
+  const toeOffs: IAutoMovieMotionEvent[] = [];
+  for (const side of ["left", "right"] as const) {
+    const strikes: readonly IAutoMovieMotionEvent[] = motion.events.filter(
+      (event: IAutoMovieMotionEvent): boolean =>
+        event.name.startsWith(`${side}HeelStrike`),
+    );
+    const releases: number[] = motion.contacts
+      .filter(
+        (contact): boolean =>
+          contact.part === `${side}Foot` &&
+          contact.kind === "plant" &&
+          contact.end < 1,
+      )
+      .map((contact): number => contact.end);
+    // The leading foot's first plant has zero length and is omitted.
+    if (releases.length < strikes.length) releases.unshift(0);
+    toeOffs.push(
+      ...releases.map(
+        (ratio: number, index: number): IAutoMovieMotionEvent => ({
+          name: `${side}ToeOff${index + 1}`,
+          time: ratio * motion.end,
+        }),
+      ),
+    );
+  }
+  return [...motion.events, ...toeOffs].sort((a, b): number => a.time - b.time);
 }
 
 /*
@@ -463,9 +532,19 @@ export namespace locomotionCase {
   /*
    * A row's law and its pace, the pace one of that law's own.
    */
-  export type IGait =
-    | { law: "walk"; pace: LocomotionCaseOne }
-    | { law: "run"; pace: LocomotionCaseOne2 };
+  export type IGait = IGaitWalk | IGaitRun;
+
+  /** The `law: "walk"` variant of `IGait`. */
+  export interface IGaitWalk {
+    law: "walk";
+    pace: LocomotionCaseOne;
+  }
+
+  /** The `law: "run"` variant of `IGait`. */
+  export interface IGaitRun {
+    law: "run";
+    pace: LocomotionCaseOne2;
+  }
 }
 
 /*
@@ -484,29 +563,9 @@ type LocomotionCasePhase = "stance" | "swing";
 type ILocomotionCasePop = { value: number; where: string };
 
 /*
- * The record of `ILocomotionCaseTurnEntry`'s site.
- */
-type ILocomotionCaseTurnEntry = { value: number; where: string };
-
-/*
  * The alternatives of `LocomotionCaseTurnEntry`'s site.
  */
 type LocomotionCaseTurnEntry = "stance" | "swing";
-
-/*
- * The record of `ILocomotionCaseReach`'s site.
- */
-type ILocomotionCaseReach = { value: number; where: string };
-
-/*
- * The record of `ILocomotionCaseSink`'s site.
- */
-type ILocomotionCaseSink = { value: number; where: string };
-
-/*
- * The record of `ILocomotionCaseSlip`'s site.
- */
-type ILocomotionCaseSlip = { value: number; where: string };
 
 /*
  * The record of `ILocomotionCaseDriftItem`'s site.
@@ -532,3 +591,11 @@ type LocomotionCaseOne = "slow" | "normal" | "fast";
  * The alternatives of `LocomotionCaseInputExtra`'s site.
  */
 type LocomotionCaseInputExtra = "to" | "pace";
+
+/*
+ * A displayed channel of a pose: the root translation or a clinical angle.
+ */
+interface IChannel {
+  name: string;
+  value: number;
+}

@@ -1,9 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshPlaneContour,
-  IAutoMovieMeshPlaneCut,
   IAutoMovieMeshPlaneIntersection,
   IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
 /*
@@ -20,17 +20,22 @@ import type {
  * predicates are not certified exact arithmetic.
  */
 export function prepareCutExact(
-  skin: Parameters<IAutoMovieMeshPlaneCut.Prepare>[0],
-  heights: Parameters<IAutoMovieMeshPlaneCut.Prepare>[1],
-  retainSourceFaces: Parameters<IAutoMovieMeshPlaneCut.Prepare>[2] = false,
-  retainOrderedSource: Parameters<IAutoMovieMeshPlaneCut.Prepare>[3] = false,
-): ReturnType<IAutoMovieMeshPlaneCut.Prepare> {
+  skin: IAutoMovieRecoveryIndexedMesh,
+  heights: readonly number[],
+  retainSourceFaces: boolean | undefined = false,
+  retainOrderedSource: boolean | undefined = false,
+): (
+  plane: IAutoMoviePlaneFrame,
+  level: number,
+  candidates?: readonly number[],
+  select?: (triangle: number) => boolean,
+) => IAutoMovieMeshPlaneContour[] {
   if (
     skin.canon.length !== skin.vertices.length ||
     heights.length !== skin.vertices.length
   )
     throw new Error(
-      "Section scalar chart does not align with finite source positions",
+      "Section scalar chart does not align with source positions",
     );
   for (let i: number = 0; i < skin.vertices.length; i++)
     if (
@@ -39,14 +44,12 @@ export function prepareCutExact(
       skin.canon[i]! >= skin.vertices.length
     )
       throw new Error(
-        "Finite positions and valid canonical source addresses are required",
+        "Positions and valid canonical source addresses are required",
       );
   for (const triangle of skin.triangles)
     if (
       triangle.length !== 3 ||
-      triangle.some(
-        (i: number): boolean => i < 0 || i >= skin.vertices.length,
-      )
+      triangle.some((i: number): boolean => i < 0 || i >= skin.vertices.length)
     )
       throw new Error(
         "Section face addresses do not align with source positions",
@@ -58,44 +61,35 @@ export function prepareCutExact(
     select?: (triangle: number) => boolean,
   ): IAutoMovieMeshPlaneContour[] => {
     const distances: Map<number, number> = new Map();
-    const distance: (i: number) => number = (i: number): number => {
+    function distance(i: number): number {
       const known: number | undefined = distances.get(i);
       if (known !== undefined) return known;
       const value: number = heights[i]! - level;
-      if (value === Infinity || value === -Infinity)
-        throw new Error("Exact section signed distances are unresolved");
       distances.set(i, value);
       return value;
-    };
+    }
     const points: Map<string, IAutoMovieMeshPlaneIntersection> = new Map();
     const segments: Map<string, [string, string]> = new Map();
     const sourceFaces: Map<string, Set<number>> | undefined =
       retainSourceFaces || retainOrderedSource ? new Map() : undefined;
     const contactFaces: Map<string, Set<number>> | undefined =
       retainSourceFaces || retainOrderedSource ? new Map() : undefined;
-    const record: (
-      id: string,
-      faces: readonly number[],
-      contact?: boolean,
-    ) => void = (
+    function record(
       id: string,
       faces: readonly number[],
       contact: boolean = false,
-    ): void => {
+    ): void {
       const registry: Map<string, Set<number>> | undefined = contact
         ? contactFaces
         : sourceFaces;
       if (!registry) return;
       if (!registry.has(id)) registry.set(id, new Set());
       for (const face of faces) registry.get(id)!.add(face);
-    };
-    const provenance: (
+    }
+    function provenance(
       edges?: readonly string[],
       contact?: string,
-    ) => Pick<IAutoMovieMeshPlaneContour, "exactSourceTriangleIds"> = (
-      edges?: readonly string[],
-      contact?: string,
-    ): Pick<IAutoMovieMeshPlaneContour, "exactSourceTriangleIds"> => {
+    ): Pick<IAutoMovieMeshPlaneContour, "exactSourceTriangleIds"> {
       if (!sourceFaces) return {};
       const faces: Set<number> = new Set(
         contact === undefined ? [] : contactFaces!.get(contact),
@@ -107,27 +101,18 @@ export function prepareCutExact(
           (a: number, b: number): number => a - b,
         ),
       };
-    };
+    }
     const contacts: Set<string> = new Set();
     const coplanarVertices: Set<string> = new Set();
-    const coplanar: Map<
-      string,
-      {
-        ends: [string, string];
-        triangle: number;
-        opposite: AutoMovieVector3Tuple;
-      }[]
-    > = new Map();
-    const key: (a: string, b: string) => string = (
-      a: string,
-      b: string,
-    ): string => JSON.stringify(a < b ? [a, b] : [b, a]);
-    const ordered: (
+    const coplanar: Map<string, IPrepareCutExactCoplanarEntryItem[]> =
+      new Map();
+    function key(a: string, b: string): string {
+      return JSON.stringify(a < b ? [a, b] : [b, a]);
+    }
+    function ordered(
       edges: readonly string[] | undefined,
-    ) => Pick<IAutoMovieMeshPlaneContour, "orderedSegments"> = (
-      edges: readonly string[] | undefined,
-    ): Pick<IAutoMovieMeshPlaneContour, "orderedSegments"> =>
-      retainOrderedSource
+    ): Pick<IAutoMovieMeshPlaneContour, "orderedSegments"> {
+      return retainOrderedSource
         ? {
             orderedSegments: (edges ?? []).map(
               (
@@ -143,19 +128,14 @@ export function prepareCutExact(
             ),
           }
         : {};
-    const remember: (
+    }
+    function remember(
       id: string,
       a: number,
       b: number,
       t: number,
       pointMm: AutoMovieVector3Tuple,
-    ) => void = (
-      id: string,
-      a: number,
-      b: number,
-      t: number,
-      pointMm: AutoMovieVector3Tuple,
-    ): void => {
+    ): void {
       if (!retainOrderedSource) return;
       const point: IAutoMovieMeshPlaneIntersection = points.get(id)!;
       point.sourceEdges ??= [];
@@ -169,8 +149,8 @@ export function prepareCutExact(
         )
       )
         point.sourceEdges.push({ a, b, t, pointMm: [...pointMm] });
-    };
-    const vertex: (i: number) => string = (i: number): string => {
+    }
+    function vertex(i: number): string {
       const id: string = `v:${skin.canon[i]}`;
       if (!points.has(id))
         points.set(id, {
@@ -181,11 +161,8 @@ export function prepareCutExact(
         });
       remember(id, i, i, 0, skin.vertices[i]!);
       return id;
-    };
-    const crossing: (i: number, j: number) => string = (
-      i: number,
-      j: number,
-    ): string => {
+    }
+    function crossing(i: number, j: number): string {
       if (skin.canon[i]! > skin.canon[j]!) [i, j] = [j, i];
       const id: string = `e:${skin.canon[i]},${skin.canon[j]}`;
       if (!points.has(id)) {
@@ -196,7 +173,7 @@ export function prepareCutExact(
           db: number = Math.abs(distance(j));
         const ratio: number = Math.min(da, db) / Math.max(da, db);
         const t: number = da <= db ? ratio / (1 + ratio) : 1 / (1 + ratio);
-        if (!(t > 0 && t < 1))
+        if (t <= 0 || t >= 1)
           throw new Error("Exact section edge fraction is unresolved");
         const p: AutoMovieVector3Tuple = [
           a[0] * (1 - t) + b[0] * t,
@@ -217,12 +194,12 @@ export function prepareCutExact(
           a[1] * (1 - t) + b[1] * t,
           a[2] * (1 - t) + b[2] * t,
         ];
-        if (!(t > 0 && t < 1))
+        if (t <= 0 || t >= 1)
           throw new Error("Ordered original-edge witness is unresolved");
         remember(id, i, j, t, p);
       }
       return id;
-    };
+    }
     let previous: number = -1;
     for (
       let fi: number = 0;
@@ -292,23 +269,20 @@ export function prepareCutExact(
       ) {
         const a: AutoMovieVector3Tuple = points.get(patch[0]!.ends[0])!.p,
           b: AutoMovieVector3Tuple = points.get(patch[0]!.ends[1])!.p;
-        const e: number[] = b.map(
-          (x: number, i: number): number => x - a[i]!,
-        );
+        const e: number[] = b.map((x: number, i: number): number => x - a[i]!);
         const u: number[] = patch[0]!.opposite.map(
           (x: number, i: number): number => x - a[i]!,
         );
         const v: number[] = patch[1]!.opposite.map(
           (x: number, i: number): number => x - a[i]!,
         );
-        const cross: (p: number[], q: number[]) => number[] = (
-          p: number[],
-          q: number[],
-        ): number[] => [
-          p[1]! * q[2]! - p[2]! * q[1]!,
-          p[2]! * q[0]! - p[0]! * q[2]!,
-          p[0]! * q[1]! - p[1]! * q[0]!,
-        ];
+        function cross(p: number[], q: number[]): number[] {
+          return [
+            p[1]! * q[2]! - p[2]! * q[1]!,
+            p[2]! * q[0]! - p[0]! * q[2]!,
+            p[0]! * q[1]! - p[1]! * q[0]!,
+          ];
+        }
         const c: number[] = cross(e, u),
           d: number[] = cross(e, v);
         const sense: number = c.reduce(
@@ -333,7 +307,7 @@ export function prepareCutExact(
           ]);
         }
     }
-    const adjacency: Map<string, { edge: string; next: string }[]> =
+    const adjacency: Map<string, IPrepareCutExactAdjacencyEntryItem[]> =
       new Map();
     for (const [edge, [a, b]] of segments) {
       if (!adjacency.has(a)) adjacency.set(a, []);
@@ -343,13 +317,10 @@ export function prepareCutExact(
     }
     const visited: Set<string> = new Set();
     const output: IAutoMovieMeshPlaneContour[] = [];
-    const walk: (
+    function walk(
       start: string,
-      first: { edge: string; next: string },
-    ) => IAutoMovieMeshPlaneContour = (
-      start: string,
-      first: { edge: string; next: string },
-    ): IAutoMovieMeshPlaneContour => {
+      first: IPrepareCutExactWalkFirst,
+    ): IAutoMovieMeshPlaneContour {
       const keys: string[] = [start];
       const traversed: string[] | undefined =
         retainSourceFaces || retainOrderedSource ? [] : undefined;
@@ -367,8 +338,7 @@ export function prepareCutExact(
             ...provenance(traversed),
             ...ordered(traversed),
             pts: (closed ? keys : [...keys, start]).map(
-              (id: string): IAutoMovieMeshPlaneIntersection =>
-                points.get(id)!,
+              (id: string): IAutoMovieMeshPlaneIntersection => points.get(id)!,
             ),
           };
         }
@@ -390,7 +360,7 @@ export function prepareCutExact(
           (id: string): IAutoMovieMeshPlaneIntersection => points.get(id)!,
         ),
       };
-    };
+    }
     for (const [start, neighbors] of adjacency)
       if (neighbors.length !== 2)
         for (const first of neighbors)
@@ -408,4 +378,20 @@ export function prepareCutExact(
         });
     return output;
   };
+}
+
+interface IPrepareCutExactCoplanarEntryItem {
+  ends: [string, string];
+  triangle: number;
+  opposite: AutoMovieVector3Tuple;
+}
+
+interface IPrepareCutExactAdjacencyEntryItem {
+  edge: string;
+  next: string;
+}
+
+interface IPrepareCutExactWalkFirst {
+  edge: string;
+  next: string;
 }

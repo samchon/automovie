@@ -1,14 +1,13 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
-import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
-import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
 import { AutoMovieRenderDualQuaternionSkinning } from "../AutoMovieRenderDualQuaternionSkinning";
-import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
 import { AutoMovieRenderFormationCycle } from "../AutoMovieRenderFormationCycle";
-import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
+import { AutoMovieRenderSceneRenderMode } from "../AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSemanticMask } from "../AutoMovieRenderSemanticMask";
-import { restoreRenderModeOnce } from "./restoreRenderModeOnce";
+import type { IAutoMovieRenderFormationCycle } from "../IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderModeHandle } from "../IAutoMovieRenderModeHandle";
+import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
+import { collectRenderModeMeshes } from "./collectRenderModeMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -20,26 +19,18 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * Active or failed scene retirement refuses before setup; failed restore keeps
  * its original-material snapshots, owned overrides and cause reachable.
  */
-export const applyMaskMode: (
-  scene: THREE.Scene,
-) => IAutoMovieRenderModeHandle = (
-  scene: THREE.Scene,
-): IAutoMovieRenderModeHandle => {
-  guardRenderModeRetirement(scene);
+export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
+  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
   scene.background = new THREE.Color(0x000000);
-  const originals: Array<{
-    mesh: AutoMovieRenderModeMesh;
-    material: THREE.Material | THREE.Material[];
-  }> = [];
+  const originals: Array<IApplyMaskModeOriginal> = [];
   const created: THREE.Material[] = [];
   scene.children.forEach(
     (child: THREE.Object3D<THREE.Object3DEventMap>, index: number): void => {
-      const meshes: AutoMovieRenderModeMesh[] =
-        collectRenderModeMeshes(child);
+      const meshes: AutoMovieRenderModeMesh[] = collectRenderModeMeshes(child);
       // Create only for mesh-bearing children (a camera/light child would leak
       // an unassigned material); the palette index stays the CHILD index, so the
       // deterministic node→color mapping is unchanged.
@@ -58,7 +49,8 @@ export const applyMaskMode: (
         Map<boolean, THREE.Material>
       >();
       for (const mesh of meshes) {
-        const cycle: IAutoMovieRenderFormationCycle | null = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
+        const cycle: IAutoMovieRenderFormationCycle | null =
+          AutoMovieRenderFormationCycle.formationCycleOf(mesh);
         const dual: boolean = AutoMovieRenderDualQuaternionSkinning.of(mesh);
         let byMethod: Map<boolean, THREE.Material> | undefined =
           materials.get(cycle);
@@ -69,8 +61,14 @@ export const applyMaskMode: (
         let material: THREE.Material<THREE.MaterialEventMap> | undefined =
           byMethod.get(dual);
         if (material === undefined) {
-          material = new THREE.MeshBasicMaterial({ color: AutoMovieRenderSemanticMask.colorForIndex(index) });
-          if (cycle !== null) AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
+          material = new THREE.MeshBasicMaterial({
+            color: AutoMovieRenderSemanticMask.colorForIndex(index),
+          });
+          if (cycle !== null)
+            AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+              material,
+              cycle,
+            );
           if (dual) AutoMovieRenderDualQuaternionSkinning.apply(material);
           byMethod.set(dual, material);
           created.push(material);
@@ -83,8 +81,8 @@ export const applyMaskMode: (
   return {
     mode: "mask",
     semantic: null,
-    restore: restoreRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
+    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             ...originals.map(
@@ -113,4 +111,9 @@ export const applyMaskMode: (
       });
     }),
   };
-};
+}
+
+interface IApplyMaskModeOriginal {
+  mesh: AutoMovieRenderModeMesh;
+  material: THREE.Material | THREE.Material[];
+}

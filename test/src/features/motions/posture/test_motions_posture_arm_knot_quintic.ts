@@ -1,15 +1,13 @@
-import {
-  HumanArmTrajectoryKnots
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { nclose } from "../../internal/nclose";
 
 /**
  * A six-term basis evaluated on inputs below 50 in scale, with polynomial
- * coefficient magnitude below 200 and a derivative rescaling of at most
- * sixteen on the shortest segment. Thirty-two rounded operations bound the
- * position and derivative comparisons at that scale.
+ * coefficient magnitude below 200 and a derivative rescaling of at most sixteen
+ * on the shortest segment. Thirty-two rounded operations bound the position and
+ * derivative comparisons at that scale.
  */
 const ROUNDING: number = 32 * 50 * 200 * 16 * Number.EPSILON;
 
@@ -37,31 +35,33 @@ const X: number[][][] = [
  *
  * Scenarios:
  *
- * 1. The course passes through every knot's position, velocity and acceleration
+ * 1. The trajectory passes through every knot's position, velocity and acceleration
  *    exactly, so it is C2 at each interior knot.
- * 2. The weights reproduce the course exactly: every grid instant is the sum of
+ * 2. The weights reproduce the trajectory exactly: every grid instant is the sum of
  *    its segment's six knot values times their weights, each velocity variable
  *    `span v` and acceleration `span² a`.
  * 3. A grid instant reads only its segment's two knots, so the subproblem on the
  *    knots stays banded.
  * 4. A two-second rest-to-rest unit move at its first quarter evaluates to
  *    0.103515625, 0.52734375 per second and 1.40625 per second squared.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines position, velocity and acceleration interpolation through each knot and two-knot basis support.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples the same trajectory at knots and grid times and reconstructs grid values from its returned basis weights.
+ * @evidence contracts/development/testing.md#independent-expectations An independent rest-to-rest quintic gives quarter-point position 0.103515625, velocity 0.52734375 and acceleration 1.40625 over two seconds.
  */
 export function test_motions_posture_arm_knot_quintic(): void {
-  const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.rates(
+  const rates: HumanArmTrajectoryKnots.IRates =
+    HumanArmTrajectoryKnots.prepareRates(KNOTS)(X);
+  const sample = HumanArmTrajectoryKnots.prepareAt(
     KNOTS,
-    X,
+    X[0]!,
+    rates.velocities[0]!,
+    rates.accelerations[0]!,
   );
   TestValidator.predicate(
     "through each knot's three values",
     KNOTS.every((t: number, k: number): boolean => {
-      const [p, v, a] = HumanArmTrajectoryKnots.at(
-        KNOTS,
-        X[0]!,
-        rates.velocities[0]!,
-        rates.accelerations[0]!,
-        t,
-      );
+      const [p, v, a] = sample(t);
       return [0, 1].every(
         (d: number): boolean =>
           nclose(p[d]!, X[0]![k]![d]!, ROUNDING) &&
@@ -71,24 +71,24 @@ export function test_motions_posture_arm_knot_quintic(): void {
     }),
   );
 
-  const weights: HumanArmTrajectoryKnots.IWeight[][] =
-    HumanArmTrajectoryKnots.weights(KNOTS, GRID);
-  const read: number[][] = HumanArmTrajectoryKnots.read(
-    KNOTS,
-    GRID,
+  const weights: HumanArmTrajectoryKnots.IWeight[][] = GRID.map(
+    HumanArmTrajectoryKnots.prepareWeights(KNOTS),
+  );
+  const read: number[][] = HumanArmTrajectoryKnots.prepareRead(KNOTS, GRID)(
     X,
     rates,
   )[0]!;
-  const value = (w: HumanArmTrajectoryKnots.IWeight, d: number): number => {
-    const s: number = HumanArmTrajectoryKnots.span(KNOTS, w.knot);
+  const span = HumanArmTrajectoryKnots.prepareSpan(KNOTS);
+  function value(w: HumanArmTrajectoryKnots.IWeight, d: number): number {
+    const s: number = span(w.knot);
     return w.block === 0
       ? X[0]![w.knot]![d]!
       : w.block === 1
         ? s * rates.velocities[0]![w.knot]![d]!
         : s * s * rates.accelerations[0]![w.knot]![d]!;
-  };
+  }
   TestValidator.predicate(
-    "the weights reproduce the course",
+    "the weights reproduce the trajectory",
     GRID.every((_: number, g: number): boolean =>
       [0, 1].every((d: number): boolean =>
         nclose(
@@ -113,7 +113,12 @@ export function test_motions_posture_arm_knot_quintic(): void {
     }),
   );
   const [position, velocity, acceleration]: [number[], number[], number[]] =
-    HumanArmTrajectoryKnots.at([0, 2], [[0], [1]], [[0], [0]], [[0], [0]], 0.5);
+    HumanArmTrajectoryKnots.prepareAt(
+      [0, 2],
+      [[0], [1]],
+      [[0], [0]],
+      [[0], [0]],
+    )(0.5);
   TestValidator.predicate(
     "the closed-form minimum-jerk quarter point",
     nclose(position[0]!, 0.103515625, ROUNDING) &&

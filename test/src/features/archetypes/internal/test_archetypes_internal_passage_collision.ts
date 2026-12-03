@@ -1,9 +1,7 @@
-import {
-  AutoMovieArchetypePassageSearch as search
-} from "../../../../../packages/archetypes/src/core/internal/AutoMovieArchetypePassageSearch";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypePassageSearch as search } from "../../../../../packages/archetypes/src/core/internal/AutoMovieArchetypePassageSearch";
 import { nclose } from "../../internal/nclose";
 
 /** A two-second bracket contracts by 2⁻⁴⁰ through bisection. */
@@ -27,6 +25,10 @@ const MINIMUM_METRES: number = MINIMUM_SECONDS ** 2 + Number.EPSILON;
  *    although all three observations are outside the margin.
  * 3. Clearance (t − 1)² with a 9/16 margin groups three violating observations
  *    into one conflict from 1/4 to 7/4. A zero margin admits an exact tangent.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the reversed hull order, outside corner, hidden clearance minimum and exact tangent.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads real hull separation and calls the interval search with analytic in-memory clearance curves.
+ * @evidence contracts/development/testing.md#independent-expectations Orthogonal unit differences yield square-root-of-two clearance. The stated quadratic functions cross their margins at the listed times and distinguish an exact tangent.
  */
 export function test_archetypes_internal_passage_collision(): void {
   const square: IAutoMovieVector3[] = [
@@ -57,12 +59,14 @@ export function test_archetypes_internal_passage_collision(): void {
     ),
   );
 
-  const inspect = (
+  function inspect(
     times: number[],
     centre: number,
     required: number,
-  ): ReturnType<typeof search.scan> => {
-    const clearance = (seconds: number): number => (seconds - centre) ** 2;
+  ): ReturnType<typeof search.scan> {
+    function clearance(seconds: number): number {
+      return (seconds - centre) ** 2;
+    }
     return search.scan(
       {
         subject: "moving",
@@ -73,7 +77,7 @@ export function test_archetypes_internal_passage_collision(): void {
       },
       times,
     );
-  };
+  }
   const hidden: ReturnType<typeof inspect> = inspect([0, 1, 2], 1 / 2, 1 / 16);
   const sampled: ReturnType<typeof inspect> = inspect(
     [0, 1 / 2, 1, 3 / 2, 2],

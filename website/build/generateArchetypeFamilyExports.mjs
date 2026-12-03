@@ -153,14 +153,18 @@ for (const [route, target] of Object.entries(publishedExports)) {
 if (families.length === 0)
   throw new Error("No published archetype family entrypoints intersect root topic exports.");
 
+// The output is written in its formatted shape: an identifier key stays bare
+// as `quoteProps: "as-needed"` prints it, and every array breaks one name per
+// line. `--check` compares the committed file with this text directly.
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const body = [
   "/**",
-  " * Generated from @automovie/archetypes publishConfig.exports and its root",
-  " * topic re-exports. Run `pnpm run generate:archetype-family-exports` to refresh.",
+  " * Generated from @automovie/archetypes publishConfig.exports and its root topic",
+  " * re-exports. Run `pnpm run generate:archetype-family-exports` to refresh.",
   " */",
   "export const ARCHETYPE_FAMILY_EXPORTS = {",
   ...families.flatMap(([group, names]) => [
-    `  ${JSON.stringify(group)}: [`,
+    `  ${IDENTIFIER.test(group) ? group : JSON.stringify(group)}: [`,
     ...names.map((name) => `    ${JSON.stringify(name)},`),
     "  ],",
   ]),
@@ -169,7 +173,7 @@ const body = [
 ].join("\n");
 
 const current = fs.existsSync(outputPath)
-  ? fs.readFileSync(outputPath, "utf8").replace(/^\uFEFF/, "")
+  ? fs.readFileSync(outputPath, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n")
   : undefined;
 if (process.argv.includes("--check")) {
   if (current !== body) {

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeStorage } from "../AutoMovieArchetypeStorage";
 
 /*
@@ -12,21 +12,14 @@ import type { AutoMovieArchetypeStorage } from "../AutoMovieArchetypeStorage";
  * in single tier by its specification sheet's widths by depths, 12 x 12, 12 x
  * 15, 12 x 18, 15 x 18, 18 x 18 and 18 x 21 in.
  */
-export const STORAGE_MODELS: Readonly<
-  Partial<
+export const STORAGE_MODELS: Readonly<{
+  [K in AutoMovieArchetypeStorage.Kind]?: Readonly<
     Record<
-      AutoMovieArchetypeStorage.Kind,
-      Readonly<
-        Partial<
-          Record<
-            AutoMovieArchetypeStorage.Model,
-            Readonly<Partial<Record<AutoMovieArchetypeStorage.Dimension, number>>>
-          >
-        >
-      >
+      AutoMovieArchetypeStorage.IKindModels[K],
+      Readonly<Partial<Record<AutoMovieArchetypeStorage.Dimension, number>>>
     >
-  >
-> = {
+  >;
+}> = {
   wardrobe: {
     "CLIP top 95": { swing: 95 },
     "CLIP top 110": { swing: 110 },

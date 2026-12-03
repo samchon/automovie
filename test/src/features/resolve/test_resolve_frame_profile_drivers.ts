@@ -19,27 +19,29 @@ const IDENTITY: IAutoMovieTransform = {
   scale: { x: 1, y: 1, z: 1 },
 };
 
-const node: (id: string, translation?: IAutoMovieVector3) => IAutoMovieNode = (
+function node(
   id: string,
   translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
-): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "group",
-  transform: { ...IDENTITY, translation },
-  mesh: null,
-  camera: null,
-  light: null,
-  skin: null,
-});
+): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "group",
+    transform: { ...IDENTITY, translation },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
 /** Rotate the prefixed hinge 90° about +Y (quat `(0, sin45, 0, cos45)`). */
 const HINGE_CLIP: IAutoMovieClip = {
   id: "clip",
   name: null,
   duration: 1,
-  loop: false,
+  loop: "none",
   tracks: [
     {
       channel: { kind: "node", node: "actor/hinge", path: "rotation" },
@@ -95,12 +97,13 @@ const AIM_BINDING: IAutoMovieProfileBinding = {
 };
 
 /** X-basis column of a column-major world matrix. */
-const basisX: (m: number[]) => [number, number, number] = (
-  m: number[],
-): [number, number, number] => [m[0]!, m[1]!, m[2]!];
+function basisX(m: number[]): [number, number, number] {
+  return [m[0]!, m[1]!, m[2]!];
+}
 
 /**
- * Bound profile drivers reach prefixed node channels, and directly supplied world drivers apply after profile drivers on the same owner.
+ * Bound profile drivers reach prefixed node channels, and directly supplied
+ * world drivers apply after profile drivers on the same owner.
  *
  * Scenarios:
  *
@@ -116,9 +119,7 @@ const basisX: (m: number[]) => [number, number, number] = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Resolves frames with a prefixed profile rotation-copy driver and profile/direct aim drivers, observing copied X-basis columns, the no-profile rest neighbor and direct aim precedence.
  * @evidence contracts/development/testing.md#independent-expectations A quarter-turn about Y maps X to negative Z, rest leaves X unchanged and literal positive/negative X targets determine aim direction; the later direct aim must win over the profile aim, independently of resolver output.
- * @evidence contracts/development/testing.md#distinguishing-cases Prefixed copy versus no profile and profile-only versus contested direct aim distinguish remapping and world-driver order; scalar driven curves and malformed bindings belong to other tests.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_frame_profile_drivers entry synchronously executes the real binding/frame pipeline on portable data, with no live scene installation or substituted product methods.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A profile copy driver, bound with `nodePrefix: "actor/"` onto prefixed nodes,).
+ * @evidence contracts/development/common.md#meaningful-documentation A bound copy reaches prefixed scene nodes, while omitting the profile leaves rest orientation. A profile aim checks world-pass precedence.
  */
 export function test_resolve_frame_profile_drivers(): void {
   const nodes: IAutoMovieNode[] = [
@@ -182,24 +183,25 @@ export function test_resolve_frame_profile_drivers(): void {
     node("posX", { x: 1, y: 0, z: 0 }),
     node("negX", { x: -1, y: 0, z: 0 }),
   ];
-  const contested: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
-    nodes: gazeNodes,
-    clip: null,
-    limits: [],
-    drivers: [
-      {
-        type: "aim",
-        owner: "eye",
-        target: "negX",
-        aimAxis: { x: 1, y: 0, z: 0 },
-        upAxis: { x: 0, y: 1, z: 0 },
-        worldUp: { x: 0, y: 1, z: 0 },
-        influence: 1,
-      },
-    ],
-    profiles: [{ profile: AIM_PROFILE, binding: AIM_BINDING }],
-    seconds: 0,
-  });
+  const contested: IAutoMovieResolveOutput =
+    AutoMovieEngineResolve.resolveFrame({
+      nodes: gazeNodes,
+      clip: null,
+      limits: [],
+      drivers: [
+        {
+          type: "aim",
+          owner: "eye",
+          target: "negX",
+          aimAxis: { x: 1, y: 0, z: 0 },
+          upAxis: { x: 0, y: 1, z: 0 },
+          worldUp: { x: 0, y: 1, z: 0 },
+          influence: 1,
+        },
+      ],
+      profiles: [{ profile: AIM_PROFILE, binding: AIM_BINDING }],
+      seconds: 0,
+    });
   const contestedX: [number, number, number] = basisX(
     contested.world.get("eye")!,
   );
@@ -212,13 +214,14 @@ export function test_resolve_frame_profile_drivers(): void {
     { ncloseContestedX0: true, ncloseContestedX2: true },
   );
 
-  const profileOnly: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
-    nodes: gazeNodes,
-    clip: null,
-    limits: [],
-    profiles: [{ profile: AIM_PROFILE, binding: AIM_BINDING }],
-    seconds: 0,
-  });
+  const profileOnly: IAutoMovieResolveOutput =
+    AutoMovieEngineResolve.resolveFrame({
+      nodes: gazeNodes,
+      clip: null,
+      limits: [],
+      profiles: [{ profile: AIM_PROFILE, binding: AIM_BINDING }],
+      seconds: 0,
+    });
   const profileOnlyX: [number, number, number] = basisX(
     profileOnly.world.get("eye")!,
   );

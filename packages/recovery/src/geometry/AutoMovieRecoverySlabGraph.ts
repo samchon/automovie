@@ -9,58 +9,62 @@ import type {
  */
 export namespace AutoMovieRecoverySlabGraph {
   /**
-   * Derive closed-loop continuation and isolate source defects by clipped-slab
-   * connectivity. Triangle and edge addresses are transient observation
-   * evidence and never leave the result.
+   * Observe which supplied boundary loops share a component in one open scalar
+   * slab. The result groups original boundary ordinals and records unsupported
+   * source incidence or defects. Malformed source or query data throws.
    */
   export function observe(
-    input: Parameters<IAutoMovieRecoverySlabGraph.Observe>[0],
-  ): ReturnType<IAutoMovieRecoverySlabGraph.Observe> {
+    input: IAutoMovieRecoverySlabGraph.IObserveInput,
+  ): IAutoMovieRecoverySlabConnectivityGroup[] {
     return prepare(input)(input);
   }
 
   /**
-   * Admit immutable source incidence and scalar heights once for multiple
-   * slabs. Queries supply complete original face IDs in strictly increasing
-   * order, including every face with maximum height above beforeMm and minimum
-   * height below afterMm. Omitting candidates observes every source face.
-   * Boundary supports retain original IDs. Optional private probes query those
-   * same components with a separate ordinal namespace; a probe never supplies a
-   * missing physical boundary or makes a hidden component supported.
+   * Prepare one source of millimetre heights and integer face incidence for
+   * repeated open slabs. Keep the source arrays unchanged while querying. By
+   * default a query scans every face. An explicit candidate list must contain
+   * every face with maximum height above the lower bound and minimum height
+   * below the upper bound, in increasing original face order. Boundary supports
+   * and optional private probes use original face IDs.
+   *
+   * @throws If the chart is misaligned, the bounds are unordered, or a supplied
+   *   candidate or support cannot address its source face.
    */
   export function prepare(
-    source: Parameters<IAutoMovieRecoverySlabGraph.Prepare>[0],
-  ): ReturnType<IAutoMovieRecoverySlabGraph.Prepare> {
+    source: IAutoMovieRecoverySlabGraph.IPrepareSource,
+  ): (
+    input: Omit<
+      IAutoMovieRecoverySlabGraph.IObserveInput,
+      "triangles" | "canon" | "heights"
+    >,
+  ) => IAutoMovieRecoverySlabConnectivityGroup[] {
     const count: number = source.triangles.length;
     if (source.canon.length !== source.heights.length)
-      throw new Error("A finite aligned scalar chart is required");
-    for (const triangle of source.triangles)
-      if (
-        triangle.length !== 3 ||
-        triangle.some(
-          (i: number): boolean =>
-            i < 0 ||
-            i >= source.heights.length ||
-            source.canon[i]! < 0 ||
-            source.canon[i]! >= source.heights.length,
-        )
-      )
-        throw new Error(
-          "Slab triangle addresses do not align with the scalar chart",
-        );
+      throw new Error("An aligned scalar chart is required");
+    const incidenceError: string =
+      "Slab triangle addresses do not align with the scalar chart";
+    for (const triangle of source.triangles) {
+      for (const address of triangle) {
+        if (address < 0 || address >= source.heights.length)
+          throw new Error(incidenceError);
+        const canonical: number = source.canon[address]!;
+        if (canonical < 0 || canonical >= source.heights.length)
+          throw new Error(incidenceError);
+      }
+    }
     return (
       input: Omit<
-        Parameters<IAutoMovieRecoverySlabGraph.Observe>[0],
+        IAutoMovieRecoverySlabGraph.IObserveInput,
         "triangles" | "canon" | "heights"
       >,
     ): IAutoMovieRecoverySlabConnectivityGroup[] => {
-      if (!(input.beforeMm < input.afterMm))
-        throw new Error("Finite increasing slab bounds are required");
+      if (input.beforeMm >= input.afterMm)
+        throw new Error("Increasing slab bounds are required");
       const capacity: number = input.candidates?.length ?? count;
       const parent: Int32Array = new Int32Array(capacity).fill(-1);
       const rank: Uint8Array = new Uint8Array(capacity);
       const slots: Map<number, number> = new Map();
-      const root: (i: number) => number = (i: number): number => {
+      function root(i: number): number {
         let result: number = i;
         while (parent[result] !== result) result = parent[result]!;
         while (parent[i] !== i) {
@@ -69,20 +73,16 @@ export namespace AutoMovieRecoverySlabGraph {
           i = next;
         }
         return result;
-      };
-      const join: (a: number, b: number) => void = (
-        a: number,
-        b: number,
-      ): void => {
+      }
+      function join(a: number, b: number): void {
         let u: number = root(a),
           v: number = root(b);
         if (u === v) return;
         if (rank[u]! < rank[v]!) [u, v] = [v, u];
         parent[v] = u;
         if (rank[u] === rank[v]) rank[u] = rank[u]! + 1;
-      };
-      const edgeOwner: Map<string, { triangle: number; count: number }> =
-        new Map();
+      }
+      const edgeOwner: Map<string, IPrepareEdgeOwnerEntry> = new Map();
       const vertexOwner: Map<number, number> = new Map();
       const invalid: Set<number> = new Set();
       let previous: number = -1;
@@ -99,9 +99,7 @@ export namespace AutoMovieRecoverySlabGraph {
         const h: number[] = triangle.map(
           (i: number): number => source.heights[i]!,
         );
-        if (
-          !(Math.max(...h) > input.beforeMm && Math.min(...h) < input.afterMm)
-        )
+        if (Math.max(...h) <= input.beforeMm || Math.min(...h) >= input.afterMm)
           continue;
         parent[ti] = ti;
         if (
@@ -117,17 +115,14 @@ export namespace AutoMovieRecoverySlabGraph {
             else join(ti, priorVertex);
           }
           if (
-            !(
-              Math.max(h[k]!, h[(k + 1) % 3]!) > input.beforeMm &&
-              Math.min(h[k]!, h[(k + 1) % 3]!) < input.afterMm
-            )
+            Math.max(h[k]!, h[(k + 1) % 3]!) <= input.beforeMm ||
+            Math.min(h[k]!, h[(k + 1) % 3]!) >= input.afterMm
           )
             continue;
           const a: number = source.canon[triangle[k]!]!,
             b: number = source.canon[triangle[(k + 1) % 3]!]!;
           const key: string = a < b ? `${a},${b}` : `${b},${a}`;
-          const prior: { triangle: number; count: number } | undefined =
-            edgeOwner.get(key);
+          const prior: IPreparePrior | undefined = edgeOwner.get(key);
           if (prior === undefined)
             edgeOwner.set(key, { triangle: ti, count: 1 });
           else {
@@ -139,9 +134,7 @@ export namespace AutoMovieRecoverySlabGraph {
       }
       const groups: Map<number, IAutoMovieRecoverySlabConnectivityGroup> =
         new Map();
-      const roots: (support: ReadonlySet<number>) => Set<number> = (
-        support: ReadonlySet<number>,
-      ): Set<number> => {
+      function roots(support: ReadonlySet<number>): Set<number> {
         const result: Set<number> = new Set();
         for (const triangle of support) {
           if (triangle < 0 || triangle >= count)
@@ -152,10 +145,8 @@ export namespace AutoMovieRecoverySlabGraph {
           if (slot !== undefined && parent[slot] !== -1) result.add(root(slot));
         }
         return result;
-      };
-      const ensure: (id: number) => IAutoMovieRecoverySlabConnectivityGroup = (
-        id: number,
-      ): IAutoMovieRecoverySlabConnectivityGroup => {
+      }
+      function ensure(id: number): IAutoMovieRecoverySlabConnectivityGroup {
         if (!groups.has(id))
           groups.set(id, {
             before: [],
@@ -164,7 +155,7 @@ export namespace AutoMovieRecoverySlabGraph {
             reason: null,
           });
         return groups.get(id)!;
-      };
+      }
       let orphan: number = -1;
       for (const side of ["before", "after"] as const) {
         for (let i: number = 0; i < input[side].length; i++) {
@@ -236,5 +227,15 @@ export namespace AutoMovieRecoverySlabGraph {
         }
       return [...groups.values()];
     };
+  }
+
+  interface IPrepareEdgeOwnerEntry {
+    triangle: number;
+    count: number;
+  }
+
+  interface IPreparePrior {
+    triangle: number;
+    count: number;
   }
 }

@@ -1,100 +1,92 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanMountRider,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlayground,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
-import { readPropGrip } from "./readPropGrip";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 /*
  * Run alongside a roundabout pushing one grab bar: the walk on the ground
- * (`walk`) with the named hand closing on the bar as the walk starts and
- * holding it where the turning disc carries it, read from the scene at each
- * second; the arm reaches and holds it on one planned course
- * (`courseArmGoal`).
+ * (`AutoMovieMotionHumanBase.travel`, sized by `route`) with the named hand
+ * closing on the bar `REACH` seconds into the walk and holding it where the
+ * turning disc carries it at every second (`AutoMovieMotionHumanGrip.on`, the
+ * hand following the moving site through one planned arm). The disc stays
+ * where its own motion has it: the hand braces on the bar and never takes it.
+ *
+ * Instants: `start`, `push` (the hand closed on the bar) and `end`.
  * Parameter context: The standing entry, the walk's path, the disc and the bar.
- * Returns: The walk with the hand on the moving bar.
- * When the disc lacks the bar, or the walk refuses its
- * path.
+ * Returns: The act.
+ * When the disc lacks the bar, as `Grip.on` refuses its site, or the walk
+ * refuses its path.
  */
 export function HumanRoundaboutPush(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
-  const { to, via, on, bar, hand }: Params = context.params;
-  // The bar is admitted before the walk is planned.
-  readPropGrip(context, on, bar, context.start, "bar");
-  const path: Plan = walk.plan({
-    ...context,
-    params: via === undefined ? { to } : { to, via },
-  });
-  const reach: number = Math.min(REACH, path.duration);
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    ...path.contacts,
-    {
-      part: `${hand}Hand`,
-      kind: "grip",
-      from: reach / path.duration,
-      to: 1,
-      support: { kind: "prop", subject: on },
-    },
-  ];
-  // The goal is the hand on the bar where the disc has it at each second;
-  // the arm reaches it and holds it on one planned course, so it keeps its
-  // branch as the bar moves.
-  const goals: Plan = {
-    ...path,
-    contacts,
-    posture: (at: number): Posture => {
-      const posture: Posture = path.posture(at);
-      const arm: IAutoMovieMotionHumanMountRider.IHoldResult =
-        HumanMountRider.hold(
-          context.body,
-          hand,
-          posture,
-          readPropGrip(context, on, bar, context.start + at, "bar"),
-          1,
-          {},
-        );
-      const closing: number = AutoMovieEngineMotionSampling.minimumJerkShare(at / reach);
-      const held: JointEntries = arm.fingers;
-      const fingers: Record<string, JointEntries[string]> = {};
-      for (const [bone, angles] of Object.entries(held))
-        if (angles !== undefined)
-          fingers[bone] = [
-            angles[0] * closing,
-            angles[1] * closing,
-            angles[2] * closing,
-          ];
-      return {
-        ...posture,
-        joints: { ...posture.joints, ...fingers },
-        limbs: { ...posture.limbs, [`${hand}Arm`]: arm.arm },
-      };
-    },
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams>,
+): IAutoMovieMotionHumanAuthoring.IPrepare {
+  const {
+    to,
+    via,
+    on,
+    bar,
+    hand,
+  }: IAutoMovieMotionHumanPlayground.IRoundaboutPushParams = context.params;
+  // The walk arrives on its own heading, through the given points.
+  const route: IAutoMovieMotionHumanBase.IRoute = {
+    target: world(to),
+    arrivalFacing: "path",
+    ...(via === undefined ? {} : { via: via.map(world) }),
   };
-  return courseArmGoal({
-    context,
-    plan: goals,
-    side: hand,
-    span: { start: 0, ready: reach, relax: path.duration, end: path.duration },
-  });
+  const { duration: seconds } = AutoMovieMotionHumanBase.route(context, route);
+  // The hand takes the bar early in the walk, within its first half on a walk
+  // shorter than twice `REACH`, so both phases last.
+  const reach: number = Math.min(REACH, seconds / 2);
+  const phases: IAutoMovieMotionHumanPhases<"reach" | "push" | "start" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "reach", length: reach, fixed: true, event: false },
+        { name: "push", length: seconds - reach, fixed: true },
+      ],
+    });
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.travel(context, {
+      ...route,
+      phases,
+      start: "start",
+      end: "end",
+    });
+  return {
+    phases,
+    base,
+    parts: [
+      AutoMovieMotionHumanGrip.on(context, {
+        phases,
+        target: { type: "site", entity: on, site: bar },
+        side: hand,
+        start: "start",
+        time: "push",
+        take: false,
+        beneath: base,
+      }),
+    ],
+  };
 }
-type Params = IAutoMovieMotionHumanPlayground.IRoundaboutPushParams;
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;
 
 /*
- * An open joint-entry reader of one declared posture record.
+ * A world point as a frame target, unturned.
  */
-type JointEntries = Readonly<Record<string, Posture["joints"]["hips"]>>;
+function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+}
 
 /*
  * Seconds over which the hand reaches the bar at the walk's start (provisional

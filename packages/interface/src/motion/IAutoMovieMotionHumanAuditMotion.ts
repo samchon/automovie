@@ -1,8 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * A motion as the audit reads it: displayed bones at any film second and the
@@ -15,19 +14,16 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  */
 export interface IAutoMovieMotionHumanAuditMotion {
   /** The motion's length, film seconds. */
-  readonly duration: number;
+  readonly end: number;
 
   /**
    * A person's displayed bones.
    *
    * @param subject The person.
-   * @param seconds Film seconds, within the motion.
-   * @returns The bones, world frame.
+   * @returns The reader of the bones, world frame, from film seconds within the
+   *   motion.
    */
-  bones(
-    subject: string,
-    seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones(subject: string): (t: number) => IAutoMovieResolvedBones;
 
   /**
    * A person's placed actions, in film order.
@@ -46,14 +42,12 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * no props.
    *
    * @param support The support a contact window declares.
-   * @param seconds Film seconds, within the motion.
-   * @returns The support's frame, world metres; the ground's is the identity
-   *   raised to its height.
+   * @returns The reader of the support's frame, world metres, from film seconds
+   *   within the motion; the ground's is the identity raised to its height.
    */
   support?(
-    support: IAutoMovieMotionHumanContactWindow.Support,
-    seconds: number,
-  ): IAutoMovieRigidTransform;
+    support: IAutoMovieMotionHumanContactWindow.ISupport,
+  ): (t: number) => IAutoMovieRigidTransform;
 
   /**
    * Whether water carries a person at a film second: inside a body of water the
@@ -63,10 +57,10 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * bearing contacts declare.
    *
    * @param subject The person.
-   * @param seconds Film seconds, within the motion.
-   * @returns Whether the person is in water.
+   * @returns The reader of whether the person is in water, from film seconds
+   *   within the motion.
    */
-  water?(subject: string, seconds: number): boolean;
+  water?(subject: string): (t: number) => boolean;
 }
 
 /** Companion types and readers of {@link IAutoMovieMotionHumanAuditMotion}. */
@@ -77,7 +71,7 @@ export namespace IAutoMovieMotionHumanAuditMotion {
     name: string;
 
     /** Where the action's own clock starts, film seconds. */
-    start: number;
+    offset: number;
 
     /** Where the action takes the body over, film seconds. */
     entryTime: number;
@@ -86,10 +80,8 @@ export namespace IAutoMovieMotionHumanAuditMotion {
     end: number;
 
     /**
-     * Whether the audit judges the body's balance over this action: its law
-     * stages a physical outcome or its params ask for balance (the motions
-     * package's `HumanPhysics.judged`). Absent or false, the action is a posed,
-     * planted one and needs no gravity check.
+     * Override the action's balance judgement. A solver-owned root sets this
+     * to false. When absent the audit reads the plan's motion windows.
      */
     physical?: boolean;
 
@@ -100,10 +92,13 @@ export namespace IAutoMovieMotionHumanAuditMotion {
   /** The action-local timing, contacts and optional balance the audit reads. */
   export interface ISpanPlan extends Pick<
     IAutoMovieMotionHumanActionPlan,
-    "duration" | "balanceWindow" | "physicalWindow"
+    "end" | "balanceWindow" | "physicalWindow"
   > {
     /** The contact windows the plan declares. */
     contacts: readonly IAutoMovieMotionHumanContactWindow[];
+
+    /** Whether the prepared action stages a physical outcome. */
+    physical?: boolean;
   }
 
   /** A contact window in film seconds, clipped to its action's span. */
@@ -115,9 +110,9 @@ export namespace IAutoMovieMotionHumanAuditMotion {
     contact: IAutoMovieMotionHumanContactWindow;
 
     /** Start, film seconds. */
-    from: number;
+    start: number;
 
     /** End, film seconds. */
-    to: number;
+    end: number;
   }
 }

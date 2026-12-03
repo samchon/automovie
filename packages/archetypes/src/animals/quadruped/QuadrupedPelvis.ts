@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
+import type { QuadrupedLimb } from "./QuadrupedLimb";
 import { QuadrupedScapula } from "./QuadrupedScapula";
 
 /*
@@ -46,7 +46,7 @@ export namespace QuadrupedPelvis {
     /*
      * The hind's radial reach.
      */
-    reach: AutoMovieArchetypeQuadrupedLimb.IRange;
+    reach: QuadrupedLimb.IRange;
   }
 
   /*
@@ -79,7 +79,7 @@ export namespace QuadrupedPelvis {
   ): number {
     if (lowest(hips, 0, margin, false) >= height) return 0;
     const best: number = search(hips, margin);
-    if (!(lowest(hips, best, margin, false) >= height)) return best;
+    if (lowest(hips, best, margin, false) < height) return best;
     let near: number = 0;
     let far: number = best;
     for (let k: number = 0; k < STEPS; k++) {

@@ -1,16 +1,16 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { dive } from "./dive";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
 
 /*
- * The take-off's crouch at a share: a third of the way into the dive's shape,
+ * The take-off's crouch at a ratio: a third of the way into the dive's shape,
  * the root lowered with the legs planted on the entry's feet or on the rolled
  * feet, so the knees bend under it instead of the straight legs sinking into
  * the floor.
@@ -22,10 +22,8 @@ import { dive } from "./dive";
 export function diveCrouchedOn(
   prepared: diveCrouchedOn.IPrepared,
 ): (
-  share: number,
+  ratio: number,
   on?: dive.Feet,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
 ) => IAutoMovieMotionHumanPosture {
   const {
     shape,
@@ -35,25 +33,22 @@ export function diveCrouchedOn(
     plant,
     body,
   }: diveCrouchedOn.IPrepared = prepared;
+  const planted = prepareHumanTrunkPosePlanted(body, ["left", "right"]);
   return (
-    share: number,
+    ratio: number,
     on?: dive.Feet,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
   ): IAutoMovieMotionHumanPosture => {
-    const posture: IAutoMovieMotionHumanPosture = shape(share / 3, 0);
-    const local: IAutoMovieVector3 = ankleMid(posture, resolution, projection);
+    const posture: IAutoMovieMotionHumanPosture = shape(ratio / 3, 0);
+    const local: IAutoMovieVector3 = ankleMid(posture);
     const placed: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: {
         x: ankles.x - local.x,
-        y: ankles.y - local.y - 0.05 * stature * share,
+        y: ankles.y - local.y - 0.05 * stature * ratio,
         z: ankles.z - local.z,
       },
     };
-    return on === undefined
-      ? plant(placed)
-      : AutoMovieMotionHumanTrunk.planted(body, placed, on, ["left", "right"]);
+    return planted(on ?? plant, placed);
   };
 }
 
@@ -75,8 +70,6 @@ export namespace diveCrouchedOn {
      */
     ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
     ) => IAutoMovieVector3;
 
     /*
@@ -90,9 +83,9 @@ export namespace diveCrouchedOn {
     stature: number;
 
     /*
-     * The `plant` `dive.plan` prepared.
+     * Where the entry posture plants the feet.
      */
-    plant: ReturnType<typeof AutoMovieMotionHumanTrunk.preparePlanted>;
+    plant: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
 
     /*
      * The `body` `dive.plan` prepared.

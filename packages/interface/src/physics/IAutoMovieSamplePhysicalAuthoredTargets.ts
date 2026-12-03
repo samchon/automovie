@@ -15,15 +15,15 @@ export namespace IAutoMovieSamplePhysicalAuthoredTargets {
       string,
       IAutoMovieRigidTransform
     >;
-    /** Bone coefficient ownership with value-aware mutation checks. */ bones: Map<
-      string,
-      {
-        /** Bound start-transform reference, with scalar invalidation. */ before: IAutoMovieRigidTransform;
-        /** Bound end-transform reference, with scalar invalidation. */ after: IAutoMovieRigidTransform;
-        /** Per-bone prepared interpolation and twist. */ sample: (
-          fraction: number,
-        ) => IAutoMovieSamplePhysicalTarget.IResult;
-      }
-    >;
+    /** Each profile segment's coefficients, in profile segment order. */ bones: IPlanBonesEntry[];
+  }
+
+  /** The `bones` of `IPlan`. */
+  export interface IPlanBonesEntry {
+    /** Bound start-transform reference, with scalar invalidation. */ before: IAutoMovieRigidTransform;
+    /** Bound end-transform reference, with scalar invalidation. */ after: IAutoMovieRigidTransform;
+    /** Per-bone prepared interpolation and twist. */ sample: (
+      ratio: number,
+    ) => IAutoMovieSamplePhysicalTarget.IResult;
   }
 }

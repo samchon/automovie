@@ -2,41 +2,41 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
 
 /**
- * Candidate ranking by metre residual admission, then joint-angle continuity.
- * The selected Fit is returned by identity, retaining any caller-specific
- * fields.
+ * Choice of one support fit among candidates fitted from different seeds. The
+ * chosen candidate is returned by identity, with any caller-specific fields.
  */
 export namespace IAutoMovieChoosePhysicalSupportFit {
   /**
-   * Choose one bounded support fit among candidates fitted from different
-   * seeds.
+   * Candidates ranked by residual admission, then by joint-angle continuity.
    *
-   * A warm seed keeps temporal continuity but can trap the bounded fit in a
-   * poor local solution that it then carries into every later replan; an
-   * authored seed restarts from the declared posture each time. Candidates are
-   * ranked by the fit's own contract: a fit whose largest residual meets the
-   * declared tolerance is admissible. Among admissible fits the one closest to
-   * the completed reference, summed squared joint rotation angle, wins, so an
-   * equally valid solution never jumps. Without an admissible fit the smallest
-   * residual wins. Ties keep the earlier candidate, so callers list the
+   * A warm seed keeps continuity but can trap the fit in a poor local solution
+   * that every later replan inherits. An authored seed restarts from the
+   * declared posture. A fit is admissible when its largest residual meets
+   * `tolerance`. Among admissible fits, the one closest to `reference` by
+   * summed squared joint rotation angle wins. Without an admissible fit, the
+   * smallest residual wins. Ties keep the earlier candidate, so list the
    * authored-seed fit first.
    */
-  export type IInput<
-    Fit extends {
-      /**
-       * Candidate world bone poses, borrowed and returned with the selected
-       * candidate.
-       */
-      targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
-      /** Per-goal nonnegative metre errors; empty means zero maximum error. */
-      residuals: Readonly<Record<string, number>>;
-    },
-  > = {
-    /** Nonempty candidates in tie-break order. */ candidates: readonly Fit[];
-    /** The fit's own metre residual tolerance. */ tolerance: number;
-    /** Completed fitted placements at the replan boundary, if any. */ reference?: Readonly<
-      Record<string, IAutoMovieRigidTransform>
-    >;
-    /** Joints whose rotations measure continuity. */ joints: readonly IAutoMoviePhysicalJoint[];
-  };
+  export interface IInput<Fit extends ICandidate> {
+    /** Nonempty candidates in tie-break order. */
+    candidates: readonly Fit[];
+
+    /** The fit's own residual tolerance, metres. */
+    tolerance: number;
+
+    /** Completed fitted placements at the replan boundary, if any. */
+    reference?: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** Joints whose rotations measure continuity. */
+    joints: readonly IAutoMoviePhysicalJoint[];
+  }
+
+  /** The fields of a support fit that the choice reads. */
+  export interface ICandidate {
+    /** Candidate world bone poses, returned with the chosen candidate. */
+    targets: Readonly<Record<string, IAutoMovieRigidTransform>>;
+
+    /** Nonnegative error per goal, metres; empty means zero error. */
+    residuals: Readonly<Record<string, number>>;
+  }
 }

@@ -8,9 +8,7 @@
  * passes an integer from `productionFrameIntervalToGridTicks`; a fractional or
  * negative input would produce an invalid timestamp.
  */
-export const webVttTime: (milliseconds: number) => string = (
-  milliseconds: number,
-): string => {
+export function webVttTime(milliseconds: number): string {
   const hours: number = Math.floor(milliseconds / 3_600_000);
   const minutes: number = Math.floor((milliseconds % 3_600_000) / 60_000);
   const seconds: number = Math.floor((milliseconds % 60_000) / 1_000);
@@ -19,4 +17,4 @@ export const webVttTime: (milliseconds: number) => string = (
     2,
     "0",
   )}:${String(seconds).padStart(2, "0")}.${String(fraction).padStart(3, "0")}`;
-};
+}

@@ -12,7 +12,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
  *
  * The law moves a section's extremes, never its points one by one. An extreme's own coordinate follows its side's reach; its coordinate
  * across follows the mean of the two reaches across it; shares and shoulders are ratios along one line and are carried as they are (the
- * limb law's rule, here about the centre instead of the course point). The chain rebuilt on the moved extremes is a conic chain like the
+ * limb law's rule, here about the centre instead of the path point). The chain rebuilt on the moved extremes is a conic chain like the
  * first, so no crease is drawn where two sides' ratios differ.
  */
 export namespace AutoMovieHumanNativeSiteReaches {

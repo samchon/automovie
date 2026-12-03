@@ -1,5 +1,3 @@
-import type { AutoMovieHumanPopulation as AutoMovieHumanPopulationContract } from "@automovie/interface";
-
 /**
  * Reference population labels for authored build traits.
  *
@@ -9,12 +7,12 @@ import type { AutoMovieHumanPopulation as AutoMovieHumanPopulationContract } fro
  */
 export namespace AutoMovieHumanPopulation {
   /** Label the requested European reference population. */
-  export const European: "european" = "european" satisfies
-    AutoMovieHumanPopulationContract;
+  export const European: "european" =
+    "european" satisfies import("@automovie/interface").AutoMovieHumanPopulation;
   /** Label the requested East Asian reference population. */
-  export const EastAsian: "eastAsian" = "eastAsian" satisfies
-    AutoMovieHumanPopulationContract;
+  export const EastAsian: "eastAsian" =
+    "eastAsian" satisfies import("@automovie/interface").AutoMovieHumanPopulation;
   /** Label the requested African reference population. */
-  export const African: "african" = "african" satisfies
-    AutoMovieHumanPopulationContract;
+  export const African: "african" =
+    "african" satisfies import("@automovie/interface").AutoMovieHumanPopulation;
 }

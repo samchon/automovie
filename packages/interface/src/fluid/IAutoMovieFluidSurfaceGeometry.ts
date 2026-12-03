@@ -39,7 +39,7 @@ export namespace IAutoMovieFluidSurfaceGeometry {
    * Neither input is mutated or retained. Returned mesh, flow and bounds values
    * belong to the caller.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Admitted grid, metre bed elevations, solidity and dry threshold; read
      * without modification.
@@ -51,5 +51,5 @@ export namespace IAutoMovieFluidSurfaceGeometry {
      * labels the new surface.
      */
     state: IAutoMovieFluidState;
-  };
+  }
 }

@@ -1,11 +1,10 @@
 import type { IAutoMovieBicubicAtlasGeometry } from "../model/IAutoMovieBicubicAtlasGeometry";
 import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
-import type { IAutoMovieRecoveryAtlasObservationOperation } from "./IAutoMovieRecoveryAtlasObservationOperation";
 import type { IAutoMovieRecoveryChartAssembly } from "./IAutoMovieRecoveryChartAssembly";
 import type { IAutoMovieRecoveryChartBoundary } from "./IAutoMovieRecoveryChartBoundary";
 import type { IAutoMovieRecoveryChartInventory } from "./IAutoMovieRecoveryChartInventory";
 import type { IAutoMovieRecoveryPendingChartObservation } from "./IAutoMovieRecoveryPendingChartObservation";
-import type { IAutoMovieRecoveryScalarIntervalsSelectionOperation } from "./IAutoMovieRecoveryScalarIntervalsSelectionOperation";
+import type { IAutoMovieRecoveryScalarIntervalsSelection } from "./IAutoMovieRecoveryScalarIntervalsSelection";
 
 /**
  * Fit the completely registered selected domain and publish its canonical
@@ -14,11 +13,10 @@ import type { IAutoMovieRecoveryScalarIntervalsSelectionOperation } from "./IAut
 
 export namespace IAutoMovieRecoveryAtlasObservationPublish {
   /**
-   * Fit the completely registered selected domain and publish its canonical
-   * assembly and coverage.
+   * Input `context` of the operation: Fit the completely registered selected
+   * domain and publish its canonical assembly and coverage.
    */
-
-  export type Operation = (context: {
+  export interface IContext {
     /**
      * Borrowed complete admitted observation request shared by this phase; the
      * phase does not change its source selection.
@@ -35,13 +33,13 @@ export namespace IAutoMovieRecoveryAtlasObservationPublish {
      * One pass-owned boundary registry reused by all charts sharing the same
      * declared incidence words.
      */
-    boundaryOwner: ReturnType<IAutoMovieRecoveryChartBoundary.Operation>;
+    boundaryOwner: IAutoMovieRecoveryChartBoundary.IResult;
 
     /**
      * Admitted fitted chart coefficients prepared for the final common-atlas
      * assembly.
      */
-    fittedCharts: Parameters<IAutoMovieRecoveryChartAssembly.Operation>[0][number][];
+    fittedCharts: IAutoMovieRecoveryChartAssembly.ICharts[number][];
 
     /**
      * Shared coefficient registry or its declared population, addressed by
@@ -107,7 +105,7 @@ export namespace IAutoMovieRecoveryAtlasObservationPublish {
      * Admitted scalar interval selection, including explicit excluded-window
      * accounting.
      */
-    selection: ReturnType<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation>;
+    selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult;
 
     /**
      * Original scalar interval ordinals actually visited in this observation
@@ -141,5 +139,5 @@ export namespace IAutoMovieRecoveryAtlasObservationPublish {
      * are outside the numerical operation's resource bound.
      */
     observe: ((record: object) => void) | undefined;
-  }) => ReturnType<IAutoMovieRecoveryAtlasObservationOperation.Operation>;
+  }
 }

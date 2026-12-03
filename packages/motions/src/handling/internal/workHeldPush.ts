@@ -1,7 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -15,20 +18,23 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGrasp } from "./HumanGrasp";
-import { HumanGraspRoll } from "./HumanGraspRoll";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
-import { pickUp } from "./pickUp";
+import { pickUpPosture } from "./pickUpPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the
@@ -42,7 +48,7 @@ import { pickUp } from "./pickUp";
  * the contact's travel leads toward the free hand's side; the prop is then held
  * still there. The contact's place at every second is the articulation's travel
  * there (`heldDigits.posed`) carried by the held frame. The free hand closes
- * round the contact's line in a power grip (`HumanGrasp.hand`), rolled about
+ * round the contact's line in a power grip (`humanGraspHand`), rolled about
  * that line so its wrist lies nearest the shoulder (`HumanGraspRoll`), and its
  * wrist moves with the contact in that attitude, so the hand stays on the
  * contact as it moves. The grip bears the part without carrying the prop. The
@@ -97,15 +103,16 @@ export function workHeldPush(
     });
   const entry: IAutoMovieRigidTransform = context
     .prop(subject)
-    .frame(context.entry.seconds);
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const hand: IAutoMovieResolvedBone = bones.get(`${other}Hand`)!;
-  const shoulder: IAutoMovieVector3 = bones.get(
-    `${other}UpperArm`,
-  )!.worldPosition;
+    .frame(context.entry.time);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    context.entry.pose,
+  );
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${other}Hand`]]!;
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition;
   const start: number =
-    context.prop(subject).state?.(context.start)?.[joint.id] ?? 0;
+    context.prop(subject).state?.(context.offset)?.[joint.id] ?? 0;
   const end: number = pushed.to;
   // Held where it is when the free arm reaches the contact through the
   // work; otherwise first brought before the body (`presentation`).
@@ -119,60 +126,70 @@ export function workHeldPush(
     shoulder,
   );
   const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
-    pickUp.reaches(context, other);
+    pickUpPosture.prepareReaches(context, other)(context.entry.posture);
   const kept: boolean = [start, end].every((travel: number): boolean =>
     reaches({ point: still.wrist(travel), rotation: still.turn }),
   );
-  const holding: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
+  const holding: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const moved: IAutoMovieRigidTransform | undefined = kept
     ? undefined
     : presentation(context, other, shoulder, still, start, end);
   // The rigid move of the held prop, and of the hand that holds it.
-  const carry: (from: IAutoMovieRigidTransform) => IAutoMovieRigidTransform = (
-    from: IAutoMovieRigidTransform,
-  ): IAutoMovieRigidTransform =>
-    moved === undefined
+  function carry(from: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+    return moved === undefined
       ? from
       : {
           position: AutoMovieEngineVector3.add(
             moved.position,
             AutoMovieEngineQuaternion.rotateVector(
               moved.rotation,
-              AutoMovieEngineVector3.subtract(from.position, still.place(start)),
+              AutoMovieEngineVector3.subtract(
+                from.position,
+                still.place(start),
+              ),
             ),
           ),
           rotation: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(moved.rotation, from.rotation),
           ),
         };
+  }
   const grasped: workHeldPush.IGrasp =
     moved === undefined
       ? still
       : grasp(context, other, joint, contact, carry(entry), start, shoulder);
   const wrist: (travel: number) => IAutoMovieVector3 = grasped.wrist;
   const turn: IAutoMovieQuaternion = grasped.turn;
-  const grip: IAutoMovieVector3 = HumanHand.offset(
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     other,
     "grip",
     "flat",
-  ).point;
-  for (const travel of [start, end])
-    pickUp.reachable(context, other, wrist(travel));
+  )().point;
+  const reachableOther: ReturnType<
+    ReturnType<typeof pickUpPosture.prepareReachable>
+  > = pickUpPosture.prepareReachable(context, other)(context.entry.posture);
+  for (const travel of [start, end]) reachableOther(wrist(travel));
   const holder: IAutoMovieRigidTransform = carry({
     position: holding.worldPosition,
     rotation: holding.worldRotation,
   });
-  pickUp.reachable(context, side, holder.position);
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    context.body,
-    context.entry.posture,
-    other,
+  pickUpPosture.prepareReachable(context, side)(context.entry.posture)(
+    holder.position,
   );
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    context.body,
+    other,
+  )(context.entry.posture);
   return {
     travel: Math.max(
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist(start), hand.worldPosition)),
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(holder.position, holding.worldPosition)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(wrist(start), hand.worldPosition),
+      ),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(holder.position, holding.worldPosition),
+      ),
     ),
     holder: (clock: IAutoMovieMotionClock): IAutoMovieMotionHumanPrimitive[] =>
       moved === undefined
@@ -186,52 +203,52 @@ export function workHeldPush(
               holder.rotation,
               AutoMovieEngineQuaternion.rotateVector(
                 AutoMovieEngineQuaternion.inverse(holding.worldRotation),
-                AutoMovieEngineVector3.subtract(entry.position, holding.worldPosition),
+                AutoMovieEngineVector3.subtract(
+                  entry.position,
+                  holding.worldPosition,
+                ),
               ),
             ),
           ],
     arm: (
       clock: IAutoMovieMotionClock,
       drives: readonly IAutoMovieMotionPropDrive[],
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanArm.carried({
+    ): IAutoMovieMotionHumanPrimitive => {
+      // The drive of the pushed articulation, read from the drives once.
+      const driven: IAutoMovieMotionPropDrive = drives.find(
+        (d: IAutoMovieMotionPropDrive): boolean => d.articulation === joint.id,
+      )!;
+      return humanArmCarryCarried({
         body: context.body,
         side: other,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         span: {
           start: 0,
-          ready: clock.at("strokeStart"),
-          relax: clock.at("strokeEnd"),
-          end: clock.duration,
+          ready: clock.time("strokeStart"),
+          relax: clock.time("strokeEnd"),
+          end: clock.end,
         },
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, other),
-        weight: (seconds: number): number =>
-          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        rest: prepareHumanArmAnglesAngles(other)(context.entry.pose),
+        weight: clock.envelope(["start", "ready"], ["relax", "end"]),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieHumanLimbGoal => ({
-          point: wrist(
-            drives
-              .find(
-                (d: IAutoMovieMotionPropDrive): boolean =>
-                  d.articulation === joint.id,
-              )!
-              .travel(seconds),
-          ),
+          point: wrist(driven.travel(t)),
           rotation: turn,
           contact: grip,
           bend,
         }),
-      }),
+      });
+    },
     contact: (
       clock: IAutoMovieMotionClock,
     ): IAutoMovieMotionHumanContactWindow => ({
       part: other === "left" ? "leftHand" : "rightHand",
       kind: "grip",
-      from: clock.at("strokeStart") / clock.duration,
-      to: clock.at("strokeEnd") / clock.duration,
+      start: clock.time("strokeStart") / clock.end,
+      end: clock.time("strokeEnd") / clock.end,
       support: { kind: "prop", subject, carries: false },
     }),
     side: other,
@@ -302,7 +319,7 @@ export namespace workHeldPush {
 /*
  * The free hand's grip of the contact on the held prop at a frame: it closes
  * round the contact's line (its `+X`) as a power grip takes any handle
- * (`HumanGrasp.hand`), arriving along the contact's own `-Y`, then rolls about
+ * (`humanGraspHand`), arriving along the contact's own `-Y`, then rolls about
  * that line until its wrist lies nearest the shoulder (`HumanGraspRoll`), and
  * keeps that attitude as the contact moves.
  */
@@ -315,16 +332,14 @@ function grasp(
   start: number,
   shoulder: IAutoMovieVector3,
 ): workHeldPush.IGrasp {
-  const place: (travel: number) => IAutoMovieVector3 = (
-    travel: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  const posed: ReturnType<typeof heldDigits.preparePosed> =
+    heldDigits.preparePosed(joint, contact);
+  function place(travel: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        heldDigits.posed(joint, contact, travel),
-      ),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, posed(travel)),
     );
+  }
   const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
     contact.frame.rotation,
@@ -332,23 +347,31 @@ function grasp(
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(turned, { x: 1, y: 0, z: 0 }),
   );
-  const grasped: IAutoMovieMotionHumanHand.IWrist = HumanGraspRoll(
-    HumanGrasp.hand(context.body, other, {
-      point: place(start),
+  const beginning: IAutoMovieVector3 = place(start);
+  const grasped: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspRoll(
+    beginning,
+    line,
+    shoulder,
+  )(
+    prepareHumanGraspHand(
+      context.body,
+      other,
+    )({
+      point: beginning,
       approach: AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(turned, { x: 0, y: -1, z: 0 }),
       ),
       axis: line,
       width: contact.aperture ?? 0,
     }),
-    place(start),
-    line,
-    shoulder,
   );
   return {
     place,
     wrist: (travel: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(grasped.point, AutoMovieEngineVector3.subtract(place(travel), place(start))),
+      AutoMovieEngineVector3.add(
+        grasped.point,
+        AutoMovieEngineVector3.subtract(place(travel), beginning),
+      ),
     turn: grasped.rotation,
   };
 }
@@ -375,16 +398,18 @@ function presentation(
     origin: { x: posture.root.x, y: 0, z: posture.root.z },
     yaw: posture.yaw,
   };
-  const ahead: number = HumanFrame.local(floor, shoulder).z;
-  const point: IAutoMovieVector3 = HumanFrame.point(floor, {
+  const ahead: number = prepareHumanFrameLocal(floor)(shoulder).z;
+  const onFloor: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint(floor);
+  const point: IAutoMovieVector3 = onFloor({
     x: 0,
     y: shoulder.y - context.body.measure.upperArm,
     z: ahead + context.body.measure.forearm,
   });
   // World +X is the performer's left at heading 0.
   const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    HumanFrame.point(floor, { x: other === "left" ? 1 : -1, y: 0, z: 0 }),
-    HumanFrame.point(floor, { x: 0, y: 0, z: 0 }),
+    onFloor({ x: other === "left" ? 1 : -1, y: 0, z: 0 }),
+    onFloor({ x: 0, y: 0, z: 0 }),
   );
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     still.place(end),
@@ -402,7 +427,9 @@ function presentation(
         Math.PI;
   return {
     position: point,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, degrees),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      degrees,
+    ),
   };
 }
 
@@ -417,24 +444,27 @@ function present(
   rotation: IAutoMovieQuaternion,
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanPrimitive {
-  const ready: number = clock.at("strokeStart");
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const ready: number = clock.time("strokeStart");
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    context.entry.posture,
     side,
-  );
-  return AutoMovieMotionHumanArm.carried({
+  )(context.entry.posture);
+  // The ease into the hold: none to ease over when the hold is at the start.
+  const weight: (t: number) => number =
+    ready > 0
+      ? (t: number): number => {
+          const u: number = Math.min(1, Math.max(0, t / ready));
+          return u * u * (3 - 2 * u);
+        }
+      : (): number => 1;
+  return humanArmCarryCarried({
     body: context.body,
     side,
-    from: 0,
-    to: clock.duration,
-    span: { start: 0, ready, relax: clock.duration, end: clock.duration },
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-    weight: (seconds: number): number => {
-      const u: number =
-        ready > 0 ? Math.min(1, Math.max(0, seconds / ready)) : 1;
-      return u * u * (3 - 2 * u);
-    },
+    start: 0,
+    end: clock.end,
+    span: { start: 0, ready, relax: clock.end, end: clock.end },
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+    weight,
     goal: (): IAutoMovieHumanLimbGoal => ({
       point: wrist,
       rotation,

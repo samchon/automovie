@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineShapeValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieKeyframe,
@@ -34,61 +34,71 @@ import {
  * 3. A collapsed capsule (two bones at one point) through the other segment warns
  *    too.
  * 4. Sample rate 0 fails with a range finding at `.sampleRate`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers centreline crossing, separation and a collapsed capsule, including intent and rate variants.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls validateSelfIntersection on a typed static clip and authored capsule pairs under several sampling or intent choices.
+ * @evidence contracts/development/testing.md#independent-expectations The perpendicular segments cross at zero distance, so their 0.1-metre radii sum to overshoot 0.2. The shifted segment cannot cross, and a point on the other segment retains zero centreline distance.
  */
 export function test_engine_validation_validate_self_intersection(): void {
-  const at = (x: number, y: number, z: number): IAutoMovieTransform => ({
-    translation: { x, y, z },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  });
-  const skeleton = (
+  function at(x: number, y: number, z: number): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
+  function skeleton(
     id: string,
     a: [number, number, number],
     b: [number, number, number],
     c: [number, number, number],
     d: [number, number, number],
-  ): IAutoMovieSkeleton => ({
-    id,
-    bones: [
-      { bone: "hips", parent: null, rest: at(0, 0, 0), constraint: null },
-      {
-        bone: "leftUpperArm",
-        parent: "hips",
-        rest: at(...a),
-        constraint: null,
-      },
-      {
-        bone: "leftLowerArm",
-        parent: "hips",
-        rest: at(...b),
-        constraint: null,
-      },
-      {
-        bone: "rightUpperArm",
-        parent: "hips",
-        rest: at(...c),
-        constraint: null,
-      },
-      {
-        bone: "rightLowerArm",
-        parent: "hips",
-        rest: at(...d),
-        constraint: null,
-      },
-    ],
-  });
-  const check = (
+  ): IAutoMovieSkeleton {
+    return {
+      id,
+      bones: [
+        { bone: "hips", parent: null, rest: at(0, 0, 0), constraint: null },
+        {
+          bone: "leftUpperArm",
+          parent: "hips",
+          rest: at(...a),
+          constraint: null,
+        },
+        {
+          bone: "leftLowerArm",
+          parent: "hips",
+          rest: at(...b),
+          constraint: null,
+        },
+        {
+          bone: "rightUpperArm",
+          parent: "hips",
+          rest: at(...c),
+          constraint: null,
+        },
+        {
+          bone: "rightLowerArm",
+          parent: "hips",
+          rest: at(...d),
+          constraint: null,
+        },
+      ],
+    };
+  }
+  function check(
     target: IAutoMovieSkeleton,
     extra: { sampleRate?: number; physicsIntent?: string } = {},
-  ): IAutoMovieValidation => {
-    const key = (time: number): IAutoMovieKeyframe => ({
-      time,
-      pose: { skeleton: target.id, root: at(0, 0, 0), joints: [] },
-      expression: null,
-      easing: "linear",
-      bezier: null,
-    });
-    return AutoMovieEngineValidation.validateSelfIntersection({
+  ): IAutoMovieValidation {
+    function key(time: number): IAutoMovieKeyframe {
+      return {
+        time,
+        pose: { skeleton: target.id, root: at(0, 0, 0), joints: [] },
+        expression: null,
+        easing: "linear",
+        bezier: null,
+      };
+    }
+    return AutoMovieEngineShapeValidation.validateSelfIntersection({
       motion: makeMotion([key(0), key(1)], 1),
       skeleton: target,
       pairs: [
@@ -100,7 +110,7 @@ export function test_engine_validation_validate_self_intersection(): void {
       sampleRate: 1,
       ...extra,
     });
-  };
+  }
   const cross: IAutoMovieSkeleton = skeleton(
     "cross",
     [-1, 0, 0],
@@ -162,9 +172,12 @@ export function test_engine_validation_validate_self_intersection(): void {
   );
 
   // 4.
-  const zero: IAutoMovieValidation = check(cross, { sampleRate: 0 });
-  TestValidator.predicate(
-    "rate 0",
-    zero.success === false && hasViolation(zero, "range", ".sampleRate"),
-  );
+  for (const rate of [0, Infinity, -Infinity]) {
+    const invalid: IAutoMovieValidation = check(cross, { sampleRate: rate });
+    TestValidator.predicate(
+      "an unusable rate reports one structured violation",
+      invalid.success === false &&
+        hasViolation(invalid, "range", ".sampleRate"),
+    );
+  }
 }

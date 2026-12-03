@@ -3,20 +3,19 @@ import type {
   IAutoMovieBone,
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
-  IAutoMovieJointAxes,
   IAutoMovieJointPose,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieRestFrame,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { jointToQuaternion } from "../../kinematics/internal/jointToQuaternion";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { prepareSkeletonPoseResolution } from "../../kinematics/internal/prepareSkeletonPoseResolution";
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { resolvePreparedChainLower } from "./resolvePreparedChainLower";
 
 /*
- * Recover the fixed mid-to-effector rotation of a supported descendant chain
+ * A reader of the fixed mid-to-effector rotation of a supported descendant chain
  * from two already resolved frames. An unsupported chain keeps the legacy
  * effector-own rest rotation, or identity when its bone is missing. The
  * preceding FK must have admitted all authored records in order and resolved
@@ -25,32 +24,37 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  * rest transform and articulation. Topology must belong to the unchanged
  * skeleton, as it does for the preceding FK.
  */
-export function resolveChainEffectorBaseRotation(
+export function prepareResolveChainEffectorBaseRotation(
   props: IProps & Pick<IAutoMovieFitChainToTargetProps, "topology">,
+): (
+  pose: IAutoMoviePose,
   lower: IAutoMovieChainBone,
   end: IAutoMovieChainBone,
-): IAutoMovieQuaternion {
+) => IAutoMovieQuaternion {
+  const { chain, topology }: IProps &
+    Pick<IAutoMovieFitChainToTargetProps, "topology"> = props;
   if (
-    !props.topology.reachableBones.has(props.chain.upper) ||
-    !props.topology.reachableBones.has(props.chain.lower) ||
-    !props.topology.reachableBones.has(props.chain.effector) ||
+    !topology.reachableBones.includes(chain.upper) ||
+    !topology.reachableBones.includes(chain.lower) ||
+    !topology.reachableBones.includes(chain.effector) ||
     !resolveChainEffectorBaseRotation.isDescendant(
-      props.topology,
-      props.chain.upper,
-      props.chain.lower,
+      topology,
+      chain.upper,
+      chain.lower,
     ) ||
     !resolveChainEffectorBaseRotation.isDescendant(
-      props.topology,
-      props.chain.lower,
-      props.chain.effector,
+      topology,
+      chain.lower,
+      chain.effector,
     )
-  )
-    return (
+  ) {
+    const rest: IAutoMovieQuaternion =
       props.skeleton.bones.find(
-        (bone: IAutoMovieBone): boolean => bone.bone === props.chain.effector,
-      )?.rest.rotation ?? AutoMovieEngineQuaternion.identity()
-    );
-  return resolveChainEffectorBaseRotation.fromPrepared(props, lower, end);
+        (bone: IAutoMovieBone): boolean => bone.bone === chain.effector,
+      )?.rest.rotation ?? AutoMovieEngineQuaternion.identity();
+    return (): IAutoMovieQuaternion => rest;
+  }
+  return resolveChainEffectorBaseRotation.prepareFromPrepared(props);
 }
 
 /*
@@ -89,40 +93,54 @@ export namespace resolveChainEffectorBaseRotation {
    * one derived quaternion and retains no inputs, map, rig, handle or task
    * after return.
    */
-  export function fromPrepared(
+  export function prepareFromPrepared(
     props: IProps,
+    poseResolution?: IAutoMovieSkeletonPoseResolution.IRig,
+  ): (
+    pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
     inverseLower?: IAutoMovieQuaternion,
-    resolution?: ReturnType<typeof AutoMovieEngineKinematics.preparePoseResolution>,
-    poseResolution?: prepareSkeletonPoseResolution.IRig,
-  ): IAutoMovieQuaternion {
-    let joint: IAutoMovieJointPose | undefined;
-    for (const candidate of props.pose.joints)
-      if (candidate.bone === props.chain.effector) joint = candidate;
-    let articulation: IAutoMovieQuaternion;
-    if (joint === undefined) articulation = AutoMovieEngineQuaternion.identity();
-    else if (poseResolution !== undefined)
-      articulation = poseResolution.joint(joint, resolution);
-    else {
-      const axes: IAutoMovieJointAxes | undefined =
-        props.skeleton.bones.find(
-          (bone: IAutoMovieBone): boolean => bone.bone === props.chain.effector,
-        )?.axes ?? props.jointAxes?.[props.chain.effector];
-      const frame: IAutoMovieRestFrame | undefined =
-        props.restFrames?.[props.chain.effector];
-      articulation =
-        resolution === undefined
-          ? jointToQuaternion(joint, axes, frame)
-          : resolution.joint(joint, axes, frame);
-    }
-    return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(
-        inverseLower ?? AutoMovieEngineQuaternion.inverse(lower.worldRotation),
-        end.worldRotation,
-      ),
-      AutoMovieEngineQuaternion.inverse(articulation),
-    );
+  ) => IAutoMovieQuaternion {
+    const { effector } = props.chain;
+    const compose: (joint: IAutoMovieJointPose) => IAutoMovieQuaternion =
+      poseResolution !== undefined
+        ? (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
+            poseResolution.joint(joint)
+        : resolvePreparedChainLower.prepareComposer(
+            {
+              jointAxes: {
+                [effector]:
+                  props.skeleton.bones.find(
+                    (bone: IAutoMovieBone): boolean => bone.bone === effector,
+                  )?.axes ?? props.jointAxes?.[effector],
+              },
+              restFrames: props.restFrames,
+            },
+            effector,
+          );
+    return (
+      pose: IAutoMoviePose,
+      lower: IAutoMovieChainBone,
+      end: IAutoMovieChainBone,
+      inverseLower?: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion => {
+      let joint: IAutoMovieJointPose | undefined;
+      for (const candidate of pose.joints)
+        if (candidate.bone === effector) joint = candidate;
+      const articulation: IAutoMovieQuaternion =
+        joint === undefined
+          ? AutoMovieEngineQuaternion.identity()
+          : compose(joint);
+      return AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(
+          inverseLower ??
+            AutoMovieEngineQuaternion.inverse(lower.worldRotation),
+          end.worldRotation,
+        ),
+        AutoMovieEngineQuaternion.inverse(articulation),
+      );
+    };
   }
 
   /*
@@ -148,8 +166,8 @@ export namespace resolveChainEffectorBaseRotation {
     descendant: AutoMovieHumanoidBone,
   ): boolean {
     const children: readonly IAutoMovieBone[] | undefined =
-      topology.childrenByParent.get(ancestor);
-    if (children === undefined || children === null) return false;
+      topology.children[AutoMovieEngineBoneIndex[ancestor]];
+    if (children === undefined) return false;
 
     // Preserve some's entry length and missing-slot behavior without a new
     // predicate closure at every node of the same ordered traversal.
@@ -172,5 +190,5 @@ export namespace resolveChainEffectorBaseRotation {
  */
 type IProps = Pick<
   IAutoMovieFitChainToTargetProps,
-  "skeleton" | "pose" | "chain" | "jointAxes" | "restFrames"
+  "skeleton" | "chain" | "jointAxes" | "restFrames"
 >;

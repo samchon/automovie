@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -11,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The hand targets that carry a wearable along a planned path of its own frame:
@@ -44,80 +48,95 @@ export namespace HumanWornItem {
   }
 
   /*
-   * The target of the hand that holds the item, for the item on a frame.
+   * The target of the hand that holds the item, for the item on a frame: the
+   * grip and the held item's inverse turn bound once for the item's moving path.
    * Parameter body: The body.
    * Parameter side: The holding hand.
    * Parameter held: The item in that hand's grip frame.
-   * Parameter frame: The item's world frame asked.
-   * Parameter bend: The elbow's bend hint, world metres.
-   * Returns: The grip socket's target and the hand's rotation.
+   * Returns: For the elbow's bend hint (world metres), a reader of the grip
+   * socket's target and the hand's rotation for the item's world frame asked.
    */
-  export function holding(
+  export function prepareHolding(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     held: IAutoMovieMotionHumanHeld.IHeld,
-    frame: IAutoMovieRigidTransform,
-    bend: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanArmTarget.ITarget {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        AutoMovieEngineQuaternion.inverse(held.frame.rotation),
-      ),
+  ): ReadBend {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      held.frame.rotation,
     );
-    return {
-      surface: "grip",
-      shape: "relaxed",
-      point: AutoMovieEngineVector3.subtract(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(rotation, held.frame.position),
-      ),
-      rotation,
-      bend,
-      offset: HumanHand.offset(body, side, "grip").point,
-    };
-  }
-
-  /*
-   * The target of a hand closed on one of the item's handles, for the item on a
-   * frame.
-   * Parameter body: The body.
-   * Parameter side: The grasping hand.
-   * Parameter frame: The item's world frame.
-   * Parameter handle: The handle, in the item's frame.
-   * Parameter bend: The elbow's bend hint, world metres.
-   * Returns: The grip socket on the handle, the palm into the item and the
-   * fingers along the handle.
-   */
-  export function grasping(
-    body: IAutoMovieMotionHumanBody,
-    side: AutoMovieHumanSide,
-    frame: IAutoMovieRigidTransform,
-    handle: IAutoMovieAffordance,
-    bend: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanArmTarget.ITarget {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      frame.rotation,
-      handle.frame.rotation,
-    );
-    const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
+    const offset: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
       "grip",
-    );
-    return {
-      surface: "grip",
-      shape: "relaxed",
-      point: point(frame, handle.frame.translation),
-      rotation: HumanHand.align(rest, {
-        normal: AutoMovieEngineVector3.scale(
-          AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 1, z: 0 }),
-          -1,
-        ),
-        forward: AutoMovieEngineQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 }),
-      }),
-      bend,
-      offset: rest.point,
-    };
+    )().point;
+    const position: IAutoMovieVector3 = held.frame.position;
+    return (bend: IAutoMovieVector3): ReadGrip =>
+      (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(frame.rotation, inverse),
+          );
+        return {
+          surface: "grip",
+          shape: "relaxed",
+          point: AutoMovieEngineVector3.subtract(
+            frame.position,
+            AutoMovieEngineQuaternion.rotateVector(rotation, position),
+          ),
+          rotation,
+          bend,
+          offset,
+        };
+      };
+  }
+
+  /*
+   * Bind a handle and the fixed grip basis. Read the palm and finger directions
+   * from the actual item frame at each sample.
+   */
+  export function prepareGrasping(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    handle: IAutoMovieAffordance,
+  ): ReadBend {
+    const rest: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
+      HumanHand.prepareOffset(body, side, "grip")();
+    const align: ReturnType<typeof prepareHumanHandAlignment> =
+      prepareHumanHandAlignment(rest);
+    return (bend: IAutoMovieVector3): ReadGrip =>
+      (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
+        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          frame.rotation,
+          handle.frame.rotation,
+        );
+        return {
+          surface: "grip",
+          shape: "relaxed",
+          point: point(frame, handle.frame.translation),
+          rotation: align({
+            normal: AutoMovieEngineVector3.scale(
+              AutoMovieEngineQuaternion.rotateVector(turn, {
+                x: 0,
+                y: 1,
+                z: 0,
+              }),
+              -1,
+            ),
+            forward: AutoMovieEngineQuaternion.rotateVector(turn, {
+              x: 1,
+              y: 0,
+              z: 0,
+            }),
+          }),
+          bend,
+          offset: rest.point,
+        };
+      };
   }
 }
+
+type ReadGrip = (
+  frame: IAutoMovieRigidTransform,
+) => IAutoMovieMotionHumanArmTarget.ITarget;
+
+type ReadBend = (bend: IAutoMovieVector3) => ReadGrip;

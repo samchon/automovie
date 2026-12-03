@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieSceneCollision as Collision,
-  IAutoMoviePreparePhysicalGeometry as Geometry,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readDisplayedBox } from "./readDisplayedBox";
 
@@ -17,8 +17,10 @@ import { readDisplayedBox } from "./readDisplayedBox";
  *
  * A box is an exact displayed solid. A closed static mesh and a stock skin are
  * conservative world envelopes whose drawn surface is posed only when a
- * candidate pair needs it. A skin labels each vertex with its dominant joint,
- * so a named allowance can be scoped to bones.
+ * candidate pair needs it. A rigid mesh's surface is posed from its world
+ * matrix copied at collection (a snapshot); a skin's from the live pose. A
+ * skin labels each vertex with its dominant joint, so a named allowance can be
+ * scoped to bones.
  * Parameter mesh: The drawn mesh.
  * Parameter identity: Its collision identity and ownership.
  * Parameter budget: Posed vertices the frame may still spend; charged when a
@@ -27,23 +29,28 @@ import { readDisplayedBox } from "./readDisplayedBox";
  */
 export function readCollisionMesh(
   mesh: THREE.Mesh,
-  identity: Omit<Collision.IPart, "geometry">,
-  budget: { posedVertices: number; parts?: number },
+  identity: Omit<IAutoMovieSceneCollision.IPart, "geometry">,
+  budget: IReadCollisionMeshBudget,
   add: readCollisionMesh.IAdd,
 ): void {
-  const unsupported = (reason: string): void =>
-    add({ ...identity, geometry: null }, undefined, reason);
+  function unsupported(reason: string): void {
+    return add({ ...identity, geometry: null }, undefined, reason);
+  }
   if (!readDisplayedBox.supportsStockMaterial(mesh))
     return unsupported("custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return unsupported("morph-targets");
+  const skin: AutoMovieRenderSkinnedMesh | undefined =
+    AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
+  if (skin === undefined && mesh.constructor !== THREE.Mesh)
+    return unsupported("custom-mesh");
   const topology: readCollisionTopology.ITopology | null =
     readCollisionTopology(mesh.geometry);
-  if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)) {
+  if (skin !== undefined) {
     const bounds: IAutoMovieSubjectBox | null =
-      readDisplayedBox.skinEnvelope(mesh);
+      readDisplayedBox.skinEnvelope(skin);
     const read: AutoMovieRenderInspectionGeometry.IPartSurface["read"] | null =
-      topology === null ? null : readSkin(mesh, topology, budget);
+      topology === null ? null : readSkin(skin, topology, budget);
     if (bounds === null || read === null)
       return unsupported("no-displayed-geometry");
     return add(
@@ -51,15 +58,20 @@ export function readCollisionMesh(
       { read },
     );
   }
-  if (mesh.constructor !== THREE.Mesh) return unsupported("custom-mesh");
-  const placed = (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-    target
+  // A rigid mesh's surface is its fixed topology under its world matrix,
+  // copied here, so a lazy read poses it where it stood at collection even
+  // after the scene has been placed at another instant.
+  const world: THREE.Matrix4 = mesh.matrixWorld.clone();
+  function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
+    return target
       .fromBufferAttribute(topology!.positions, vertex)
-      .applyMatrix4(mesh.matrixWorld);
-  const box: Geometry.ICollider | null = readDisplayedBox(
-    mesh,
-    identity.id,
-  );
+      .applyMatrix4(world);
+  }
+  const localBox: THREE.Box3 | null = readDisplayedBox(mesh.geometry);
+  const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
+    localBox === null
+      ? null
+      : readDisplayedBox.place(identity.id, localBox, world);
   if (box !== null)
     return add(
       {
@@ -69,26 +81,22 @@ export function readCollisionMesh(
       topology === null
         ? undefined
         : {
-            read: readCollisionTopology.lazySurface(
-              budget,
-              topology,
-              placed,
-            ),
+            read: readCollisionTopology.lazySurface(budget, topology, placed),
+            snapshot: true,
           },
     );
   if (topology === null) return unsupported("no-displayed-geometry");
   if (!topology.closed) return unsupported("open-surface");
-  const bounds: IAutoMovieSubjectBox | null =
-    readCollisionTopology.worldBox(topology.bounds, mesh.matrixWorld);
+  const bounds: IAutoMovieSubjectBox | null = readCollisionTopology.worldBox(
+    topology.bounds,
+    world,
+  );
   if (bounds === null) return unsupported("no-displayed-geometry");
   add(
     { ...identity, geometry: { kind: "envelope", bounds } },
     {
-      read: readCollisionTopology.lazySurface(
-        budget,
-        topology,
-        placed,
-      ),
+      read: readCollisionTopology.lazySurface(budget, topology, placed),
+      snapshot: true,
     },
   );
 }
@@ -102,7 +110,7 @@ export namespace readCollisionMesh {
    * reason.
    */
   export type IAdd = (
-    part: Collision.IPart,
+    part: IAutoMovieSceneCollision.IPart,
     surface?: AutoMovieRenderInspectionGeometry.IPartSurface,
     reason?: string,
   ) => void;
@@ -115,7 +123,7 @@ export namespace readCollisionMesh {
 function readSkin(
   mesh: AutoMovieRenderSkinnedMesh,
   topology: readCollisionTopology.ITopology,
-  budget: { posedVertices: number; parts?: number },
+  budget: IReadSkinBudget,
 ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] | null {
   const e: number[] = mesh.matrixWorld.elements;
   const error: number =
@@ -167,4 +175,14 @@ function dominantJoints(
     const name: string | undefined = bones[best]?.name;
     return name === undefined || name === "" ? undefined : name;
   };
+}
+
+interface IReadCollisionMeshBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface IReadSkinBudget {
+  posedVertices: number;
+  parts?: number;
 }

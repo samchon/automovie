@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { handshakeOfferAttempt } from "./handshakeOfferAttempt";
+import { prepareHandshakeOfferAttempt } from "./handshakeOfferAttempt";
 import { handshakeReach } from "./handshakeReach";
 
 /*
@@ -56,6 +56,16 @@ export namespace handshakeOffer {
   export const RETRACT: number = SHOULDER;
 
   /*
+   * The angle the offer's searches resolve an arm's turn to, degrees: a tenth
+   * of a degree, finer than the film's angular refinement
+   * (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`, 0.5) because the clasp
+   * chosen at the meeting is not continuous in it: resolved to 0.5 degrees, two
+   * m-average partners' clasp in `test_sdk_motion_compose` put one ring finger
+   * 20.9 mm into the other's hand, against none at 0.1.
+   */
+  export const RESOLUTION: number = 0.1;
+
+  /*
    * A forearm's length from the elbow to the palm socket with the wrist
    * straight: the socket's place in the hand's rest frame, whose fingers lie
    * along the forearm (the x axis, away from the midline), measured from the
@@ -70,11 +80,11 @@ export namespace handshakeOffer {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): number {
-    const socket: IAutoMovieVector3 = HumanHand.offset(
+    const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
       "palm",
-    ).point;
+    )().point;
     return AutoMovieEngineVector3.length({
       ...socket,
       x: socket.x + (side === "left" ? 1 : -1) * body.measure.forearm,
@@ -120,30 +130,35 @@ export namespace handshakeOffer {
     drop: number,
     pump: number,
   ): IShape {
-    const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+    function radians(degrees: number): number {
+      return (degrees * Math.PI) / 180;
+    }
     const slope: number = radians(90 - SHOULDER - ELBOW);
     const offered: number = radians(SHOULDER);
     const limit: number = reach(upper, higher);
 
     // The shared turn with the higher upper arm lowered by `lowered`.
-    const turn = (lowered: number): number => {
+    function turn(lowered: number): number {
       const left: number =
         drop - upper * (Math.cos(offered - lowered) - Math.cos(offered));
-      const excess = (turned: number): number =>
-        higher * Math.sin(slope + turned) -
-        lower * Math.sin(slope - turned) -
-        left;
+      function excess(turned: number): number {
+        return (
+          higher * Math.sin(slope + turned) -
+          lower * Math.sin(slope - turned) -
+          left
+        );
+      }
       if (excess(0) >= 0) return 0;
       const steepest: number = Math.PI / 2 - slope;
       return AutoMovieEngineMath.bracketedBisection(
         (turned: number): boolean => excess(turned) < 0,
         0,
         steepest,
-        steepest / 2 ** 50,
+        radians(handshakeOffer.RESOLUTION),
       );
-    };
+    }
     // Whether the higher palm stays within reach at the bottom of the pump.
-    const fits = (lowered: number): boolean => {
+    function fits(lowered: number): boolean {
       const turned: number = turn(lowered);
       return (
         Math.hypot(
@@ -154,7 +169,7 @@ export namespace handshakeOffer {
             pump,
         ) <= limit
       );
-    };
+    }
     const lowered: number = fits(0)
       ? 0
       : !fits(offered)
@@ -163,7 +178,7 @@ export namespace handshakeOffer {
             (angle: number): boolean => !fits(angle),
             0,
             offered,
-            offered / 2 ** 50,
+            radians(handshakeOffer.RESOLUTION),
           );
     return {
       lowered: (lowered * 180) / Math.PI,
@@ -202,47 +217,35 @@ export namespace handshakeOffer {
    * two forearms, or the pump's lowest point against the reach of the partner
    * who overreaches it most), and with the band of shoulder gaps at which this
    * pair does shake hands as the feasible range.
-   * Parameter a: One partner's body and acting shoulder joint in world metres.
+   * Parameter a: One partner's body.
    * Parameter b: The other's.
    * Parameter side: The shaking hand of both.
    * Parameter pump: How far the hands travel below the point after meeting, metres.
-   * Returns: The meeting; the point is the same for either order.
+   * Returns: From the two partners' acting shoulder joints, the meeting; the
+   * point is the same for either order.
    * When the partners stand too near or too far for
    * their arms to meet, naming the bound that failed and the gaps that would
    * plan.
    */
-  export function point(
-    a: ISide,
-    b: ISide,
+  export function preparePoint(
+    a: IAutoMovieMotionHumanBody,
+    b: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
     pump: number,
-  ): IMeeting {
-    const tried: handshakeReach.IAttempt = handshakeOfferAttempt(
-      a,
-      b,
-      side,
-      pump,
-    );
-    if (tried.kind === "met") return tried.meeting;
-    throw handshakeReach.refusal(
-      a,
-      b,
-      side,
-      pump,
-      tried.miss,
-      handshakeOfferAttempt,
-    );
+  ): (first: ISide, second: ISide) => IMeeting {
+    const attempt: ReturnType<typeof prepareHandshakeOfferAttempt> =
+      prepareHandshakeOfferAttempt(a, b, side, pump);
+    return (first: ISide, second: ISide): IMeeting => {
+      const tried: handshakeReach.IAttempt = attempt(first, second);
+      if (tried.success) return tried.meeting;
+      throw handshakeReach.refusal(first, second, tried.miss, attempt);
+    };
   }
 
   /*
    * One partner of a meeting.
    */
   export interface ISide {
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
     /*
      * The acting shoulder joint, world metres.
      */

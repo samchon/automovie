@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -8,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -32,16 +34,16 @@ export function swipeTouchscreenScreen(
   >,
   start: number,
 ): swipeTouchscreenScreen.IScreen {
-  const from: number = HumanBound.within("from", params.from, -0.5, 0.5);
-  const to: number = HumanBound.within("to", params.to, -0.5, 0.5);
-  HumanBound.above("swipe distance", Math.abs(from - to), 0, "width");
+  const from: number = AutoMovieMotionHumanRefusal.Bound.within("from", params.from, -0.5, 0.5);
+  const to: number = AutoMovieMotionHumanRefusal.Bound.within("to", params.to, -0.5, 0.5);
+  AutoMovieMotionHumanRefusal.Bound.above("swipe distance", Math.abs(from - to), 0, "width");
   const screen: IAutoMovieAffordance | undefined = read.prop.affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === params.screen,
   );
   if (
     screen?.kind !== "surface" ||
     screen.width === undefined ||
-    !(screen.width > 0) ||
+    screen.width <= 0 ||
     screen.rides !== undefined ||
     screen.frame.scale.x !== 1 ||
     screen.frame.scale.y !== 1 ||
@@ -68,21 +70,35 @@ export function swipeTouchscreenScreen(
   );
   const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, screen.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      screen.frame.translation,
+    ),
   );
-  const site: (share: number) => IAutoMovieVector3 = (
-    share: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function site(share: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       center,
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: share * width, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(rotation, {
+        x: share * width,
+        y: 0,
+        z: 0,
+      }),
     );
+  }
   return {
     center,
     first: site(from),
     last: site(to),
-    normal: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-    forward: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+    normal: AutoMovieEngineQuaternion.rotateVector(rotation, {
+      x: 0,
+      y: 1,
+      z: 0,
+    }),
+    forward: AutoMovieEngineQuaternion.rotateVector(rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }),
   };
 }
 

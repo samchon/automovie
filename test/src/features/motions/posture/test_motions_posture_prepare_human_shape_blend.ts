@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  prepareHumanShapeBlend
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanShapeBlend";
+import { AutoMovieMotionHumanHand } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -10,7 +8,7 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-12;
 
 /**
- * `prepareHumanShapeBlend` blends two clinical joint maps linearly, each axis
+ * `Hand.prepareBlend` blends two clinical joint maps linearly, each axis
  * at `a + (b - a) w`, over every bone either names, a bone a map leaves out
  * read as zero, the weight unclamped.
  *
@@ -21,21 +19,28 @@ const ROUNDING: number = 1e-12;
  * 3. A bone only the second map names blends from zero; one only the first names
  *    blends to zero.
  * 4. The weight is not clipped: 1.5 extrapolates.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines unclamped linear blending over the union of clinical joint maps with absent axes read from zero.
+ * @evidence contracts/development/testing.md#behavioral-verification Blends two typed maps at endpoints, one-quarter and 1.5, including both directions of omitted joints.
+ * @evidence contracts/development/testing.md#independent-expectations Direct interpolation yields (10, 15, −10) at one-quarter. Missing joints converge to or from the zero tuple, and 1.5 extrapolates.
  */
 export function test_motions_posture_prepare_human_shape_blend(): void {
   const blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
-    prepareHumanShapeBlend(
+    AutoMovieMotionHumanHand.prepareBlend(
       { leftIndexProximal: [0, 10, -20], leftThumbProximal: [8, 0, 0] },
       { leftIndexProximal: [40, 30, 20], leftMiddleProximal: [60, 0, 0] },
     );
-  const close = (
+  function close(
     angles: readonly [number, number, number] | undefined,
     expected: readonly [number, number, number],
-  ): boolean =>
-    angles !== undefined &&
-    angles.every((v: number, i: number): boolean =>
-      nclose(v, expected[i]!, ROUNDING),
+  ): boolean {
+    return (
+      angles !== undefined &&
+      angles.every((v: number, i: number): boolean =>
+        nclose(v, expected[i]!, ROUNDING),
+      )
     );
+  }
 
   // 1. The ends.
   TestValidator.predicate(

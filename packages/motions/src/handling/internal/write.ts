@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -22,20 +26,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmReach } from "../../compose/internal/AutoMovieMotionHumanArmReach";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { heldDigits } from "./heldDigits";
 import { writeAdmission } from "./writeAdmission";
 import { writeWith } from "./writeWith";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * Move the working point of a held tool along an authored planar stroke.
@@ -47,7 +56,7 @@ import { writeWith } from "./writeWith";
  * entry wrist attitude as its goal, turned about the line from the wrist to the
  * tip (which keeps the tip on the stroke) to the turn nearest it that the
  * forearm and the wrist meet on an arc of swivels at the stroke's first point
- * (`AutoMovieMotionHumanArmReach.attitude`). The target gives each edge time
+ * (`humanArmReachAttitude`). The target gives each edge time
  * proportional to its length and zero speed at each vertex, using Flash and
  * Hogan's planar minimum-jerk law (1985,
  * doi:10.1523/JNEUROSCI.05-07-01688.1985). The arm plans against that target.
@@ -94,15 +103,15 @@ function planWrite(
       kind: "parameter",
       axis: "stroke",
       value: p.stroke,
-      reason: "a writing stroke needs at least two finite planar vertices",
+      reason: "a writing stroke needs at least two planar vertices",
       fix: "give [X, Z] vertices in metres on the surface",
     });
-  if (!(p.duration > 0))
+  if (p.duration <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "duration",
       value: p.duration,
-      reason: "a writing stroke needs a finite positive duration",
+      reason: "a writing stroke needs a positive duration",
       fix: "give the duration of this stroke in seconds",
     });
   const side: AutoMovieHumanSide =
@@ -138,10 +147,13 @@ function planWrite(
     });
 
   // The surface frame turns the planar vertices into world targets once.
-  const frame: IAutoMovieRigidTransform = support.frame(context.start);
+  const frame: IAutoMovieRigidTransform = support.frame(context.offset);
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, surface.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      surface.frame.translation,
+    ),
   );
   const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     frame.rotation,
@@ -170,23 +182,27 @@ function planWrite(
       previous === undefined
         ? 0
         : previous.length +
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, previous.point));
-    if (previous !== undefined && !(length > previous.length))
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(point, previous.point),
+          );
+    if (previous !== undefined && length <= previous.length)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "stroke",
         value: [x, z],
-        reason: "consecutive stroke vertices must be finite and distinct",
-        fix: "remove consecutive duplicates and use finite surface distances",
+        reason: "consecutive stroke vertices must be distinct",
+        fix: "remove consecutive duplicates and use surface distances",
       });
     vertices.push({ point, length });
   }
   const first: IVertex = vertices[0]!;
   const last: IVertex = vertices.at(-1)!;
+  const strokeAt: (distance: number) => IAutoMovieVector3 =
+    strokePoint(vertices);
 
   // A rigid hold composes the wrist rotation before the stored prop turn.
   // The working point is the carried tip, measured from the wrist joint.
-  const toolFrame: IAutoMovieRigidTransform = tool.frame(context.entry.seconds);
+  const toolFrame: IAutoMovieRigidTransform = tool.frame(context.entry.time);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       toolFrame.rotation,
@@ -194,9 +210,9 @@ function planWrite(
     ),
   );
   const tip: IAutoMovieMotionHumanHeld.IPointResult =
-    motionHumanHeld.point(held, p.tip);
+    prepareHumanHeldPoint(held)(p.tip);
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(context.body, side, "grip").point,
+    HumanHand.prepareOffset(context.body, side, "grip")().point,
     tip.point,
   );
   const site: IAutoMovieAffordance = held.affordances.find(
@@ -205,30 +221,36 @@ function planWrite(
   writeAdmission.tip(tool.prop, site);
   const entered: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     toolFrame.position,
-    AutoMovieEngineQuaternion.rotateVector(toolFrame.rotation, site.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      toolFrame.rotation,
+      site.frame.translation,
+    ),
   );
   const tempo: number = context.tempo ?? 1;
   const writing: number = p.duration * tempo;
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare:
       tempo *
-      motionHumanTiming.transport(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(first.point, entered)),
+      humanTimingTransport(
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(first.point, entered),
+        ),
       ),
     attack: writing,
     retract:
       tempo *
-      motionHumanTiming.transport(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(last.point, entered)),
+      humanTimingTransport(
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(last.point, entered),
+        ),
       ),
   });
-  const ready: number = clock.at("strokeStart");
-  const done: number = clock.at("strokeEnd");
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const ready: number = clock.time("strokeStart");
+  const done: number = clock.time("strokeEnd");
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    context.entry.posture,
     side,
-  );
+  )(context.entry.posture);
   // With the other hand steadying a tool of its own, both handles turn out
   // toward their hands so the two grips stay a hand's length apart over the
   // whole stroke (`writeWith.splay`).
@@ -248,33 +270,46 @@ function planWrite(
           },
           {
             point: aim.target,
-            lever: AutoMovieEngineQuaternion.rotateVector(aim.rotation, aim.contact),
+            lever: AutoMovieEngineQuaternion.rotateVector(
+              aim.rotation,
+              aim.contact,
+            ),
           },
           vertices.map((vertex: IVertex): IAutoMovieVector3 => vertex.point),
         );
   const asked: IAutoMovieQuaternion =
     turns === undefined
       ? rotation
-      : AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(turns.stroke, rotation));
+      : AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(turns.stroke, rotation),
+        );
   // A turn of the hand about the line from the wrist to the tip keeps the tip
   // where the stroke puts it, so that turn is the hand's to choose: the one
   // nearest the asked attitude that the forearm's twist and the wrist meet on
   // an arc of swivels at the stroke's first point is taken at plan time
-  // (`AutoMovieMotionHumanArmReach.attitude`; Tolani, Goswami and Badler 2000,
+  // (`humanArmReachAttitude`; Tolani, Goswami and Badler 2000,
   // section 3.2.4), not the pick-up's attitude carried into a stroke its arm
   // meets only at an arc's edge.
-  const reach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(asked, contact);
-  const holding: IAutoMovieQuaternion = AutoMovieMotionHumanArmReach.attitude({
+  const reach: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    asked,
+    contact,
+  );
+  const holding: IAutoMovieQuaternion = prepareHumanArmReachAttitude({
     body: context.body,
-    posture: context.entry.posture,
     side,
+    name: "tool",
+  })({
+    posture: context.entry.posture,
     bend,
     requested: asked,
     axis: reach,
-    wrist: (): IAutoMovieVector3 => AutoMovieEngineVector3.subtract(first.point, reach),
-    name: "tool",
+    wrist: (): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(first.point, reach),
   }).rotation;
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(holding, contact);
+  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    holding,
+    contact,
+  );
   writeWith.reach(
     context,
     side,
@@ -284,8 +319,8 @@ function planWrite(
   // The whole clock is the law's own, lengthened by a slower tempo. A
   // steadying arm is planned in the stroking arm's group, the two one
   // problem over one span (writeWith.steady).
-  const group: ReturnType<typeof AutoMovieMotionHumanArm.together> =
-    AutoMovieMotionHumanArm.together(context.handover, true, context.tempo);
+  const group: ReturnType<typeof humanArmPlannedTogether> =
+    humanArmPlannedTogether(context.handover, true, context.tempo);
   const steadied: writeWith.ISteadied | undefined =
     p.steady === undefined
       ? undefined
@@ -299,25 +334,24 @@ function planWrite(
           turns?.steady,
           group,
         );
-  const arm: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanArm.carried({
+  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body: context.body,
     side,
-    from: 0,
-    to: clock.duration,
-    span: { start: 0, ready, relax: done, end: clock.duration },
+    start: 0,
+    end: clock.end,
+    span: { start: 0, ready, relax: done, end: clock.end },
     together: group,
-    rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     // The mark is as wide as the tip that makes it: the stroke's point may
     // land within the radius the tip declares; a tip declaring none is a point.
     disc: site.radius ?? 0,
-    weight: (seconds: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+    weight: clock.envelope(["start", "ready"], ["relax", "end"]),
     goal: (
       _posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieHumanLimbGoal => ({
       point: AutoMovieEngineVector3.subtract(
-        strokePoint(vertices, last.length * ((seconds - ready) / writing)),
+        strokeAt(last.length * ((t - ready) / writing)),
         lever,
       ),
       rotation: holding,
@@ -328,69 +362,65 @@ function planWrite(
 
   // The arm trajectory takes over the existing grasp without writing new
   // finger angles or ending the hold when the stroke returns.
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-    context,
-    held,
-  );
+  const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const toolDrives: IAutoMovieMotionPropDrive[] = writeWith.drives(
     context,
     p.tool,
     p.drive ?? [],
-    clock.duration,
+    clock.end,
     ready,
     done,
   );
   const digits: (
-    seconds: number,
+    t: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
     heldDigits(context, held, p.drive ?? [], toolDrives);
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    clock.duration,
+    clock.end,
   );
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...base,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = base.posture(seconds);
-          return {
-            ...posture,
-            joints: {
-              ...posture.joints,
-              ...kept.fingers,
-              ...steadied?.hold.fingers,
-            },
-            digits: { ...posture.digits, ...digits(seconds) },
-          };
-        },
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...base,
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = base.posture(t);
+        return {
+          ...posture,
+          joints: {
+            ...posture.joints,
+            ...kept.fingers,
+            ...steadied?.hold.fingers,
+          },
+          digits: { ...posture.digits, ...digits(t) },
+        };
       },
-      clock,
-      primitives: steadied === undefined ? [arm] : [arm, steadied.primitive],
-      contact: "strokeStart",
-    });
-  const end: number = done / clock.duration;
+    },
+    clock,
+    primitives: steadied === undefined ? [arm] : [arm, steadied.primitive],
+    contact: "strokeStart",
+  });
+  const end: number = done / clock.end;
   return {
     ...plan,
     contacts: [
       ...plan.contacts,
-      motionHumanHeld.grip(held),
+      humanHeldGrip(held),
       ...(steadied === undefined ? [] : [steadied.contact]),
     ],
     holds: [
       ...(plan.holds ?? []),
-      { ...kept, from: 1 },
-      ...(steadied === undefined ? [] : [{ ...steadied.hold, from: 1 }]),
+      { ...kept, start: 1 },
+      ...(steadied === undefined ? [] : [{ ...steadied.hold, start: 1 }]),
     ],
     drives: toolDrives,
     launches: (p.release ?? []).map(
       (subject: string): IAutoMovieMotionPropLaunch => {
         const frame: IAutoMovieRigidTransform = context
           .prop(subject)
-          .frame(context.start + done);
+          .frame(context.offset + done);
         return {
           prop: subject,
-          seconds: done,
+          time: done,
           point: frame.position,
           velocity: { x: 0, y: 0, z: 0 },
           rotation: frame.rotation,
@@ -409,26 +439,43 @@ function planWrite(
 }
 
 /*
- * The edge at an arc-length interval, eased between its two vertices.
+ * Prepare the fixed edge geometry of the arc-length track. A read selects
+ * the current edge and eases between its two vertices.
  */
 function strokePoint(
   path: readonly IVertex[],
-  distance: number,
-): IAutoMovieVector3 {
-  let first: number = 0;
-  let last: number = path.length - 1;
-  if (distance <= 0) return path[first]!.point;
-  if (distance >= path[last]!.length) return path[last]!.point;
-  while (last - first > 1) {
-    const middle: number = Math.floor((first + last) / 2);
-    if (path[middle]!.length <= distance) first = middle;
-    else last = middle;
-  }
-  const a: IVertex = path[first]!;
-  const b: IVertex = path[last]!;
-  return AutoMovieEngineVector3.lerp(
-    a.point,
-    b.point,
-    AutoMovieMotionInterval.progress(a.length, b.length, distance),
+): (distance: number) => IAutoMovieVector3 {
+  const first: IVertex = path[0]!;
+  const last: IVertex = path.at(-1)!;
+  const lengths: number[] = path.map(
+    (vertex: IVertex): number => vertex.length,
   );
+  const edges: ((distance: number) => IAutoMovieVector3)[] = path
+    .slice(1)
+    .map(
+      (
+        end: IVertex,
+        index: number,
+      ): ((distance: number) => IAutoMovieVector3) => {
+        const start: IVertex = path[index]!;
+        const from: number = start.length;
+        const to: number = end.length;
+        const blend: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+          AutoMovieEngineVector3.prepareLerp(start.point, end.point);
+        const progress: ReturnType<typeof prepareMotionIntervalProgress> =
+          prepareMotionIntervalProgress(from, to);
+        return (distance: number): IAutoMovieVector3 =>
+          blend(progress(distance));
+      },
+    );
+  function length(index: number): number {
+    return lengths[index]!;
+  }
+  const segment: ReturnType<typeof AutoMovieEngineKeyframeSearch.prepareSegment> =
+    AutoMovieEngineKeyframeSearch.prepareSegment(lengths.length, length, "next");
+  return (distance: number): IAutoMovieVector3 => {
+    if (distance <= 0) return first.point;
+    if (distance >= last.length) return last.point;
+    return edges[segment(distance)]!(distance);
+  };
 }

@@ -2,10 +2,9 @@
  * Limit position, sector normals and face-to-sector mapping of one vertex fan.
  *
  * Position uses the ring's local metres; normals are unit vectors in the same
- * frame and sectors are zero-based normal indices. The caller first exhausts
- * semi-sharp edges so sharpness is 0 or 10; undefined tangent planes and
- * vanishing or nonfinite normals refuse, while documented wide crease-sector
- * masks remain approximations.
+ * frame. Sector indices relate faces to their normals. Supply a ring whose edge
+ * sharpness is already 0 or 10. Vanishing computed normals cause evaluation to
+ * fail. Some sectors use the approximations in IResult.
  */
 export namespace IAutoMovieLimitSubdivisionRing {
   /**
@@ -21,8 +20,8 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * 1993), giving one normal. A dart, with one sharp edge, has another
    * subdivision matrix, so its limit and tangents come from that matrix's
    * eigenvectors through `subdivisionRingEigenbasis`. An interior vertex of
-   * valence two has no tangent plane and is refused, as is any vanishing or
-   * non-finite normal.
+   * valence two has no tangent plane and is refused, as is any vanishing
+   * normal.
    *
    * With two sharp edges the vertex is on a crease, whose limit is the B-spline
    * point `(A + 4 C + B) / 6` of the crease neighbours. Each side's normal
@@ -30,8 +29,8 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * of two faces this is the regular B-spline cross derivative, exact. A side
    * of three faces refines on its own as a boundary ring whose dominant tangent
    * eigenvalues, about 0.580 across and 0.5 along the crease, stand clear of
-   * the next, 0.410, so its exact tangents come from
-   * `subdivisionRingEigenbasis`. Other sides take OpenSubdiv's masks, Biermann,
+   * the next, 0.410. Its tangent directions are evaluated numerically by
+   * subdivisionRingEigenbasis. Other sides take OpenSubdiv's masks, Biermann,
    * Levin and Zorin's (2000) for four or more faces and the
    * vertex-to-mean-of-crease-neighbours mask for one face. Those are
    * approximations with no exact replacement: under the standard crease rules a
@@ -51,7 +50,7 @@ export namespace IAutoMovieLimitSubdivisionRing {
    * aligned ring arrays are input premises; the result carries no indication
    * that an approximate wide-sector tangent mask was used.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New xyz limit point in the ring's local metre frame; a corner with at
      * least three sharp edges stays at its centre.
@@ -69,5 +68,5 @@ export namespace IAutoMovieLimitSubdivisionRing {
      * normals; smooth and dart fans contain only zero.
      */
     sectors: number[];
-  };
+  }
 }

@@ -3,7 +3,7 @@
  * half round about the vertical and lands on both feet at once, facing back
  * where it came from, the entry to a back handspring or a back salto.
  *
- * The body rolls as the cartwheel's wheel (`GymnasticsWheel`): the arms raised
+ * The body rolls as the cartwheel's wheel: the arms raised
  * wide and the legs straddled over the first `cartwheel.SHAPE` degrees, the
  * lowest spoke bearing at every angle. On the way to the hands it turns a
  * quarter about the vertical through what bears, so the wheel rolls along the

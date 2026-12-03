@@ -1,9 +1,11 @@
 import type { IAutoMovieViewChain } from "../construction/IAutoMovieViewChain";
 import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
+import type { IAutoMovieHumanConicSectionPerArcLeast } from "./IAutoMovieHumanConicSectionPerArcLeast";
+import type { IAutoMovieHumanConicSectionUniformLeast } from "./IAutoMovieHumanConicSectionUniformLeast";
 
 /**
- * Type contracts exchanged by AutoMovieHumanConicSection; runtime evaluation
- * remains in Human.
+ * Type contracts exchanged by Human's `AutoMovieHumanConicSection`, which
+ * evaluates them.
  */
 export namespace IAutoMovieHumanConicSection {
   /** The anchors of a section family. */
@@ -19,40 +21,28 @@ export namespace IAutoMovieHumanConicSection {
 
     /**
      * Least shoulder an arc of this family takes; absent, only the model's edge
-     * bound holds. An arc whose shoulder lies far under the ellipse's `sqrt(2)
-     * - 1` hugs its chord and turns at its ends, and where two such arcs meet
-     * at an extreme the wall turns within a few millimetres: f1's trunk held
-     * 0.22 to 0.36 either side of its side extreme over the hips, turned 1.06
-     * degrees a half millimetre there against 0.2 elsewhere, and drew an
-     * upright line down each hip. It is a family's own number, not the model's,
-     * because other walls (the face's, the leg's) were fitted with lower
-     * shoulders where their skin wants them.
+     * bound holds. An arc whose shoulder lies far under the ellipse's
+     * `sqrt(2) - 1` hugs its chord and turns at its ends. Where two such arcs
+     * meet at an extreme, the wall turns within a few millimetres and draws a
+     * crease. The bound is the family's own, because other walls fit lower
+     * shoulders where their skin needs them.
      *
-     * A list holds one least per arc, in the order of the shoulders
-     * (`leastOf`). The bound belongs to the arcs that need it, not to the whole
-     * section: f1's foot end was fitted under 0.3 for the two arcs at its top,
-     * whose corner drew a slot at the big toe's root, and the same bound held
-     * the sole's arc at 0.3 from 896 to 960 mm, where the skin wants a flatter
-     * arc, so the wall stood 1.0 to 1.7 mm under the sole and each section
-     * fitted alone without it came within 0.4 to 0.85 mm.
+     * A per-arc bound holds one least per arc, in the order of the shoulders.
+     * Bound only the arcs that crease: a bound on a flat arc, such as the
+     * sole's, pushes the wall off the skin.
      */
-    least?: Least | LegacyLeast;
+    least?: ILeast | LegacyLeast;
   }
 
-  export type Least = IUniformLeast | IPerArcLeast;
+  /** A least shoulder for every arc, or one per arc. */
+  export type ILeast =
+    | IAutoMovieHumanConicSectionUniformLeast
+    | IAutoMovieHumanConicSectionPerArcLeast;
 
-  export interface IUniformLeast {
-    type: "uniform";
-    shoulder: number;
-    shoulders?: never;
-  }
-
-  export interface IPerArcLeast {
-    type: "perArc";
-    shoulders: readonly number[];
-    shoulder?: never;
-  }
-
+  /**
+   * Least shoulder saved before the `type` tag: a number for every arc, or one
+   * per arc in the order of the shoulders.
+   */
   export type LegacyLeast = number | readonly number[];
 
   /** One anchor of a layout. */
@@ -131,29 +121,28 @@ export namespace IAutoMovieHumanConicSection {
    * Result of AutoMovieHumanConicSection.offsets. Offsets of every anchor's
    * first field, and the offset of the first shoulder.
    */
-  export type IOffsetsResult = {
+  export interface IOffsetsResult {
     /** Start index of each anchor's shape values in the packed section vector. */
     at: number[];
     /** Start index of the conic-shoulder values following the anchor fields. */
     shoulders: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanConicSection.frame. The two extremes a feature
-   * anchor `k` stands between: the nearest `u` or `v` anchor before it and the
-   * nearest after it, in the layout's order (round the end of the list for a
-   * closed layout). Every feature of a run shares this frame and its chord.
+   * anchor `k` stands between. They are the nearest `u` or `v` anchors before
+   * and after it in the layout's order, wrapping round a closed layout. Every
+   * feature of a run shares this frame and its chord.
    */
   export type FrameResult = [number, number];
 
   /**
    * Result of AutoMovieHumanConicSection.place. A feature point on the chord
-   * from `p0` to `p2`: at `t` of the way along it, the offset `o` square to it,
-   * millimetres outward (to the right of travel, which is outward on a
-   * counter-clockwise section), and its tangent the chord's direction turned by
-   * `h` radians.
+   * from `p0` to `p2`, at `t` of the way along it. It stands `o` millimetres
+   * off the chord, outward to the right of travel on a counter-clockwise
+   * section. Its tangent is the chord's direction turned by `h` radians.
    */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /** Placed feature point in the local section chart, millimetres. */
     point: AutoMovieVector2Tuple;
     /**
@@ -161,15 +150,16 @@ export namespace IAutoMovieHumanConicSection {
      * relative to the anchor chord.
      */
     tangent: AutoMovieVector2Tuple;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanConicSection.unplace. The numbers `[share, o, h]`
-   * of a feature point `p` with the tangent heading `heading` on the chord from
-   * `p0` to `p2`, the feature before it in the run at `previous` of the way
-   * along (`along`, `place`), and how far along the chord `p` itself stands.
+   * of a feature point `p` with tangent heading `heading` on the chord from
+   * `p0` to `p2`. The feature before it in the run stands at `previous` of the
+   * way along (`along`, `place`). The result also gives how far along the chord
+   * `p` stands.
    */
-  export type IUnplaceResult = {
+  export interface IUnplaceResult {
     /**
      * Recovered feature controls: chord share, perpendicular offset in
      * millimetres, and tangent turn in radians.
@@ -180,7 +170,7 @@ export namespace IAutoMovieHumanConicSection {
      * consume the remaining interval.
      */
     t: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanConicSection.neighbours. The nearest resolved

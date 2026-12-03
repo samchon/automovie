@@ -15,7 +15,10 @@ export namespace IAutoMovieMeasurePhysicalJointLimits {
    * limit; omitted axes are locked and report absolute locked-coordinate error.
    * This measurement does not apply a solver tolerance.
    */
-  export type IResult = {
+  export type IResult = IResultItem[];
+
+  /** One element of `IResult`. */
+  export interface IResultItem {
     /**
      * Coordinate of the joint frame; all three axes are reported, including
      * locked axes.
@@ -30,5 +33,5 @@ export namespace IAutoMovieMeasurePhysicalJointLimits {
      * radians; zero inside, absolute angle for a locked axis.
      */
     violation: number;
-  }[];
+  }
 }

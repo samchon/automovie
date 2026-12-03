@@ -3,12 +3,10 @@ import type { IAutoMovieClip } from "../core/IAutoMovieClip";
 import type { IAutoMovieDriver } from "../core/IAutoMovieDriver";
 import type { IAutoMovieNode } from "../core/IAutoMovieNode";
 import type { IAutoMovieProfileApplication } from "./IAutoMovieProfileApplication";
-import type { IAutoMovieResolveSprings } from "./IAutoMovieResolveSprings";
 
 /**
- * Borrowed inputs for one numerical scene frame, with explicit optional
- * cross-frame spring state. Profiles bind before direct policy; the caller owns
- * input lifetime and resets spring history when scene identity changes.
+ * Borrowed inputs for one numerical scene frame. Profiles bind before direct
+ * policy; the caller owns input lifetime.
  */
 export interface IAutoMovieResolveInput {
   /** The scene graph: nodes with parent-local rest transforms. */
@@ -26,16 +24,10 @@ export interface IAutoMovieResolveInput {
   /**
    * Drivers computing channels from other channels. Channel-space drivers
    * (`copy`, `driven`) are resolved this frame; world-space ones apply in the
-   * post-compose pass; only springs without a {@link springs} input are returned
-   * in {@link IAutoMovieResolveOutput.deferredDrivers}. Omit for none.
+   * post-compose pass; only malformed two-bone chains are returned in
+   * {@link IAutoMovieResolveOutput.deferredDrivers}. Omit for none.
    */
   drivers?: IAutoMovieDriver[];
-
-  /**
-   * Cross-frame spring stepping (state + dt + colliders). When present every
-   * spring driver advances inside this frame; when absent springs defer.
-   */
-  springs?: IAutoMovieResolveSprings;
 
   /**
    * Borrowed profile applications bind and merge before direct limits/drivers.

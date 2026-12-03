@@ -1,11 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupportAim,
@@ -17,37 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
 import { HumanSupportAim } from "./HumanSupportAim";
 import { HumanSupportFrame } from "./HumanSupportFrame";
-
-/*
- * The carry from a start to a second of a support whose frame a function gives.
- * Parameter frame: The support's world frame at a film second.
- * Parameter start: The film second the posture was planned at.
- * Parameter seconds: The film second carried to.
- * Returns: The carry.
- */
-export function HumanSupportCarry(
-  frame: (seconds: number) => IAutoMovieRigidTransform,
-  start: number,
-  seconds: number,
-): IAutoMovieMotionHumanSupportCarry.ICarry {
-  const first: IAutoMovieRigidTransform = frame(start);
-  const now: IAutoMovieRigidTransform = frame(seconds);
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(now.rotation, AutoMovieEngineQuaternion.inverse(first.rotation)),
-  );
-  return {
-    point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        now.position,
-        AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(p, first.position)),
-      ),
-    turn,
-    yaw: yawOf(turn),
-  };
-}
 
 /*
  * The one owner of goals in a moving support's frame: a posture planned in the
@@ -67,6 +40,77 @@ export function HumanSupportCarry(
  */
 export namespace HumanSupportCarry {
   /*
+   * Bind a fixed posture transform to both full and selective plan reads.
+   */
+  export function transformPosture(
+    plan: IAutoMovieMotionHumanActionPlan,
+    transform: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ) => IAutoMovieMotionHumanPosture,
+  ): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+    function transformed(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        transform(read(t, projection, evaluation), t);
+    }
+    return {
+      posture: transformed(plan.posture),
+      ...(plan.preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              transformed(plan.preparePosture!(channels)),
+          }),
+    };
+  }
+
+  /*
+   * The carry from a start to a second of a support whose frame a function
+   * gives. A carried rider's travel is the support's, so a ride takes no pace or
+   * skill of its own: the vehicle or animal owns the clock, and only the rider's
+   * own free limbs and stance follow the laws that perform them.
+   * Parameter origin: The support's world frame at the film second the posture
+   * was planned at.
+   * Parameter frame: The support's world frame at a film second.
+   * Returns: A reader of the carry to a film second, taking the frame already
+   * read at that second when its caller holds it.
+   */
+  export function prepareOf(
+    origin: IAutoMovieRigidTransform,
+    frame: (t: number) => IAutoMovieRigidTransform,
+  ): (
+    t: number,
+    read?: IAutoMovieRigidTransform,
+  ) => IAutoMovieMotionHumanSupportCarry.ICarry {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      origin.rotation,
+    );
+    return (
+      t: number,
+      read?: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanSupportCarry.ICarry => {
+      const current: IAutoMovieRigidTransform = read ?? frame(t);
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(current.rotation, inverse),
+      );
+      return {
+        point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(
+            current.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              turn,
+              AutoMovieEngineVector3.subtract(p, origin.position),
+            ),
+          ),
+        turn,
+        yaw: yawOf(turn),
+      };
+    };
+  }
+
+  /*
    * Blend the rigid carries that share a staging frame at entry. End weights
    * preserve the exact source or destination carry. Intermediate weights
    * interpolate the carried anchor and take the shortest turn.
@@ -84,21 +128,22 @@ export namespace HumanSupportCarry {
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
     if (weight === 0) return from;
     if (weight === 1) return to;
-    const carriedAnchor: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const carriedAnchor: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       from.point(anchor),
       to.point(anchor),
-      weight,
-    );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+    )(weight);
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
       from.turn,
       to.turn,
-      weight,
-    );
+    )(weight);
     return {
       point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           carriedAnchor,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(p, anchor)),
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(p, anchor),
+          ),
         ),
       turn,
       yaw: yawOf(turn),
@@ -118,26 +163,32 @@ export namespace HumanSupportCarry {
     carry: IAutoMovieMotionHumanSupportCarry.ICarry,
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const limb of LIMBS) {
-      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-      if (goal === undefined) continue;
-      limbs[limb] =
-        goal.on !== undefined
-          ? goal
-          : {
-              ...goal,
-              point: carry.point(goal.point),
-              bend: carry.point(goal.bend),
-              ...(goal.rotation === undefined
-                ? {}
-                : {
-                    rotation: AutoMovieEngineQuaternion.normalize(
-                      AutoMovieEngineQuaternion.multiply(carry.turn, goal.rotation),
-                    ),
-                  }),
-            };
-    }
+    // A goal attached to a bone rides it already; a goal the posture lacks stays
+    // lacking.
+    const carried = (
+      goal: IAutoMovieHumanLimbGoal,
+    ): IAutoMovieHumanLimbGoal =>
+      goal.on !== undefined
+        ? goal
+        : {
+            ...goal,
+            point: carry.point(goal.point),
+            bend: carry.point(goal.bend),
+            ...(goal.rotation === undefined
+              ? {}
+              : {
+                  rotation: AutoMovieEngineQuaternion.normalize(
+                    AutoMovieEngineQuaternion.multiply(carry.turn, goal.rotation),
+                  ),
+                }),
+          };
+    const { leftArm, rightArm, leftLeg, rightLeg } = posture.limbs;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...(leftArm === undefined ? {} : { leftArm: carried(leftArm) }),
+      ...(rightArm === undefined ? {} : { rightArm: carried(rightArm) }),
+      ...(leftLeg === undefined ? {} : { leftLeg: carried(leftLeg) }),
+      ...(rightLeg === undefined ? {} : { rightLeg: carried(rightLeg) }),
+    };
     return {
       ...posture,
       root: carry.point(posture.root),
@@ -149,47 +200,57 @@ export namespace HumanSupportCarry {
   /*
    * An action's entry as the prop it is planned on carries it: the pelvis's and
    * each foot's velocity and acceleration less the prop's own at the action's
-   * start (`HumanSupportFrame.at`, the rate of the prop's origin), places and
+   * start (`HumanSupportFrame.prepareAt`, the rate of the prop's origin), places and
    * joint rates unchanged. A plan made on the prop as it stood at the start and
    * then carried by its motion (`on`) reads the body's motion on the prop, not
    * in the world: a body standing still on a wagon rolling at 2 m/s enters a
    * walk on the bed at rest, not already walking at 2 m/s, or the carry would
    * add the wagon's motion a second time.
    * Parameter context: The action's context.
-   * Parameter prop: The prop the action is planned on.
+   * Parameter bearing: The prop identifier or the already measured bearing frame.
    * Returns: The entry relative to the prop's motion.
    */
   export function entry(
     context: Pick<IAutoMovieMotionHumanActionContext, EntryContext>,
-    prop: string,
+    bearing: string | IAutoMovieMotionHumanSupportFrame.IFrame,
   ): IAutoMovieMotionHumanEntryState {
     const support: IAutoMovieMotionHumanSupportFrame.IFrame =
-      HumanSupportFrame.at(context, context.start, {
-        kind: "prop",
-        subject: prop,
-      });
+      typeof bearing === "string"
+        ? HumanSupportFrame.prepareAt(context, {
+            kind: "prop",
+            subject: bearing,
+          })(context.offset)
+        : bearing;
     const entered: IAutoMovieMotionHumanEntryState = context.entry;
-    const foot = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanEntryState.IFoot => ({
-      ...entered.feet[side],
-      velocity: AutoMovieEngineVector3.subtract(entered.feet[side].velocity, support.velocity),
-      acceleration: AutoMovieEngineVector3.subtract(
-        entered.feet[side].acceleration,
-        support.acceleration,
-      ),
-    });
+    function foot(
+      standing: IAutoMovieMotionHumanEntryState.IFoot,
+    ): IAutoMovieMotionHumanEntryState.IFoot {
+      return {
+        ...standing,
+        velocity: AutoMovieEngineVector3.subtract(
+          standing.velocity,
+          support.velocity,
+        ),
+        acceleration: AutoMovieEngineVector3.subtract(
+          standing.acceleration,
+          support.acceleration,
+        ),
+      };
+    }
     return {
       ...entered,
       velocity: {
         ...entered.velocity,
-        linear: AutoMovieEngineVector3.subtract(entered.velocity.linear, support.velocity),
+        linear: AutoMovieEngineVector3.subtract(
+          entered.velocity.linear,
+          support.velocity,
+        ),
       },
       acceleration: AutoMovieEngineVector3.subtract(
         entered.acceleration,
         support.acceleration,
       ),
-      feet: { left: foot("left"), right: foot("right") },
+      feet: { left: foot(entered.feet.left), right: foot(entered.feet.right) },
     };
   }
 
@@ -200,6 +261,7 @@ export namespace HumanSupportCarry {
    * Parameter context: The action's context.
    * Parameter plan: The plan made in the world at the start.
    * Parameter prop: The prop the body stands or walks on.
+   * Parameter site: Its named bearing frame, or the whole prop frame when omitted.
    * Returns: The carried plan with its plants on the prop. The prop frame does
    * not certify a stationary window in world coordinates.
    */
@@ -207,10 +269,30 @@ export namespace HumanSupportCarry {
     context: Pick<IAutoMovieMotionHumanActionContext, OnContext>,
     plan: IAutoMovieMotionHumanActionPlan,
     prop: string,
+    site?: string,
   ): IAutoMovieMotionHumanActionPlan {
-    const frame = (seconds: number): IAutoMovieRigidTransform =>
-      context.prop(prop).frame(seconds);
+    const support: IAutoMovieMotionHumanContactWindow.ISupport = {
+      kind: "prop",
+      subject: prop,
+      ...(site === undefined ? {} : { point: site }),
+    };
+    const reader: ReturnType<typeof context.prop> = context.prop(prop);
+    const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      site === undefined ? undefined : reader.prepareSite?.(site);
+    const frame = (t: number): IAutoMovieRigidTransform =>
+      siteAt?.(t) ?? reader.frame(t);
+    const carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
+      prepareOf(frame(context.offset), frame);
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
+    function preparePosture(
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      const read: IAutoMovieMotionHumanActionPlan.Read = channels === undefined
+        ? plan.posture
+        : (plan.preparePosture?.(channels) ?? plan.posture);
+      return (t, projection, evaluation) =>
+        posture(carry(context.offset + t), read(t, projection, evaluation));
+    }
     return {
       ...moving,
       contacts: plan.contacts.map(
@@ -218,19 +300,11 @@ export namespace HumanSupportCarry {
           c: IAutoMovieMotionHumanActionPlan["contacts"][number],
         ): IAutoMovieMotionHumanActionPlan["contacts"][number] =>
           c.kind === "plant" && c.support.kind === "ground"
-            ? { ...c, support: { kind: "prop" as const, subject: prop } }
+            ? { ...c, support }
             : c,
       ),
-      posture: (
-        seconds: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture =>
-        posture(
-          HumanSupportCarry(frame, context.start, context.start + seconds),
-          plan.posture(seconds, channels, resolution, projection),
-        ),
+      posture: preparePosture(),
+      preparePosture,
     };
   }
 
@@ -260,66 +334,58 @@ export namespace HumanSupportCarry {
     aim?: IAutoMovieMotionHumanSupportAim.IAim,
   ): IAutoMovieMotionHumanActionPlan {
     // On the ground there is nothing to carry: the plan is kept as made.
-    if (HumanSupportFrame(context).kind === "ground")
+    if (HumanSupportFrame.entered(context).kind === "ground")
       return { ...plan, channels };
-    const frame = (seconds: number): IAutoMovieRigidTransform => {
-      const at: IAutoMovieMotionHumanSupportFrame.IFrame = HumanSupportFrame.at(
-        context,
-        seconds,
-      );
-      return { position: at.position, rotation: at.rotation };
-    };
-    const carryAt = (
-      seconds: number,
-    ): IAutoMovieMotionHumanSupportCarry.ICarry =>
-      HumanSupportCarry(frame, context.start, context.start + seconds);
+    const carryFilm: (
+      t: number,
+    ) => IAutoMovieMotionHumanSupportCarry.ICarry = ((
+      placement: (t: number) => IAutoMovieRigidTransform,
+    ): ReturnType<typeof prepareOf> =>
+      prepareOf(placement(context.offset), placement))(
+      HumanSupportFrame.preparePlacement(context),
+    );
+    const carryAt = (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
+      carryFilm(context.offset + t);
+    const aimed: HumanSupportAim.IPrepared | undefined =
+      aim === undefined ? undefined : HumanSupportAim.prepare(aim);
     // The root and the heading are the carrier's, which its own plan has
     // already carried; only the goals this plan made at its start ride on.
-    const made = (
-      seconds: number,
+    function preparePosture(
       requested?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture => {
-      const own: IAutoMovieMotionHumanPosture = plan.posture(
-        seconds,
-        aim === undefined ? requested : undefined,
-        resolution,
-        projection,
-      );
-      return {
-        ...posture(carryAt(seconds), own),
-        root: own.root,
-        yaw: own.yaw,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      const read: IAutoMovieMotionHumanActionPlan.Read =
+        aimed === undefined && requested !== undefined
+          ? (plan.preparePosture?.(requested) ?? plan.posture)
+          : plan.posture;
+      return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+        const own: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(t);
+        const placed: IAutoMovieMotionHumanPosture = {
+          ...posture(carry, own),
+          root: own.root,
+          yaw: own.yaw,
+        };
+        return aimed === undefined ? placed : aimed.posture(carry, placed);
       };
-    };
-    const carried = (
-      seconds: number,
-      requested?: readonly AutoMovieMotionHumanChannel[],
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-    ): IAutoMovieMotionHumanPosture =>
-      aim === undefined
-        ? made(seconds, requested, resolution, projection)
-        : HumanSupportAim.posture(
-            carryAt(seconds),
-            made(seconds, requested, resolution, projection),
-            aim,
-          );
-    if (aim !== undefined)
-      HumanSupportAim.check(made, carryAt, aim, plan.duration);
+    }
+    // Admission reads only yaw and joint angles, which the carried posture
+    // retains from the source. It needs no carried limb goals.
+    if (aimed !== undefined)
+      aimed.check(
+        (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
+        carryAt,
+        plan.end,
+      );
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
       ...moving,
       channels,
-      posture: carried,
+      posture: preparePosture(),
+      preparePosture,
       ...(plan.launches === undefined
         ? {}
         : {
-            launches: plan.launches.map(
-              (l: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch =>
-                launch(context, frame, l),
-            ),
+            launches: plan.launches.map(prepareLaunch(context, carryFilm)),
           }),
     };
   }
@@ -328,80 +394,78 @@ export namespace HumanSupportCarry {
    * A launch planned at the start carried to its second: its point and rotation
    * by the carry, its velocity relative to the support turned by the carry's
    * turn, the support's own velocity there (which the act already added) kept.
+   * Parameter context: The action's context.
+   * Parameter carry: The carry to a film second.
+   * Returns: A reader of the carried launch.
    */
-  function launch(
+  function prepareLaunch(
     context: Pick<IAutoMovieMotionHumanActionContext, LaunchContext>,
-    frame: (seconds: number) => IAutoMovieRigidTransform,
-    l: IAutoMovieMotionPropLaunch,
-  ): IAutoMovieMotionPropLaunch {
-    const carry: IAutoMovieMotionHumanSupportCarry.ICarry = HumanSupportCarry(
-      frame,
-      context.start,
-      context.start + l.seconds,
-    );
-    const support: IAutoMovieVector3 = HumanSupportFrame.at(
-      context,
-      context.start + l.seconds,
-    ).velocity;
-    return {
-      ...l,
-      point: carry.point(l.point),
-      velocity: AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(
-          carry.turn,
-          AutoMovieEngineVector3.subtract(l.velocity, support),
+    carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry,
+  ): (l: IAutoMovieMotionPropLaunch) => IAutoMovieMotionPropLaunch {
+    const supportAt: (
+      t: number,
+    ) => IAutoMovieMotionHumanSupportFrame.IFrame =
+      HumanSupportFrame.prepareAt(context);
+    return (l: IAutoMovieMotionPropLaunch): IAutoMovieMotionPropLaunch => {
+      const carried: IAutoMovieMotionHumanSupportCarry.ICarry = carry(
+        context.offset + l.time,
+      );
+      const support: IAutoMovieVector3 = supportAt(
+        context.offset + l.time,
+      ).velocity;
+      return {
+        ...l,
+        point: carried.point(l.point),
+        velocity: AutoMovieEngineVector3.add(
+          AutoMovieEngineQuaternion.rotateVector(
+            carried.turn,
+            AutoMovieEngineVector3.subtract(l.velocity, support),
+          ),
+          support,
         ),
-        support,
-      ),
-      ...(l.rotation === undefined
-        ? {}
-        : {
-            rotation: AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(carry.turn, l.rotation),
-            ),
-          }),
+        ...(l.rotation === undefined
+          ? {}
+          : {
+              rotation: AutoMovieEngineQuaternion.normalize(
+                AutoMovieEngineQuaternion.multiply(carried.turn, l.rotation),
+              ),
+            }),
+      };
     };
   }
 }
 
 /*
- * Goals that can be carried through a prop's world motion.
- */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];
-
-/*
  * Read the turn's heading in degrees around world up.
  */
 function yawOf(turn: IAutoMovieQuaternion): number {
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    turn,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   return (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
 }
 
 /*
  * The alternatives of `LaunchContext`'s site.
  */
-type LaunchContext = "entry" | "prop" | "performer" | "start";
+type LaunchContext = "entry" | "prop" | "performer" | "offset";
 
 /*
  * The alternatives of `PlanContext`'s site.
  */
-type PlanContext = "entry" | "prop" | "performer" | "start";
+type PlanContext = "entry" | "prop" | "performer" | "offset";
 
 /*
  * The alternatives of `OnContext`'s site.
  */
-type OnContext = "prop" | "start";
+type OnContext = "prop" | "offset";
 
 /*
  * The alternatives of `EntryContext`'s site.
  */
-type EntryContext = "entry" | "prop" | "performer" | "start";
+type EntryContext = "entry" | "prop" | "performer" | "offset";

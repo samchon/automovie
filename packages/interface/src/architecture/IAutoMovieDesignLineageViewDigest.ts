@@ -16,7 +16,7 @@ export namespace IAutoMovieDesignLineageViewDigest {
    * subject's own content digest. Returns a `sha256:` digest; an invalid
    * lineage, an undeclared phase, or an unknown variant id throws an `Error`.
    */
-  export type IView = {
+  export interface IView {
     /**
      * Declared alternative id, or null for the current head with no alternative
      * changes.
@@ -25,5 +25,5 @@ export namespace IAutoMovieDesignLineageViewDigest {
 
     /** Declared phase id, or null for completed work; an unknown id is refused. */
     phase: string | null;
-  };
+  }
 }

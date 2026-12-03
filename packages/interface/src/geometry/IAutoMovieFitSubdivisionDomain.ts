@@ -6,10 +6,10 @@ import type { IAutoMovieSubdivisionLevel } from "./IAutoMovieSubdivisionLevel";
  * limit constraints.
  *
  * All positions are local metre triples; anchors constrain original controls
- * while limit targets constrain the refined surface. Cage admission and the
- * fitter check topology, constraint sizes and finite values; interior-crease
- * targets, degenerate metrics and incomplete solves refuse. Support adequacy
- * and physical validity remain caller checks.
+ * while limit targets constrain the refined surface. Supply finite controls and
+ * targets in a manifold quad domain. The fitter refuses targets on interior
+ * creases and incomplete solves. The caller checks support adequacy and the
+ * fitted surface against the required measurements.
  */
 export namespace IAutoMovieFitSubdivisionDomain {
   /**
@@ -20,7 +20,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * refinement principle of Halstead, Kass and DeRose (1993), section 5. The
    * objective is instead the frozen discrete cotangent bending norm documented
    * by subdivisionBendingRows, not that paper's analytic plate integral.
-   * https://www.eecs.umich.edu/courses/eecs598-1/halstead.pdf
+   * https://www.eecs.umich.edu/paths/eecs598-1/halstead.pdf
    *
    * Coordinates are hierarchical: Q = R P + D, with D zero at retained original
    * indices. Source control anchors constrain P. Independent source limit
@@ -38,19 +38,19 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * measurements not implied by point equations. No embedding, no-fold,
    * clinical measurement, or pose guarantee is made.
    *
-   * Inputs are borrowed for the synchronous solve and are not mutated. Cage
-   * admission validates connectivity and finite buffers; the fitter validates
-   * source-length constraints, finite targets and region identities before
-   * solving.
+   * The synchronous solve borrows inputs. Supply one anchor and one optional
+   * limit target per source vertex. Region faces use safe source ordinals.
+   * Fixed surrounding controls preserve the consumer's support. Controls,
+   * targets, solved geometry or residuals that overflow cause refusal.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Initial pre-inverse samples with original control pins applied, metres;
      * indexed UV topology is preserved.
      */
     cage: IAutoMovieSubdivisionCage;
 
-    /** Existing joined controls, metres, packed like cage.positions. */
+    /** Finite existing controls in packed metre XYZ, aligned to cage.positions. */
     controlPositions: readonly number[];
 
     /** Exact original coarse-control constraints; one flag per source vertex. */
@@ -62,9 +62,9 @@ export namespace IAutoMovieFitSubdivisionDomain {
      */
     limitTargets: ReadonlyArray<readonly [number, number, number] | null>;
 
-    /** Source face indices permitted to change, with an anchored support collar. */
+    /** Original integer face indices allowed to change, with exterior anchors. */
     regionFaces: ReadonlySet<number>;
-  };
+  }
 
   /**
    * A completed two-step generating domain and its solved coarse controls.
@@ -72,7 +72,7 @@ export namespace IAutoMovieFitSubdivisionDomain {
    * lifting-row residuals, not physical measurement, embedding or pose
    * quality.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New two-step refined generating domain in cage-local metres;
      * evaluateSubdivisionLevel can evaluate it without another render
@@ -99,5 +99,5 @@ export namespace IAutoMovieFitSubdivisionDomain {
      * completed coordinate solve.
      */
     iterations: number[];
-  };
+  }
 }

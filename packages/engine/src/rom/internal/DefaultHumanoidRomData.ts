@@ -1,35 +1,48 @@
-import type { IAutoMovieAngleRange, IAutoMovieJointConstraint, IAutoMovieFlexedAbduction } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieFlexedAbduction,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 export namespace DefaultHumanoidRomData {
-  export const range = (min: number, max: number): IAutoMovieAngleRange => ({
-    min,
-    max,
-  });
+  export function range(min: number, max: number): IAutoMovieAngleRange {
+    return {
+      min,
+      max,
+    };
+  }
 
-  export const constraint = (
+  export function constraint(
     flexion: IAutoMovieAngleRange | null,
     abduction: IAutoMovieAngleRange | null,
     twist: IAutoMovieAngleRange | null,
-  ): IAutoMovieJointConstraint => ({ flexion, abduction, twist });
+  ): IAutoMovieJointConstraint {
+    return { flexion, abduction, twist };
+  }
 
-  export const ballConstraint = (
+  export function ballConstraint(
     flexion: IAutoMovieAngleRange | null,
     abduction: IAutoMovieAngleRange | null,
     twist: IAutoMovieAngleRange | null,
     swingDeg: number,
     turn?: IAutoMovieAngleRange,
     reach?: number,
-  ): IAutoMovieJointConstraint => ({
-    flexion,
-    abduction,
-    twist,
-    swingDeg,
-    ...(turn === undefined
-      ? {}
-      : {
-          swingTwist: { twist: turn, ...(reach === undefined ? {} : { reach }) },
-        }),
-  });
+  ): IAutoMovieJointConstraint {
+    return {
+      flexion,
+      abduction,
+      twist,
+      swingDeg,
+      ...(turn === undefined
+        ? {}
+        : {
+            swingTwist: {
+              twist: turn,
+              ...(reach === undefined ? {} : { reach }),
+            },
+          }),
+    };
+  }
 
   /*
    * A finger's metacarpophalangeal joint (the knuckle): flexion 90 and
@@ -82,7 +95,7 @@ export namespace DefaultHumanoidRomData {
    * hand's (`AutoMovieHumanNeutralThumbCmc`), which leaves its tip about 20
    * degrees palmar of the knuckles' plane, so a palm laid flat on a floor would
    * sink the thumb. The joint's retroposition, the thumb carried back behind the
-   * palm's plane (25 to 38 degrees, 31 짹 4, in 100 asymptomatic adults: Barakat,
+   * palm's plane (25 to 38 degrees, 31 ± 4, in 100 asymptomatic adults: Barakat,
    * Field and Taylor 2013, Hand 8(2):179-182), is admitted to -25, the low end of
    * that normal range, which brings the thumb into the palm's plane and some way
    * past it. Its abduction, about the palm's normal, swings the thumb within the

@@ -46,7 +46,7 @@ type Edge =
  * Realize the official saved-coefficient recoveryLocal ruled path in memory.
  * This existing-program browser adapter reuses the same basis restoration,
  * analytic ownership, closed reconstruction, continuation admission, maximal-run
- * ordering, course normalization and local Hermite tessellator as the Node host.
+ * ordering, path normalization and local Hermite tessellator as the Node host.
  * The engine already emits model-metre positions/construction and analytic normals;
  * like its spool, this consumer appends them unchanged and preserves global open
  * indices across chunks/runs. It never reconverts mm, welds or substitutes normals.
@@ -297,16 +297,16 @@ export async function ReferenceRuledRealization(
     runs.push(record);
     let iterator:
       | Generator<
-          IAutoMovieLocalHermiteStream64.Chunk,
-          IAutoMovieLocalHermiteStream64.Summary,
+          IAutoMovieLocalHermiteStream64.IChunk,
+          IAutoMovieLocalHermiteStream64.ISummary,
           void
         >
       | undefined;
     let consumerOperation: boolean = false;
     try {
-      const courses: IAutoMovieCubicBezierCurve64[] = nodes.map(
+      const paths: IAutoMovieCubicBezierCurve64[] = nodes.map(
         (n: Node, i: number): IAutoMovieCubicBezierCurve64 =>
-          AutoMovieRecoveryOpenRun.normalizeCourse(
+          AutoMovieRecoveryOpenRun.normalizePath(
             bundle.reports[n.section]!.open[n.arc]!.curve,
             reversals[i]!,
           ),
@@ -317,7 +317,7 @@ export async function ReferenceRuledRealization(
         stations: nodes.map(
           (n: Node): number => bundle.loft.sections[n.section]!.coordinateMm,
         ),
-        courses,
+        paths,
         stationInterpolation: "ruled",
         toleranceMm: bundle.policy.toleranceMm,
         maxCellsPerInterval: 200_000,
@@ -325,11 +325,11 @@ export async function ReferenceRuledRealization(
         vertexOffset: vertices,
       });
       let result: IteratorResult<
-        IAutoMovieLocalHermiteStream64.Chunk,
-        IAutoMovieLocalHermiteStream64.Summary
+        IAutoMovieLocalHermiteStream64.IChunk,
+        IAutoMovieLocalHermiteStream64.ISummary
       > = iterator.next();
       while (!result.done) {
-        const chunk: IAutoMovieLocalHermiteStream64.Chunk = result.value;
+        const chunk: IAutoMovieLocalHermiteStream64.IChunk = result.value;
         consumerOperation = true;
         append(chunk);
         consumerOperation = false;
@@ -427,7 +427,7 @@ export async function ReferenceRuledRealization(
   };
 
   /** Preserve the Node spool's append admission and unchanged engine units/indexing. */
-  function append(chunk: IAutoMovieLocalHermiteStream64.Chunk): void {
+  function append(chunk: IAutoMovieLocalHermiteStream64.IChunk): void {
     const count: number = chunk.positions.length / 3;
     if (
       chunk.vertexStart !== vertices ||

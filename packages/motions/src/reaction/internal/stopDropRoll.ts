@@ -1,24 +1,33 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareLayPreparedJoint } from "../../perform/internal/layPreparedJoint";
+import { prepareReadsPreparedTrack } from "../../perform/internal/readsPreparedTrack";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { collapse } from "./collapse";
 import { stopDropRollTimeline } from "./stopDropRollTimeline";
 
@@ -46,7 +55,7 @@ export namespace stopDropRoll {
   /*
    * Cancel table: none; the drill rolls to its end.
    */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
+  export const interrupts: IAutoMovieMotionHumanPreparedCuts = {};
 
   /*
    * How long the body stands stopped before it drops, seconds: authored.
@@ -74,9 +83,9 @@ export namespace stopDropRoll {
    * Returns: The plan.
    * On `rolls` when not a positive whole number.
    */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IStopDropRoll>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const body: IAutoMovieMotionHumanBody = context.body;
 
     // The drop: the protective forward collapse into the prone lie.
@@ -85,53 +94,77 @@ export namespace stopDropRoll {
       tone: "protective",
       hold: 0,
     };
-    const drop: IAutoMovieMotionHumanActionPlan = collapse.plan({
+    const drop: IAutoMovieMotionHumanPrepared = collapse({
       ...context,
       params,
     });
-    const down: number = drop.duration;
+    const down: number = drop.end;
     const timeline: stopDropRollTimeline.ITimeline = stopDropRollTimeline(
       context.params.rolls,
       down,
     );
     const rolls: number = timeline.rolls;
     const duration: number = timeline.duration;
-    const lying: IAutoMovieMotionHumanPosture = drop.posture(down);
+    // This forward drop has the floor-transition posture and the protective
+    // joint tracks. Keep the floor's open goals for the cover to replace.
+    const floor: IAutoMovieMotionHumanPreparedPosture = drop.tracks.find(
+      (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture",
+    )!;
+    const brace = drop.tracks.flatMap((track) => track.type === "joint" ? [{
+      reads: prepareReadsPreparedTrack(track),
+      lay: prepareLayPreparedJoint(body, track),
+    }] : []);
+    function fallen(t: number): IAutoMovieMotionHumanPosture {
+      let posture: IAutoMovieMotionHumanPosture = floor.read(t);
+      for (const { reads, lay } of brace)
+        if (reads(t, undefined)) posture = lay(t, posture);
+      return posture;
+    }
+    const lying: IAutoMovieMotionHumanPosture = fallen(down);
 
     // The lying cross-section and the side the body rolls toward.
     const deep: number = body.measure.chestDepth / 2;
     const wide: number = body.measure.shoulderHalfWidth;
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      lying.yaw,
+    const heading: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(lying.yaw);
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
-    const right: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: -1,
-      y: 0,
-      z: 0,
-    });
-    const rest: (theta: number) => number = (theta: number): number =>
-      Math.sqrt(
-        deep * deep * Math.cos(theta) ** 2 + wide * wide * Math.sin(theta) ** 2,
+    const right: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: -1,
+        y: 0,
+        z: 0,
+      },
+    );
+    // The squares of the cross-section's half depth and half width.
+    const deepSquare: number = deep * deep;
+    const wideSquare: number = wide * wide;
+    function rest(theta: number): number {
+      return Math.sqrt(
+        deepSquare * Math.cos(theta) ** 2 + wideSquare * Math.sin(theta) ** 2,
       );
+    }
+    // The turn about the long axis, by the angle.
+    const turned: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(along);
 
     // Each roll onto a side and back, the sides alternating.
-    const angle: (seconds: number) => number = (seconds: number): number => {
-      const into: number = seconds - STOP - down;
+    function angle(t: number): number {
+      const into: number = t - STOP - down;
       if (into <= 0) return 0;
       const k: number = Math.min(rolls - 1, Math.floor(into / ROLL));
       const u: number = Math.min(1, (into - k * ROLL) / ROLL);
       return (k % 2 === 0 ? 1 : -1) * TURN * Math.sin(Math.PI * u);
-    };
-    const rolled: (seconds: number) => IAutoMovieMotionHumanPosture = (
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const degrees: number = angle(seconds);
+    }
+    function rolled(t: number): IAutoMovieMotionHumanPosture {
+      const degrees: number = angle(t);
       const theta: number = (degrees * Math.PI) / 180;
       // The long axis rises to the turned cross-section's rest and travels
       // sideways by the arc the body rolls along the floor.
@@ -155,37 +188,34 @@ export namespace stopDropRoll {
             { x: lying.root.x, y: deep, z: lying.root.z },
             moved,
           ),
-          turn: AutoMovieEngineQuaternion.fromAxisAngle(along, degrees),
+          turn: turned(degrees),
         },
       };
-    };
+    }
 
     // The hands over the face, carried by the head: each arm moves in the
     // head's frame from where it hung at the entry to the face, so its goal
     // never mixes two frames.
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([
-        "head",
-        "leftHand",
-        "rightHand",
-        "leftLowerArm",
-        "rightLowerArm",
-      ]),
-    );
-    const head: IAutoMovieResolvedBone = bones.get("head")!;
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
+      "head",
+      "leftHand",
+      "rightHand",
+      "leftLowerArm",
+      "rightLowerArm",
+    ])(context.entry.pose);
+    const head: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.head]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       head.worldRotation,
     );
-    const local: (bone: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-      bone: AutoMovieHumanoidBone,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(bones.get(bone)!.worldPosition, head.worldPosition),
+        AutoMovieEngineVector3.subtract(
+          bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+          head.worldPosition,
+        ),
       );
+    }
     const hung: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>> =
       {
         left: {
@@ -199,30 +229,41 @@ export namespace stopDropRoll {
           on: "head",
         },
       };
-    const cover: (
-      posture: IAutoMovieMotionHumanPosture,
-      weight: number,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-      weight: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(weight);
-      for (const side of ["left", "right"] as const) {
+    // Each side's way from the hung hand to the face, prepared once.
+    const covers: {
+      arm: "leftArm" | "rightArm";
+      point: (ratio: number) => IAutoMovieVector3;
+      bend: (ratio: number) => IAutoMovieVector3;
+    }[] = (["left", "right"] as const).map(
+      (
+        side: AutoMovieHumanSide,
+      ): {
+        arm: "leftArm" | "rightArm";
+        point: (ratio: number) => IAutoMovieVector3;
+        bend: (ratio: number) => IAutoMovieVector3;
+      } => {
         const to: IAutoMovieHumanLimbGoal = face(body, side);
-        limbs[`${side}Arm`] = {
-          point: AutoMovieEngineVector3.lerp(hung[side].point, to.point, w),
-          bend: AutoMovieEngineVector3.lerp(hung[side].bend, to.bend, w),
-          on: "head",
+        return {
+          arm: side === "left" ? "leftArm" : "rightArm",
+          point: AutoMovieEngineVector3.prepareLerp(hung[side].point, to.point),
+          bend: AutoMovieEngineVector3.prepareLerp(hung[side].bend, to.bend),
         };
-      }
+      },
+    );
+    const share = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    function cover(
+      posture: IAutoMovieMotionHumanPosture,
+      weight: number,
+    ): IAutoMovieMotionHumanPosture {
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      const w: number = share(weight);
+      for (const { arm, point, bend } of covers)
+        limbs[arm] = { point: point(w), bend: bend(w), on: "head" };
       return { ...posture, limbs };
-    };
-    const events: IAutoMovieMotionEvent[] = timeline.events;
-
-    return {
-      duration,
-      events,
+    }
+    const plan: Parameters<typeof prepareHumanPlan>[0] = {
+      end: duration,
+      events: timeline.events,
       // The drop's contacts on the drop's clock; a foot still planted when
       // the body lies down bears on the floor through the rolls, dragged
       // with the rolling body, rather than staying planted.
@@ -230,26 +271,36 @@ export namespace stopDropRoll {
         (
           c: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow[] => {
-          const from: number = (STOP + c.from * down) / duration;
+          const from: number = (STOP + c.start * down) / duration;
           const lain: number = (STOP + down) / duration;
           const foot: boolean = c.part === "leftFoot" || c.part === "rightFoot";
-          if (c.to < 1)
-            return [{ ...c, from, to: (STOP + c.to * down) / duration }];
-          if (!foot || c.kind !== "plant") return [{ ...c, from, to: 1 }];
+          if (c.end < 1)
+            return [{ ...c, start: from, end: (STOP + c.end * down) / duration }];
+          if (!foot || c.kind !== "plant") return [{ ...c, start: from, end: 1 }];
           return [
-            { ...c, from, to: lain },
-            { ...c, kind: "bear", from: lain, to: 1 },
+            { ...c, start: from, end: lain },
+            { ...c, kind: "bear", start: lain, end: 1 },
           ];
         },
       ),
       physicalWindow: null,
       posture: (seconds: number): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(duration, Math.max(0, seconds));
-        const covered: number = Math.min(1, Math.max(0, (t - STOP) / COVER));
         if (t <= STOP) return context.entry.posture;
-        if (t <= STOP + down) return cover(drop.posture(t - STOP), covered);
+        if (t <= STOP + down)
+          return cover(
+            fallen(t - STOP),
+            Math.min(1, Math.max(0, (t - STOP) / COVER)),
+          );
         return cover(rolled(t), 1);
       },
+    };
+    return {
+      ...prepareHumanPlan(plan),
+      end: duration,
+      interrupts,
+      physicalWindow: null,
+      variations: drop.variations,
     };
   }
 }

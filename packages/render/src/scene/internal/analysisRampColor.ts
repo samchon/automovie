@@ -9,11 +9,9 @@ import type { IAutoMovieColor } from "@automovie/interface";
  * interval clamp to the nearest endpoint; NaN propagates rather than becoming a
  * valid color.
  */
-export const analysisRampColor: (
+export function analysisRampColor(
   position: number,
-) => Pick<IAutoMovieColor, "r" | "g" | "b"> = (
-  position: number,
-): Pick<IAutoMovieColor, "r" | "g" | "b"> => {
+): Pick<IAutoMovieColor, "r" | "g" | "b"> {
   const t: number = Math.min(1, Math.max(0, position));
   if (t <= 0.5) {
     const local: number = t * 2;
@@ -21,4 +19,4 @@ export const analysisRampColor: (
   }
   const local: number = (t - 0.5) * 2;
   return { r: local, g: 1 - local, b: 0 };
-};
+}

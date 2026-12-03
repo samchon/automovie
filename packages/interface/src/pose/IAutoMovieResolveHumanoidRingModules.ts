@@ -15,12 +15,17 @@ export namespace IAutoMovieResolveHumanoidRingModules {
       | readonly [number, number, number]
       | null;
     /** Positive girth radius of the segment, metres. */ radius: number;
+    /** A point on the heel plane at the hallux tip's transverse station, metres. */
+    heel?: readonly [number, number, number];
   }
 
   /** One section of a module. */
   export interface IRing {
     /** Centre, Human frame metres. */ centre: IAutoMovieVector3;
-    /** Half dimension along the module's first in-plane axis, metres. */ depth: number;
+    /**
+     * Half dimension along the ring plane's first in-plane axis, metres: the
+     * module's, projected into the plane of a pitched ring.
+     */ depth: number;
     /** Half dimension along its second in-plane axis, metres. */ breadth: number;
     /**
      * The ring's points, counter clockwise about the module axis, Human frame
@@ -31,7 +36,12 @@ export namespace IAutoMovieResolveHumanoidRingModules {
   /** One rigid module. */
   export interface IModule {
     /** The joint whose segment this module is. */ bone: string;
-    /** The direction the rings are stacked along; not a unit. */ axis: IAutoMovieVector3;
+    /**
+     * A nonzero normal to the ring planes, except a pitched ring's, as the
+     * head's jaw ring, whose own plane leans off it. Its length need not be
+     * one.
+     */
+    axis: IAutoMovieVector3;
     /**
      * The direction of the rings' breadth, or null for the default frame whose
      * depth axis is forward.

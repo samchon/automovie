@@ -16,11 +16,11 @@ export namespace IAutoMovieBuiltEnvironmentSupportStatus {
    * accepted only after both named sides resolve. The query is a deterministic
    * visual placement check, not a structural load or safety analysis.
    *
-   * A negative or non-finite tolerance throws a `RangeError` rather than
-   * resolving to a default, because it does not narrow or widen what "touching"
-   * means, it withdraws the meaning: every distance would be outside a negative
-   * band, so the answer would be a confident `floating` or `sunk` for a member
-   * that rests exactly. An omitted tolerance is `AutoMovieEngineSupportTolerance`,
+   * A negative tolerance throws a `RangeError` rather than resolving to a
+   * default, because it does not narrow or widen what "touching" means, it
+   * withdraws the meaning: every distance would be outside a negative band, so
+   * the answer would be a confident `floating` or `sunk` for a member that
+   * rests exactly. An omitted tolerance is `AutoMovieEngineSupportTolerance`,
    * `1e-9` metres.
    *
    * Both bases travel with the verdict. A subject the record carries no
@@ -43,7 +43,7 @@ export namespace IAutoMovieBuiltEnvironmentSupportStatus {
    * overlaps or deeper relief between probes can be missed; box proxies and a
    * resting verdict do not certify continuous mesh contact.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building world transforms, subject geometry and support
      * surfaces.
@@ -55,5 +55,5 @@ export namespace IAutoMovieBuiltEnvironmentSupportStatus {
      * unresolved sides remain explicit.
      */
     query: IAutoMovieBuiltSupportQuery;
-  };
+  }
 }

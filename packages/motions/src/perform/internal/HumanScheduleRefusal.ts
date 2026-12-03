@@ -1,14 +1,20 @@
 import type { AutoMovieEngineScheduleError } from "@automovie/engine";
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanRefusalAlternatives,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHitTrack } from "./HumanHitTrack";
+import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 
 /*
  * The refusal of a schedule error.
  * Parameter error: The resolver's error.
  * Parameter instance: Which occurrence of an action in its performer's chain is
  * being placed, from 1.
+ * Parameter abandoned: Why an anchored action never plays a planned event of
+ * that name, or undefined when it does not plan one.
  * Returns: The located refusal, or the error itself when it reports laws that
  * gave an invalid timing or lack a function, which no change to the
  * composition repairs.
@@ -16,6 +22,7 @@ import { HumanHitTrack } from "./HumanHitTrack";
 export function HumanScheduleRefusal(
   error: AutoMovieEngineScheduleError,
   instance: (subject: string, capability: string) => number,
+  abandoned?: (of: string, event: string) => string | undefined,
 ): Error {
   const where: Partial<IAutoMovieMotionHumanRefusal.IWhere> =
     error.subject === undefined || error.capability === undefined
@@ -25,7 +32,7 @@ export function HumanScheduleRefusal(
           act: error.capability,
           instance: instance(error.subject, error.capability),
         };
-  const alternatives: IAutoMovieMotionHumanRefusal.IAlternatives = {
+  const alternatives: IAutoMovieMotionHumanRefusalAlternatives = {
     kind: "alternatives",
     values: error.alternatives,
   };
@@ -56,18 +63,30 @@ export function HumanScheduleRefusal(
           reason: `no strike placed before this action reaches ${error.of.slice(HumanHitTrack.PREFIX.length)}, so ${error.of} has no instant yet`,
           fix: "compose the strikers' chains first and this reaction in a chain of its own after them, or aim a strike that reaches the struck body",
         });
-      return new AutoMovieMotionHumanRefusal({
-        ...where,
-        kind: "parameter",
-        axis: "event",
-        value: error.value,
-        feasible: alternatives,
-        reason:
-          error.value === ""
-            ? `${error.of} is a cue track, so an instant of it must be named`
-            : `${error.of ?? error.capability ?? "the action"} has no instant named ${error.value}`,
-        fix: "name one of the instants listed",
-      });
+      {
+        // The resolver lists only played events, so a planned event a cut
+        // left out reads as missing there. Name it as abandoned instead.
+        const lost: string | undefined =
+          error.of === undefined || typeof error.value !== "string"
+            ? undefined
+            : abandoned?.(error.of, error.value);
+        return new AutoMovieMotionHumanRefusal({
+          ...where,
+          kind: "parameter",
+          axis: "event",
+          value: error.value,
+          feasible: alternatives,
+          reason:
+            lost ??
+            (error.value === ""
+              ? `${error.of} is a cue track, so an instant of it must be named`
+              : `${error.of ?? error.capability ?? "the action"} has no instant named ${error.value}`),
+          fix:
+            lost === undefined
+              ? "name one of the instants listed"
+              : HumanPerformanceActionEvents.REPLAY,
+        });
+      }
     case "index":
       return new AutoMovieMotionHumanRefusal({
         ...where,

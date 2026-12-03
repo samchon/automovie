@@ -23,29 +23,11 @@ import { AutoMovieRenderCapture } from "@automovie/render";
  */
 export function formatInspectorCommand(
   request: IAutoMovieCapturePlanRequest,
-  props: {
-    /*
-     * Executable and fixed arguments supplied by the capture host.
-     */
-    command?: readonly [string, ...string[]];
-
-    /*
-     * The shell syntax used for the copied text. Defaults to POSIX.
-     */
-    shell?: "posix" | "powershell";
-  } = {},
-): {
-  /*
-   * The request's own options, one argument each.
-   */
-  options: string[];
-
-  /*
-   * The command with the host and request arguments quoted for the shell.
-   */
-  text: string;
-} {
-  const options: string[] = AutoMovieRenderCapture.formatPlanRequest(request).map(
+  props: IFormatInspectorCommandProps = {},
+): IFormatInspectorCommandResult {
+  const options: string[] = AutoMovieRenderCapture.formatPlanRequest(
+    request,
+  ).map(
     ([key, value]: [key: string, value: string]): string => `--${key}=${value}`,
   );
   const powershell: boolean = props.shell === "powershell";
@@ -91,4 +73,28 @@ function quotePowerShell(argument: string): string {
   return POWERSHELL_PLAIN.test(argument)
     ? argument
     : `'${argument.replace(/['\u2018-\u201b]/gu, "$&$&")}'`;
+}
+
+interface IFormatInspectorCommandProps {
+  /*
+   * Executable and fixed arguments supplied by the capture host.
+   */
+  command?: readonly [string, ...string[]];
+
+  /*
+   * The shell syntax used for the copied text. Defaults to POSIX.
+   */
+  shell?: "posix" | "powershell";
+}
+
+interface IFormatInspectorCommandResult {
+  /*
+   * The request's own options, one argument each.
+   */
+  options: string[];
+
+  /*
+   * The command with the host and request arguments quoted for the shell.
+   */
+  text: string;
 }

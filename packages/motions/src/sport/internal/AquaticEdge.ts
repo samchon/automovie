@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -7,8 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
 import { AquaticPosture } from "./AquaticPosture";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
 
 /*
  * The performance's named pool edge at the action's start.
@@ -27,7 +33,7 @@ export function AquaticEdge(
       fix: "give the pool edge's subject id in support",
     });
   const edge: IAutoMovieMotionHumanPropReader = context.prop(id);
-  const frame: IAutoMovieRigidTransform = edge.frame(context.start);
+  const frame: IAutoMovieRigidTransform = edge.frame(context.offset);
   const contact: IAutoMovieAffordance | undefined = (
     edge.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === "edge");
@@ -43,10 +49,21 @@ export function AquaticEdge(
     id,
     lip: AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, contact.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        contact.frame.translation,
+      ),
     ),
-    out: AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }),
-    across: AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }),
+    out: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }),
+    across: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    }),
   };
 }
 
@@ -63,11 +80,11 @@ export namespace AquaticEdge {
   export function deck(
     context: AquaticPosture.Context,
     edge: IEdge,
-  ): HumanMaterialContact.ISite | undefined {
+  ): IHumanMaterialContactSite | undefined {
     const prop: IAutoMovieMotionHumanPropReader = context.prop(edge.id);
     return (
-      HumanMaterialContact.prepare(prop, "deckFace", context.start) ??
-      HumanMaterialContact.prepare(prop, "deck", context.start)
+      prepareHumanMaterialContact(prop, "deckFace")(context.offset) ??
+      prepareHumanMaterialContact(prop, "deck")(context.offset)
     );
   }
 
@@ -76,14 +93,15 @@ export namespace AquaticEdge {
    */
   export function admit(
     edge: IEdge,
-    face: HumanMaterialContact.IFace,
+    face: IHumanMaterialContactFace,
     points: readonly IAutoMovieVector3[],
     part: string,
   ): void {
+    const contact: ReturnType<typeof prepareHumanMaterialContactPoint> =
+      prepareHumanMaterialContactPoint(face);
     if (
       points.some(
-        (point: IAutoMovieVector3): boolean =>
-          HumanMaterialContact.point(face, point) === undefined,
+        (point: IAutoMovieVector3): boolean => contact(point) === undefined,
       )
     )
       throw new AutoMovieMotionHumanRefusal({
@@ -124,21 +142,19 @@ export namespace AquaticEdge {
    * A world point `out` metres out from the lip over the water (negative: back
    * on the deck), `side` along it and `up` above it.
    */
-  export function at(
+  export function prepareAt(
     edge: IEdge,
-    out: number,
-    side: number,
-    up: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      edge.lip,
+  ): (out: number, side: number, up: number) => IAutoMovieVector3 {
+    return (out: number, side: number, up: number): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
+        edge.lip,
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(edge.out, out),
-          AutoMovieEngineVector3.scale(edge.across, side),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(edge.out, out),
+            AutoMovieEngineVector3.scale(edge.across, side),
+          ),
+          { x: 0, y: up, z: 0 },
         ),
-        { x: 0, y: up, z: 0 },
-      ),
-    );
+      );
   }
 }

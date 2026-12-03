@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineFilm, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEngineFraming,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePopulationRuntime,
+} from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieCamera,
@@ -125,7 +129,7 @@ export function drawEnvironmentExample(
     const model: IAutoMovieModel | undefined = modelTable.get(set.model);
     if (model === undefined || projectionRadii.has(model.id)) continue;
     const extent: IAutoMovieComputeModelRestExtent.IResult =
-      AutoMovieEngineFilm.computeModelRestExtent(model);
+      AutoMovieEngineFraming.computeModelRestExtent(model);
     if (extent !== null)
       projectionRadii.set(
         model.id,
@@ -161,6 +165,16 @@ export function drawEnvironmentExample(
     },
   );
   for (const population of instances) prepared.scene.add(population.object);
+  const placeObjects = AutoMovieRenderSceneMotion.prepareObjectMotions(
+    shot.source.shot.objectMotions,
+  );
+  const placeCamera =
+    shot.source.shot.cameraMotion === null
+      ? undefined
+      : AutoMovieRenderSceneMotion.prepareObjectMotion(shot.source.shot.cameraMotion);
+  function object(id: string): THREE.Object3D | undefined {
+    return nodeObjects.get(id) ?? articulation.joints.get(id);
+  }
   return {
     scene: prepared.scene,
     camera,
@@ -174,14 +188,8 @@ export function drawEnvironmentExample(
         AutoMovieRenderSceneMotion.applyTransform(nodeObjects.get(node.id)!, node.transform);
       AutoMovieRenderSceneMotion.applyTransform(camera, stagedCamera.transform);
       articulation.restore();
-      AutoMovieRenderSceneMotion.applyObjectMotions(
-        shot.source.shot.objectMotions,
-        seconds,
-        (id: string): THREE.Object3D | undefined =>
-          nodeObjects.get(id) ?? articulation.joints.get(id),
-      );
-      if (shot.source.shot.cameraMotion !== null)
-        AutoMovieRenderSceneMotion.applyObjectMotion(shot.source.shot.cameraMotion, seconds, () => camera);
+      placeObjects(seconds, object);
+      placeCamera?.(seconds, () => camera);
       for (const performance of shot.source.shot.performances) {
         const figure: AutoMovieRenderHumanPolygon.IDrawing | undefined = figures.get(
           performance.node,
@@ -191,10 +199,9 @@ export function drawEnvironmentExample(
             ? undefined
             : motionTable.get(performance.motion);
         if (figure === undefined || motion === undefined) continue;
-        const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.sampleMotion(
+        const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.prepareSampleMotion(
           motion,
-          Math.max(0, seconds - performance.startOffset),
-        ).pose;
+        )(Math.max(0, seconds - performance.startOffset)).pose;
         figure.setPose({
           posed: AutoMovieHumanCanonicalBody.display(body, pose).posed,
         });

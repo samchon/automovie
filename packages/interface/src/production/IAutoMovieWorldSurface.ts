@@ -12,17 +12,23 @@ export interface IAutoMovieWorldSurface {
    * At least three distinct finite XZ vertices forming a simple,
    * non-self-intersecting polygon with non-zero area.
    */
-  polygon: Array<{
-    /** World X in meters. */
-    x: number;
-
-    /** World Z in meters. */
-    z: number;
-  }>;
+  polygon: Array<IAutoMovieWorldSurface.IPolygonItem>;
 
   /** Surface height function. */
   height: IAutoMovieHeightRule;
 
   /** Whether performers may traverse the surface. */
   walkable: boolean;
+}
+
+/** Named shapes of `IAutoMovieWorldSurface`. */
+export namespace IAutoMovieWorldSurface {
+  /** The `polygon` of `IAutoMovieWorldSurface`. */
+  export interface IPolygonItem {
+    /** World X in meters. */
+    x: number;
+
+    /** World Z in meters. */
+    z: number;
+  }
 }

@@ -64,7 +64,7 @@ export namespace IAutoMovieHumanHeadComposer {
     attachments: readonly IAutoMovieHumanHeadDome.IAttempt[];
 
     /**
-     * Same lower-head source/course used to author the mass; null only on a
+     * Same lower-head source/path used to author the mass; null only on a
      * retired layout without base context.
      */
     neck: IAutoMovieHumanHeadNeckCurves.IOutput | null;
@@ -283,7 +283,7 @@ export namespace IAutoMovieHumanHeadComposer {
   }
 
   /** The ears object of {@link IPlaces}. */
-  export type IPlacesEars = {
+  export interface IPlacesEars {
     /**
      * Placement of the person's left ear in the containing record's vertical
      * datum, millimetres.
@@ -294,7 +294,7 @@ export namespace IAutoMovieHumanHeadComposer {
      * datum, millimetres.
      */
     right: number;
-  };
+  }
 
   /** One element of `studies` of `IOutput`. */
   export interface IOutputStudy {

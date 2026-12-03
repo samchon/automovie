@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import { AutoMovieArchetypeMobilityAid } from "../AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeMobilityAid } from "../AutoMovieArchetypeMobilityAid";
+import { MobilityAidRecipe } from "./MobilityAidRecipe";
 
 /*
  * Shared sizing and individual constructions for floor-supported props held
@@ -30,24 +29,39 @@ export namespace MobilityAidConstruction {
       draw<CaneContact>("cane", params, seed);
     const height: number = d.height!;
     const r: number = d.diameter! / 2;
-    const handle: number = AutoMovieArchetypeMobilityAid.HANDLE;
-    builder.rod("shaft", r, v(0, 0, 0), v(0, height - r, 0), { color: metal });
-    builder.rod("handle", r, v(0, height - r, -r), v(0, height - r, handle), {
-      color: "#2c2f33",
-    });
+    builder.rod(
+      "shaft",
+      r,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, height - r, 0),
+      { color: metal },
+    );
+    builder.rod(
+      "handle",
+      r,
+      AutoMovieEngineVector3.create(0, height - r, -r),
+      AutoMovieEngineVector3.create(0, height - r, MobilityAidRecipe.HANDLE),
+      {
+        color: "#2c2f33",
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, height - r, (handle - r) / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(
+          0,
+          height - r,
+          (MobilityAidRecipe.HANDLE - r) / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
       aperture: 2 * r,
-      length: handle + r,
+      length: MobilityAidRecipe.HANDLE + r,
     });
 
     tip(builder);
@@ -65,7 +79,10 @@ export namespace MobilityAidConstruction {
   export function walker(
     params: Omit<AutoMovieArchetypeMobilityAid.IParams, "kind">,
     seed?: number,
-  ): AutoMovieArchetype<WalkerContact, AutoMovieArchetypeMobilityAid.Dimension> {
+  ): AutoMovieArchetype<
+    WalkerContact,
+    AutoMovieArchetypeMobilityAid.Dimension
+  > {
     const { builder, d }: ReturnType<typeof draw<WalkerContact>> =
       draw<WalkerContact>("walker", params, seed);
     const height: number = d.height!;
@@ -80,25 +97,43 @@ export namespace MobilityAidConstruction {
       ["legBackLeft", 1, -1],
       ["legBackRight", -1, -1],
     ] as const)
-      builder.rod(id, r, v(sx * x, 0, sz * z), v(sx * x, top, sz * z), {
-        color: metal,
-      });
-    builder.rod("front", r, v(-x, top, z), v(x, top, z), { color: metal });
+      builder.rod(
+        id,
+        r,
+        AutoMovieEngineVector3.create(sx * x, 0, sz * z),
+        AutoMovieEngineVector3.create(sx * x, top, sz * z),
+        {
+          color: metal,
+        },
+      );
+    builder.rod(
+      "front",
+      r,
+      AutoMovieEngineVector3.create(-x, top, z),
+      AutoMovieEngineVector3.create(x, top, z),
+      { color: metal },
+    );
     for (const [id, sx] of [
       ["leftGrip", 1],
       ["rightGrip", -1],
     ] as const) {
-      builder.rod(id, r, v(sx * x, top, -z), v(sx * x, top, z), {
-        color: "#2c2f33",
-      });
+      builder.rod(
+        id,
+        r,
+        AutoMovieEngineVector3.create(sx * x, top, -z),
+        AutoMovieEngineVector3.create(sx * x, top, z),
+        {
+          color: "#2c2f33",
+        },
+      );
       builder.affordance({
         id,
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(sx * x, top, 0),
-          v(0, 1, 0),
-          v(0, 0, 1),
+          AutoMovieEngineVector3.create(sx * x, top, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
         grip: "power",
@@ -122,68 +157,91 @@ export namespace MobilityAidConstruction {
   export function infusionStand(
     params: Omit<AutoMovieArchetypeMobilityAid.IParams, "kind">,
     seed?: number,
-  ): AutoMovieArchetype<InfusionStandContact, AutoMovieArchetypeMobilityAid.Dimension> {
+  ): AutoMovieArchetype<
+    InfusionStandContact,
+    AutoMovieArchetypeMobilityAid.Dimension
+  > {
     const { builder, d }: ReturnType<typeof draw<InfusionStandContact>> =
       draw<InfusionStandContact>("infusionStand", params, seed);
     const height: number = d.height!;
     const r: number = d.diameter! / 2;
-    // Five legs on castors, the outer tube up from the hub, the inner tube on to the height.
-    const stand: typeof AutoMovieArchetypeMobilityAid.STAND = AutoMovieArchetypeMobilityAid.STAND;
-    const reach: number = d.width! / 2 - stand.castor / 2;
-    const leg: number = stand.leg / 2;
-    const hub: number = stand.castor + leg;
-    const outer: number = hub + stand.outer;
+    const reach: number = d.width! / 2 - MobilityAidRecipe.STAND.castor / 2;
+    const leg: number = MobilityAidRecipe.STAND.leg / 2;
+    const hub: number = MobilityAidRecipe.STAND.castor + leg;
+    const outer: number = hub + MobilityAidRecipe.STAND.outer;
     const legVolume: number = Math.PI * leg ** 2 * reach;
-    const castorVolume: number = (4 / 3) * Math.PI * (stand.castor / 2) ** 3;
-    const outerVolume: number = Math.PI * r ** 2 * stand.outer;
+    const castorVolume: number =
+      (4 / 3) * Math.PI * (MobilityAidRecipe.STAND.castor / 2) ** 3;
+    const outerVolume: number =
+      Math.PI * r ** 2 * MobilityAidRecipe.STAND.outer;
     const innerVolume: number =
-      Math.PI * (stand.inner / 2) ** 2 * (height - outer);
-    const base: number = stand.base / d.mass!;
-    const perBase: number = base / (stand.legs * (legVolume + castorVolume));
+      Math.PI * (MobilityAidRecipe.STAND.inner / 2) ** 2 * (height - outer);
+    const base: number = MobilityAidRecipe.STAND.base / d.mass!;
+    const perBase: number =
+      base / (MobilityAidRecipe.STAND.legs * (legVolume + castorVolume));
     const perTube: number = (1 - base) / (outerVolume + innerVolume);
-    for (let k: number = 0; k < stand.legs; ++k) {
-      const angle: number = (2 * Math.PI * k) / stand.legs;
-      const out: ReturnType<typeof v> = v(Math.sin(angle), 0, Math.cos(angle));
+    for (let k: number = 0; k < MobilityAidRecipe.STAND.legs; ++k) {
+      const angle: number = (2 * Math.PI * k) / MobilityAidRecipe.STAND.legs;
+      const out: ReturnType<typeof AutoMovieEngineVector3.create> =
+        AutoMovieEngineVector3.create(Math.sin(angle), 0, Math.cos(angle));
       builder.rod(
         `leg${k}`,
         leg,
-        v(0, hub, 0),
-        v(out.x * reach, hub, out.z * reach),
+        AutoMovieEngineVector3.create(0, hub, 0),
+        AutoMovieEngineVector3.create(out.x * reach, hub, out.z * reach),
         { color: metal, share: perBase * legVolume },
       );
       builder.ball(
         `castor${k}`,
-        stand.castor / 2,
-        v(out.x * reach, stand.castor / 2, out.z * reach),
+        MobilityAidRecipe.STAND.castor / 2,
+        AutoMovieEngineVector3.create(
+          out.x * reach,
+          MobilityAidRecipe.STAND.castor / 2,
+          out.z * reach,
+        ),
         { color: "#2c2f33", share: perBase * castorVolume },
       );
     }
-    builder.rod("outerTube", r, v(0, hub, 0), v(0, outer, 0), {
-      color: metal,
-      share: perTube * outerVolume,
-    });
-    builder.rod("innerTube", stand.inner / 2, v(0, outer, 0), v(0, height, 0), {
-      color: metal,
-      share: perTube * innerVolume,
-    });
+    builder.rod(
+      "outerTube",
+      r,
+      AutoMovieEngineVector3.create(0, hub, 0),
+      AutoMovieEngineVector3.create(0, outer, 0),
+      {
+        color: metal,
+        share: perTube * outerVolume,
+      },
+    );
+    builder.rod(
+      "innerTube",
+      MobilityAidRecipe.STAND.inner / 2,
+      AutoMovieEngineVector3.create(0, outer, 0),
+      AutoMovieEngineVector3.create(0, height, 0),
+      {
+        color: metal,
+        share: perTube * innerVolume,
+      },
+    );
     builder.affordance({
       id: "grip",
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, (hub + outer) / 2, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, (hub + outer) / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
       aperture: 2 * r,
-      length: stand.outer,
+      length: MobilityAidRecipe.STAND.outer,
     });
     builder.affordance({
       id: "hook",
       kind: "hook",
-      frame: AutoMovieArchetypeFrame.upright(v(0, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, 0),
+      ),
       extent: null,
     });
 
@@ -202,11 +260,6 @@ const NAMES: Readonly<Record<AutoMovieArchetypeMobilityAid.Kind, string>> = {
 };
 
 /*
- * Model coordinates in metres.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-/*
  * The shared painted metal part color.
  */
 const metal: string = "#9aa1a6";
@@ -223,35 +276,33 @@ function draw<Id extends AutoMovieArchetypeMobilityAid.Affordance>(
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension>(
       "mobilityAid",
-      AutoMovieArchetypeMobilityAid.UNITS,
+      MobilityAidRecipe.UNITS,
       seed,
       params,
     );
   // A walker is Drive's adult or junior model whole, its handle height drawn in that model's own range.
-  const model: {
-    name: AutoMovieArchetypeMobilityAid.Model | undefined;
-    figures: AutoMovieArchetypeMobilityAid.Figures;
-  } = session.model<AutoMovieArchetypeMobilityAid.Model>(
+  const model: IDrawModel = session.model<AutoMovieArchetypeMobilityAid.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeMobilityAid.MODELS[kind],
+    MobilityAidRecipe.MODELS[kind],
   );
   // The model's own range bands its height, so the author's height is checked in it.
   const range: IAutoMovieArchetypeBand | undefined =
     model.name === undefined
       ? undefined
-      : AutoMovieArchetypeMobilityAid.HANDLE_HEIGHTS[model.name];
+      : MobilityAidRecipe.HANDLE_HEIGHTS[model.name];
   const d: Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>> = {
     ...session.dimensions(
       range === undefined
-        ? AutoMovieArchetypeMobilityAid.BANDS[kind]
-        : { ...AutoMovieArchetypeMobilityAid.BANDS[kind], height: range },
-      AutoMovieArchetypeMobilityAid.BANDS,
+        ? MobilityAidRecipe.BANDS[kind]
+        : { ...MobilityAidRecipe.BANDS[kind], height: range },
+      MobilityAidRecipe.BANDS,
     ),
     ...model.figures,
   };
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "wood",
     id: params.id,
     name: NAMES[kind],
     draw: session,
@@ -262,13 +313,15 @@ function draw<Id extends AutoMovieArchetypeMobilityAid.Affordance>(
 /*
  * Put the downward floor reference under the model origin.
  */
-function tip(builder: {
-  affordance(contact: Parameters<Builder<"tip">["affordance"]>[0]): void;
-}): void {
+function tip(builder: ITipBuilder): void {
   builder.affordance({
     id: "tip",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(v(0, 0, 0), v(0, -1, 0), v(1, 0, 0)),
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
     extent: null,
   });
 }
@@ -282,7 +335,9 @@ type Builder<Id extends AutoMovieArchetypeMobilityAid.Affordance> =
 /*
  * Model dimensions in the legacy family's recorded units.
  */
-type Dimensions = Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>>;
+type Dimensions = Partial<
+  Record<AutoMovieArchetypeMobilityAid.Dimension, number>
+>;
 
 /*
  * A started construction: its builder and its drawn dimensions.
@@ -297,4 +352,13 @@ interface IDrawn<Id extends AutoMovieArchetypeMobilityAid.Affordance> {
    * The drawn and fixed dimensions in the family's recorded units.
    */
   d: Dimensions;
+}
+
+interface IDrawModel {
+  name: AutoMovieArchetypeMobilityAid.Model | undefined;
+  figures: AutoMovieArchetypeMobilityAid.Figures;
+}
+
+interface ITipBuilder {
+  affordance(contact: Parameters<Builder<"tip">["affordance"]>[0]): void;
 }

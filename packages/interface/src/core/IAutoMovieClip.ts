@@ -13,8 +13,8 @@ import type { IAutoMovieTrack } from "./IAutoMovieTrack";
  * in one shot.
  *
  * SampleClip reads tracks at one finite query time, clamping to [0, duration]
- * or wrapping a positive duration when loop is set. Duration zero samples at
- * time zero. Duplicate canonical channel keys throw even when their record
+ * for `loop: "none"`, wrapping a positive duration for `"repeat"` or reflecting
+ * it for `"mirror"`. Duration zero samples at time zero. Duplicate canonical channel keys throw even when their record
  * spellings differ.
  */
 export interface IAutoMovieClip {
@@ -31,8 +31,11 @@ export interface IAutoMovieClip {
    */
   duration: number;
 
-  /** Whether a query time wraps modulo `duration` instead of clamping to it. */
-  loop: boolean;
+  /**
+   * What a query time past `duration` does: `none` clamps to it, `repeat` wraps
+   * modulo it, `mirror` reflects back and forth over it.
+   */
+  loop: "none" | "repeat" | "mirror";
 
   /** The tracks; each targets one channel, and no two share a channel. */
   tracks: IAutoMovieTrack[];

@@ -39,13 +39,13 @@ export namespace IAutoMovieResolveRelationalGoal {
     profile: IAutoMoviePhysicalProfile;
 
     /** Its prior world pose of every segment at an instant. */
-    pose(seconds: number): Record<string, IAutoMovieRigidTransform>;
+    pose(t: number): Record<string, IAutoMovieRigidTransform>;
 
     /** Its named regions. */
     regions: Readonly<Record<string, IAutoMovieResolveRelationalGoal.IRegion>>;
 
     /** Its held support at an instant, for a performer. */
-    support(seconds: number): IAutoMovieResolveRelationalGoal.ISupport;
+    support(t: number): IAutoMovieResolveRelationalGoal.ISupport;
 
     /** Segments a fit may move, for a performer. */
     bones: readonly string[];
@@ -79,7 +79,7 @@ export namespace IAutoMovieResolveRelationalGoal {
     /** Every subject's body. */ bodies: Readonly<
       Record<string, IAutoMovieResolveRelationalGoal.IBody>
     >;
-    /** Film seconds. */ seconds: number;
+    /** Film seconds. */ time: number;
     /** Positive solver budget, at most 64; 32 by default. */ iterations?: number;
     /** Residual early-out, metres; 1e-4 by default. */ tolerance?: number;
     /** Metres of residual per unit approach difference; 0.05 by default. */ approachWeight?: number;

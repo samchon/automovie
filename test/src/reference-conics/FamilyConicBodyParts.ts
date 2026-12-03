@@ -20,18 +20,18 @@ import type {
 } from "@automovie/interface";
 import { type Canvas, createCanvas, ImageData, type SKRSContext2D } from "@napi-rs/canvas";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * Every part of the body below the head laid out side by side: what each family is stored as, and, at stations along each family's own
- * course, its bare wall, its skin (the wall with its relief nets) and the reference cut by the same plane.
+ * path, its bare wall, its skin (the wall with its relief nets) and the reference cut by the same plane.
  *
  * - `parts.txt`: one row per family (knots, fields, wall numbers, tips) and one per relief net (window, grid, stored heights, their least,
  *   greatest and root mean square).
  * - `<family>.stations.txt`: one row per station: the four reaches of the wall, the skin and the reference along `+u`, `+v`, `-u`, `-v`;
  *   each section's girth, taut tape (the girth of its convex hull), area and box fill (area over depth times breadth: `pi / 4` for an
  *   ellipse, `1 / 2` for a rhombus, `1` for a box); how far the skin stands off the wall (what the nets carry there); and how far the
- *   reference stands off the skin, with the count of rays that meet the reference's loop more than once (not star-shaped about the course).
+ *   reference stands off the skin, with the count of rays that meet the reference's loop more than once (not star-shaped about the path).
  * - `<family>.map.png`: the family unrolled, station up the picture and phase across it from `-pi` to `3 pi / 2` (a quarter turn drawn
  *   twice, so neither the front nor the back median is split): on the left the skin less the wall, on the right the reference less the
  *   skin, blue inward and red outward.
@@ -77,7 +77,7 @@ namespace FamilyConicBodyParts {
   const MISS_MM: number = 3;
 
   /**
-   * The trunk's last station read, mm: the bitragion midpoint (the head's origin, station 783 of the stored course) less the 43 mm the
+   * The trunk's last station read, mm: the bitragion midpoint (the head's origin, station 783 of the stored path) less the 43 mm the
    * jaw's floor stands under it on the front median (the stored wall's front extreme rises from 58.8 to 97.2 mm between its knots at 696
    * and 716). Above it the sections hold the head, which this survey leaves out.
    */
@@ -135,7 +135,7 @@ namespace FamilyConicBodyParts {
     /** Its area over its box's. */
     fill: number;
 
-    /** Its area's centroid in the chart, mm: where the section's middle stands off the course. */
+    /** Its area's centroid in the chart, mm: where the section's middle stands off the path. */
     centre: P;
   }
 
@@ -168,7 +168,7 @@ namespace FamilyConicBodyParts {
     /** The skin's points projected on the station's plane. */
     skinPolygon: P[];
 
-    /** The reference's loop round the course point, or null. */
+    /** The reference's loop round the path point, or null. */
     reference: P[] | null;
 
     /** The greatest distance of a skin point from the station's plane, mm. */
@@ -180,7 +180,7 @@ namespace FamilyConicBodyParts {
     /** The family. */
     family: IAutoMovieHumanConicLoft.IFamily;
 
-    /** Its course. */
+    /** Its path. */
     axis: IAutoMovieViewAxis.IAxis;
 
     /** Its field vector by station. */
@@ -253,7 +253,7 @@ namespace FamilyConicBodyParts {
     return best;
   }
 
-  /** Each digit family's stored pad datum (`AutoMovieHumanF1Joints`): the far point of its pad, which its course's last line runs through. */
+  /** Each digit family's stored pad datum (`AutoMovieHumanF1Joints`): the far point of its pad, which its path's last line runs through. */
   const PADS: Record<string, keyof typeof AutoMovieHumanF1Joints> = {
     "finger.index": "indexPad",
     "finger.middle": "middlePad",
@@ -267,11 +267,11 @@ namespace FamilyConicBodyParts {
     "toe.little": "littletoePad",
   };
 
-  /** Spacing of the search for a point's nearest station on a course, mm. */
+  /** Spacing of the search for a point's nearest station on a path, mm. */
   const NEAREST_MM: number = 0.02;
 
   /**
-   * Where a digit's stored pad datum stands against its pole and against the reference's end: the datum's station on the course and
+   * Where a digit's stored pad datum stands against its pole and against the reference's end: the datum's station on the path and
    * its distance from it, and the reference's last sections' centroids, where its end gathers.
    *
    * @param of The digit's readers.
@@ -289,7 +289,7 @@ namespace FamilyConicBodyParts {
       if (distance < best.distance) best = { station: s, distance };
     }
     return (
-      "pad datum at station " + fixed(best.station) + ", " + fixed(best.distance) + " mm off the course; pole at " + fixed(pole) + " (" + fixed(pole - best.station) + " mm past the datum); reference's last sections' centres " +
+      "pad datum at station " + fixed(best.station) + ", " + fixed(best.distance) + " mm off the path; pole at " + fixed(pole) + " (" + fixed(pole - best.station) + " mm past the datum); reference's last sections' centres " +
       last.map(([s, c]: [number, P]): string => fixed(s, 1) + ": [" + fixed(c[0]) + ", " + fixed(c[1]) + "]").join(", ")
     );
   }
@@ -478,7 +478,7 @@ namespace FamilyConicBodyParts {
         ].join("\t"),
       );
     }
-    await fs.writeFile(path.join(out, family.name + ".stations.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, family.name + ".stations.txt"), lines.join("\n") + "\n");
 
     // The map: the last station on top, the two panels side by side with a gap.
     const gap: number = 40;
@@ -521,9 +521,9 @@ namespace FamilyConicBodyParts {
         context.fillText(fixed(stations[i]!, 0), 4, y + 4);
         context.fillRect(left - 6, y, 6, 1);
       }
-    await fs.writeFile(path.join(out, family.name + ".map.png"), canvas.toBuffer("image/png"));
+    await fs.writeFile(nodePath.join(out, family.name + ".map.png"), canvas.toBuffer("image/png"));
     return [family.name, "stations " + stations.length + " (" + fixed(stations[0] ?? NaN, 1) + ".." + fixed(stations.at(-1) ?? NaN, 1) + ")", "reference less skin: mean " + fixed(count === 0 ? NaN : total / count) + " mm", "greatest " + fixed(worst.miss) + " mm at station " + fixed(worst.station, 1) + " phase " + fixed(worst.phase, 2),
-      "skin centre off the course: mean " + fixed(digest.off.reduce((a: number, b: number): number => a + b, 0) / Math.max(1, digest.off.length), 1) + " greatest " + fixed(Math.max(0, ...digest.off), 1) + " mm",
+      "skin centre off the path: mean " + fixed(digest.off.reduce((a: number, b: number): number => a + b, 0) / Math.max(1, digest.off.length), 1) + " greatest " + fixed(Math.max(0, ...digest.off), 1) + " mm",
       "skin fill " + fixed(Math.min(...digest.fill), 3) + ".." + fixed(Math.max(...digest.fill), 3),
       "skin less wall " + fixed(digest.net[0], 1) + ".." + fixed(digest.net[1], 1) + " mm",
       "reference rays folded " + digest.folded,
@@ -571,9 +571,9 @@ namespace FamilyConicBodyParts {
   }
 
   /**
-   * The knots the knot rule gives a family, against the knots it is stored with: its run ends (the course's joints inside its fitted
+   * The knots the knot rule gives a family, against the knots it is stored with: its run ends (the path's joints inside its fitted
    * stations; the trunk's segment origins), its measurement sites and the extrema of its wall's own outlines (each extreme's own
-   * coordinate along the course), thinned to half the section's mean reach. Each knot is listed with its basis and its place in its run.
+   * coordinate along the path), thinned to half the section's mean reach. Each knot is listed with its basis and its place in its run.
    *
    * The outlines read are the stored wall's fields, which carry the trace's own small waves: the count is what the rule gives on
    * today's wall and is an upper reading of what a wall fitted on those knots will need.
@@ -598,20 +598,20 @@ namespace FamilyConicBodyParts {
 
   /** Lay out the named families, or all of them. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const args: string[] = process.argv.slice(2);
     function option(name: string): string | undefined {
       return args.find((a: string): boolean => a.startsWith("--" + name + "="))?.slice(name.length + 3);
     }
     const only: string[] | undefined = option("only")?.split(",");
-    const out: string = option("out") ?? path.join(root, "packages/human/.shots/body-one-shot", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = option("out") ?? nodePath.join(root, "packages/human/.shots/body-one-shot", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     const source: R.ISource = await R.load(root);
     const chosen: IPart[] = parts().filter((part: IPart): boolean => only === undefined || only.includes(part.family.name));
     const audit: string[] = chosen.flatMap((part: IPart): string[] => stored(part.family));
-    await fs.writeFile(path.join(out, "parts.txt"), audit.join("\n") + "\n");
-    await fs.writeFile(path.join(out, "sites.txt"), sites(chosen, source).join("\n") + "\n");
-    await fs.writeFile(path.join(out, "knots.txt"), chosen.map(knotsOf).join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "parts.txt"), audit.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "sites.txt"), sites(chosen, source).join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "knots.txt"), chosen.map(knotsOf).join("\n") + "\n");
     if (args.includes("--knots")) return;
     const summary: string[] = [];
     for (const part of chosen) {
@@ -620,7 +620,7 @@ namespace FamilyConicBodyParts {
       summary.push(row + "\t" + fixed((performance.now() - started) / 1000, 1) + " s");
       process.stdout.write(summary.at(-1)! + "\n");
     }
-    await fs.writeFile(path.join(out, "summary.txt"), summary.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "summary.txt"), summary.join("\n") + "\n");
     process.stdout.write(JSON.stringify({ out }) + "\n");
   }
 }

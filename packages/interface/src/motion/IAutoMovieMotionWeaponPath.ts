@@ -25,28 +25,44 @@ export interface IAutoMovieMotionWeaponPath {
   tailRadius?: number;
 
   /** Film second it becomes live. */
-  from: number;
+  start: number;
 
   /** Film second it stops being live. */
-  to: number;
+  end: number;
 
   /**
    * The surface's centre on its free path, ignoring its own stop.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns World metres.
    */
-  path(seconds: number): IAutoMovieVector3;
+  path(t: number): IAutoMovieVector3;
 
   /**
    * The other end of a capsule weapon's axis on its free path, when the weapon
    * is a capsule (a forearm, a shin) rather than a sphere: the weapon is every
    * point of the segment from `path` to `tail` within `radius`.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns World metres.
    */
-  tail?(seconds: number): IAutoMovieVector3;
+  tail?(t: number): IAutoMovieVector3;
+
+  /**
+   * A certified bound on how fast any point of the weapon's sphere or capsule
+   * moves on its free path between two film seconds, read in closed form from
+   * the curves the path is prepared on (the derivative's control points of a
+   * Bernstein or Hermite segment, as `AutoMovieEngineMotionBound` reads them).
+   * The contact scan then skips every second a clear gap rules out, by
+   * conservative advancement. A bound some point exceeds lets a contact be
+   * missed, so a path states one only where it is certified. Absent, the scan
+   * reads the path at every grid second.
+   *
+   * @param start Film seconds.
+   * @param end Later film seconds.
+   * @returns Metres per second; zero or more.
+   */
+  speed?(start: number, end: number): number;
 
   /**
    * The chain of capsules along one limb this weapon is one of, when it is: the
@@ -65,10 +81,10 @@ export namespace IAutoMovieMotionWeaponPath {
      * The capsules' axis ends at a film second on the free path, one more than
      * the capsules: capsule `i` runs from end `i` to end `i + 1`.
      *
-     * @param seconds Film seconds.
+     * @param t Film seconds.
      * @returns World metres.
      */
-    ends(seconds: number): readonly IAutoMovieVector3[];
+    ends(t: number): readonly IAutoMovieVector3[];
 
     /** This capsule's index along the chain. */
     index: number;

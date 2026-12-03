@@ -12,18 +12,27 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_envelope_hygrothermal.
+/**
+ * Execute the next ordered assertions of test_analysis_envelope_hygrothermal.
  *
  * Scenarios:
- * 1. air with no humidity has no dew point, so every moisture metric gaps.
- * 2. a missing exterior boundary condition is not-run, never assumed.
- * 3. ventilation answers the zone balance and refuses to answer the flow field.
- * 4. a space that declares no flow or nobody in it gaps rather than divides.
- * 5. declared targets judge the envelope and the ventilation in their own units.
- * 6. a target no run of the study reports is stated on every run of it.
  *
- * A 100m3 zone with 0.05m3/s flow and four occupants gives 1.8 air changes/hour and 12.5L/s/person; the authored per-person CO2 generation and outdoor concentration determine the well-mixed balance. Zero humidity has no logarithmic dew point, and absent boundary conditions supply no temperature premise. No local CFD or hygrothermal dynamics are established.
- * Zero/missing humidity and missing outdoor temperature contrast with finite conditions. Flow/no flow, occupants/no occupants, accumulation/undefined steady state and unsupported flow fields keep gaps visible; both target directions, wrong units and unknown keys are checked across the study's runs.
+ * 1. Air with no humidity has no dew point, so every moisture metric gaps.
+ * 2. A missing exterior boundary condition is not-run, never assumed.
+ * 3. Ventilation answers the zone balance and refuses to answer the flow field.
+ * 4. A space that declares no flow or nobody in it gaps rather than divides.
+ * 5. Declared targets judge the envelope and the ventilation in their own units.
+ * 6. A target no run of the study reports is stated on every run of it.
+ *
+ * A 100m3 zone with 0.05m3/s flow and four occupants gives 1.8 air changes/hour
+ * and 12.5L/s/person; the authored per-person CO2 generation and outdoor
+ * concentration determine the well-mixed balance. Zero humidity has no
+ * logarithmic dew point, and absent boundary conditions supply no temperature
+ * premise. No local CFD or hygrothermal dynamics are established. Zero/missing
+ * humidity and missing outdoor temperature contrast with finite conditions.
+ * Flow/no flow, occupants/no occupants, accumulation/undefined steady state and
+ * unsupported flow fields keep gaps visible; both target directions, wrong
+ * units and unknown keys are checked across the study's runs.
  */
 export function assertAnalysisEnvelopeHygrothermalPart2(
   study: (overrides?: Partial<IAutoMovieEnvelopeRequest>) => {
@@ -48,11 +57,12 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
           metric.status,
         ],
       ),
-      samples:
-        bone.moisture.outcome.status === "solved"
-          ? bone.moisture.outcome.samples
-          : null,
-      thermalStillSolved: bone.thermal.outcome.status,
+      samples: bone.moisture.outcome.success
+        ? bone.moisture.outcome.samples
+        : null,
+      thermalStillSolved: bone.thermal.outcome.success
+        ? "solved"
+        : bone.thermal.outcome.type,
     },
     {
       statuses: [
@@ -79,18 +89,23 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
     "a missing exterior boundary condition is not-run, never assumed",
     {
       noInstant: [
-        unbounded.thermal.outcome.status,
-        unbounded.moisture.outcome.status,
-        unbounded.thermal.outcome.status === "not-run"
+        unbounded.thermal.outcome.success
+          ? "solved"
+          : unbounded.thermal.outcome.type,
+        unbounded.moisture.outcome.success
+          ? "solved"
+          : unbounded.moisture.outcome.type,
+        !unbounded.thermal.outcome.success &&
+        unbounded.thermal.outcome.type === "not-run"
           ? unbounded.thermal.outcome.reason.includes(
               "no environmental instant",
             )
           : false,
       ],
       noTemperature: [
-        dark.thermal.outcome.status,
-        dark.moisture.outcome.status,
-        dark.thermal.outcome.status === "not-run"
+        dark.thermal.outcome.success ? "solved" : dark.thermal.outcome.type,
+        dark.moisture.outcome.success ? "solved" : dark.moisture.outcome.type,
+        !dark.thermal.outcome.success && dark.thermal.outcome.type === "not-run"
           ? dark.thermal.outcome.reason.includes(
               'instant "night" declares no outdoor air temperature',
             )
@@ -103,29 +118,28 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
     },
   );
 
-  const airRequest: (
-    overrides?: Partial<IAutoMovieSpaceAirRequest>,
-  ) => IAutoMovieSpaceAirRequest = (
+  function airRequest(
     overrides: Partial<IAutoMovieSpaceAirRequest> = {},
-  ): IAutoMovieSpaceAirRequest => ({
-    id: "hall-air",
-    subject: "space:hall",
-    inputRevision: "r7",
-    volume: 100,
-    supplyFlow: 0.05,
-    occupants: 4,
-    occupantCarbonDioxide: 5e-6,
-    outdoorCarbonDioxide: 400,
-    targets: [],
-    ...overrides,
-  });
+  ): IAutoMovieSpaceAirRequest {
+    return {
+      id: "hall-air",
+      subject: "space:hall",
+      inputRevision: "r7",
+      volume: 100,
+      supplyFlow: 0.05,
+      occupants: 4,
+      occupantCarbonDioxide: 5e-6,
+      outdoorCarbonDioxide: 400,
+      targets: [],
+      ...overrides,
+    };
+  }
 
-  const air: (
-    overrides?: Partial<IAutoMovieSpaceAirRequest>,
-  ) => IAutoMovieAnalysisRun = (
+  function air(
     overrides: Partial<IAutoMovieSpaceAirRequest> = {},
-  ): IAutoMovieAnalysisRun =>
-    AutoMovieEngineAnalysis.spaceAir({ request: airRequest(overrides) });
+  ): IAutoMovieAnalysisRun {
+    return AutoMovieEngineAnalysis.spaceAir({ request: airRequest(overrides) });
+  }
   const ventilated: IAutoMovieAnalysisRun = air();
   TestValidator.predicate(
     "ventilation answers the zone balance and refuses to answer the flow field",
@@ -146,19 +160,15 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
         steadyState: of(ventilated, "space.carbonDioxide.steadyState"),
         velocity: statusOf(ventilated, "space.airVelocity.mean"),
         stagnation: statusOf(ventilated, "space.stagnationVolumeFraction"),
-        samples:
-          ventilated.outcome.status === "solved"
-            ? ventilated.outcome.samples
-            : null,
-        stagnationReason:
-          ventilated.outcome.status === "solved"
-            ? (
-                ventilated.outcome.metrics.find(
-                  (metric: IAutoMovieAnalysisMetric): boolean =>
-                    metric.key === "space.stagnationVolumeFraction",
-                )?.gap?.reason ?? ""
-              ).includes("computes none")
-            : false,
+        samples: ventilated.outcome.success ? ventilated.outcome.samples : null,
+        stagnationReason: ventilated.outcome.success
+          ? (
+              ventilated.outcome.metrics.find(
+                (metric: IAutoMovieAnalysisMetric): boolean =>
+                  metric.key === "space.stagnationVolumeFraction",
+              )?.gap?.reason ?? ""
+            ).includes("computes none")
+          : false,
       };
       return (
         typeof observed === "object" &&
@@ -220,7 +230,7 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
           air({ supplyFlow: 0, occupantCarbonDioxide: 0 }),
         ]
           .map((run: IAutoMovieAnalysisRun): string =>
-            run.outcome.status === "solved"
+            run.outcome.success
               ? (run.outcome.metrics.find(
                   (metric: IAutoMovieAnalysisMetric): boolean =>
                     metric.key === "space.carbonDioxide.steadyState",
@@ -303,12 +313,8 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
     { envelope: "meets", ventilation: "misses" },
   );
 
-  const warningsOf: (
-    run: IAutoMovieAnalysisRun,
-  ) => [string, string | null][] = (
-    run: IAutoMovieAnalysisRun,
-  ): [string, string | null][] =>
-    run.outcome.status === "solved"
+  function warningsOf(run: IAutoMovieAnalysisRun): [string, string | null][] {
+    return run.outcome.success
       ? run.outcome.warnings.map(
           (warning: IAutoMovieAnalysisWarning): [string, string | null] => [
             warning.code,
@@ -316,6 +322,7 @@ export function assertAnalysisEnvelopeHygrothermalPart2(
           ],
         )
       : [];
+  }
   // Heat and moisture are two runs of one study, so a dew-point target must not
   // read as unmatched merely because the thermal run has no such metric. A key
   // neither run reports is unmatched on both.

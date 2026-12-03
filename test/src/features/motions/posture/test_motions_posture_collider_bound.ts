@@ -2,13 +2,11 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
-import {
-  HumanColliders
-} from "../../../../../packages/motions/src/posture/internal/HumanColliders";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { HumanColliderBound } from "../../../../../packages/motions/src/posture/internal/HumanColliderBound";
 
 /** Rounding of a square root, metres. */
 const ROUNDING: number = 1e-12;
@@ -24,7 +22,7 @@ const BASE: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {
 };
 
 /**
- * `HumanColliders.bound` is the sphere about a collider's centre that contains
+ * `HumanColliderBound` is the sphere about a collider's centre that contains
  * it, the screen a distance query passes a far shape over with: a sphere's own
  * radius, a capsule's half length plus its radius, a box's half diagonal, a
  * hull's vertex radius about its vertex mean.
@@ -36,9 +34,13 @@ const BASE: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {
  * 3. A box of half extents (0.1, 0.2, 0.2): radius 0.3, the half diagonal.
  * 4. The corner tetrahedron of edge 0.2: centre (0.05, 0.05, 0.05), radius to its
  *    farthest vertex √0.0275.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines a conservative bounding sphere in the collider's own frame by shape kind.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs the bounding helper on sphere, capsule, box and tetrahedron inputs with fixed dimensions.
+ * @evidence contracts/development/testing.md#independent-expectations Capsule radius is 0.05 + 0.2 = 0.25 m, box half-diagonal is 0.3 m, and direct tetrahedron centroid/distance give radius √0.0275.
  */
 export function test_motions_posture_collider_bound(): void {
-  const sphere: IAutoMovieMotionHumanColliders.IBall = HumanColliders.bound({
+  const sphere: IAutoMovieMotionHumanColliders.IBall = HumanColliderBound({
     ...BASE,
     kind: "sphere",
     radius: 0.1,
@@ -50,7 +52,7 @@ export function test_motions_posture_collider_bound(): void {
   TestValidator.predicate(
     "a capsule's half length plus radius",
     nclose(
-      HumanColliders.bound({
+      HumanColliderBound({
         ...BASE,
         kind: "capsule",
         radius: 0.05,
@@ -63,7 +65,7 @@ export function test_motions_posture_collider_bound(): void {
   TestValidator.predicate(
     "a box's half diagonal",
     nclose(
-      HumanColliders.bound({
+      HumanColliderBound({
         ...BASE,
         kind: "box",
         halfExtents: { x: 0.1, y: 0.2, z: 0.2 },
@@ -72,7 +74,7 @@ export function test_motions_posture_collider_bound(): void {
       ROUNDING,
     ),
   );
-  const hull: IAutoMovieMotionHumanColliders.IBall = HumanColliders.bound({
+  const hull: IAutoMovieMotionHumanColliders.IBall = HumanColliderBound({
     ...BASE,
     kind: "hull",
     points: [

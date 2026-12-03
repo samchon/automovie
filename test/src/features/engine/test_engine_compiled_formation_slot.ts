@@ -1,4 +1,8 @@
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationRuntime, AutoMovieEnginePopulationFormation } from "@automovie/engine";
+import {
+  AutoMovieEnginePopulationFormation,
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationDesign,
@@ -11,8 +15,8 @@ import { namedFacts, nclose, throwsError } from "../internal/predicates";
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /** Thirty dressed members in five files, two of them promoted to heroes. */
-const unit: () => IAutoMovieFormationDesign =
-  (): IAutoMovieFormationDesign => ({
+function unit(): IAutoMovieFormationDesign {
+  return {
     id: "levy",
     model: "member",
     count: 30,
@@ -31,7 +35,8 @@ const unit: () => IAutoMovieFormationDesign =
       { slot: 7, actor: "captain" },
       { slot: 22, actor: "standard" },
     ],
-  });
+  };
+}
 
 /** A bank rising half a metre per metre toward +z under the whole unit. */
 const bank: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
@@ -68,16 +73,15 @@ const bank: IAutoMovieWorldSurface = AutoMovieEngineWorld.ramp({
  *
  * @evidence contracts/development/testing.md#behavioral-verification Materializes the existing dressed/turned 30-member design on a ramp, regenerates every compiled slot and compares its full record to the grounded design path, then checks hero/anonymous identity, terrain relief versus an ungrounded twin, and outside-slot refusal.
  * @evidence contracts/development/testing.md#independent-expectations The authored bank rises 30 metres over 60 starting at z=-20,y=-10, giving world height y=z/2 independently of formation helpers; all 30 regenerated points must satisfy it. Explicit captain and formation:levy:slot:000003 identities anchor promotion/naming, while an ungrounded member must retain anchor y=1. Design/compiled record parity alone shares formationSlotPosition/formationSlotRecord and is not an independent oracle for their seed or placement formula.
- * @evidence contracts/development/testing.md#distinguishing-cases Promoted slot 7 and anonymous slot 3 distinguish actor/node mapping; highest-z terrain placement must differ from the ungrounded anchor-height answer. The full array comparison retains every slot's fields and length, and slot 30 must refuse outside the 0..29 range.
- * @evidence contracts/development/testing.md#execution-ownership Uses local immutable design/ramp records and synchronous compiler/regenerator calls, with existing structural numeric and Error predicates. Formation ground caches may retain weak per-record datum entries, but this case opens no renderer/resources/clock or global replacement; it does not execute viewer/shot-source application or independently certify phase hashing.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Every slot of a dressed, turned unit on a bank regenerates from the compiled).
+ * @evidence contracts/development/common.md#meaningful-documentation Terrain-backed slots regenerate from the compiled unit, hero and anonymous IDs differ, and the terrain-free twin uses the anchor height. An outside slot is refused.
  */
 export function test_engine_compiled_formation_slot(): void {
   const design: IAutoMovieFormationDesign = unit();
-  const compiled: IAutoMovieCompiledFormation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-    formation: design,
-    surfaces: [bank],
-  });
+  const compiled: IAutoMovieCompiledFormation =
+    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      formation: design,
+      surfaces: [bank],
+    });
   const regenerated: IAutoMovieFormationSlot[] = Array.from(
     { length: design.count },
     (_: unknown, slot: number): IAutoMovieFormationSlot =>
@@ -91,7 +95,10 @@ export function test_engine_compiled_formation_slot(): void {
       Array.from(
         { length: design.count },
         (_: unknown, slot: number): IAutoMovieFormationSlot =>
-          AutoMovieEnginePopulationFormation.formationSlot({ ...design, ground: compiled.ground }, slot),
+          AutoMovieEnginePopulationFormation.formationSlot(
+            { ...design, ground: compiled.ground },
+            slot,
+          ),
       ),
     ),
   );
@@ -135,7 +142,10 @@ export function test_engine_compiled_formation_slot(): void {
         "flatWithoutTerrain",
         (): boolean =>
           nclose(
-            AutoMovieEnginePopulationFormation.formationSlot(design, upTheBank.slot).position.y,
+            AutoMovieEnginePopulationFormation.formationSlot(
+              design,
+              upTheBank.slot,
+            ).position.y,
             design.anchor.y,
             1e-12,
           ),
@@ -143,20 +153,28 @@ export function test_engine_compiled_formation_slot(): void {
       [
         "designHero",
         (): boolean =>
-          AutoMovieEnginePopulationFormation.formationSlot(design, 7).node === "captain" &&
-          AutoMovieEnginePopulationFormation.formationSlot(design, 7).actor === "captain",
+          AutoMovieEnginePopulationFormation.formationSlot(design, 7).node ===
+            "captain" &&
+          AutoMovieEnginePopulationFormation.formationSlot(design, 7).actor ===
+            "captain",
       ],
       [
         "designAnonymous",
         (): boolean =>
-          AutoMovieEnginePopulationFormation.formationSlot(design, 3).node === "formation:levy:slot:000003" &&
-          AutoMovieEnginePopulationFormation.formationSlot(design, 3).actor === null,
+          AutoMovieEnginePopulationFormation.formationSlot(design, 3).node ===
+            "formation:levy:slot:000003" &&
+          AutoMovieEnginePopulationFormation.formationSlot(design, 3).actor ===
+            null,
       ],
       [
         "outside",
         (): boolean =>
           throwsError(
-            (): IAutoMovieFormationSlot => AutoMovieEnginePopulationRuntime.compiledFormationSlot(compiled, 30),
+            (): IAutoMovieFormationSlot =>
+              AutoMovieEnginePopulationRuntime.compiledFormationSlot(
+                compiled,
+                30,
+              ),
             'Formation "levy" slot 30 is outside 0..29',
           ),
       ],

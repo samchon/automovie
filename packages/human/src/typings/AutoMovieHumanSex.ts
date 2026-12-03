@@ -1,5 +1,3 @@
-import type { AutoMovieHumanSex as AutoMovieHumanSexContract } from "@automovie/interface";
-
 /**
  * Sex categories used by Human's parameter and survey inputs.
  *
@@ -9,7 +7,9 @@ import type { AutoMovieHumanSex as AutoMovieHumanSexContract } from "@automovie/
  */
 export namespace AutoMovieHumanSex {
   /** Select the female category for survey-dependent measures. */
-  export const Female: "female" = "female" satisfies AutoMovieHumanSexContract;
+  export const Female: "female" =
+    "female" satisfies import("@automovie/interface").AutoMovieHumanSex;
   /** Select the male category for survey-dependent measures. */
-  export const Male: "male" = "male" satisfies AutoMovieHumanSexContract;
+  export const Male: "male" =
+    "male" satisfies import("@automovie/interface").AutoMovieHumanSex;
 }

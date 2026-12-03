@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMoviePlaybackTimeline,
@@ -26,20 +29,24 @@ function shot(id: string, duration: number): IAutoMovieShot {
 /** Whether a result has the expected relation and live shot clocks. */
 function relates(
   result: IAutoMovieClassifyPlaybackBoundary.IResult,
-  boundary: IAutoMovieClassifyPlaybackBoundary.IResult["boundary"],
+  boundary: "cut" | "continuous" | "discontinuity" | "unavailable",
   before?: readonly [number, string, number],
   after?: readonly [number, string, number],
 ): boolean {
-  if (result.boundary !== boundary) return false;
-  if (result.boundary === "unavailable") return true;
-  const same = (
+  if ((result.success ? result.boundary : "unavailable") !== boundary)
+    return false;
+  if (!result.success) return true;
+  function same(
     end: IAutoMovieClassifyPlaybackBoundary.IEndpoint,
     expected: readonly [number, string, number] | undefined,
-  ): boolean =>
-    expected === undefined ||
-    (end.entry === expected[0] &&
-      end.shot === expected[1] &&
-      nclose(end.seconds, expected[2]));
+  ): boolean {
+    return (
+      expected === undefined ||
+      (end.entry === expected[0] &&
+        end.shot === expected[1] &&
+        nclose(end.seconds, expected[2]))
+    );
+  }
   return same(result.before, before) && same(result.after, after);
 }
 
@@ -56,7 +63,12 @@ function relates(
  *    overlap are cuts.
  * 3. A doubled playback rate maps each output step to two shot-local steps.
  * 4. A declared break owns the half-open interval ending at its second.
- * 5. Reversed and post-runtime instants are unavailable.
+ * 5. Reversed, pre-start and post-runtime instants, including unbounded ones, are
+ *    unavailable.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish continuous contiguous playback, cuts and dissolves, retimed clocks, declared breaks and unavailable intervals.
+ * @evidence contracts/development/testing.md#behavioral-verification The test classifies authored pairs after laying out their public sequence timelines, then inspects the relation and both local times with trim, rate and break variants.
+ * @evidence contracts/development/testing.md#independent-expectations Inside one play, two output samples share its source clock. A contiguous hard cut resumes that clock at the stopped source time on the incoming entry. A gap, another shot or overlap changes the edit relation. At rate two a unit output change advances two local units.
  */
 export function test_engine_film_playback_boundary(): void {
   const shots: IAutoMovieShot[] = [shot("walk", 4), shot("close", 2)];
@@ -75,24 +87,23 @@ export function test_engine_film_playback_boundary(): void {
       },
     ],
   };
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    sequence,
-    shots,
-  );
-  const classify = (
+  const timeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineEditorial.sequenceTimeline(sequence, shots);
+  function classify(
     before: number,
     after: number,
     discontinuities?: IAutoMovieClassifyPlaybackBoundary.IProps["discontinuities"],
     cut: IAutoMovieSequence = sequence,
     layout: IAutoMoviePlaybackTimeline = timeline,
-  ) =>
-    AutoMovieEngineFilm.classifyAutoMoviePlaybackBoundary({
+  ) {
+    return AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
       sequence: cut,
       timeline: layout,
       before,
       after,
       ...(discontinuities === undefined ? {} : { discontinuities }),
     });
+  }
 
   TestValidator.predicate(
     "one entry and a contiguous seam are continuous",
@@ -112,10 +123,8 @@ export function test_engine_film_playback_boundary(): void {
       index === 1 ? { ...entry, trim: { start: 2.1, duration: 0.9 } } : entry,
     ),
   };
-  const skippedTimeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    skipped,
-    shots,
-  );
+  const skippedTimeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineEditorial.sequenceTimeline(skipped, shots);
   TestValidator.predicate(
     "a skipped seam, a change of shot and a dissolve overlap are cuts",
     () =>
@@ -148,17 +157,21 @@ export function test_engine_film_playback_boundary(): void {
   TestValidator.predicate(
     "a declared break owns the interval ending at its second",
     () =>
-      classify(1, 1.1, breaks).boundary === "discontinuity" &&
-      classify(1.1, 1.2, breaks).boundary === "continuous" &&
-      classify(1, 1.1, [{ shot: "close", seconds: 1.1 }]).boundary ===
+      relates(classify(1, 1.1, breaks), "discontinuity") &&
+      relates(classify(1.1, 1.2, breaks), "continuous") &&
+      relates(
+        classify(1, 1.1, [{ shot: "close", seconds: 1.1 }]),
         "continuous",
+      ),
   );
 
   TestValidator.predicate(
-    "reversed and post-runtime instants are unavailable",
-    () =>
-      classify(1.1, 1).boundary === "unavailable" &&
-      classify(4.7, timeline.runtime).boundary === "unavailable" &&
-      classify(-0.1, 0).boundary === "unavailable",
+    "reversed and out-of-timeline instants, including unbounded ones, are unavailable",
+    (): boolean =>
+      !classify(1.1, 1).success &&
+      !classify(4.7, timeline.runtime).success &&
+      !classify(-0.1, 0).success &&
+      !classify(-Infinity, 1).success &&
+      !classify(1, Infinity).success,
   );
 }

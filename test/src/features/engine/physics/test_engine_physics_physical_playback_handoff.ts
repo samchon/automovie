@@ -1,4 +1,12 @@
-import { AutoMovieEngineXpbdBody, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysicalPlayback as Playback, AutoMovieEngineQuaternion, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineXpbdBody,
+  AutoMovieEngineXpbdWorld,
+  AutoMovieEnginePhysicalPlayback as Playback,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSegment,
@@ -40,8 +48,8 @@ const TURN_RATE: number = 0.01;
 
 /**
  * The handoff between the authored pose and the native solver
- * (`advancePhysicalOwnership`, through `AutoMovieEnginePhysicalSimulation`): a child
- * simulates under a moving authored parent, returns to its authored pose
+ * (`advancePhysicalOwnership`, through `AutoMovieEnginePhysicalSimulation`): a
+ * child simulates under a moving authored parent, returns to its authored pose
  * continuously and reactivates, the join keeping the solver's actual state.
  *
  * Scenarios, the moving pair over 1 s, its child dynamic over steps 21 to 44
@@ -59,6 +67,10 @@ const TURN_RATE: number = 0.01;
  *    ownership, recomputing 36 steps; the ownership survives an archive encode
  *    and decode and reads the same at any second; the child rejoins its
  *    authored pose exactly at 1 s.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes an authored parent and dynamic child switching through return, reactivation, checkpoint restore and archived replay.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes the moving pair, restores at interval 48, resumes its solve and compares frame and ownership reads against the uninterrupted run.
+ * @evidence contracts/development/testing.md#independent-expectations The intervals determine return at 0.4 s, dynamic again at 0.5 s and authored by 1 s. Analytic parent turn rate, anchor continuity and exact resumed frames check the joins.
  */
 export async function test_engine_physics_physical_playback_handoff(): Promise<void> {
   const body: IAutoMoviePhysicalSimulationInput.IBody = physicalMovingPair(1);
@@ -97,14 +109,12 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
     cache.frames.every(
       (frame): boolean =>
         AutoMovieEngineVector3.distance(
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            frame.bodies[body.id]!.root!,
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.parentFrame.position,
-          ),
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            frame.bodies[body.id]!.child!,
+          )(frame.bodies[body.id]!.root!),
+          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
             joint.childFrame.position,
-          ),
+          )(frame.bodies[body.id]!.child!),
         ) < body.handoffLimits!.maximumLinearError,
     ),
   );
@@ -113,9 +123,12 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
   const authored = cache.at(0.4).bodies[body.id]!.root!;
   TestValidator.predicate(
     "a continuous join",
-    AutoMovieEngineVector3.distance(entering.velocity, returning.velocity) < LINEAR_JUMP &&
-      AutoMovieEngineVector3.distance(entering.angularVelocity, returning.angularVelocity) <
-        ANGULAR_JUMP &&
+    AutoMovieEngineVector3.distance(entering.velocity, returning.velocity) <
+      LINEAR_JUMP &&
+      AutoMovieEngineVector3.distance(
+        entering.angularVelocity,
+        returning.angularVelocity,
+      ) < ANGULAR_JUMP &&
       vclose(
         authored.position,
         body.targets[48]!.segments.root!.position,
@@ -136,12 +149,15 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
   );
 
   // 2. The solver's state at the join.
-  const restored = (): AutoMovieEngineXpbdBody =>
-    Simulation.bindWorld(
-      AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints.get(48)!),
+  function restored(): AutoMovieEngineXpbdBody {
+    const bound = Simulation.bindWorld(
+      AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints[48]!),
       baseline.input,
       true,
-    ).bodies.get(`${body.id}/child`)!;
+    );
+    const at = bound.ids.indexOf(body.id);
+    return bound.segments[at]![bound.bones[at]!.indexOf("child")]!;
+  }
   const actual: AutoMovieEngineXpbdBody = restored();
   const displayed = cache.at(0.4).bodies[body.id]!.child!;
   const previous = cache.at(47 / 120).bodies[body.id]!.child!;
@@ -164,8 +180,8 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
         actual.linvel(),
         AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.physicalSupportPoint(next, com),
-            AutoMovieEnginePhysics.physicalSupportPoint(previous, com),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(com)(next),
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(com)(previous),
           ),
           60,
         ),
@@ -177,11 +193,12 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
       }) < TURN_RATE,
   );
   const bound = Simulation.bindWorld(
-    AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints.get(48)!),
+    AutoMovieEngineXpbdWorld.restoreSnapshot(cache.checkpoints[48]!),
     baseline.input,
     true,
   );
-  const child: AutoMovieEngineXpbdBody = bound.bodies.get(`${body.id}/child`)!;
+  const at = bound.ids.indexOf(body.id);
+  const child = bound.segments[at]![bound.bones[at]!.indexOf("child")]!;
   const before = {
     position: child.translation(),
     rotation: child.rotation(),
@@ -192,22 +209,19 @@ export async function test_engine_physics_physical_playback_handoff(): Promise<v
     ...baseline.input.bodies[0]!.targets[49]!,
     dynamicSegments: ["child"],
   };
-  const goals: Parameters<typeof AutoMovieEnginePhysics.advancePhysicalOwnership>[0]["goals"] = {};
+  const goals: AutoMovieEnginePhysics.IAdvancePhysicalOwnershipInput["goals"] =
+    {};
   for (const [bone, pose] of Object.entries(target.segments))
-    goals[bone] = Simulation.sampleTarget(
+    goals[bone] = Simulation.prepareTargetSampler(
       baseline.input.bodies[0]!.targets[48]!.segments[bone]!,
       pose,
-      1,
       120,
-    );
-  AutoMovieEnginePhysics.advancePhysicalOwnership({
+    )(1);
+  AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership({
     body: baseline.input.bodies[0]!,
-    target,
     bound,
-    goals,
-    tick: 49 * 8,
     nativeRate: 120 * 8,
-  });
+  })({ target, goals, tick: 49 * 8 });
   TestValidator.predicate(
     "activation keeps the actual state",
     child.isDynamic() &&

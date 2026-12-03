@@ -2,12 +2,12 @@
  * Why a composition was not performed, with the facts of the package's
  * `AutoMovieMotionHumanRefusal` copied field for field.
  *
- * `message` is the package's own text and is shown unedited. A failure that
- * is not a refusal (an error the package throws for another reason, or an
- * operator the adapter cannot build) has `kind` `error` and only a message.
+ * Package refusals retain their original text. A missing prepared action has
+ * kind `dependency` and names the action. Other runtime errors have kind
+ * `error`.
  */
 export interface IPlaygroundRefusal {
-  /** The refusal's class, or `error` for a failure that is not a refusal. */
+  /** The refusal's class, `dependency` for a missing action, or `error`. */
   kind: string;
 
   /** The message, verbatim. */

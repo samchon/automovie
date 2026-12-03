@@ -1,9 +1,11 @@
-import {
-  walkLeg
-} from "../../../../../packages/motions/src/actions/internal/walkLeg";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import {
+  prepareWalkLegBehind,
+  prepareWalkLegTrailing,
+  type IWalkLegLegs,
+} from "../../../../../packages/motions/src/compose/locomotion/walkLeg";
 
 /** Rounding of a few trigonometric products, degrees and radians. */
 const ROUNDING: number = 1e-9;
@@ -29,45 +31,42 @@ const STRAIGHT: number = 1e-5;
  * 3. The ankle 0.4 m below the hip folds the knee by 60 degrees (an equilateral
  *    triangle), which brings the thigh 60 forward: it trails -60.
  * 4. `prepareBehind` reads 0 past the straight leg and pi / 3 at 0.4 m.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Thigh trailing reads in the pelvis's sagittal frame and subtracts the knee's bend.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls trailing and bend preparation on straight, rotated, shortened and overextended reaches.
+ * @evidence contracts/development/testing.md#independent-expectations A 30-degree rear direction stays the same when the whole frame turns. Equal 0.4 m sides give a 60-degree bend and the overextended input is read straight.
  */
 export function test_motions_actions_walk_leg_trailing(): void {
-  const legs: walkLeg.ILegs = { measure: { thigh: 0.4, shank: 0.4 } };
+  const legs: IWalkLegLegs = { measure: { thigh: 0.4, shank: 0.4 } };
+  const trailing = prepareWalkLegTrailing(legs);
+  const forward = trailing(0);
+  const sideways = trailing(90);
   const hip: { x: number; y: number; z: number } = { x: 0, y: 1, z: 0 };
   const back: number = (30 * Math.PI) / 180;
   TestValidator.predicate(
     "the trail",
-    nclose(
-      walkLeg.trailing(legs, hip, { x: 0, y: 0.2, z: 0 }, 0),
-      0,
-      STRAIGHT,
-    ) &&
+    nclose(forward(hip, { x: 0, y: 0.2, z: 0 }), 0, STRAIGHT) &&
       nclose(
-        walkLeg.trailing(
-          legs,
-          hip,
-          { x: 0, y: 1 - 0.8 * Math.cos(back), z: -0.8 * Math.sin(back) },
-          0,
-        ),
+        forward(hip, {
+          x: 0,
+          y: 1 - 0.8 * Math.cos(back),
+          z: -0.8 * Math.sin(back),
+        }),
         30,
         STRAIGHT,
       ) &&
       nclose(
-        walkLeg.trailing(
-          legs,
-          hip,
-          { x: -0.8 * Math.sin(back), y: 1 - 0.8 * Math.cos(back), z: 0 },
-          90,
-        ),
+        sideways(hip, {
+          x: -0.8 * Math.sin(back),
+          y: 1 - 0.8 * Math.cos(back),
+          z: 0,
+        }),
         30,
         STRAIGHT,
       ) &&
-      nclose(
-        walkLeg.trailing(legs, hip, { x: 0, y: 0.6, z: 0 }, 0),
-        -60,
-        ROUNDING,
-      ),
+      nclose(forward(hip, { x: 0, y: 0.6, z: 0 }), -60, ROUNDING),
   );
-  const behind: (reach: number) => number = walkLeg.prepareBehind(legs);
+  const behind: (reach: number) => number = prepareWalkLegBehind(legs);
   TestValidator.predicate(
     "the knee",
     behind(1) === 0 && nclose(behind(0.4), Math.PI / 3, ROUNDING),

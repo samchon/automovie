@@ -42,7 +42,7 @@ export interface IAutoMovieCompiledEffect {
   event?: string;
 
   /** Production frame-clock simulation step. */
-  fixedStepSeconds: number;
+  fixedStepDuration: number;
 
   /** Digest of every field above except this digest. */
   digest: string;

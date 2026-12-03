@@ -1,16 +1,20 @@
-import { AutoMovieEnginePhysicalProjectile, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalProjectile,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieHit,
   IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieProjectileFirstContactShapePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-import { ProjectileMovingPartFixture as Part } from "../../internal/ProjectileMovingPartFixture";
+import { ProjectileMovingPartFixture } from "../../internal/ProjectileMovingPartFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -35,20 +39,34 @@ const NATIVE: number = 1e-7;
  *    the same actor remains a distinct pair on the same motion clock.
  * 3. Offset angular motion, an absent proof and malformed declarations exercise
  *    the certificate boundary. A nonzero query start retains its launch clock.
+ * 4. Tagged static, sampled and certified poses keep their own departure
+ *    semantics. An untagged static pose with `bound: undefined` stays static.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains how a continuous moving shape can prove separation for a named pair while preserving earlier contacts and the launch clock.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises the shape collider with bounded, opaque and malformed motion for tangent spheres and a rotating offset hull, with separate actor parts.
+ * @evidence contracts/development/testing.md#independent-expectations Quadratic roots give spherical return at 0.5 s and the offset hull's return. Negative uncertainty, missing valid pose and unproved opening retain the relevant admission or initial-contact behavior.
  */
 export function test_engine_physics_projectile_first_contact_moving_departure(): void {
   const sphere: IAutoMoviePhysicalShape = baseSphere(ZERO);
-  const separating: IAutoMovieProjectileFirstContact.IContinuousPose =
-    Part.rising(0.5);
+  const separating: IAutoMovieProjectileFirstContactContinuousPose =
+    ProjectileMovingPartFixture.rising(0.5);
   const moving: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("moving", sphere, separating);
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "moving",
+      sphere,
+      separating,
+    );
   const contact: IAutoMovieHit | null = query(BALL, [moving], "moving");
   TestValidator.predicate(
     "the certified separation preserves the sphere's first return at 0.5s",
     matches(contact, "moving", 0.5, { x: 0, y: 0.375, z: 0 }, UP),
   );
   const closing: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("moving", sphere, Part.rising(1));
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "moving",
+      sphere,
+      ProjectileMovingPartFixture.rising(1),
+    );
   TestValidator.predicate(
     "negative relative opening preserves the initial sphere contact",
     matches(
@@ -60,7 +78,11 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     ),
   );
   const opaque: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("moving", sphere, separating.at);
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "moving",
+      sphere,
+      separating.at,
+    );
   TestValidator.predicate(
     "an opaque pose and the unmarked bounded pair each report initial contact",
     query(BALL, [opaque], "moving")?.time === 0 &&
@@ -82,17 +104,45 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     ),
   );
 
-  const curved: IAutoMovieProjectileFirstContact.IContinuousPose = {
+  const still: IAutoMovieRigidTransform = separating.at(0);
+  const tagged: IAutoMovieProjectileFirstContactShapePose[] = [
+    { type: "static", pose: still },
+    { type: "sampled", at: separating.at },
+    { type: "certified", ...separating },
+  ];
+  for (const [index, source] of tagged.entries()) {
+    const collider: IAutoMovieProjectileFirstContact.ICollider =
+      AutoMovieEnginePhysicalProjectile.shapeCollider("tagged", sphere, source);
+    const hit: IAutoMovieHit | null = query(
+      BALL,
+      [collider],
+      index === 0 ? undefined : "tagged",
+    );
+    TestValidator.predicate(
+      "each explicit pose mode keeps its actual departure semantics",
+      hit !== null && nclose(hit.time, index === 2 ? 0.5 : 0, NATIVE),
+    );
+  }
+  const decorated = Object.assign({}, still, { bound: undefined });
+  const fixed: IAutoMovieProjectileFirstContact.ICollider =
+    AutoMovieEnginePhysicalProjectile.shapeCollider("fixed", sphere, decorated);
+  TestValidator.predicate(
+    "an undefined unrelated bound leaves the static pose cached",
+    fixed.speed?.(0, 1) === 0 &&
+      fixed.nearest(still.position, still.position, 0).distance < 0,
+  );
+
+  const curved: IAutoMovieProjectileFirstContactContinuousPose = {
     at: (seconds): IAutoMovieRigidTransform => ({
       position: { x: 0, y: 0.5 * seconds + 0.125 * seconds * seconds, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     }),
-    bound: (from, to): IAutoMovieProjectileFirstContact.IMotionBound => {
-      const end: number = Math.min(to, from + 0.0625);
+    bound: (start, limit): IAutoMovieProjectileFirstContact.IMotionBound => {
+      const end: number = Math.min(limit, start + 0.0625);
       return {
-        to: end,
-        referenceVelocity: { x: 0, y: 0.5 + 0.25 * from, z: 0 },
-        velocityError: 0.25 * (end - from),
+        end,
+        referenceVelocity: { x: 0, y: 0.5 + 0.25 * start, z: 0 },
+        velocityError: 0.25 * (end - start),
         angularSpeed: 0,
       };
     },
@@ -103,7 +153,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     matches(
       query(
         BALL,
-        [AutoMovieEnginePhysicalProjectile.shapeCollider("curved", sphere, curved)],
+        [
+          AutoMovieEnginePhysicalProjectile.shapeCollider(
+            "curved",
+            sphere,
+            curved,
+          ),
+        ],
         "curved",
       ),
       "curved",
@@ -116,7 +172,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   // The signed gap DIP·t·(t − 0.02)·(t − 0.04) opens, closes again at 0.02 s
   // inside the 0.0625 s prefix and is positive again at its end. Positive
   // clearance at the prefix end alone must not hide that re-entry.
-  const dipping: IAutoMovieProjectileFirstContact.IContinuousPose = {
+  const dipping: IAutoMovieProjectileFirstContactContinuousPose = {
     at: (seconds): IAutoMovieRigidTransform => ({
       position: {
         x: 0,
@@ -128,12 +184,12 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
       },
       rotation: AutoMovieEngineQuaternion.identity(),
     }),
-    bound: (from, to): IAutoMovieProjectileFirstContact.IMotionBound => {
-      const end: number = Math.min(to, from + 0.0625);
+    bound: (start, limit): IAutoMovieProjectileFirstContact.IMotionBound => {
+      const end: number = Math.min(limit, start + 0.0625);
 
       // |v − 1| ≤ 2t + DIP·(3t² + 0.12t + 0.0008), increasing in t ≥ 0.
       return {
-        to: end,
+        end,
         referenceVelocity: UP,
         velocityError: 2 * end + DIP * (3 * end * end + 0.12 * end + 0.0008),
         angularSpeed: 0,
@@ -142,7 +198,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   };
   const dipped: IAutoMovieHit | null = query(
     BALL,
-    [AutoMovieEnginePhysicalProjectile.shapeCollider("dipping", sphere, dipping)],
+    [
+      AutoMovieEnginePhysicalProjectile.shapeCollider(
+        "dipping",
+        sphere,
+        dipping,
+      ),
+    ],
     "dipping",
   );
   TestValidator.predicate(
@@ -160,7 +222,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     matches(
       query(
         glancing,
-        [AutoMovieEnginePhysicalProjectile.shapeCollider("wide", hull(2), separating)],
+        [
+          AutoMovieEnginePhysicalProjectile.shapeCollider(
+            "wide",
+            hull(2),
+            separating,
+          ),
+        ],
         "wide",
       ),
       "wide",
@@ -176,14 +244,19 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     origin: { x: 0, y: BALL.origin.y - depth, z: 0 },
   };
   const returnTime: number = (0.5 + Math.sqrt(0.25 - 4 * depth)) / 2;
-  const actor: IAutoMovieProjectileFirstContact.IContinuousPose = Part.part({
-    velocity: { x: 0, y: 0.5, z: 0 },
-    axis: UP,
-    angularVelocity: 0.125,
-    angularBound: 0.2,
-  });
+  const actor: IAutoMovieProjectileFirstContactContinuousPose =
+    ProjectileMovingPartFixture.part({
+      velocity: { x: 0, y: 0.5, z: 0 },
+      axis: UP,
+      angularVelocity: 0.125,
+      angularBound: 0.2,
+    });
   const torso: IAutoMovieProjectileFirstContact.ICollider =
-    AutoMovieEnginePhysicalProjectile.shapeCollider("actor:torso", hull(), actor);
+    AutoMovieEnginePhysicalProjectile.shapeCollider(
+      "actor:torso",
+      hull(),
+      actor,
+    );
   TestValidator.predicate(
     "the measured initial overlap belongs to the hull without its certificate",
     nclose(
@@ -220,9 +293,11 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   );
 
   const offset: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const leverPose: IAutoMovieProjectileFirstContact.IContinuousPose = Part.part(
-    { axis: offset, angularVelocity: 1 },
-  );
+  const leverPose: IAutoMovieProjectileFirstContactContinuousPose =
+    ProjectileMovingPartFixture.part({
+      axis: offset,
+      angularVelocity: 1,
+    });
   const offsetBall: IAutoMovieProjectile = {
     origin: { x: 1, y: 0.25, z: 0 },
     velocity: { x: 0, y: 0.5, z: 0 },
@@ -232,7 +307,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     "the shape's parent offset contributes rotational reach",
     query(
       offsetBall,
-      [AutoMovieEnginePhysicalProjectile.shapeCollider("lever", baseSphere(offset), leverPose)],
+      [
+        AutoMovieEnginePhysicalProjectile.shapeCollider(
+          "lever",
+          baseSphere(offset),
+          leverPose,
+        ),
+      ],
       "lever",
     )?.time === 0,
   );
@@ -249,8 +330,8 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   const malformed: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.shapeCollider("malformed", sphere, {
       ...separating,
-      bound: (_from, to): IAutoMovieProjectileFirstContact.IMotionBound => ({
-        to,
+      bound: (_start, end): IAutoMovieProjectileFirstContact.IMotionBound => ({
+        end,
         referenceVelocity: ZERO,
         velocityError: -1,
         angularSpeed: 0,
@@ -282,7 +363,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     matches(
       query(
         later,
-        [AutoMovieEnginePhysicalProjectile.shapeCollider("later", sphere, Part.rising(0.5, 1))],
+        [
+          AutoMovieEnginePhysicalProjectile.shapeCollider(
+            "later",
+            sphere,
+            ProjectileMovingPartFixture.rising(0.5, 1),
+          ),
+        ],
         "later",
         1,
       ),
@@ -347,12 +434,12 @@ function query(
   projectile: IAutoMovieProjectile,
   colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
   departing?: string,
-  from: number = 0,
+  start: number = 0,
 ): IAutoMovieHit | null {
   return AutoMovieEnginePhysicalProjectile.firstContact(
     projectile,
     colliders,
-    { from, to: from + 0.625 },
+    { start, end: start + 0.625 },
     {
       radius: RADIUS,
       thickness: 0.125,

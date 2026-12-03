@@ -8,13 +8,13 @@ import { poleVaultSwing } from "./poleVaultSwing";
  *
  * The pole between the planted tip and the top hand is the pinned elastica
  * whose chord is the swing's (`pinnedElastica`; Timoshenko and Gere 1961,
- * 짠2.7), the shape Linthorne 2000's force law is drawn from (Hubbard 1980's
+ * §2.7), the shape Linthorne 2000's force law is drawn from (Hubbard 1980's
  * elastica without an end moment); above the hand the pole runs straight on.
  * The elastica's parameter is solved once at each of the swing's integrated
  * instants and read between them linearly. The chain's links (the vaulting
  * pole's hinges, `createVaultingPole`) take the discrete elastic rod's reading
  * of a smooth curve (Bergou, Wardetzky, Robinson, Audoly and Grinspun 2008,
- * "Discrete Elastic Rods", SIGGRAPH, 짠4.1): each hinge turns by the curve's
+ * "Discrete Elastic Rods", SIGGRAPH, §4.1): each hinge turns by the curve's
  * integrated curvature over its dual domain, from the middle of the link below
  * it to the middle of the link above, so each link lies along the curve's
  * tangent at its middle.
@@ -43,56 +43,68 @@ export function poleVaultBend(
     ...hinges.map((h: IAutoMovieAffordance): number => h.frame.translation.y),
   ];
   const middles: readonly number[] = ends.map(
-    (at: number, j: number): number =>
+    (lower: number, j: number): number =>
       j + 1 < ends.length
-        ? (at + ends[j + 1]!) / 2
-        : at + (at - ends[j - 1]!) / 2,
+        ? (lower + ends[j + 1]!) / 2
+        : lower + (lower - ends[j - 1]!) / 2,
   );
+  const parameterOf: (ratio: number) => number =
+    AutoMovieEngineMath.preparePinnedElasticaParameter();
   const parameters: readonly number[] = swing.samples.map(
     (sample: poleVaultSwing.ISample): number =>
-      AutoMovieEngineMath.pinnedElasticaParameter(
+      parameterOf(
         Math.min(
           1,
           Math.hypot(sample.position.forward, sample.position.up) / length,
         ),
       ),
   );
-  const parameter: (seconds: number) => number = (seconds: number): number => {
-    if (seconds >= swing.duration) return parameters.at(-1)!;
+  function parameter(t: number): number {
+    if (t >= swing.end) return parameters.at(-1)!;
     const k: number = Math.min(
       parameters.length - 2,
-      Math.floor(Math.max(0, seconds) / poleVaultSwing.STEP),
+      Math.floor(Math.max(0, t) / poleVaultSwing.STEP),
     );
     if (k < 0) return parameters[0]!;
-    const from: number = swing.samples[k]!.seconds;
-    const to: number = swing.samples[k + 1]!.seconds;
-    const progress: number = Math.max(0, (seconds - from) / (to - from));
-    return parameters[k]! + (parameters[k + 1]! - parameters[k]!) * progress;
-  };
-  // A link's direction from the elastica's chord, toward the bow.
-  const direction: (m: number, j: number) => number = (
-    m: number,
-    j: number,
-  ): number => AutoMovieEngineMath.pinnedElasticaSlope(m, Math.min(1, middles[j]! / length));
+    const from: number = swing.samples[k]!.time;
+    const to: number = swing.samples[k + 1]!.time;
+    const u: number = Math.max(0, (t - from) / (to - from));
+    return parameters[k]! + (parameters[k + 1]! - parameters[k]!) * u;
+  }
+  // Each link's fraction of the pole's length at its middle, and the runs of
+  // the links the chain keeps: those that run past their lower end.
+  const fractions: readonly number[] = middles.map(
+    (middle: number): number => Math.min(1, middle / length),
+  );
+  const runs: number[] = [];
+  for (let j: number = 0; j < ends.length; j++) {
+    const run: number =
+      Math.min(length, j + 1 < ends.length ? ends[j + 1]! : length) - ends[j]!;
+    if (run <= 0) break;
+    runs.push(run);
+  }
+  // A link's direction from the elastica's chord, toward the bow, at a
+  // parameter.
+  function prepareDirection(m: number): (j: number) => number {
+    const slope: (ratio: number) => number =
+      AutoMovieEngineMath.preparePinnedElasticaSlope(m);
+    return (j: number): number => slope(fractions[j]!);
+  }
   return {
     hinges: hinges.map((h: IAutoMovieAffordance): string => h.id),
-    turn: (k: number, seconds: number): number => {
-      const m: number = parameter(seconds);
-      return ((direction(m, k) - direction(m, k + 1)) * 180) / Math.PI;
+    turn: (k: number, t: number): number => {
+      const direction: (j: number) => number = prepareDirection(parameter(t));
+      return ((direction(k) - direction(k + 1)) * 180) / Math.PI;
     },
-    chain: (seconds: number): poleVaultBend.IChain => {
-      const m: number = parameter(seconds);
+    chain: (t: number): poleVaultBend.IChain => {
+      const direction: (j: number) => number = prepareDirection(parameter(t));
       let along: number = 0;
       let across: number = 0;
       let grip: number = 0;
-      for (let j: number = 0; j < ends.length; j++) {
-        const angle: number = direction(m, j);
-        const run: number =
-          Math.min(length, j + 1 < ends.length ? ends[j + 1]! : length) -
-          ends[j]!;
-        if (run <= 0) break;
-        along += run * Math.cos(angle);
-        across += run * Math.sin(angle);
+      for (let j: number = 0; j < runs.length; j++) {
+        const angle: number = direction(j);
+        along += runs[j]! * Math.cos(angle);
+        across += runs[j]! * Math.sin(angle);
         grip = angle;
       }
       const chord: number = Math.hypot(along, across);
@@ -134,16 +146,16 @@ export namespace poleVaultBend {
      * A hinge's travel at a second of the swing, degrees: the turn from the
      * link below it to the link above.
      * Parameter k: The hinge's index in `hinges`.
-     * Parameter seconds: Seconds after the plant.
+     * Parameter t: Seconds after the plant.
      * Returns: The travel.
      */
-    turn(k: number, seconds: number): number;
+    turn(k: number, t: number): number;
 
     /*
      * The chain at a second of the swing.
-     * Parameter seconds: Seconds after the plant.
+     * Parameter t: Seconds after the plant.
      * Returns: Its chord and the held link's direction.
      */
-    chain(seconds: number): IChain;
+    chain(t: number): IChain;
   }
 }

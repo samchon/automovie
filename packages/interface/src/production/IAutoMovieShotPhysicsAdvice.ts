@@ -1,5 +1,7 @@
-import type { IAutoMovieCollisionResponse } from "../physics/IAutoMovieCollisionResponse";
-import type { IAutoMovieShotPhysicsAdviceBase } from "./IAutoMovieShotPhysicsAdviceBase";
+import type { IAutoMovieShotPhysicsAdviceAccepted } from "./IAutoMovieShotPhysicsAdviceAccepted";
+import type { IAutoMovieShotPhysicsAdviceModified } from "./IAutoMovieShotPhysicsAdviceModified";
+import type { IAutoMovieShotPhysicsAdvicePending } from "./IAutoMovieShotPhysicsAdvicePending";
+import type { IAutoMovieShotPhysicsAdviceRejected } from "./IAutoMovieShotPhysicsAdviceRejected";
 
 /**
  * One suggested collision response and the author's decision about it, carried
@@ -15,43 +17,7 @@ import type { IAutoMovieShotPhysicsAdviceBase } from "./IAutoMovieShotPhysicsAdv
  * build.
  */
 export type IAutoMovieShotPhysicsAdvice =
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** Not adjudicated yet. */
-      decision: null;
-
-      /** Always `null` while pending. */
-      selected: null;
-
-      /** Always `null` while pending; no rationale is invented. */
-      rationale: null;
-    })
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** The proposal is selected unchanged. */
-      decision: "accepted";
-
-      /** Equal to `proposal` by value, regardless of key order. */
-      selected: IAutoMovieCollisionResponse;
-
-      /** Non-blank author reason for accepting the suggestion. */
-      rationale: string;
-    })
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** An authored replacement is selected. */
-      decision: "modified";
-
-      /** The replacement response; must differ from `proposal` by value. */
-      selected: IAutoMovieCollisionResponse;
-
-      /** Non-blank author reason for changing the suggestion. */
-      rationale: string;
-    })
-  | (IAutoMovieShotPhysicsAdviceBase & {
-      /** The suggestion is deliberately rejected. */
-      decision: "rejected";
-
-      /** Always `null`: rejection selects no collision response. */
-      selected: null;
-
-      /** Non-blank author reason for rejecting the suggestion. */
-      rationale: string;
-    });
+  | IAutoMovieShotPhysicsAdvicePending
+  | IAutoMovieShotPhysicsAdviceAccepted
+  | IAutoMovieShotPhysicsAdviceModified
+  | IAutoMovieShotPhysicsAdviceRejected;

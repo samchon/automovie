@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -8,11 +11,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingTarget,
   IAutoMovieMotionTarget,
+  IAutoMovieMotionTargetShadow,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 
 /*
  * The relations every striking law reads from its entry state and its target:
@@ -36,7 +41,7 @@ export namespace StrikingTarget {
       IAutoMovieMotionHumanBody["measure"],
       "hipHeight" | "thigh" | "headHeight" | "headRadius" | "chestHeight"
     >,
-    target: Extract<IAutoMovieMotionTarget, { kind: "none" }>,
+    target: IAutoMovieMotionTargetShadow,
     from: IAutoMovieMotionHumanStrikingTarget.IStance,
     range: (height: number) => number,
   ): IAutoMovieVector3 {
@@ -69,17 +74,14 @@ export namespace StrikingTarget {
    * Parameter entry: The entry state.
    * Returns: The leading side.
    */
-  export function lead(entry: {
-    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">;
-    feet: Record<
-      AutoMovieHumanSide,
-      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle" | "rotation">
-    >;
-  }): AutoMovieHumanSide {
+  export function lead(entry: ILeadEntry): AutoMovieHumanSide {
     const r: number = (entry.posture.yaw * Math.PI) / 180;
     const forward: IAutoMovieVector3 = { x: Math.sin(r), y: 0, z: Math.cos(r) };
     const ahead: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(entry.feet.right.ankle, entry.feet.left.ankle),
+      AutoMovieEngineVector3.subtract(
+        entry.feet.right.ankle,
+        entry.feet.left.ankle,
+      ),
       forward,
     );
     return ahead > 0.02 ? "right" : "left";
@@ -103,7 +105,8 @@ export namespace StrikingTarget {
       y: 0,
       z: target.z - root.z,
     };
-    if (AutoMovieEngineVector3.length(d) > 1e-6) return AutoMovieEngineVector3.normalize(d);
+    if (AutoMovieEngineVector3.length(d) > 1e-6)
+      return AutoMovieEngineVector3.normalize(d);
     const r: number = (yaw * Math.PI) / 180;
     return { x: Math.sin(r), y: 0, z: Math.cos(r) };
   }
@@ -122,13 +125,9 @@ export namespace StrikingTarget {
    * Parameter entry: The entry state.
    * Returns: Each foot's ankle and rotation.
    */
-  export function feet(entry: {
-    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">;
-    feet: Record<
-      AutoMovieHumanSide,
-      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle" | "rotation">
-    >;
-  }): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
+  export function feet(
+    entry: IFeetEntry,
+  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
     return {
       left: {
         ankle: entry.feet.left.ankle,
@@ -170,31 +169,47 @@ export namespace StrikingTarget {
    * raised: the forefoot pivot of a rear-hand punch or a kick's support foot.
    * Parameter body: The body.
    * Parameter side: The foot.
-   * Parameter foot: Its current placement, including any inherited heel tilt.
-   * Parameter turn: The turn about the ball, degrees about +Y.
-   * Parameter raise: The heel raise, degrees (the foot's pitch, toes down).
-   * Returns: The pivoted foot.
+   * Returns: For the foot's current placement, including any inherited heel
+   * tilt, the turn about the ball, degrees about +Y, and the heel raise,
+   * degrees (the foot's pitch, toes down), the pivoted foot.
    */
-  export function pivot(
+  export function preparePivot(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
     turn: number,
     raise: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    if (turn === 0 && raise === 0) return { ...foot };
-    const local: IAutoMovieVector3 = HumanFoot.offset(body, side, "ball");
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      foot.ankle,
-      AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      HumanFoot.rotation(turn, 0),
-      AutoMovieEngineQuaternion.multiply(foot.rotation, HumanFoot.rotation(0, -raise)),
-    );
-    return {
-      ankle: AutoMovieEngineVector3.subtract(ball, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
-      rotation,
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
+    const local: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
+    return (
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+      turn: number,
+      raise: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement => {
+      if (turn === 0 && raise === 0) return { ...foot };
+      const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        foot.ankle,
+        AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
+      );
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        HumanFootRotation(turn, 0),
+        AutoMovieEngineQuaternion.multiply(
+          foot.rotation,
+          HumanFootRotation(0, -raise),
+        ),
+      );
+      return {
+        ankle: AutoMovieEngineVector3.subtract(
+          ball,
+          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+        ),
+        rotation,
+      };
     };
   }
 
@@ -207,19 +222,27 @@ export namespace StrikingTarget {
    * radius) and at the technique's range unless the target names one.
    * Parameter context: The action's context.
    * Parameter target: The target.
-   * Parameter seconds: Film seconds.
    * Parameter range: The technique's range from the stance centre, metres, given
    * the line height.
-   * Returns: World point.
+   * Returns: For film seconds, the world point.
    */
-  export function aim(
+  export function prepareAim(
     context: IAutoMovieMotionHumanActionContext,
     target: IAutoMovieMotionTarget,
-    seconds: number,
     range: (height: number) => number,
-  ): IAutoMovieVector3 {
-    if (target.kind !== "none") return context.aim(target, seconds).point;
-    return unaimed(context.body.measure, target, stance(context.entry), range);
+  ): (t: number) => IAutoMovieVector3 {
+    if (target.kind !== "none") {
+      const aim: ReturnType<typeof context.prepareAim> =
+        context.prepareAim(target);
+      return (t: number): IAutoMovieVector3 => aim(t).point;
+    }
+    const virtual: IAutoMovieVector3 = unaimed(
+      context.body.measure,
+      target,
+      stance(context.entry),
+      range,
+    );
+    return (): IAutoMovieVector3 => virtual;
   }
 
   /*
@@ -229,18 +252,17 @@ export namespace StrikingTarget {
    * Parameter entry: The action's entry.
    * Returns: The stance centre and the unit direction toward the opponent.
    */
-  export function stance(entry: {
-    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">;
-    feet: Record<
-      AutoMovieHumanSide,
-      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle" | "rotation">
-    >;
-  }): IAutoMovieMotionHumanStrikingTarget.IStance {
+  export function stance(
+    entry: IStanceEntry,
+  ): IAutoMovieMotionHumanStrikingTarget.IStance {
     const r0: number = (entry.posture.yaw * Math.PI) / 180;
     const staggered: boolean =
       Math.abs(
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(entry.feet.left.ankle, entry.feet.right.ankle),
+          AutoMovieEngineVector3.subtract(
+            entry.feet.left.ankle,
+            entry.feet.right.ankle,
+          ),
           { x: Math.sin(r0), y: 0, z: Math.cos(r0) },
         ),
       ) > 0.05;
@@ -256,5 +278,32 @@ export namespace StrikingTarget {
       },
       forward: { x: Math.sin(r), y: 0, z: Math.cos(r) },
     };
+  }
+
+  /** The `entry` argument of `lead`. */
+  export interface ILeadEntry {
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">;
+    feet: Record<
+      AutoMovieHumanSide,
+      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle" | "rotation">
+    >;
+  }
+
+  /** The `entry` argument of `feet`. */
+  export interface IFeetEntry {
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">;
+    feet: Record<
+      AutoMovieHumanSide,
+      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle" | "rotation">
+    >;
+  }
+
+  /** The `entry` argument of `stance`. */
+  export interface IStanceEntry {
+    posture: Pick<IAutoMovieMotionHumanPosture, "yaw">;
+    feet: Record<
+      AutoMovieHumanSide,
+      Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle" | "rotation">
+    >;
   }
 }

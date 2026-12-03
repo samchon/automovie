@@ -13,7 +13,7 @@ export namespace IAutoMovieProductionFrameBoundaryToGridTick {
    * integer, a clock rate that is not a positive safe integer, an invalid frame
    * rate, and a tick beyond `Number.MAX_SAFE_INTEGER` each throw an `Error`.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Film boundary index, a nonnegative safe integer. Zero is the clock
      * origin; the end boundary of an interval is valid even though it is not a
@@ -35,5 +35,5 @@ export namespace IAutoMovieProductionFrameBoundaryToGridTick {
      * upward; floor and ceiling select their mathematical bounds.
      */
     rounding: "nearest" | "floor" | "ceiling";
-  };
+  }
 }

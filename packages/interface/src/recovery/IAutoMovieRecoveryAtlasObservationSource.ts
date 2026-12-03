@@ -1,14 +1,15 @@
-import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 import type { IAutoMovieRecoveryEventRegion } from "./IAutoMovieRecoveryEventRegion";
 import type { IAutoMovieRecoveryScalarIndex } from "./IAutoMovieRecoveryScalarIndex";
-import type { IAutoMovieRecoveryScalarIntervalsSelectionOperation } from "./IAutoMovieRecoveryScalarIntervalsSelectionOperation";
+import type { IAutoMovieRecoveryScalarIntervalsSelection } from "./IAutoMovieRecoveryScalarIntervalsSelection";
 
 /** Admit the immutable source and prepare the selected scalar interval index. */
 
 export namespace IAutoMovieRecoveryAtlasObservationSource {
-  /** Admit the immutable source and prepare the selected scalar interval index. */
-
-  export type Operation = (input: IAutoMovieRecoveryAtlasObservationInput) => {
+  /**
+   * Result of the operation: Admit the immutable source and prepare the
+   * selected scalar interval index.
+   */
+  export interface IResult {
     /**
      * Complete source-plane ordering used for deterministic scalar-interval
      * selection.
@@ -19,7 +20,7 @@ export namespace IAutoMovieRecoveryAtlasObservationSource {
      * Admitted scalar interval selection, including explicit excluded-window
      * accounting.
      */
-    selection: ReturnType<IAutoMovieRecoveryScalarIntervalsSelectionOperation.Operation>;
+    selection: IAutoMovieRecoveryScalarIntervalsSelection.IResult;
 
     /**
      * Finite scalar projections aligned with source vertices, in the same units
@@ -31,12 +32,14 @@ export namespace IAutoMovieRecoveryAtlasObservationSource {
      * Prepared source-cell query closure retaining the admitted source and
      * selected incidence convention.
      */
-    region: ReturnType<IAutoMovieRecoveryEventRegion.Operation>;
+    region: (
+      query: IAutoMovieRecoveryEventRegion.IQuery,
+    ) => IAutoMovieRecoveryEventRegion.IResult;
 
     /**
      * Prepared immutable scalar face-interval index reused by all selected
      * plane or slab queries.
      */
-    index: ReturnType<IAutoMovieRecoveryScalarIndex.Create>;
-  };
+    index: IAutoMovieRecoveryScalarIndex.ICreateResult;
+  }
 }

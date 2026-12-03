@@ -8,10 +8,10 @@ import type { AutoMovieHumanSide } from "./AutoMovieHumanSide";
  */
 export namespace IAutoMovieHumanFootSurface {
   /**
-   * One sampled loft course; descriptor extents do not resize its retained
+   * One sampled loft path; descriptor extents do not resize its retained
    * points.
    */
-  export interface ICourse {
+  export interface IPath {
     /** Canonical chain owning every sample. */ chain: Chain;
 
     /** Material station in calibration mm, not world Y. */ stationMm: number;
@@ -38,15 +38,15 @@ export namespace IAutoMovieHumanFootSurface {
   /** The three anatomical plantar samples the original renderer retains. */
   export type Landmark = "plantarHeel" | "medialBall" | "lateralBall";
 
-  /** Courses belonging to one existing rigid joint. */
+  /** Paths belonging to one existing rigid joint. */
   export interface IModule {
     /** Exact existing evaluator joint; not a new pivot. */ bone:
       | `${AutoMovieHumanSide}Subtalar`
       | `${AutoMovieHumanSide}Midfoot`;
 
-    /** Direction of the ordered module courses, dimensionless. */ axis: AutoMovieVector3Tuple;
+    /** Direction of the ordered module paths, dimensionless. */ axis: AutoMovieVector3Tuple;
 
-    /** Same number of source points in every course. */ courses: ICourse[];
+    /** Same number of source points in every path. */ paths: IPath[];
   }
 
   /** Address of a source point that must also be an emitted polygon vertex. */
@@ -55,7 +55,7 @@ export namespace IAutoMovieHumanFootSurface {
       | "hindfoot"
       | "forefoot";
 
-    /** Zero-based course index in that module. */ course: number;
+    /** Zero-based path index in that module. */ path: number;
 
     /** Zero-based source point, giving ring-major emitted identity. */ point: number;
   }
@@ -64,7 +64,7 @@ export namespace IAutoMovieHumanFootSurface {
   export interface ISide {
     /** Ankle and calcaneal envelope driven by Subtalar. */ hindfoot: IModule;
 
-    /** Continuation from the shared course, driven by Midfoot. */ forefoot: IModule;
+    /** Continuation from the shared path, driven by Midfoot. */ forefoot: IModule;
 
     /** Source addresses of actual plantar anatomical samples. */ landmarks: Record<
       Landmark,
@@ -75,14 +75,14 @@ export namespace IAutoMovieHumanFootSurface {
   }
 
   /** The support object of {@link ISide}. */
-  export type ISideSupport = {
-    /** Minimum of these source course points only, metres. */ minimumHeight: number;
+  export interface ISideSupport {
+    /** Minimum of these source path points only, metres. */ minimumHeight: number;
 
     /** Bind-body Y of each named source point, metres. */ landmarkHeights: Record<
       Landmark,
       number
     >;
-  };
+  }
 
   /**
    * Deeply frozen bilateral display data, shared by evaluations of one fixed

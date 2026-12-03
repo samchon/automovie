@@ -29,14 +29,16 @@ export function stepVaultSupport(
   /*
    * Build a bearing foot contact at the authored point.
    */
-  const foot = (
+  function foot(
     side: AutoMovieHumanSide,
-    target: IAutoMovieMotionHumanStepVault.Target,
-  ): IAutoMovieMotionHumanSupport.IContact => ({
-    part: `${side}Foot`,
-    kind: "bear",
-    target,
-  });
+    target: IAutoMovieMotionHumanStepVault.ITarget,
+  ): IAutoMovieMotionHumanSupport.IContact {
+    return {
+      part: `${side}Foot`,
+      kind: "bear",
+      target,
+    };
+  }
   const palm: IAutoMovieMotionHumanSupport.IContact = {
     part: `${through}Hand`,
     kind: "bear",

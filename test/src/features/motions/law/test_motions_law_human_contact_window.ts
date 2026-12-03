@@ -1,13 +1,12 @@
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanContactWindowPersonSupport,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  HumanContactWindow
-} from "../../../../../packages/motions/src/law/internal/HumanContactWindow";
 import { TestValidator } from "@nestia/e2e";
-
+import { HumanContactWindow } from "../../../../../packages/motions/src/law/internal/HumanContactWindow";
+import { personContactSupport } from "../../../../../packages/motions/src/law/internal/personContactSupport";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -20,38 +19,68 @@ import { vclose } from "../../internal/vclose";
 const ROUNDING: number = 64 * Number.EPSILON * 2;
 
 /**
- * Detect foot-bearing windows in the toe path and lock only declared contacts.
+ * Check detection of toe-bearing windows and application of declared locks.
  *
  * Scenarios:
  *
- * 1. A slow toe below the detection threshold stays locked at its original
- *    horizontal point and at the supplied floor. The other foot has no declared
- *    contact and the authored hand grip keeps its own timing.
- * 2. A fast linear toe has no bearing window even with declared intent.
- * 3. The shortest admitted four-frame path measures the same stationary toe after
- *    translation. A shorter path refuses before reading toe locations.
- * 4. World goals receive interpolated offsets, while a bone-framed goal retains
- *    its original coordinates.
+ * 1. Track a slow left toe below the movement threshold. Lock its horizontal point
+ *    and shift to the supplied floor, leave the undeclared right foot free and
+ *    preserve the hand grip interval.
+ * 2. Leave a faster toe without a bearing interval. Admit four frames and read the
+ *    translated stationary path across the whole span. Refuse a shorter path
+ *    before reading toes.
+ * 3. Interpolate offsets for world limb goals while keeping bone-framed goals at
+ *    their local coordinates.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases specify detection speed, floor frame, minimum sampling length and kept local goals.
+ * @evidence contracts/development/testing.md#behavioral-verification The contact lock implementation receives deterministic toe readers and typed authored contact windows.
+ * @evidence contracts/development/testing.md#independent-expectations The 0.149 m/s fixture gives a known per-frame shift. Literal floor height, offsets and hand timing supply the other expectations.
  */
 export function test_motions_law_human_contact_window(): void {
+  const savedBone: IAutoMovieMotionHumanContactWindowPersonSupport = {
+    kind: "person",
+    subject: "partner",
+    bone: "rightHand",
+  };
+  const savedRegion: IAutoMovieMotionHumanContactWindowPersonSupport = {
+    kind: "person",
+    subject: "partner",
+    region: "sternum",
+  };
+  TestValidator.equals(
+    "a saved bone keeps its supporter and skeletal destination",
+    personContactSupport(savedBone),
+    { ...savedBone, type: "bone" },
+  );
+  TestValidator.equals(
+    "a saved surface keeps its supporter and surface region",
+    personContactSupport(savedRegion),
+    { ...savedRegion, type: "region" },
+  );
+  TestValidator.equals(
+    "a named surface follows the same destination",
+    personContactSupport({ ...savedRegion, type: "region" }),
+    personContactSupport(savedRegion),
+  );
+
   const hand: IAutoMovieMotionHumanContactWindow = {
     part: "rightHand",
     kind: "grip",
-    from: 0.25,
-    to: 0.75,
+    start: 0.25,
+    end: 0.75,
     support: { kind: "prop", subject: "rail" },
   };
   const foot: IAutoMovieMotionHumanContactWindow = {
     part: "leftFoot",
     kind: "pivot",
-    from: 0.25,
-    to: 0.5,
+    start: 0.25,
+    end: 0.5,
     support: { kind: "prop", subject: "step" },
     socket: "heel",
   };
   const path: HumanContactWindow.IPath = {
     windows: [hand, foot],
-    duration: 0.25,
+    end: 0.25,
     toes: (seconds: number): HumanContactWindow.Toes => ({
       leftFoot: { x: 1 + 0.149 * seconds, y: 0, z: 0 },
       rightFoot: { x: 0, y: 0, z: 1 },
@@ -67,8 +96,8 @@ export function test_motions_law_human_contact_window(): void {
     kept !== undefined &&
       kept.part === "rightHand" &&
       kept.kind === "grip" &&
-      nclose(kept.from, 0.25, ROUNDING) &&
-      nclose(kept.to, 0.75, ROUNDING),
+      nclose(kept.start, 0.25, ROUNDING) &&
+      nclose(kept.end, 0.75, ROUNDING),
   );
   TestValidator.predicate(
     "the detected run extends the intent without changing its contact",
@@ -79,8 +108,8 @@ export function test_motions_law_human_contact_window(): void {
       detected.support.kind === "prop" &&
       detected.support.subject === "step" &&
       detected.socket === "heel" &&
-      nclose(detected.from, 0, ROUNDING) &&
-      nclose(detected.to, 1, ROUNDING),
+      nclose(detected.start, 0, ROUNDING) &&
+      nclose(detected.end, 1, ROUNDING),
   );
   TestValidator.predicate(
     "the slow left toe holds its initial horizontal point and the floor",
@@ -106,8 +135,8 @@ export function test_motions_law_human_contact_window(): void {
   );
   const stationaryShort: HumanContactWindow.IContacts =
     HumanContactWindow.fromPath({
-      duration: 0.05,
-      windows: [{ ...foot, from: 0, to: 1 }],
+      end: 0.05,
+      windows: [{ ...foot, start: 0, end: 1 }],
       toes: (): HumanContactWindow.Toes => ({
         leftFoot: { x: 1, y: 0, z: 0 },
         rightFoot: { x: 0, y: 0, z: 0 },
@@ -116,8 +145,8 @@ export function test_motions_law_human_contact_window(): void {
   TestValidator.predicate(
     "the shortest admitted path keeps the stationary toe at its first frame",
     stationaryShort.windows.length === 1 &&
-      nclose(stationaryShort.windows[0]!.from, 0, ROUNDING) &&
-      nclose(stationaryShort.windows[0]!.to, 1, ROUNDING),
+      nclose(stationaryShort.windows[0]!.start, 0, ROUNDING) &&
+      nclose(stationaryShort.windows[0]!.end, 1, ROUNDING),
   );
   TestValidator.predicate(
     "a short path fails before sampling",
@@ -125,7 +154,7 @@ export function test_motions_law_human_contact_window(): void {
       (): HumanContactWindow.IContacts =>
         HumanContactWindow.fromPath({
           ...path,
-          duration: 1 / 30,
+          end: 1 / 30,
           toes: (): never => {
             throw new Error("Unexpected toe sample");
           },
@@ -148,8 +177,7 @@ export function test_motions_law_human_contact_window(): void {
     joints: {},
     limbs: { leftLeg: left, rightLeg: right },
   };
-  const sampled: IAutoMovieMotionHumanPosture = HumanContactWindow.locked(
-    posture,
+  const lock = HumanContactWindow.prepareLocked(
     {
       windows: [],
       offsets: {
@@ -163,9 +191,9 @@ export function test_motions_law_human_contact_window(): void {
         ],
       },
     },
-    1 / 120,
     1 / 60,
   );
+  const sampled: IAutoMovieMotionHumanPosture = lock(posture, 1 / 120);
   TestValidator.predicate(
     "the half-frame offset moves both world goal coordinates",
     sampled.limbs.leftLeg !== undefined &&

@@ -37,7 +37,8 @@ export namespace AutoMovieHumanInterosseousValley {
     along: number,
   ): number {
     const mid: number = (input.towardThumb + input.towardLittleFinger) / 2;
-    const half: number = Math.abs(input.towardThumb - input.towardLittleFinger) / 2;
+    const half: number =
+      Math.abs(input.towardThumb - input.towardLittleFinger) / 2;
     const ramp: number = Math.min(1, Math.max(0, along));
     return (
       DEPTH_SHARE *
@@ -45,9 +46,7 @@ export namespace AutoMovieHumanInterosseousValley {
       ramp *
       ramp *
       (3 - 2 * ramp) *
-      bump((b - mid) / half).value
+      AutoMovieHumanHandWindow.bump((b - mid) / half).value
     );
   }
 }
-
-const { bump }: typeof AutoMovieHumanHandWindow = AutoMovieHumanHandWindow;

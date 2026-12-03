@@ -11,8 +11,9 @@ import type {
  * Everything that reads a plan trusts its declarations: an author cuts at an
  * event, a reaction aligns to one, the foot audit reads the plant windows. A
  * plan whose event lies outside its action, whose two events share a name,
- * whose window ends before it starts or whose decisive instant lies after its
- * end misleads all of them without any pose looking wrong. `faults` reads those
+ * whose window ends before it starts, whose decisive instant is none of its
+ * events or whose feint lies after its end misleads all of them without any
+ * pose looking wrong. `faults` reads those
  * declarations against what their owners document; `order` and `shared` read
  * the named instants a law's contract speaks of.
  */
@@ -30,38 +31,40 @@ export namespace AutoMovieMotionHumanAuditTiming {
     const eps: number = 1e-9;
     spans.forEach(
       (span: IAutoMovieMotionHumanAuditTiming.ISpan, index: number): void => {
-        const say = (what: string): void => {
-          out.push(`${index} ${span.name}: ${what}`);
-        };
-        const D: number = span.plan.duration;
-        if (!(D > 0)) say(`duration ${D}`);
-        if (!(span.start <= span.entryTime + eps))
-          say(`entered at ${span.entryTime} before its start ${span.start}`);
-        if (!(span.entryTime <= span.end + eps))
-          say(`ends at ${span.end} before its entry ${span.entryTime}`);
-        if (!(span.end <= span.start + D + eps))
-          say(`ends at ${span.end}, after its plan's ${span.start + D}`);
+        const whose: string = `${index} ${span.name}`;
+        const D: number = span.plan.end;
+        if (D <= 0) out.push(`${whose}: duration ${D}`);
+        if (span.offset > span.entryTime + eps)
+          out.push(`${whose}: entered at ${span.entryTime} before its start ${span.offset}`);
+        if (span.entryTime > span.end + eps)
+          out.push(`${whose}: ends at ${span.end} before its entry ${span.entryTime}`);
+        if (span.end > span.offset + D + eps)
+          out.push(`${whose}: ends at ${span.end}, after its plan's ${span.offset + D}`);
         const previous: IAutoMovieMotionHumanAuditTiming.ISpan | undefined =
           spans[index - 1];
-        if (previous !== undefined && !(previous.end <= span.entryTime + eps))
-          say(`entered at ${span.entryTime} before ${previous.name} ends`);
-        const names: Set<string> = new Set();
+        if (previous !== undefined && previous.end > span.entryTime + eps)
+          out.push(`${whose}: entered at ${span.entryTime} before ${previous.name} ends`);
+        const names: string[] = [];
         for (const event of span.plan.events) {
-          if (!(event.share >= 0 && event.share <= 1))
-            say(`event ${event.name} at share ${event.share}`);
-          if (names.has(event.name)) say(`event ${event.name} twice`);
-          names.add(event.name);
+          if (!(event.time >= 0 && event.time <= D))
+            out.push(`${whose}: event ${event.name} at ${event.time} s`);
+          if (names.includes(event.name)) out.push(`${whose}: event ${event.name} twice`);
+          if (!names.includes(event.name)) names.push(event.name);
         }
         for (const c of span.plan.contacts)
-          if (!(c.from >= 0 && c.from <= c.to && c.to <= 1))
-            say(`${c.kind} of ${c.part} from ${c.from} to ${c.to}`);
-        for (const key of ["contact", "feigned"] as const) {
-          const at: number | undefined = span.plan[key];
-          if (at !== undefined && !(at >= 0 && at <= D + eps))
-            say(`${key} at ${at} s of ${D}`);
-        }
+          if (c.start < 0 || c.start > c.end || c.end > 1)
+            out.push(`${whose}: ${c.kind} of ${c.part} from ${c.start} to ${c.end}`);
+        // The contact is one of the events, whose times are read above.
+        if (
+          span.plan.contact !== undefined &&
+          !names.includes(span.plan.contact)
+        )
+          out.push(`${whose}: contact ${span.plan.contact} is none of its events`);
+        const feigned: number | undefined = span.plan.feigned;
+        if (feigned !== undefined && (feigned < 0 || feigned > D + eps))
+          out.push(`${whose}: feigned at ${feigned} s of ${D}`);
         if (span.plan.contact !== undefined && span.plan.feigned !== undefined)
-          say("both a contact and a feigned contact");
+          out.push(`${whose}: both a contact and a feigned contact`);
       },
     );
     return out;
@@ -85,7 +88,7 @@ export namespace AutoMovieMotionHumanAuditTiming {
       throw new Error(
         `${span.name} declares no event ${event}; it declares ${span.plan.events.map((e: IAutoMovieMotionEvent): string => e.name).join(", ") || "none"}`,
       );
-    return span.start + found.share * span.plan.duration;
+    return span.offset + found.time;
   }
 
   /*
@@ -110,9 +113,9 @@ export namespace AutoMovieMotionHumanAuditTiming {
         out.push(`${span.name}: no event ${name}`);
         continue;
       }
-      if (last !== undefined && !(found.share >= last.share))
+      if (last !== undefined && found.time < last.time)
         out.push(
-          `${span.name}: ${name} at share ${found.share} before ${last.name} at ${last.share}`,
+          `${span.name}: ${name} at ${found.time} s before ${last.name} at ${last.time}`,
         );
       last = found;
     }

@@ -12,7 +12,7 @@ export namespace IAutoMoviePreparePlaybackTimeline {
    * supplied shot ids, missing referenced shots and a first-entry transition.
    * Extra supplied shots are indexed but do not add playback entries.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New mutable playback entries and total runtime in output seconds. Entry
      * starts subtract incoming transition duration from the prior cursor, so
@@ -24,21 +24,20 @@ export namespace IAutoMoviePreparePlaybackTimeline {
      * new wrappers but shot references are borrowed; keep shots stable while
      * consuming the prepared layout.
      */
-    shotById: ReadonlyMap<
-      string,
-      {
-        /**
-         * Original supplied shot object, not a clone. Its id is the index key
-         * and its duration provides the untrimmed playback length.
-         */
-        shot: IAutoMovieShot;
-        /**
-         * Zero-based position in the supplied shots array, retained for
-         * diagnostics and event-source provenance; it is not a sequence-entry
-         * index.
-         */
-        index: number;
-      }
-    >;
-  };
+    shotById: ReadonlyMap<string, IResultShotByIdEntry>;
+  }
+
+  /** The `shotById` of `IResult`. */
+  export interface IResultShotByIdEntry {
+    /**
+     * Original supplied shot object, not a clone. Its id is the index key and
+     * its duration provides the untrimmed playback length.
+     */
+    shot: IAutoMovieShot;
+    /**
+     * Zero-based position in the supplied shots array, retained for diagnostics
+     * and event-source provenance; it is not a sequence-entry index.
+     */
+    index: number;
+  }
 }

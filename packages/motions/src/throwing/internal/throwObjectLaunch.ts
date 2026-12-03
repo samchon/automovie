@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity, AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieEngineAir, AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
@@ -32,8 +32,8 @@ export namespace throwObjectLaunch {
           {
             part: `${side}Hand`,
             kind: "grip",
-            from: 0,
-            to: release,
+            start: 0,
+            end: release,
             support: { kind: "prop", subject: prop },
           },
         ];
@@ -51,7 +51,7 @@ export namespace throwObjectLaunch {
    */
   export function launches(
     prop: string | undefined,
-    attitude: IAutoMovieProjectile.Attitude | undefined,
+    attitude: IAutoMovieProjectile.IAttitude | undefined,
     launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch,
   ): IAutoMovieMotionPropLaunch[] {
     return prop === undefined
@@ -59,7 +59,7 @@ export namespace throwObjectLaunch {
       : [
           {
             prop,
-            seconds: launch.seconds,
+            time: launch.time,
             point: launch.point,
             velocity: launch.velocity,
             ...(attitude === undefined ? {} : { attitude }),
@@ -72,51 +72,56 @@ export namespace throwObjectLaunch {
    * target, rising at a given angle: the range equation solved for the speed,
    * `v^2 = g d^2 / (2 cos^2(a) (d tan(a) - h))` over the horizontal distance
    * `d` and the target's height `h` above the release.
-   * Parameter release: The release point, world metres.
-   * Parameter target: The target point, world metres.
    * Parameter degrees: The release's rise above the horizontal, degrees.
-   * Returns: The velocity, world metres per second, or undefined when no path
-   * at that angle reaches the target (it lies straight above, or above the
-   * line the angle rises along).
+   * Returns: The reader of the velocity, world metres per second, from the
+   * release point and the target point, world metres, or undefined when no path
+   * at that angle reaches the target (it lies straight above, or above the line
+   * the angle rises along).
    */
-  export function aimed(
+  export function prepareAimed(
+    degrees: number,
+  ): (
     release: IAutoMovieVector3,
     target: IAutoMovieVector3,
-    degrees: number,
-  ): IAutoMovieVector3 | undefined {
-    const dx: number = target.x - release.x;
-    const dz: number = target.z - release.z;
-    const d: number = Math.hypot(dx, dz);
+  ) => IAutoMovieVector3 | undefined {
     const angle: number = (degrees * Math.PI) / 180;
-    const lift: number = d * Math.tan(angle) - (target.y - release.y);
-    if (!(d > 1e-6 && lift > 0)) return undefined;
-    const speed: number = Math.sqrt(
-      (AutoMovieEngineGravity.STANDARD * d * d) / (2 * Math.cos(angle) ** 2 * lift),
-    );
-    return {
-      x: (dx / d) * speed * Math.cos(angle),
-      y: speed * Math.sin(angle),
-      z: (dz / d) * speed * Math.cos(angle),
+    const tangent: number = Math.tan(angle);
+    const cosine: number = Math.cos(angle);
+    const sine: number = Math.sin(angle);
+    const square: number = 2 * cosine ** 2;
+    return (
+      release: IAutoMovieVector3,
+      target: IAutoMovieVector3,
+    ): IAutoMovieVector3 | undefined => {
+      const dx: number = target.x - release.x;
+      const dz: number = target.z - release.z;
+      const d: number = Math.hypot(dx, dz);
+      const lift: number = d * tangent - (target.y - release.y);
+      if (d <= 1e-6 || lift <= 0) return undefined;
+      const speed: number = Math.sqrt(
+        (AutoMovieEngineGravity.STANDARD * d * d) / (square * lift),
+      );
+      return {
+        x: (dx / d) * speed * cosine,
+        y: speed * sine,
+        z: (dz / d) * speed * cosine,
+      };
     };
   }
 
   /*
-   * A point of a launch's drag-free path.
+   * A launch's drag-free path.
    * Parameter launch: The launch.
-   * Parameter seconds: Seconds after the release.
-   * Returns: World metres.
+   * Returns: The reader of its point, world metres, at seconds after the release.
    */
-  export function path(
+  export function preparePath(
     launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineAir.projectileAt(
-      {
-        origin: launch.point,
-        velocity: launch.velocity,
-        gravity: AutoMovieEngineGravity.DOWN,
-      },
-      seconds,
-    ).position;
+  ): (t: number) => IAutoMovieVector3 {
+    const projectile = AutoMovieEngineAir.prepareProjectile({
+      origin: launch.point,
+      velocity: launch.velocity,
+      gravity: AutoMovieEngineGravity.DOWN,
+    });
+    return (t: number): IAutoMovieVector3 => projectile(t).position;
   }
 }

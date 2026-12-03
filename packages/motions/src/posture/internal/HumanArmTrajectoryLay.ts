@@ -1,212 +1,292 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { HumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
-import { HumanArmTrajectoryClear as Clear } from "./HumanArmTrajectoryClear";
-import { HumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import { prepareHumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
+import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
+import { prepareHumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";
+import type { IHumanArmTrajectoryLayLaid } from "./IHumanArmTrajectoryLayLaid";
 
 /*
- * One transport of a laid course between two waypoints already laid
+ * One transport of a laid trajectory between two waypoints already laid
  * (`HumanArmTrajectoryLaid.admitted`), on the blend of its ends and the detours
  * laid on it (`HumanArmTrajectoryClear`): the arcs are read on the base of its
  * first waypoint, the arms' own travel. The pace is the law's own on the
  * transport: `UNIT` times its straight arc (no detour) over its seconds, read
- * where it is first laid. The transport's waypoints are written into the
- * course.
- * Parameter scope: The course and what it is read on.
+ * where it is first laid.
+ * Parameter scope: What the trajectory is read on.
  * Parameter from: The transport's first waypoint.
  * Parameter to: Its last waypoint.
- * Parameter detours: The detours laid on it.
- * Parameter known: The pace read where it was first laid; read here when absent.
- * Returns: The share of the path each of its waypoints stands at, its pace and
- * whether it follows a straight wrist path.
+ * Returns: The reader, at the trajectory's coordinates, each arm's at each
+ * waypoint, the detours laid on the transport and the pace read where it was
+ * first laid, read there when absent, of the ratio of the path each of its
+ * waypoints stands at, its pace, whether it follows a straight wrist path and
+ * each arm's coordinates at its waypoints.
  */
-export function HumanArmTrajectoryLay(
-  scope: HumanArmTrajectoryLay.IScope,
+export function prepareHumanArmTrajectoryLay(
+  scope: Omit<IHumanArmTrajectoryLayScope, "x">,
   from: number,
   to: number,
-  detours: readonly Clear.IDetour[],
+): (
+  x: readonly (readonly (readonly number[])[])[],
+  detours: readonly HumanArmTrajectoryClear.IDetour[],
   known?: number,
-): HumanArmTrajectoryLay.ILaid {
-  const { context, read, x, times }: HumanArmTrajectoryLay.IScope = scope;
-  const shares: number[] = [];
-  shares[from] = 0;
-  shares[to] = 1;
-  const seconds: number = times[to]! - times[from]!;
-  if (!(seconds > 0)) return { shares, pace: known ?? 0, effector: false };
-  const ends: [readonly number[], readonly number[]][] = x.map(
-    (arm: number[][]): [readonly number[], readonly number[]] => [
-      arm[from]!,
-      arm[to]!,
-    ],
+) => IHumanArmTrajectoryLayTransport {
+  const { context, read, times }: Omit<IHumanArmTrajectoryLayScope, "x"> =
+    scope;
+  const start: number = times[from]!;
+  const length: number = times[to]! - start;
+  const arms: readonly IArm[] = context.setups.map(
+    (setup: IAutoMovieMotionHumanArmGeometry.ISetup, a: number): IArm => {
+      const { sites }: IHumanArmTrajectoryLayScope["read"]["arms"][number] =
+        read.arms[a]!;
+      const leaves: HumanArmTrajectoryModel.ISite | undefined = sites[from];
+      const meets: HumanArmTrajectoryModel.ISite | undefined = sites[to];
+      return {
+        setup,
+        start: context.frames[a]![from]!,
+        end: context.frames[a]![to]!,
+        ranged: HumanArmTrajectoryModel.prepareRanged(context, a),
+        placing: preparePlaceHumanArm(setup, false)(context.frames[a]![from]!),
+        effector: prepareHumanArmTrajectoryEffector(setup),
+        contact:
+          leaves?.rotation !== undefined
+            ? leaves.contact
+            : meets?.rotation !== undefined
+              ? meets.contact
+              : undefined,
+      };
+    },
   );
-  const path = (a: number, share: number): number[] => {
-    const out: number[] = mix(ends[a]![0], ends[a]![1], share);
-    for (const detour of detours) {
-      const w: number = Clear.bump(share, detour.share);
-      if (w > 0)
-        detour.delta[a]!.forEach((v: number, d: number): void => {
-          out[d]! += w * v;
-        });
-    }
-    return out;
-  };
-  const placed = (
-    share: number,
-  ): IAutoMovieMotionHumanArmGeometry.IPlaced[] =>
-    ends.map(
+  const bridge: ReturnType<typeof prepareHumanArmTrajectoryBridge> =
+    prepareHumanArmTrajectoryBridge(times.slice(from, to + 1));
+  // The waypoints on the minimum-jerk time law (Flash and Hogan 1985): the
+  // ratio of the arc reached at a ratio `w` of the span is `10 w^3 - 15 w^4 +
+  // 6 w^5`, whose peak speed is `HumanArmTrajectoryModel.UNIT` times the arc
+  // over the span, the law's own pace on a straight lay.
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const reached: readonly number[] = times
+    .slice(from + 1, to)
+    .map((t: number): number => share((t - start) / length));
+  // Each waypoint's place along the transport, at its waypoint.
+  function along(inner: readonly number[]): number[] {
+    const places: number[] = [];
+    places[from] = 0;
+    places[to] = 1;
+    inner.forEach((ratio: number, i: number): void => {
+      places[from + 1 + i] = ratio;
+    });
+    return places;
+  }
+  return (
+    x: readonly (readonly (readonly number[])[])[],
+    detours: readonly HumanArmTrajectoryClear.IDetour[],
+    known?: number,
+  ): IHumanArmTrajectoryLayTransport => {
+    if (length <= 0)
+      return {
+        ratios: along([]),
+        pace: known ?? 0,
+        effector: false,
+        poses: undefined,
+      };
+    const ends: [readonly number[], readonly number[]][] = x.map(
       (
-        _: [readonly number[], readonly number[]],
-        a: number,
-      ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        G.placed(
-          context.setups[a]!,
-          context.frames[a]![from]!,
-          M.ranged(context, a, path(a, share)),
-          false,
-        ),
+        arm: readonly (readonly number[])[],
+      ): [readonly number[], readonly number[]] => [arm[from]!, arm[to]!],
     );
-  const along: number[] = [0];
-  let before: IAutoMovieMotionHumanArmGeometry.IPlaced[] = placed(0);
-  for (let s: number = 1; s <= ARC; ++s) {
-    const now: IAutoMovieMotionHumanArmGeometry.IPlaced[] = placed(s / ARC);
-    let step: number = 0;
-    now.forEach(
-      (arm: IAutoMovieMotionHumanArmGeometry.IPlaced, a: number): void => {
-        for (const p of T.SPEED)
+    const bumps: readonly IBump[] = detours.map(
+      ({ ratio, delta }: HumanArmTrajectoryClear.IDetour): IBump => ({
+        weight: HumanArmTrajectoryClear.prepareBump(ratio),
+        delta,
+      }),
+    );
+    function path(a: number, ratio: number): number[] {
+      const out: number[] = mix(ends[a]![0], ends[a]![1], ratio);
+      for (const { weight, delta } of bumps) {
+        const w: number = weight(ratio);
+        if (w > 0)
+          delta[a]!.forEach((v: number, d: number): void => {
+            out[d]! += w * v;
+          });
+      }
+      return out;
+    }
+    function placed(
+      ratio: number,
+    ): IAutoMovieMotionHumanArmGeometry.IPlaced[] {
+      return arms.map(
+        (
+          arm: IArm,
+          a: number,
+        ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+          arm.placing(arm.ranged(path(a, ratio))),
+      );
+    }
+    const arcs: number[] = [0];
+    let before: IAutoMovieMotionHumanArmGeometry.IPlaced[] = placed(0);
+    for (let s: number = 1; s <= ARC; ++s) {
+      const now: IAutoMovieMotionHumanArmGeometry.IPlaced[] = placed(s / ARC);
+      let step: number = 0;
+      for (let a: number = 0; a < now.length; ++a)
+        for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
           step = Math.max(
             step,
             AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(arm.probes[p]![0], before[a]!.probes[p]![0]),
+              AutoMovieEngineVector3.subtract(
+                now[a]!.probes[p]![0],
+                before[a]!.probes[p]![0],
+              ),
             ),
           );
-      },
-    );
-    along.push(along[s - 1]! + step);
-    before = now;
-  }
-  const arc: number = along[ARC]!;
-  const pace: number = known ?? (M.UNIT * arc) / seconds;
-
-  // A single interval has a pace but no interior waypoint to lay.
-  if (to - from === 1) return { shares, pace, effector: false };
-
-  // A straight wrist path is the first option. Its endpoints are
-  // expressed in their own carrier frames, so a moving base never
-  // changes the path the arm itself takes. The joint arc retains the
-  // original pace and is the alternative when the wrist path fails.
-  if (known === undefined) {
-    const solvers: ReturnType<typeof HumanArmTrajectoryEffector>[] =
-      ends.map(
-        (
-          [p, q],
-          a: number,
-        ): ReturnType<typeof HumanArmTrajectoryEffector> =>
-          HumanArmTrajectoryEffector(
-            context.setups[a]!,
-            { frame: context.frames[a]![from]!, coordinates: p },
-            { frame: context.frames[a]![to]!, coordinates: q },
-            read.arms[a]!.sites[from]?.rotation !== undefined
-              ? read.arms[a]!.sites[from]!.contact
-              : read.arms[a]!.sites[to]?.rotation !== undefined
-                ? read.arms[a]!.sites[to]!.contact
-                : undefined,
-          ),
-      );
-    const tried: number[][][] | undefined = HumanArmTrajectoryBridge(
-      times.slice(from, to + 1),
-      ends,
-      solvers,
-      path,
-    );
-    if (tried !== undefined) {
-      for (let k: number = from + 1; k < to; ++k) {
-        shares[k] = AutoMovieEngineMotionSampling.minimumJerkShare((times[k]! - times[from]!) / seconds);
-        x.forEach((arm: number[][], a: number): void => {
-          arm[k] = M.ranged(context, a, tried[a]![k - from]!);
-        });
-      }
-      return { shares, pace, effector: true };
+      arcs.push(arcs[s - 1]! + step);
+      before = now;
     }
-  }
+    const arc: number = arcs[ARC]!;
+    const pace: number = known ?? (HumanArmTrajectoryModel.UNIT * arc) / length;
 
-  // The waypoints on the minimum-jerk time law of the arc (Flash and
-  // Hogan 1985): the share of the arc reached at a share `w` of the span
-  // is `10 w^3 - 15 w^4 + 6 w^5`, whose peak speed is `M.UNIT` times the
-  // arc over the span, the law's own pace on a straight lay. A detour's
-  // longer arc, or a base whose own change adds to a probe's step, can
-  // pass the pace; the reading below refuses that stretch to the
-  // optimiser, which alone may leave the closed form.
-  let s: number = 1;
-  for (let k: number = from + 1; k < to; ++k) {
-    const w: number = (times[k]! - times[from]!) / seconds;
-    const reached: number = arc * AutoMovieEngineMotionSampling.minimumJerkShare(w);
-    while (s < ARC && along[s]! < reached) ++s;
-    const span: number = along[s]! - along[s - 1]!;
-    const share: number =
-      (s - 1 + (span > 1e-12 ? (reached - along[s - 1]!) / span : 0)) / ARC;
-    shares[k] = share;
-    x.forEach((arm: number[][], a: number): void => {
-      arm[k] = M.ranged(context, a, path(a, share));
-    });
-  }
-  return { shares, pace, effector: false };
+    // A single interval has a pace but no interior waypoint to lay.
+    if (to - from === 1)
+      return { ratios: along([]), pace, effector: false, poses: undefined };
+
+    // A straight wrist path is the first option. Its endpoints are
+    // expressed in their own carrier frames, so a moving base never
+    // changes the path the arm itself takes. The joint arc retains the
+    // original pace and is the alternative when the wrist path fails.
+    if (known === undefined) {
+      const tried: number[][][] | undefined = bridge(
+        ends,
+        arms.map(
+          (
+            arm: IArm,
+            a: number,
+          ): ReturnType<ReturnType<typeof prepareHumanArmTrajectoryEffector>> =>
+            arm.effector(
+              { frame: arm.start, coordinates: ends[a]![0] },
+              { frame: arm.end, coordinates: ends[a]![1] },
+              arm.contact,
+            ),
+        ),
+        path,
+      );
+      if (tried !== undefined)
+        return {
+          ratios: along(reached),
+          pace,
+          effector: true,
+          poses: tried.map((rows: number[][], a: number): number[][] =>
+            rows
+              .slice(1, -1)
+              .map((row: number[]): number[] => arms[a]!.ranged(row)),
+          ),
+        };
+    }
+
+    // The waypoints on the minimum-jerk time law of the arc. A detour's
+    // longer arc, or a base whose own change adds to a probe's step, can
+    // pass the pace; the reading below refuses that stretch to the
+    // optimiser, which alone may leave the closed form.
+    const ratios: number[] = [];
+    let s: number = 1;
+    for (const w of reached) {
+      const distance: number = arc * w;
+      while (s < ARC && arcs[s]! < distance) ++s;
+      const span: number = arcs[s]! - arcs[s - 1]!;
+      ratios.push(
+        (s - 1 + (span > 1e-12 ? (distance - arcs[s - 1]!) / span : 0)) / ARC,
+      );
+    }
+    return {
+      ratios: along(ratios),
+      pace,
+      effector: false,
+      poses: arms.map((arm: IArm, a: number): number[][] =>
+        ratios.map((ratio: number): number[] => arm.ranged(path(a, ratio))),
+      ),
+    };
+  };
 }
 
 /*
- * A laid transport's course and result.
+ * A laid transport and where it puts the arms.
  */
-export namespace HumanArmTrajectoryLay {
+export interface IHumanArmTrajectoryLayTransport
+  extends IHumanArmTrajectoryLayLaid {
   /*
-   * The course a transport is laid into and what it is read on.
+   * Each arm's coordinates at the transport's waypoints between its ends; none
+   * where it has none to lay.
    */
-  export interface IScope {
-    /*
-     * The context of the course's waypoints.
-     */
-    context: M.IContext;
-
-    /*
-     * The problem as read (in the mirror image where the first arm is left).
-     */
-    read: HumanArmTrajectory.IProblem;
-
-    /*
-     * The course's coordinates, each arm's at each waypoint, written into.
-     */
-    x: number[][][];
-
-    /*
-     * The waypoints' seconds.
-     */
-    times: readonly number[];
-  }
-
-  /*
-   * A laid transport.
-   */
-  export interface ILaid {
-    /*
-     * Each waypoint's progress along this transport.
-     */
-    shares: number[];
-    /*
-     * The original joint arc's speed bound, metres per second.
-     */
-    pace: number;
-    /*
-     * The transport follows a straight wrist path in the carrier frame.
-     */
-    effector: boolean;
-  }
+  poses: number[][][] | undefined;
 }
 
 /*
- * A blend of two coordinate lists by a share.
+ * What every lay of a transport reads of one arm.
+ */
+interface IArm {
+  /*
+   * Its setup.
+   */
+  setup: IAutoMovieMotionHumanArmGeometry.ISetup;
+
+  /*
+   * Its frame at the transport's first waypoint.
+   */
+  start: IAutoMovieMotionHumanArmGeometry.IFrame;
+
+  /*
+   * Its frame at the last.
+   */
+  end: IAutoMovieMotionHumanArmGeometry.IFrame;
+
+  /*
+   * Its coordinates projected onto their ranges.
+   */
+  ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged>;
+
+  /*
+   * Its coordinates placed in its frame at the first waypoint.
+   */
+  placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>;
+
+  /*
+   * Its straight wrist paths.
+   */
+  effector: ReturnType<typeof prepareHumanArmTrajectoryEffector>;
+
+  /*
+   * The contact of the site an end holds with an attitude; none without one.
+   */
+  contact: IAutoMovieVector3 | undefined;
+}
+
+/*
+ * A detour as the path takes it.
+ */
+interface IBump {
+  /*
+   * Its weight at a ratio of the path.
+   */
+  weight: ReturnType<typeof HumanArmTrajectoryClear.prepareBump>;
+
+  /*
+   * Each arm's change.
+   */
+  delta: readonly (readonly number[])[];
+}
+
+/*
+ * A blend of two coordinate lists by a weight.
  */
 function mix(p: readonly number[], q: readonly number[], w: number): number[] {
   return p.map((v: number, d: number): number => v + (q[d]! - v) * w);

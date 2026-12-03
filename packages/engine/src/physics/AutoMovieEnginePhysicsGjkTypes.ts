@@ -1,25 +1,42 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-/** Type-only contracts for support-mapped convex-solid distance queries. */
+/** Support and signed-distance contracts for the convex GJK queries. */
 export namespace AutoMovieEnginePhysicsGjkTypes {
   /** World support point in the given direction. */
   export type Support = (direction: IAutoMovieVector3) => IAutoMovieVector3;
 
-  /** A convex solid: the convex hull of its core's points widened by a radius. */
+  /** Convex hull of the supplied points widened by a closed ball. */
   export interface ISolid {
-    /** The core's points, world metres; at least one. */
+    /** Ordered, nonempty core vertices in one query frame, metres. */
     points: readonly IAutoMovieVector3[];
 
-    /** The radius the core is widened by, metres. */
+    /** Finite nonnegative widening radius, metres. */
     radius: number;
   }
 
-  /** Bounds on two solids' signed distance. */
+  /** Enclosure of the signed distance, positive outside and negative inside. */
   export interface IBound {
-    /** A lower bound, metres; negative infinity where the cores meet, so no bound below is known. */
-    lower: number;
+    /** Proved lower endpoint, metres, or negative infinity. */
+    readonly lower: number;
 
-    /** An upper bound, metres. */
-    upper: number;
+    /** Proved upper endpoint, metres, or positive infinity. */
+    readonly upper: number;
+
+    /**
+     * Direction of the support plane that proved the positive lower endpoint.
+     * It has arbitrary positive scale and belongs to this result. Reuse it
+     * explicitly for the same ordered pair in the same frame.
+     */
+    readonly axis?: IAutoMovieVector3;
   }
+
+  /** Read a prepared shape pair at two parent poses in the same query frame. */
+  export type PlacedPairBounds = (
+    a: IAutoMovieRigidTransform,
+    b: IAutoMovieRigidTransform,
+    axis?: IAutoMovieVector3,
+  ) => IBound;
 }

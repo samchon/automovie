@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
@@ -129,19 +128,21 @@ export namespace ConstructionSplitCompose {
   /** The split node of a fixture call. */
   export function split(o: IOptions): IAutoMovieConstructionSplit {
     const spacing: number = o.spacing ?? (o.two === true ? 0.0075 : 0.015);
-    const child = (
+    function child(
       name: string,
       x: number,
       lean: number,
-    ): IAutoMovieConstructionSplit.IChild => ({
-      band: "band." + name,
-      part: finger(name, x, lean, o.from ?? -0.012),
-      partFace: name,
-      partEnd: "bottom",
-      rail: (o.compose === null ? 12 + RAIL : RAIL) / 1000,
-      correspondence: "length",
-      ...(o.cut !== undefined && name === "f.1" ? { cut: o.cut } : {}),
-    });
+    ): IAutoMovieConstructionSplit.IChild {
+      return {
+        band: "band." + name,
+        part: finger(name, x, lean, o.from ?? -0.012),
+        partFace: name,
+        partEnd: "bottom",
+        rail: (o.compose === null ? 12 + RAIL : RAIL) / 1000,
+        correspondence: "length",
+        ...(o.cut !== undefined && name === "f.1" ? { cut: o.cut } : {}),
+      };
+    }
     return {
       type: "split",
       name: "split.composed",
@@ -150,7 +151,9 @@ export namespace ConstructionSplitCompose {
       hostEnd: "top",
       seam: { startPhaseRad: -1, endPhaseRad: 1 },
       ...(o.profile === undefined ? {} : { profile: o.profile }),
-      ...(o.two === true ? {} : { outer: [{ seam: { startPhaseRad: -2.4, endPhaseRad: 2.4 } }] }),
+      ...(o.two === true
+        ? {}
+        : { outer: [{ seam: { startPhaseRad: -2.4, endPhaseRad: 2.4 } }] }),
       count: COLUMNS,
       rows: 4,
       children:

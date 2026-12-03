@@ -1,4 +1,4 @@
-import { adjacentFloat64 } from "../../math/internal/adjacentFloat64";
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AirborneQuadratureAggregateTypes } from "./AirborneQuadratureAggregateTypes";
 
 /*
@@ -10,53 +10,22 @@ import type { AirborneQuadratureAggregateTypes } from "./AirborneQuadratureAggre
  * Parameter first: The first actual Simpson panel.
  * Parameter components: Fixed nonnegative error components, independent of the
  * whole integral.
- * Returns: A call-owned tree with fresh integral snapshots and borrowed
- * read-only roundoff totals.
+ * Returns: The first panel's tree and the operations that read a tree or return
+ * the next one.
  */
-export function AirborneQuadratureAggregate<
+export function prepareAirborneQuadratureAggregate<
   Panel extends AirborneQuadratureAggregateTypes.IPanel,
 >(
   first: Panel,
   components: (error: readonly number[]) => readonly number[],
-): AirborneQuadratureAggregateTypes.ITree<Panel> {
-  /*
-   * Numeric subtree totals, with an explicit parent for local refresh.
-   */
-  interface IBase {
-    parent: IBranch | null;
-    value: number[];
-    roundoff: number[];
-    sum: number[];
-    maximum: number[];
-    first: number;
-  }
-  /*
-   * An actual live panel and its fixed derived error coordinates.
-   */
-  interface ILeaf extends IBase {
-    kind: "leaf";
-    panel: Panel;
-  }
-  /*
-   * A binary partition whose aggregates enclose both current children.
-   */
-  interface IBranch extends IBase {
-    kind: "branch";
-    left: INode;
-    right: INode;
-  }
-  /*
-   * The discriminant makes a panel and child pair mutually exclusive.
-   */
-  type INode = ILeaf | IBranch;
-  /*
-   * The live leaves by panel; a replaced panel leaves it, and it dies with the tree.
-   */
-  const index: Map<Panel, ILeaf> = new Map<Panel, ILeaf>();
-  let width: number | undefined;
-  const leaf: (panel: Panel) => ILeaf = (panel: Panel): ILeaf => {
-    const error: number[] = [...components(panel.error)];
-    width ??= error.length;
+): AirborneQuadratureAggregateTypes.IAggregate<Panel> {
+  type ILeaf = AirborneQuadratureAggregateTypes.ILeaf<Panel>;
+  type IBranch = AirborneQuadratureAggregateTypes.IBranch<Panel>;
+  type INode = AirborneQuadratureAggregateTypes.INode<Panel>;
+  type IPlace = AirborneQuadratureAggregateTypes.IPlace<Panel>;
+  const initial: readonly number[] = [...components(first.error)];
+  const width: number = initial.length;
+  function leaf(panel: Panel, error: readonly number[]): ILeaf {
     if (
       width === 0 ||
       error.length !== width ||
@@ -65,43 +34,49 @@ export function AirborneQuadratureAggregate<
       throw new Error(
         "A quadrature aggregate needs fixed nonnegative error components",
       );
-    const node: ILeaf = {
+    return {
       kind: "leaf",
       panel,
-      parent: null,
       value: [...panel.value],
       roundoff: panel.value.map((): number => 0),
       sum: error,
       maximum: [...error],
-      first: panel.a,
+      start: panel.start,
     };
-    index.set(panel, node);
-    return node;
-  };
-  let root: INode = leaf(first);
-  const refresh: (node: IBranch) => void = (node: IBranch): void => {
-    const { left, right }: IBranch = node;
-    for (let i: number = 0; i < node.value.length; i++) {
+  }
+  function join(left: INode, right: INode, length: number): IBranch {
+    const value: number[] = [];
+    const roundoff: number[] = [];
+    for (let i: number = 0; i < length; i++) {
       const a: number = left.value[i]!;
       const b: number = right.value[i]!;
       const sum: number = a + b;
       const back: number = sum - a;
       const lost: number = a - (sum - back) + (b - back);
-      node.value[i] = sum;
-      node.roundoff[i] = upperSum(
+      value[i] = sum;
+      roundoff[i] = upperSum(
         upperSum(left.roundoff[i]!, right.roundoff[i]!),
         Math.abs(lost),
       );
     }
-    for (let i: number = 0; i < width!; i++) {
-      node.sum[i] = upperSum(left.sum[i]!, right.sum[i]!);
-      node.maximum[i] = Math.max(left.maximum[i]!, right.maximum[i]!);
+    const sum: number[] = [];
+    const maximum: number[] = [];
+    for (let i: number = 0; i < width; i++) {
+      sum[i] = upperSum(left.sum[i]!, right.sum[i]!);
+      maximum[i] = Math.max(left.maximum[i]!, right.maximum[i]!);
     }
-    node.first = Math.min(left.first, right.first);
-  };
-  const weightsValid: (weights: readonly number[]) => void = (
-    weights: readonly number[],
-  ): void => {
+    return {
+      kind: "branch",
+      left,
+      right,
+      value,
+      roundoff,
+      sum,
+      maximum,
+      start: Math.min(left.start, right.start),
+    };
+  }
+  function weightsValid(weights: readonly number[]): void {
     if (
       weights.length !== width ||
       !weights.every((v: number): boolean => v >= 0)
@@ -109,96 +84,109 @@ export function AirborneQuadratureAggregate<
       throw new Error(
         "A quadrature aggregate needs matching nonnegative weights",
       );
-  };
+  }
   return {
-    read: (): AirborneQuadratureAggregateTypes.IRead => ({
+    root: leaf(first, initial),
+    read: (root: INode): AirborneQuadratureAggregateTypes.IRead => ({
       value: [...root.value],
       roundoff: root.roundoff,
     }),
-    estimate: (weights: readonly number[], roundoff: number): number => {
+    prepareWeighed: (
+      root: INode,
+      weights: readonly number[],
+    ): AirborneQuadratureAggregateTypes.IWeighed<Panel> => {
       weightsValid(weights);
-      if (!(roundoff >= 0))
-        throw new Error("A quadrature roundoff measure must be nonnegative");
-      let total: number = roundoff;
-      for (let i: number = 0; i < width!; i++) {
-        const component: number = root.sum[i]!;
-        const weight: number = weights[i]!;
-        if (component === 0 || weight === 0) continue;
-        const product: number = component * weight;
-        const bound: number =
-          product === Number.MAX_VALUE
-            ? Infinity
-            : adjacentFloat64(product, true);
-        total = upperSum(total, bound);
-      }
-      return total;
-    },
-    worst: (weights: readonly number[]): Panel => {
-      weightsValid(weights);
-      let best: ILeaf | undefined;
-      let largest: number = -1;
-      const visit: (node: INode, bound: number) => void = (
-        node: INode,
-        bound: number,
-      ): void => {
-        if (
-          bound < largest ||
-          (bound === largest && best !== undefined && node.first >= best.first)
-        )
-          return;
-        if (node.kind === "leaf") {
-          const score: number = weighted(node.sum, weights);
-          if (
-            score > largest ||
-            (score === largest &&
-              (best === undefined || node.first < best.first))
-          ) {
-            largest = score;
-            best = node;
+      return {
+        estimate: (roundoff: number): number => {
+          if (roundoff < 0)
+            throw new Error("A quadrature roundoff measure must be nonnegative");
+          let total: number = roundoff;
+          for (let i: number = 0; i < width; i++) {
+            const component: number = root.sum[i]!;
+            const weight: number = weights[i]!;
+            if (component === 0 || weight === 0) continue;
+            const product: number = component * weight;
+            const bound: number =
+              product === Number.MAX_VALUE
+                ? Infinity
+                : AutoMovieEngineMath.adjacentFloat64(product, true);
+            total = upperSum(total, bound);
           }
-          return;
-        }
-        const left: number = weighted(node.left.maximum, weights);
-        const right: number = weighted(node.right.maximum, weights);
-        if (
-          left > right ||
-          (left === right && node.left.first <= node.right.first)
-        ) {
-          visit(node.left, left);
-          visit(node.right, right);
-        } else {
-          visit(node.right, right);
-          visit(node.left, left);
-        }
+          return total;
+        },
+        worst: (): IPlace => {
+          interface IBest {
+            readonly place: IPlace | undefined;
+            readonly largest: number;
+          }
+          function visit(
+            best: IBest,
+            node: INode,
+            bound: number,
+            branches: readonly IBranch[],
+          ): IBest {
+            if (
+              bound < best.largest ||
+              (bound === best.largest &&
+                best.place !== undefined &&
+                node.start >= best.place.leaf.start)
+            )
+              return best;
+            if (node.kind === "leaf") {
+              const score: number = weighted(node.sum, weights);
+              return score > best.largest ||
+                (score === best.largest &&
+                  (best.place === undefined ||
+                    node.start < best.place.leaf.start))
+                ? { place: { leaf: node, branches }, largest: score }
+                : best;
+            }
+            const left: number = weighted(node.left.maximum, weights);
+            const right: number = weighted(node.right.maximum, weights);
+            const path: readonly IBranch[] = [...branches, node];
+            return left > right ||
+              (left === right && node.left.start <= node.right.start)
+              ? visit(visit(best, node.left, left, path), node.right, right, path)
+              : visit(visit(best, node.right, right, path), node.left, left, path);
+          }
+          return visit(
+            { place: undefined, largest: -1 },
+            root,
+            weighted(root.maximum, weights),
+            [],
+          ).place!;
+        },
       };
-      visit(root, weighted(root.maximum, weights));
-      return best!.panel;
     },
-    replace: (previous: Panel, leftPanel: Panel, rightPanel: Panel): void => {
-      const old: ILeaf | undefined = index.get(previous);
-      if (old === undefined)
+    replace: (
+      root: INode,
+      { leaf: old, branches }: IPlace,
+      leftPanel: Panel,
+      rightPanel: Panel,
+    ): INode => {
+      if (
+        (branches[0] ?? old) !== root ||
+        branches.some(
+          ({ left, right }: IBranch, i: number): boolean =>
+            left !== (branches[i + 1] ?? old) &&
+            right !== (branches[i + 1] ?? old),
+        )
+      )
         throw new Error("Only a live quadrature panel can be replaced");
-      const left: ILeaf = leaf(leftPanel);
-      const right: ILeaf = leaf(rightPanel);
-      const parent: IBranch = {
-        kind: "branch",
-        parent: old.parent,
-        left,
-        right,
-        value: Array.from({ length: old.value.length }, (): number => 0),
-        roundoff: Array.from({ length: old.value.length }, (): number => 0),
-        sum: Array.from({ length: width! }, (): number => 0),
-        maximum: Array.from({ length: width! }, (): number => 0),
-        first: old.first,
-      };
-      left.parent = parent;
-      right.parent = parent;
-      if (old.parent === null) root = parent;
-      else if (old.parent.left === old) old.parent.left = parent;
-      else old.parent.right = parent;
-      index.delete(previous);
-      for (let node: IBranch | null = parent; node !== null; node = node.parent)
-        refresh(node);
+      const left: ILeaf = leaf(leftPanel, [...components(leftPanel.error)]);
+      const right: ILeaf = leaf(rightPanel, [...components(rightPanel.error)]);
+      const length: number = old.value.length;
+      let node: INode = join(left, right, length);
+      let replaced: INode = old;
+      for (let i: number = branches.length - 1; i >= 0; i--) {
+        const branch: IBranch = branches[i]!;
+        node =
+          branch.left === replaced
+            ? join(node, branch.right, length)
+            : join(branch.left, node, length);
+        replaced = branch;
+      }
+      return node;
     },
   };
 }
@@ -230,6 +218,6 @@ function upperSum(a: number, b: number): number {
   return lost > 0
     ? sum === Number.MAX_VALUE
       ? Infinity
-      : adjacentFloat64(sum, true)
+      : AutoMovieEngineMath.adjacentFloat64(sum, true)
     : sum;
 }

@@ -7,16 +7,7 @@ import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
  * Cross-dissolve two beauty poses of one scene through a caller-owned
  * compositor, optionally wrapping each draw.
  */
-export const renderCrossDissolve: (
-  renderer: THREE.WebGLRenderer,
-  compositor: AutoMovieDisplayCompositor,
-  scene: THREE.Scene,
-  camera: THREE.Camera,
-  poseOutgoing: () => void,
-  poseIncoming: () => void,
-  alpha: number,
-  renderHalf?: (render: () => void) => void,
-) => void = (
+export function renderCrossDissolve(
   renderer: THREE.WebGLRenderer,
   compositor: AutoMovieDisplayCompositor,
   scene: THREE.Scene,
@@ -31,8 +22,8 @@ export const renderCrossDissolve: (
    */
   renderHalf: (render: () => void) => void = (render: () => void): void =>
     render(),
-): void =>
-  renderCrossDissolveFrames(
+): void {
+  return renderCrossDissolveFrames(
     renderer,
     compositor,
     (): void => {
@@ -45,3 +36,4 @@ export const renderCrossDissolve: (
     },
     alpha,
   );
+}

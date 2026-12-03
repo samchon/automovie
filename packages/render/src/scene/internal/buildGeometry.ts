@@ -8,7 +8,8 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderGeometryPhysicalVertices } from "../AutoMovieRenderGeometryPhysicalVertices";
-import { constructOwnedResources } from "./constructOwnedResources";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
+import { readCollisionTopology } from "../inspection/internal/readCollisionTopology";
 
 /*
  * Build a `three.js` geometry from a automovie geometry node: tessellating a
@@ -21,12 +22,10 @@ import { constructOwnedResources } from "./constructOwnedResources";
  * disposal and its original cause rather than leaving an unreturned allocation
  * with no owner.
  */
-export const buildGeometry: (
+export function buildGeometry(
   geometry: IAutoMovieGeometry,
-) => THREE.BufferGeometry = (
-  geometry: IAutoMovieGeometry,
-): THREE.BufferGeometry => {
-  return constructOwnedResources(
+): THREE.BufferGeometry {
+  return AutoMovieRenderSceneResource.constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
         resource: Resource,
@@ -40,7 +39,9 @@ export const buildGeometry: (
         THREE.BufferGeometryEventMap
       > = own(new THREE.BufferGeometry());
       if (geometry.type === "primitive") {
-        const t: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellate(geometry.shape);
+        const t: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellate(
+          geometry.shape,
+        );
         geo.setAttribute(
           "position",
           new THREE.Float32BufferAttribute(t.positions, 3),
@@ -50,12 +51,14 @@ export const buildGeometry: (
           new THREE.Float32BufferAttribute(t.normals, 3),
         );
         geo.setIndex(t.indices);
+        readCollisionTopology.bindGeometry(geo);
         return geo;
       }
       let mesh: IAutoMovieMesh;
       if (geometry.type === "bicubic-atlas") {
-        const realized: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> =
-          AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry);
+        const realized: ReturnType<
+          typeof AutoMovieEngineGeometry.realizeBicubicAtlas64
+        > = AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry);
         mesh = realized.mesh;
         geo.userData.automovieAtlasRealization = {
           complete: realized.complete,
@@ -132,9 +135,13 @@ export const buildGeometry: (
           );
       }
       if (mesh.normals === null) geo.computeVertexNormals();
-      AutoMovieRenderGeometryPhysicalVertices.writeOwned(geo, mesh.physicalVertices);
+      AutoMovieRenderGeometryPhysicalVertices.writeOwned(
+        geo,
+        mesh.physicalVertices,
+      );
       AutoMovieRenderGeometryPhysicalVertices.read(geo);
+      readCollisionTopology.bindGeometry(geo);
       return geo;
     },
   );
-};
+}

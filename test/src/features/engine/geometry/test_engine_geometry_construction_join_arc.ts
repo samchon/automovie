@@ -1,9 +1,15 @@
-
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineConstructionSeeds,
+  AutoMovieEngineConstructionWidths,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
+  IAutoMovieResult,
   IAutoMovieSolidIntersection,
+  IAutoMovieSolidJoin,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -25,13 +31,110 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * 3. Consecutive traced points stand at equal chords round the loop, each within 1
  *    percent of their mean.
  * 4. Both rails stand 6 mm from the curve (within 1e-6 of the beam's radius).
- * 5. A declared contact port preserves this admitted merge exactly.
+ * 5. A point seed is a tagged success in millimetres and equal search shares are a
+ *    tagged premise failure, both before any surface is evaluated.
+ * 6. Chord and station widths are tagged successes in millimetres, and a host
+ *    station width is the first refused premise.
+ * 7. A declared contact port preserves this admitted merge exactly.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes the cylinder geometry, chords and optional contact-port path.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises the public realization of the same analytic construction with and without contact-port clearance.
  * @evidence contracts/development/testing.md#independent-expectations The radii, prescribed chords and unchanged mesh distinguish a merge from a replacement of an already admitted joint.
  */
 export function test_engine_geometry_construction_join_arc(): void {
+  const unused: IAutoMovieSolidSurface = {
+    name: "unread",
+    orientation: 1,
+    jet(): never {
+      throw new Error(
+        "seed premise must be resolved before evaluating geometry",
+      );
+    },
+  };
+  TestValidator.equals(
+    "point seed is a tagged value with stations converted to millimetres",
+    AutoMovieEngineConstructionSeeds.create(
+      {
+        type: "point",
+        partFace: "post",
+        hostFace: "beam",
+        part: { station: 0.125, phase: 0.5 },
+        host: { station: 0.25, phase: 1.5 },
+      },
+      unused,
+      [],
+      unused,
+      3,
+      1,
+    ),
+    { success: true, value: { phi: 0.5, s: 125, y: 250, theta: 1.5, face: 3 } },
+  );
+  TestValidator.equals(
+    "invalid search shares are a tagged premise failure",
+    AutoMovieEngineConstructionSeeds.create(
+      {
+        type: "search",
+        partFace: "post",
+        hostFace: "beam",
+        phase: 0,
+        from: 0.2,
+        to: 0.2,
+      },
+      unused,
+      [],
+      unused,
+      3,
+      1,
+    ),
+    {
+      success: false,
+      reason: "search shares 0.2 and 0.2 must lie in [0, 1] and differ",
+    },
+  );
+  const widths: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
+    AutoMovieEngineConstructionWidths.create(
+      { type: "chord", value: 0.006 },
+      { type: "chord", value: 0.008 },
+      false,
+      null,
+    );
+  TestValidator.predicate(
+    "successful sampled widths retain their values in millimetres",
+    widths.success &&
+      typeof widths.value.part === "object" &&
+      widths.value.part.type === "sampled" &&
+      widths.value.part.width(0) === 6 &&
+      widths.value.host(0) === 8,
+  );
+  const station: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> =
+    AutoMovieEngineConstructionWidths.create(
+      { type: "station", value: 0.125 },
+      { type: "chord", value: 0.008 },
+      true,
+      null,
+    );
+  TestValidator.predicate(
+    "a phase-parameter width retains the tagged station in millimetres",
+    station.success &&
+      typeof station.value.part === "object" &&
+      station.value.part.type === "station" &&
+      station.value.part.station === 125 &&
+      station.value.host(0) === 8,
+  );
+  TestValidator.equals(
+    "a refused host station remains the first width premise",
+    AutoMovieEngineConstructionWidths.create(
+      { type: "station", value: 0.1 },
+      { type: "station", value: 0.2 },
+      false,
+      null,
+    ),
+    {
+      success: false,
+      reason: "a station width is the part's only, never the host's",
+    },
+  );
+
   const R: number = 0.03;
   const r: number = 0.015;
   const w: number = 0.006;
@@ -70,7 +173,10 @@ export function test_engine_geometry_construction_join_arc(): void {
     { type: "arc" },
   );
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize({ name: "made", root: tree }, { chord: 1e-4 });
+    AutoMovieEngineConstruction.realize(
+      { name: "made", root: tree },
+      { chord: 1e-4 },
+    );
   TestValidator.equals("diagnostics", real.diagnostics.length, 0);
   if (tree.type !== "join") throw new Error("Expected the fixture's merge");
   const contactPort: IAutoMovieConstructionRealization.IRealization =
@@ -98,8 +204,9 @@ export function test_engine_geometry_construction_join_arc(): void {
     ],
   );
   const bound: number = ConstructionChecks.polarSpline(R, R, 16);
-  const onPost = (p: [number, number, number]): number =>
-    Math.hypot(p[0], p[1]) - r;
+  function onPost(p: [number, number, number]): number {
+    return Math.hypot(p[0], p[1]) - r;
+  }
   const onBeam =
     (wider: number) =>
     (p: [number, number, number]): number =>

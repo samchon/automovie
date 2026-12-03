@@ -8,6 +8,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -111,6 +112,6 @@ export namespace AutoMovieHumanTrunkMassPlacement {
 /*
  * A refused mass placement with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

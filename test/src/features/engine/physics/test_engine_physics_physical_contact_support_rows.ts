@@ -1,10 +1,13 @@
-import { AutoMovieEnginePhysicalGeometry as Geometry, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalGeometry,
+  AutoMovieEnginePhysics,
+} from "@automovie/engine";
 import type {
   IAutoMovieLinearizePhysicalTargetRows,
   IAutoMoviePhysicalContactSupportRows,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieRigidTransform,
-  IAutoMoviePhysicalProfile as P,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
@@ -27,10 +30,15 @@ import { nclose } from "../../internal/predicates";
  *    plane equality.
  * 3. Invalid endpoint or patch declarations refuse without mutating the borrowed
  *    profile, goals or poses.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains separate XYZ, witness and whole-patch plane residuals, including nonpenetrating but unplanted geometry and invalid declarations.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds rows for touching, lowered and raised spherical patches with and without witnesses, then tries malformed endpoint and patch inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Original geometry gives zero at contact and a decimetre mismatch when lowered. A raised patch still owes the planted equality, and witness-free contact retains a surface equality.
  */
 export async function test_engine_physics_physical_contact_support_rows(): Promise<void> {
-  const profile: P = PhysicalFixtures.sphere(0.1);
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const profile: IAutoMoviePhysicalProfile = PhysicalFixtures.sphere(0.1);
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await AutoMovieEnginePhysicalGeometry.prepare();
   const targets: Record<string, IAutoMovieRigidTransform> = {
     root: structuredClone(profile.segments[0]!.neutral),
   };
@@ -45,15 +53,14 @@ export async function test_engine_physics_physical_contact_support_rows(): Promi
     },
   };
   const before: string = JSON.stringify({ profile, support, targets });
-  const rows: IAutoMovieLinearizePhysicalTargetRows.IRows[] =
-    AutoMovieEnginePhysics.physicalContactSupportRows({
-      profile,
-      supports: [support],
-      body: "primitive",
-      geometry,
-      floor: -10,
-    });
-  const initial: number[] = rows[1]!.measure(targets);
+  const rowsOf = AutoMovieEnginePhysics.preparePhysicalContactSupportRows({
+    profile,
+    body: "primitive",
+    geometry,
+    floor: -10,
+  });
+  const measure = rowsOf([support])[1]!.measure;
+  const initial: number[] = measure(targets);
   TestValidator.predicate(
     "touching endpoint and explicit patch have zero residuals",
     initial.length === 5 &&
@@ -62,7 +69,7 @@ export async function test_engine_physics_physical_contact_support_rows(): Promi
   const lowered: Record<string, IAutoMovieRigidTransform> =
     structuredClone(targets);
   lowered.root!.position.y -= 0.1;
-  const measured: number[] = rows[1]!.measure(lowered);
+  const measured: number[] = measure(lowered);
   assert.equal(
     measured.length,
     5,
@@ -77,7 +84,7 @@ export async function test_engine_physics_physical_contact_support_rows(): Promi
   const raised: Record<string, IAutoMovieRigidTransform> =
     structuredClone(targets);
   raised.root!.position.y += 0.1;
-  const floating: number[] = rows[1]!.measure(raised);
+  const floating: number[] = measure(raised);
   TestValidator.predicate(
     "floating original endpoint and planted witness retain their errors",
     nclose(floating[1]!, 0.1, PhysicalTolerance.ROUNDING) &&
@@ -91,25 +98,15 @@ export async function test_engine_physics_physical_contact_support_rows(): Promi
     ...support,
     patch: { contacts: ["root"], floor: 0.9 },
   };
-  const withoutWitness: IAutoMovieLinearizePhysicalTargetRows.IRows[] =
-    AutoMovieEnginePhysics.physicalContactSupportRows({
-      profile,
-      supports: [complete],
-      body: "primitive",
-      geometry,
-      floor: -10,
-    });
-  assert.equal(withoutWitness[1]!.measure(raised).length, 4);
+  const withoutWitness: number[] = rowsOf([complete])[1]!.measure(raised);
+  assert.equal(withoutWitness.length, 4);
   TestValidator.predicate(
     "a witness-free patch retains complete-surface plane equality",
-    nclose(
-      withoutWitness[1]!.measure(raised)[3]!,
-      0.1,
-      PhysicalTolerance.ROUNDING,
-    ),
+    nclose(withoutWitness[3]!, 0.1, PhysicalTolerance.ROUNDING),
   );
   assert.equal(JSON.stringify({ profile, support, targets }), before);
   for (const invalid of [
+    { ...support, bone: "missing" },
     { ...support, patch: { contacts: ["missing"], floor: 0.9 } },
     {
       ...support,
@@ -119,16 +116,12 @@ export async function test_engine_physics_physical_contact_support_rows(): Promi
         floor: 0.9,
       },
     },
-  ])
+  ]) {
+    const borrowed: string = JSON.stringify({ profile, invalid, targets });
     assert.throws(
-      (): IAutoMovieLinearizePhysicalTargetRows.IRows[] =>
-        AutoMovieEnginePhysics.physicalContactSupportRows({
-          profile,
-          supports: [invalid],
-          body: "primitive",
-          geometry,
-          floor: -10,
-        }),
+      (): IAutoMovieLinearizePhysicalTargetRows.IRows[] => rowsOf([invalid]),
       /support patch/,
     );
+    assert.equal(JSON.stringify({ profile, invalid, targets }), borrowed);
+  }
 }

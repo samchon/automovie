@@ -1,6 +1,6 @@
 import {
   AutoMovieArchetype,
-  type AutoMovieArchetypeCourse,
+  type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypePassage,
   AutoMovieArchetypeRefusal,
   type AutoMovieArchetypeRide,
@@ -18,7 +18,7 @@ import { vclose } from "../../internal/vclose";
 /** A coordinate bound of 20 m times sixteen rounding operations. */
 const ROUNDING: number = 320 * Number.EPSILON;
 
-/** The unrotated box and starting course heading. */
+/** The unrotated box and starting trajectory heading. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Unit scale on the carrier and its primitive. */
@@ -72,7 +72,7 @@ function snapshot(
 }
 
 /** The carrier translates along X and turns a quarter turn in its last second. */
-function state(seconds: number): AutoMovieArchetypeCourse.IState {
+function state(seconds: number): AutoMovieArchetypeTrajectory.IState {
   const t: number = Math.min(2, Math.max(0, seconds));
   return {
     distance: 2 * t,
@@ -82,10 +82,9 @@ function state(seconds: number): AutoMovieArchetypeCourse.IState {
     reverse: false,
     placement: {
       translation: { x: 8 + 2 * t, y: 2, z: 20 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         { x: 0, y: 1, z: 0 },
-        90 * Math.max(0, t - 1),
-      ),
+      )(90 * Math.max(0, t - 1)),
       scale: SCALE,
     },
   };
@@ -99,14 +98,14 @@ function ride(
   return {
     plan: {
       kind: "plan",
-      course: {
+      trajectory: {
         kind: "timed",
         samples: [
-          { seconds: 0, x: 8, y: 2, z: 20 },
-          { seconds: 2, x: 12, y: 2, z: 20 },
+          { time: 0, x: 8, y: 2, z: 20 },
+          { time: 2, x: 12, y: 2, z: 20 },
         ],
       },
-      duration: 2,
+      end: 2,
       length: 4,
       peak: 2,
       bends: [],
@@ -118,11 +117,11 @@ function ride(
     duration: 2,
     instants: [],
     at: (seconds: number): AutoMovieArchetypeRide.ISample<string, string> => {
-      const course: AutoMovieArchetypeCourse.IState = state(seconds);
+      const trajectory: AutoMovieArchetypeTrajectory.IState = state(seconds);
       return {
         archetype: seconds <= 1 ? first : last,
-        course,
-        placement: course.placement,
+        trajectory,
+        placement: trajectory.placement,
       };
     },
     frame: () => {
@@ -159,6 +158,10 @@ function corners(
  *    edges. Another extends the positive Z edge after the quarter turn. The
  *    negative X edge still comes from the posed carrier.
  * 3. A window containing no portable part or carried point refuses.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the posed model, attached world points and the empty-window refusal in the carrier's frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the actual envelope operation on two carrier snapshots and optional per-sample world points. Reads the returned local corners and structured refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The authored translation, quarter turn and box half-extents yield the literal sampled corners. The separately placed points extend other sides and the empty carrier exercises refusal.
  */
 export function test_archetypes_core_passage_envelope(): void {
   const first: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0 };

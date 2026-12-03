@@ -1,6 +1,9 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAquatic,
@@ -8,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AquaticPosture } from "./AquaticPosture";
 
 /*
@@ -38,69 +41,91 @@ export namespace AquaticFin {
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry, params } = context;
     const area: number = blade(context);
-    const prone: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
-        { pitch: 90, neck: -30 },
-        { shoulder: 0, raise: 10, elbow: 5 },
-      ),
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const prone: IAutoMovieMotionHumanPosture = keyed(
+      exercise({ pitch: 90, neck: -30 }, { shoulder: 0, raise: 10, elbow: 5 }),
     );
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(body, ["hips"]);
 
     // The flutter kick laid over a key's legs, at a share `k` of its
     // stroke, so a kick that starts from still legs grows in without a jump.
-    const kick: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-      k?: number,
-    ) => IAutoMovieMotionHumanPosture = (
+    function kick(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
       k: number = 1,
-    ): IAutoMovieMotionHumanPosture => {
-      const kicked: IAutoMovieMotionHumanPosture["joints"] = legs(
-        2 * Math.PI * KICK * t,
-      );
+    ): IAutoMovieMotionHumanPosture {
+      const kicked: Readonly<
+        Record<Kicked, readonly [number, number, number]>
+      > = legs(2 * Math.PI * KICK * t);
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
       };
-      for (const [bone, angles] of Object.entries(kicked) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]) {
-        const from: readonly [number, number, number] = posture.joints[
-          bone
-        ] ?? [0, 0, 0];
-        joints[bone] = [
-          from[0] + (angles[0] - from[0]) * k,
-          from[1] + (angles[1] - from[1]) * k,
-          from[2] + (angles[2] - from[2]) * k,
-        ];
-      }
+      joints.leftUpperLeg = mix(
+        posture.joints.leftUpperLeg,
+        kicked.leftUpperLeg,
+        k,
+      );
+      joints.rightUpperLeg = mix(
+        posture.joints.rightUpperLeg,
+        kicked.rightUpperLeg,
+        k,
+      );
+      joints.leftLowerLeg = mix(
+        posture.joints.leftLowerLeg,
+        kicked.leftLowerLeg,
+        k,
+      );
+      joints.rightLowerLeg = mix(
+        posture.joints.rightLowerLeg,
+        kicked.rightLowerLeg,
+        k,
+      );
       return { ...posture, joints };
-    };
-    const place = (
+    }
+    function mix(
+      from: readonly [number, number, number] | undefined,
+      to: readonly [number, number, number],
+      k: number,
+    ): readonly [number, number, number] {
+      const at: readonly [number, number, number] = from ?? [0, 0, 0];
+      return [
+        at[0] + (to[0] - at[0]) * k,
+        at[1] + (to[1] - at[1]) * k,
+        at[2] + (to[2] - at[2]) * k,
+      ];
+    }
+    function place(
       posture: IAutoMovieMotionHumanPosture,
       hips: IAutoMovieVector3,
-      at: IAutoMovieVector3 = hipsAt(posture).get("hips")!.worldPosition,
-    ): IAutoMovieMotionHumanPosture =>
-      AquaticPosture.translate(
+      at: IAutoMovieVector3 = hipsAt(posture)[AutoMovieEngineBoneIndex.hips]!
+        .worldPosition,
+    ): IAutoMovieMotionHumanPosture {
+      return AquaticPosture.translate(
         posture,
-        AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.subtract(hips, at)),
+        AutoMovieEngineVector3.add(
+          posture.root,
+          AutoMovieEngineVector3.subtract(hips, at),
+        ),
       );
-    const entered: IAutoMovieVector3 = hipsAt(entry.posture).get(
-      "hips",
-    )!.worldPosition;
+    }
+    const entered: IAutoMovieVector3 = hipsAt(entry.posture)[
+      AutoMovieEngineBoneIndex.hips
+    ]!.worldPosition;
 
     if (kind !== "duckDive") {
-      const seconds: number = params.duration ?? 4;
+      const end: number = params.duration ?? 4;
       const depth: number = kind === "snorkel" ? 0 : (params.depth ?? 2);
-      const hips: IAutoMovieVector3 = hipsAt(prone).get("hips")!.worldPosition;
+      const hips: IAutoMovieVector3 =
+        hipsAt(prone)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      const along: ReturnType<typeof AquaticPosture.prepareAlong> =
+        AquaticPosture.prepareAlong(entry.posture);
       const heading: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AquaticPosture.along(entry.posture, 1, 0),
-        AquaticPosture.along(entry.posture, 0, 0),
+        along(1, 0),
+        along(0, 0),
       );
       // Only the cruising strokes need the drag and thrust balance. One
       // reading at 1 m/s supplies the coefficient of quadratic resistance.
@@ -112,11 +137,9 @@ export namespace AquaticFin {
         },
       );
       const resistance: number = -AutoMovieEngineVector3.dot(
-        HumanWater.sum(
-          body,
-          poseBones(body, resolveHumanPosture(body, deep)),
+        HumanWater.prepareSum(body, { surface: water, fins: area })(
+          preparePoseBones(body)(prepareResolveHumanPosture(body)(deep).pose),
           heading,
-          { surface: water, fins: area },
         ).drag,
         heading,
       );
@@ -134,25 +157,30 @@ export namespace AquaticFin {
         kind === "snorkel"
           ? water -
             0.03 -
-            (HumanTrunk.region(body, prone, "crown").point.y - hips.y)
+            (prepareHumanTrunkRegion({
+              body,
+              region: "crown",
+            })(prone).point.y -
+              hips.y)
           : water - depth;
+      const rise: number = hipsY - entered.y;
       return {
-        duration: seconds,
+        end,
         contacts: [],
         yields: ["leftArm", "leftHand", "rightArm", "rightHand"],
         events: [
-          { name: "trim", share: 0 },
-          { name: "relax", share: 1 },
+          { name: "trim", time: 0 },
+          { name: "relax", time: end },
         ],
-        posture: (time: number): IAutoMovieMotionHumanPosture => {
-          const t: number = Math.max(0, Math.min(seconds, time));
-          const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t));
+        posture: (t: number): IAutoMovieMotionHumanPosture => {
+          t = Math.max(0, Math.min(end, t));
+          const settle: number = share(Math.min(1, t));
           const travelled: number = speed * Math.max(0, t - 0.5);
           return place(
             kick(prone, t),
             {
               x: entered.x + heading.x * travelled,
-              y: entered.y + (hipsY - entered.y) * settle,
+              y: entered.y + rise * settle,
               z: entered.z + heading.z * travelled,
             },
             hips,
@@ -166,7 +194,7 @@ export namespace AquaticFin {
     const budget: number = params.duration ?? BREATH;
     const reachable: number =
       Math.max(0, budget - PIKE - LIFT - TURN) / (1 / DESCENT + 1 / ASCENT);
-    if (!(depth > 0) || depth > reachable)
+    if (depth <= 0 || depth > reachable)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "depth",
@@ -179,11 +207,10 @@ export namespace AquaticFin {
     const up: number = depth / ASCENT;
     const tBottom: number = PIKE + LIFT + down;
     const tAscend: number = tBottom + TURN;
-    const duration: number = tAscend + up;
-    const headDown: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const end: number = tAscend + up;
+    const bottom: number = water - depth;
+    const headDown: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         { pitch: 180 },
         // At this flexion a raise carries the arms toward each other: a
         // small one keeps the hands apart overhead, so the hand that sweeps
@@ -191,61 +218,59 @@ export namespace AquaticFin {
         { shoulder: 170, raise: 5, elbow: 5 },
       ),
     );
-    const pike: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
-        { pitch: 170 },
-        { hip: 90, shoulder: 170, raise: 5, elbow: 5 },
-      ),
+    const pike: IAutoMovieMotionHumanPosture = keyed(
+      exercise({ pitch: 170 }, { hip: 90, shoulder: 170, raise: 5, elbow: 5 }),
     );
-    const headUp: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    const headUp: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         { pitch: 0, neck: -20 },
         { shoulder: 0, raise: 10, elbow: 10 },
         {},
         { shoulder: 170, raise: 5, elbow: 5 },
       ),
     );
-    const grow: (seconds: number) => number = (seconds: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, seconds / KICK_IN)));
+    function grow(t: number): number {
+      return share(Math.max(0, Math.min(1, t / KICK_IN)));
+    }
     const a: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       prone,
       pike,
     );
     const b: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       pike,
       headDown,
     );
     const c: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       headDown,
       headUp,
     );
     const downHips: IAutoMovieVector3 =
-      hipsAt(headDown).get("hips")!.worldPosition;
-    const upHips: IAutoMovieVector3 = hipsAt(headUp).get("hips")!.worldPosition;
+      hipsAt(headDown)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const upHips: IAutoMovieVector3 =
+      hipsAt(headUp)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     return {
-      duration,
+      end,
       contacts: [],
       events: [
-        { name: "pike", share: 0 },
-        { name: "legsUp", share: (PIKE + LIFT) / duration },
-        { name: "bottom", share: tBottom / duration },
-        { name: "ascend", share: tAscend / duration },
-        { name: "surface", share: 1 },
+        { name: "pike", time: 0 },
+        { name: "legsUp", time: (PIKE + LIFT) },
+        { name: "bottom", time: tBottom },
+        { name: "ascend", time: tAscend },
+        { name: "surface", time: end },
       ],
-      posture: (time: number): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.max(0, Math.min(duration, time));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        t = Math.max(0, Math.min(end, t));
         const hipsY: number =
           t < PIKE + LIFT
             ? water
             : t < tBottom
               ? water - DESCENT * (t - PIKE - LIFT)
               : t < tAscend
-                ? water - depth
-                : water - depth + ASCENT * (t - tAscend);
+                ? bottom
+                : bottom + ASCENT * (t - tAscend);
         const shaped: IAutoMovieMotionHumanPosture =
           t < PIKE
             ? a(t / PIKE)
@@ -297,9 +322,11 @@ export namespace AquaticFin {
   /*
    * Alternating flutter-kick hip and knee joints at a kick phase.
    */
-  function legs(phase: number): IAutoMovieMotionHumanPosture["joints"] {
-    const hip: number = 10 * Math.sin(phase);
-    const knee: number = 15 * Math.sin(phase + 0.6);
+  function legs(
+    angle: number,
+  ): Readonly<Record<Kicked, readonly [number, number, number]>> {
+    const hip: number = 10 * Math.sin(angle);
+    const knee: number = 15 * Math.sin(angle + 0.6);
     return {
       leftUpperLeg: [hip, 0, 0],
       rightUpperLeg: [-hip, 0, 0],
@@ -308,6 +335,15 @@ export namespace AquaticFin {
     };
   }
 }
+
+/*
+ * The joints of the flutter kick.
+ */
+type Kicked =
+  | "leftUpperLeg"
+  | "rightUpperLeg"
+  | "leftLowerLeg"
+  | "rightLowerLeg";
 
 /*
  * Fin kick frequency, hertz: provisional until a measured fin-swimming study is

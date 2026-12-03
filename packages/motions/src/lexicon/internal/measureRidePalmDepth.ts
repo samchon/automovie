@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanMountRider } from "./HumanMountRider";
-import type { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 
 /*
  * How deep a hand's palm skin lies below its palm socket at the station a
@@ -29,7 +29,7 @@ import type { HumanRideHands } from "./HumanRideHands";
 export function measureRidePalmDepth(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  surfaces: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools>,
+  surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools,
 ): number {
   const palm: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
@@ -44,10 +44,16 @@ export function measureRidePalmDepth(
   );
   const station: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     bone.worldPosition,
-    AutoMovieEngineVector3.scale(fingers, HumanMountRider.CENTRE * body.measure.hand),
+    AutoMovieEngineVector3.scale(
+      fingers,
+      HumanMountRider.CENTRE * body.measure.hand,
+    ),
   );
   const skin: IAutoMovieVector3 = surfaces.exit(palm.bone, station, normal);
-  return AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(skin, station), normal);
+  return AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(skin, station),
+    normal,
+  );
 }
 
 /*
@@ -56,22 +62,25 @@ export function measureRidePalmDepth(
 export namespace measureRidePalmDepth {
   /*
    * Measure, once, the palm depth of every holding hand whose handle is a round
-   * riding handle on a fixed seat and declares no depth of its own: the depth
-   * is set on the handle.
+   * riding handle on a fixed seat and declares no depth of its own.
    * Parameter body: The body.
    * Parameter handles: The ride's handles by hand.
    * Parameter holding: The hands that hold.
    * Parameter fixedSeat: Whether the rider sits a fixed seat.
+   * Returns: The depth of each hand that needs one, which the caller sets on
+   * its handle.
    */
   export function handles(
     body: IAutoMovieMotionHumanBody,
-    handles: Partial<Record<AutoMovieHumanSide, HumanRideHands.IHandle>>,
+    handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>>,
     holding: readonly AutoMovieHumanSide[],
     fixedSeat: boolean,
-  ): void {
+  ): Partial<Record<AutoMovieHumanSide, number>> {
     const rounded: AutoMovieHumanSide[] = holding.filter(
       (side: AutoMovieHumanSide): boolean => {
-        const held: HumanRideHands.IHandle = handles[side]!;
+        const held: IHumanRideHandsHandle = (
+          side === "left" ? handles.left : handles.right
+        )!;
         const a: IAutoMovieAffordance | undefined = held.affordance;
         return (
           fixedSeat &&
@@ -83,10 +92,16 @@ export namespace measureRidePalmDepth {
         );
       },
     );
-    if (rounded.length === 0) return;
-    const surfaces: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools> =
-      AutoMovieEngineHumanoidSurfaceRays.tools(body.skeleton, body.profile);
-    for (const side of rounded)
-      handles[side]!.palmDepth = measureRidePalmDepth(body, side, surfaces);
+    if (rounded.length === 0) return {};
+    const surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools =
+      AutoMovieEngineHumanoidSurfaceRays.prepareTools(body.skeleton, body.profile);
+    // The hands listed are distinct, so each depth is measured once.
+    const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
+    for (const side of rounded) {
+      const depth: number = measureRidePalmDepth(body, side, surfaces);
+      if (side === "left") depths.left = depth;
+      else depths.right = depth;
+    }
+    return depths;
   }
 }

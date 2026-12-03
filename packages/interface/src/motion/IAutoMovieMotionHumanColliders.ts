@@ -30,7 +30,7 @@ export namespace IAutoMovieMotionHumanColliders {
     segments: readonly ISegment[];
 
     /** The canonical bones the segments ride. */
-    bones: ReadonlySet<AutoMovieHumanoidBone>;
+    bones: readonly AutoMovieHumanoidBone[];
   }
 
   /** One segment's colliders at rest. */
@@ -77,6 +77,44 @@ export namespace IAutoMovieMotionHumanColliders {
 
     /** The segment's own part name within its subject. */
     part: string;
+
+    /**
+     * Marks the segment as hard all through, with no give at its surface: a
+     * flying ball, a metal rail, a glass pane.
+     *
+     * A limb then keeps clear of the segment's exact surface. Absent, the
+     * segment is read as soft-skinned, as a body or a saddle is, and a limb may
+     * sink into it by the skin depth the tangle and partner audits allow. A
+     * segment the goal lays the hand on gives no depth either way. The arm
+     * planner measures the segment's solids against the arm's own by their
+     * exact convex distance at every waypoint, rigid or not (GJK with its
+     * penetration depth, Gilbert, Johnson and Keerthi 1988), and refuses a
+     * trajectory that cuts deeper, naming this segment by its {@link subject} and
+     * {@link part}.
+     *
+     * Set it for an object the eye reads as hard, where any visible sinking
+     * would look wrong. Leave it absent for padded, fleshy or upholstered
+     * parts.
+     */
+    rigid?: true;
+
+    /**
+     * The limb's parts that may bear on the segment, each sinking into it up to
+     * a depth whatever {@link rigid} says: a fingertip pinch's pads on the
+     * support under a small item, the pulp's own yield. The arm planner admits
+     * each of these parts against the segment down to that depth; every other
+     * part keeps the segment's own allowance. None when absent.
+     */
+    pressed?: IPressed;
+  }
+
+  /** Parts of a limb that may bear on an external segment, and how deep. */
+  export interface IPressed {
+    /** The bones whose colliders may sink into the segment. */
+    bones: readonly AutoMovieHumanoidBone[];
+
+    /** The deepest they may sink, metres, zero or more. */
+    depth: number;
   }
 
   /** A signed distance and the segment it is measured to. */

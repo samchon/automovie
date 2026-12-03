@@ -6,21 +6,22 @@ import type {
 import { contourStripOracle as O } from "./contourStripOracle";
 import { nclose } from "./nclose";
 
-/** Independent dimensioned rectangles, signed identity-edge incidence and original-source phase measurements. */
+/**
+ * Independent dimensioned rectangles, signed identity-edge incidence and
+ * original-source phase measurements.
+ */
 export namespace contourLoftBoundaryOracle {
-  /** Rectangle generated from independent center, half-width and half-depth dimensions. */
-  export const rectangle: (
+  /**
+   * Rectangle generated from independent center, half-width and half-depth
+   * dimensions.
+   */
+  export function rectangle(
     y: number,
     centerX: number,
     halfWidth: number,
     halfDepth: number,
-  ) => O.V[] = (
-    y: number,
-    centerX: number,
-    halfWidth: number,
-    halfDepth: number,
-  ): O.V[] =>
-    [
+  ): O.V[] {
+    return [
       [-1, -1],
       [1, -1],
       [1, 1],
@@ -28,13 +29,12 @@ export namespace contourLoftBoundaryOracle {
     ].map(
       ([x, z]: number[]): O.V => [centerX + x * halfWidth, y, z * halfDepth],
     );
+  }
 
   /** Read the mesh's actual identity edges and their signed triangle traversal. */
-  export const edges: (
+  export function edges(
     result: IAutoMovieContourLoft64.IResult,
-  ) => Map<string, { uses: number; orientation: number }> = (
-    result: IAutoMovieContourLoft64.IResult,
-  ): Map<string, { uses: number; orientation: number }> => {
+  ): Map<string, { uses: number; orientation: number }> {
     const output: Map<string, { uses: number; orientation: number }> =
       new Map();
     const ids: number[] = result.mesh.indices!;
@@ -54,14 +54,15 @@ export namespace contourLoftBoundaryOracle {
         output.set(key, record);
       }
     return output;
-  };
+  }
 
-  /** Count actual triangle ownership in the two dimensioned adjacent test intervals. */
-  export const intervalTriangles: (
+  /**
+   * Count actual triangle ownership in the two dimensioned adjacent test
+   * intervals.
+   */
+  export function intervalTriangles(
     result: IAutoMovieContourLoft64.IResult,
-  ) => [number, number] = (
-    result: IAutoMovieContourLoft64.IResult,
-  ): [number, number] => {
+  ): [number, number] {
     const counts: [number, number] = [0, 0];
     for (let side: number = 0; side < 2; side++)
       counts[side] = (result.primitiveRanges ?? [])
@@ -84,17 +85,17 @@ export namespace contourLoftBoundaryOracle {
           0,
         );
     return counts;
-  };
+  }
 
-  /** Test every published source phase with the explicit Bernstein formula in the original chart. */
-  export const aligned: (
+  /**
+   * Test every published source phase with the explicit Bernstein formula in
+   * the original chart.
+   */
+  export function aligned(
     result: IAutoMovieContourLoft64.IResult,
     sections: readonly IAutoMovieContourLoft64.ISection[],
-  ) => boolean = (
-    result: IAutoMovieContourLoft64.IResult,
-    sections: readonly IAutoMovieContourLoft64.ISection[],
-  ): boolean =>
-    result.construction.every(
+  ): boolean {
+    return result.construction.every(
       (
         construction: IAutoMovieContourLoft64.IResult["construction"][number],
       ): boolean => {
@@ -139,4 +140,5 @@ export namespace contourLoftBoundaryOracle {
         );
       },
     );
+  }
 }

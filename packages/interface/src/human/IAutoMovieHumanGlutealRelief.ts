@@ -13,7 +13,7 @@ export namespace IAutoMovieHumanGlutealRelief {
     dome: IAutoMovieHumanTrunkFeature;
 
     /** The trunk's base surface: the body point at a height and a phase. */
-    base: IAutoMovieHumanTrunkReliefNet.Base;
+    base: IAutoMovieHumanTrunkReliefNet.IBase;
 
     /**
      * The base's phase at a lateral place on the back at the buttock point's

@@ -23,8 +23,8 @@ export namespace IAutoMovieValidateMaterialSubstance {
    * returned with a `$input` path; nothing throws, and the surface id is not
    * resolved against any material.
    */
-  export type IProps = {
+  export interface IProps {
     /** Substance record to range-check. */
     substance: IAutoMovieMaterialSubstance;
-  };
+  }
 }

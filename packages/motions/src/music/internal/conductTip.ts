@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanDanceBeats,
   IAutoMovieVector3,
@@ -14,6 +15,7 @@ import { conductArc } from "./conductArc";
  * Parameter top: The figure's top, where the preparation starts, world metres.
  * Parameter beats: The beat clock: the count, the period and each beat's second.
  * Parameter lift: The rebound's height at mid-beat, metres.
+ * Parameter exact: Whether each cue's own second opens its stroke.
  * Returns: The tip at seconds since the action's start, world metres.
  */
 export function conductTip(
@@ -21,24 +23,53 @@ export function conductTip(
   top: IAutoMovieVector3,
   beats: Pick<IAutoMovieMotionHumanDanceBeats, ConductBeats>,
   lift: number,
-): (seconds: number) => IAutoMovieVector3 {
-  const first: number = beats.at(1);
-  const last: number = beats.at(beats.count);
-  return (seconds: number): IAutoMovieVector3 => {
-    if (seconds <= first)
-      return conductArc(top, ictus[0]!, seconds / first, lift);
-    if (seconds >= last) return ictus[ictus.length - 1]!;
-    const k: number = Math.min(
-      beats.count - 1,
-      Math.max(1, Math.floor((seconds - first) / beats.period) + 1),
-    );
-    return conductArc(
-      ictus[k - 1]!,
-      ictus[k]!,
-      (seconds - beats.at(k)) / (beats.at(k + 1) - beats.at(k)),
-      lift,
-    );
+  exact: boolean = false,
+): (t: number) => IAutoMovieVector3 {
+  const start: number = beats.at(1);
+  const period: number = beats.period;
+  const opening: ReturnType<typeof conductArc> = conductArc(
+    top,
+    ictus[0]!,
+    lift,
+  );
+  const strokes: IStroke[] = [];
+  let cursor: number = start;
+  for (let i: number = 1; i < beats.count; ++i) {
+    const end: number = beats.at(i + 1);
+    strokes.push({
+      start: cursor,
+      length: end - cursor,
+      read: conductArc(ictus[i - 1]!, ictus[i]!, lift),
+    });
+    cursor = end;
+  }
+  const end: number = cursor;
+  const stroked: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareSegment
+  > = AutoMovieEngineKeyframeSearch.prepareSegment(
+    strokes.length + 1,
+    (index: number): number => strokes[index]?.start ?? end,
+    "next",
+  );
+  return (t: number): IAutoMovieVector3 => {
+    if (t <= start) return opening(t / start);
+    if (t >= end) return ictus[ictus.length - 1]!;
+    const index: number = exact
+      ? stroked(t)
+      : Math.min(
+          strokes.length,
+          Math.max(1, Math.floor((t - start) / period) + 1),
+        ) - 1;
+    const stroke: IStroke = strokes[index]!;
+    return stroke.read((t - stroke.start) / stroke.length);
   };
+}
+
+/* One prepared beat's timing and spatial arc. */
+interface IStroke {
+  start: number;
+  length: number;
+  read: ReturnType<typeof conductArc>;
 }
 
 /*

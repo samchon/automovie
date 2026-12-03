@@ -1,14 +1,18 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-
-import { walkPoleFrame } from "../../actions/internal/walkPoleFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwing } from "./poleVaultSwing";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
+import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
+import type { IWalkPoleFramePlant } from "../../compose/locomotion/walkPoleFrame";
 
 /*
  * The farthest from the planted end the top hand can grip the pole and still
@@ -43,10 +47,16 @@ export function poleVaultGrip(
   rating?: number,
 ): number {
   // The body's own power-grip angle, as a grasp of the bar will hold it.
-  const neutral: number = walkPoleFrame.power(body, side);
+  const neutral: number = walkPoleFramePower(body, side);
   const shoulder: number =
-    body.rest.get(side === "left" ? "leftUpperArm" : "rightUpperArm")!.y -
-    body.rest.get(side === "left" ? "leftFoot" : "rightFoot")!.y +
+    body.rest[
+      AutoMovieEngineBoneIndex[
+        side === "left" ? "leftUpperArm" : "rightUpperArm"
+      ]
+    ]!.y -
+    body.rest[
+      AutoMovieEngineBoneIndex[side === "left" ? "leftFoot" : "rightFoot"]
+    ]!.y +
     body.measure.ankleHeight;
   const reach: number = body.measure.upperArm + body.measure.forearm;
   const rise: number = (poleVaultTakeoffAngle(speed) * Math.PI) / 180;
@@ -54,8 +64,8 @@ export function poleVaultGrip(
   const vy: number = speed * Math.sin(rise);
   const buckling: number =
     (rating ?? body.profile.mass) * poleVaultSwing.RATING;
-  const swings: (l: number) => boolean = (l: number): boolean => {
-    const at: walkPoleFrame.IPlant | undefined = walkPoleFrame.plant(
+  function swings(l: number): boolean {
+    const at: IWalkPoleFramePlant | undefined = walkPoleFramePlant(
       shoulder,
       reach,
       l,
@@ -78,7 +88,7 @@ export function poleVaultGrip(
         run: speed,
       }).failure === null
     );
-  };
+  }
   if (swings(length)) return length;
   // The shortest grip that still plants: its end on the floor from the
   // hand hanging straight down, leaning `LEAN`.

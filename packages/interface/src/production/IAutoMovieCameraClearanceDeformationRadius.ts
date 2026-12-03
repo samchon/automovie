@@ -18,14 +18,13 @@ export namespace IAutoMovieCameraClearanceDeformationRadius {
    * model with no skeleton answers the farthest rest corner alone.
    *
    * The caller must have validated the model with `validateModel`, which
-   * guarantees closed parent links, finite rest translations and skin joint
-   * names that exist. Throws an `Error` naming the rig or model when an
-   * otherwise finite chain or radius overflows to infinity. External bytes and
-   * renderer-only deformation are outside the resulting radius. The clearance
-   * compiler supplies a non-null rest extent; this shape does not encode an
-   * empty model.
+   * guarantees closed parent links and skin joint names that exist. Throws an
+   * `Error` naming the rig or model when an otherwise finite chain or radius
+   * overflows to infinity. External bytes and renderer-only deformation are
+   * outside the resulting radius. The clearance compiler supplies a non-null
+   * rest extent; this shape does not encode an empty model.
    */
-  export type IExtent = {
+  export interface IExtent {
     /**
      * Component-wise lower rest-geometry corner in model-space metres; read
      * without mutation.
@@ -37,5 +36,5 @@ export namespace IAutoMovieCameraClearanceDeformationRadius {
      * component is at least the corresponding minimum.
      */
     max: IAutoMovieVector3;
-  };
+  }
 }

@@ -4,9 +4,11 @@ Caption speech and sound for the reader. Keep caption tracks separate from the s
 
 ## Text and timing
 
-Align screenplay lines to the accepted decoded audio. Compare generated speech transcripts with the script and report discrepancies to the user.
+<!-- @reference [DCMP's captioning guidance](https://dcmp.org/learn/225-captioning-tip-sheet) on essential sounds and using the information available to hearing viewers. -->
 
-Align nearby caption boundaries to cuts and leave the required gap between captions.
+Caption the words in the accepted cut. Compare them with the screenplay and return an unapproved change to its owner. Align to the decoded audio. Use a nearby cut for a caption boundary only if it keeps the timing of speech and reveals within the style guide.
+
+For accessibility captions, include sounds needed to understand the scene. Identify a speaker or sound source using only what the audience knows at that moment.
 
 ## Style and format
 
@@ -14,4 +16,6 @@ Align nearby caption boundaries to cuts and leave the required gap between capti
 
 Follow the [delivery profile](project-context.md#the-delivery-profile)'s style guide for line length and count, reading speed, duration, speaker identification, bracketed sounds and lyric markers. Take off-screen speech, overlap and music from screenplay [notation](../story/layers/notation.md).
 
-Deliver the format the release takes, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT, as a sidecar file, and burn captions into the picture only where the release asks for that. Check the file by reading it back against the film's frames at matched seconds.
+Deliver the format the release takes, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT. Burn captions into the picture only where required.
+
+Play the delivered picture and audio with the commissioned caption tracks enabled. Check caption placement against screen text and action. Verify the first and last cues.

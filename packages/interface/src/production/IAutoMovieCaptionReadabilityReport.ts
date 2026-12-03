@@ -7,11 +7,17 @@ export interface IAutoMovieCaptionReadabilityReport {
   version: 2;
 
   /** Cue reports in canonical film and cue order. */
-  cues: Array<{
+  cues: Array<IAutoMovieCaptionReadabilityReport.ICue>;
+}
+
+/** Named shapes of `IAutoMovieCaptionReadabilityReport`. */
+export namespace IAutoMovieCaptionReadabilityReport {
+  /** The `cues` of `IAutoMovieCaptionReadabilityReport`. */
+  export interface ICue {
     /** Effective cue measurements. */
     measurement: IAutoMovieCaptionReadabilityMeasurement;
 
     /** Profile-backed verdict or explicit measure-only outcome. */
     outcome: IAutoMovieCaptionReadabilityOutcome;
-  }>;
+  }
 }

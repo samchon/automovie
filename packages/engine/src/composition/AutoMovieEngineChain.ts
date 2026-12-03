@@ -42,7 +42,7 @@ export class AutoMovieEngineChain {
    * @param part An intent, composition or chain.
    * @returns The chain.
    */
-  public static of(part: IAutoMovieComposition.Part): IAutoMovieChain {
+  public static of(part: IAutoMovieComposition.IPart): IAutoMovieChain {
     return new AutoMovieEngineChain(AutoMovieEngineComposition.of(part));
   }
 
@@ -52,7 +52,7 @@ export class AutoMovieEngineChain {
    * @param parts The following parts.
    * @returns A new chain of this chain's class.
    */
-  public next(...parts: IAutoMovieComposition.Part[]): this {
+  public next(...parts: IAutoMovieComposition.IPart[]): this {
     const head: readonly IAutoMovieComposition[] =
       this.node.type === "sequence" ? this.node.parts : [this.node];
     return this.derive({
@@ -67,7 +67,7 @@ export class AutoMovieEngineChain {
    * @param parts The parallel parts.
    * @returns A new chain of this chain's class.
    */
-  public with(...parts: IAutoMovieComposition.Part[]): this {
+  public with(...parts: IAutoMovieComposition.IPart[]): this {
     const head: readonly IAutoMovieComposition[] =
       this.node.type === "parallel" ? this.node.parts : [this.node];
     return this.derive({

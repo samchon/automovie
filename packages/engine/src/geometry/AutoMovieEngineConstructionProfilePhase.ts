@@ -6,6 +6,7 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
 
 /**
@@ -19,8 +20,17 @@ import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissio
  */
 export namespace AutoMovieEngineConstructionProfilePhase {
   /**
-   * Borrow already admitted immutable originals; explicit null never falls back
-   * to total2.
+   * Build a named-piece phase reader from the already admitted sources. It
+   * accepts a physical millimetre station on the retained piece and a
+   * normalized coordinate in [0, 1]. A phase callback returning null refuses
+   * the read. An absent callback uses the complete local jet.
+   *
+   * @param source Original curve and plane-frame functions.
+   * @param definition The admitted profile declaration.
+   * @returns Reader of finite world value and phase derivatives. A null second
+   *   derivative keeps the value and first derivative available.
+   * @throws AutoMovieEngineLoftAdmissionError from a read with an unavailable
+   *   chart or derivatives, or an unrepresentable world result.
    */
   export function create(
     source: IAutoMovieConstructionProfileSource,
@@ -51,7 +61,9 @@ export namespace AutoMovieEngineConstructionProfilePhase {
         coordinate < 0 ||
         coordinate > 1
       )
-        fail("Original phase query is outside its actual piece chart.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original phase query is outside its actual piece chart.",
+        );
       const original: IAutoMovieConstructionProfilePiece = chart!.piece;
       const factor: number =
         original.direction * (original.clock[1] - original.clock[0]);
@@ -62,29 +74,23 @@ export namespace AutoMovieEngineConstructionProfilePhase {
           ? chart!.curve.jet(station, clock)
           : chart!.curve.phase(station, clock);
       if (local === null)
-        fail("Original profile phase derivatives are unavailable.");
-      pair(local!.p);
-      pair(local!.t);
-      if (local!.tt !== null) pair(local!.tt);
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original profile phase derivatives are unavailable.",
+        );
       const frame: IAutoMovieLoftSectionFrame = source.plane.axis.at(station);
-      for (const value of [frame.origin, frame.u, frame.v])
-        if (value.length !== 3)
-          fail("Original phase query has incomplete plane data.");
 
       /*
        * At fixed station only the actual local curve differentiates in phase.
        */
-      const world: (
+      function world(
         value: readonly [number, number],
         scale: number,
-      ) => [number, number, number] = (
-        value: readonly [number, number],
-        scale: number,
-      ): [number, number, number] =>
-        [0, 1, 2].map(
+      ): [number, number, number] {
+        return [0, 1, 2].map(
           (k: number): number =>
             scale * (frame.u[k]! * value[0] + frame.v[k]! * value[1]),
         ) as [number, number, number];
+      }
       const p: [number, number, number] = world(local!.p, 1);
       for (let k: number = 0; k < 3; k++) p[k]! += frame.origin[k]!;
       const result: IAutoMovieConstructionProfilePhase.IReading = {
@@ -93,6 +99,17 @@ export namespace AutoMovieEngineConstructionProfilePhase {
         tt: local!.tt === null ? null : world(local!.tt, factor * factor),
       };
 
+      // Detects overflow of this code's own world placement, not an invalid
+      // input.
+      if (
+        result.p.some(AutoMovieEngineMath.overflowsBinary64) ||
+        result.t.some(AutoMovieEngineMath.overflowsBinary64) ||
+        (result.tt !== null &&
+          result.tt.some(AutoMovieEngineMath.overflowsBinary64))
+      )
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "Original phase query has an unrepresentable world result.",
+        );
       return result;
     };
   }
@@ -115,19 +132,3 @@ type Chart = {
    */
   curve: IAutoMovieConstructionProfileSource.ICurve;
 };
-
-/*
- * Every provided local derivative owns both components.
- */
-function pair(value: readonly number[]): void {
-  if (value.length !== 2)
-    fail("Original phase reading requires two local components.");
-}
-
-/*
- * Numeric/unavailable admission remains separate from original callback
- * exceptions.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
-}

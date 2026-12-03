@@ -1,17 +1,22 @@
-import { AutoMovieEngineChain, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineChain,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanChain,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { touch } from "../../touch/internal/touch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -99,16 +104,27 @@ export function affectionCases(
     ];
     for (const [label, params, facing] of rows) {
       const name: string = `affection-${label}${suffix}`;
-      const run = (): IAutoMovieMotionHumanPerformance =>
-        pair(
+      function run(): IAutoMovieMotionHumanPerformance.IView {
+        return pair(
           body,
           facing,
-          AutoMovieMotionHumanChain.subject("a").act("touch", params),
-          AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 }),
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "touch",
+            template: AutoMovieMotionHumanTouch.touch,
+            params,
+          }),
+          AutoMovieMotionHumanChain.subject("b").play({
+            name: "stand",
+            template: AutoMovieMotionHumanEveryday.stand,
+            params: { hold: 8 },
+          }),
         );
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      }
+      const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(out, name, run);
-      if (performance === null) continue;
+      // A refused case is already recorded in its place.
+      if (attempted === null) continue;
+      const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
       const kind: IAutoMovieMotionHumanTouchForm.Kind = params.kind ?? "pat";
       const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
         touch.EFFECTORS[params.effector ?? "palm"];
@@ -118,11 +134,10 @@ export function affectionCases(
         body,
         region: params.target.region,
       };
-      const pad: number = AutoMovieMotionHumanTouchEffector.pad(
+      const pad: number = prepareHumanTouchEffectorPad(
         body,
         "right",
-        effector,
-      );
+      )(effector);
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const strokeStart: number = TouchVerdicts.event(
         performance,
@@ -135,21 +150,21 @@ export function affectionCases(
         "strokeEnd",
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
-      const off = (t: number): number =>
-        Math.abs(
-          TouchVerdicts.off(
-            performance,
-            "a",
-            body,
-            "right",
-            effector,
-            region,
-            pad,
-            t,
-          ),
+      const offAt: ReturnType<typeof TouchVerdicts.prepareOff> =
+        TouchVerdicts.prepareOff(
+          performance,
+          "a",
+          body,
+          "right",
+          effector,
+          region,
+          pad,
         );
+      function off(t: number): number {
+        return Math.abs(offAt(t));
+      }
       const form: IAutoMovieMotionHumanTouchForm.IForm =
-        AutoMovieMotionHumanTouchForm.FORMS[kind];
+        HUMAN_TOUCH_FORM_FORMS[kind];
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
         ...everydayVerdicts.standard(performance, "b", body),
@@ -185,17 +200,15 @@ export function affectionCases(
             "effector on the surface through the contact",
             form.travel > 0
               ? off
-              : (t: number): number =>
-                  TouchVerdicts.miss(
-                    performance,
-                    "a",
-                    body,
-                    "right",
-                    effector,
-                    region,
-                    pad,
-                    t,
-                  ),
+              : TouchVerdicts.prepareMiss(
+                  performance,
+                  "a",
+                  body,
+                  "right",
+                  effector,
+                  region,
+                  pad,
+                ),
             window,
             0.01,
           ),
@@ -208,12 +221,12 @@ export function affectionCases(
         "right",
         { subject: "b", body },
         0,
-        performance.duration,
+        performance.end,
       );
       verdicts.push({
         name: "a's right forearm inside b",
         passed: entered.gap >= -0.01,
-        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.at.toFixed(2)} s (limit -10.0 mm)`,
+        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.time.toFixed(2)} s (limit -10.0 mm)`,
       });
       out.push({
         name,
@@ -231,32 +244,42 @@ export function affectionCases(
 
     for (const region of ["cheekLeft", "forehead"] as const) {
       const name: string = `affection-kiss-${region === "cheekLeft" ? "cheek" : "forehead"}${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
-          (): IAutoMovieMotionHumanPerformance =>
+          (): IAutoMovieMotionHumanPerformance.IView =>
             pair(
               body,
               true,
-              AutoMovieMotionHumanChain.subject("a").act("kiss", { partner: "b", region }),
-              AutoMovieMotionHumanChain.subject("b").stand({ hold: 6 }),
+              AutoMovieMotionHumanChain.subject("a").play({
+                name: "kiss",
+                template: AutoMovieMotionHumanTouch.kiss,
+                params: { partner: "b", region },
+              }),
+              AutoMovieMotionHumanChain.subject("b").play({
+                name: "stand",
+                template: AutoMovieMotionHumanEveryday.stand,
+                params: { hold: 6 },
+              }),
               0.45,
             ),
         );
       if (performance === null) continue;
       const contact: number = TouchVerdicts.event(performance, "a", "contact");
-      const lips = TouchVerdicts.place(
-        performance,
-        { subject: "a", body, region: "mouth" },
-        contact,
-      ).point;
-      const there = TouchVerdicts.place(
-        performance,
-        { subject: "b", body, region },
-        contact,
-      ).point;
-      const miss: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(lips, there));
+      const lips = TouchVerdicts.preparePlace(performance, {
+        subject: "a",
+        body,
+        region: "mouth",
+      })(contact).point;
+      const there = TouchVerdicts.preparePlace(performance, {
+        subject: "b",
+        body,
+        region,
+      })(contact).point;
+      const miss: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(lips, there),
+      );
       out.push({
         name,
         times: TouchVerdicts.times(
@@ -283,49 +306,57 @@ export function affectionCases(
 
     {
       const name: string = `affection-high-five${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance | null =
+      const attempted: IAutoMovieMotionHumanPerformance.IView | null =
         FamilyCaseKit.attempt(
           out,
           name,
-          (): IAutoMovieMotionHumanPerformance =>
+          (): IAutoMovieMotionHumanPerformance.IView =>
             new AutoMovieMotionHumanPerformance({
               seed: "affection",
               performers: affectionCasePerformers(body, true, 0.7),
               composition: new AutoMovieEngineChain({
                 type: "parallel",
                 parts: [
-                  AutoMovieMotionHumanChain.subject("a").act("highFive", { partner: "b" })
-                    .node,
-                  AutoMovieMotionHumanChain.subject("b").act("highFive", { partner: "a" })
-                    .node,
+                  AutoMovieMotionHumanChain.subject("a").play({
+                    name: "highFive",
+                    template: AutoMovieMotionHumanTouch.highFive,
+                    params: { partner: "b" },
+                  }).node,
+                  AutoMovieMotionHumanChain.subject("b").play({
+                    name: "highFive",
+                    template: AutoMovieMotionHumanTouch.highFive,
+                    params: { partner: "a" },
+                  }).node,
                 ],
               }).node,
             }),
         );
-      if (performance !== null) {
+      // A refused case is already recorded in its place.
+      if (attempted !== null) {
+        const performance: IAutoMovieMotionHumanPerformance.IView = attempted;
         const meet: number = TouchVerdicts.event(performance, "a", "meet");
         const palm: IAutoMovieMotionHumanTouchEffector.IEffector = {
           surface: "palm",
           shape: "flat",
         };
-        const pad: number = AutoMovieMotionHumanTouchEffector.pad(
+        const pad: number = prepareHumanTouchEffectorPad(
           body,
           "right",
-          palm,
-        );
-        const at = (subject: string) =>
-          AutoMovieMotionHumanTouchEffector.point(
-            body,
-            performance.bones(subject, meet),
-            "right",
-            palm,
-          );
+        )(palm);
+        const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+          prepareHumanTouchEffectorPoint(body, "right", palm);
         const gap: number = Math.abs(
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at("a"), at("b"))) - 2 * pad,
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              pointAt(performance.bones("a")(meet)),
+              pointAt(performance.bones("b")(meet)),
+            ),
+          ) -
+            2 * pad,
         );
         out.push({
           name,
-          times: TouchVerdicts.times(performance.duration, 0.1, [
+          times: TouchVerdicts.times(performance.end, 0.1, [
             [meet, "meet"],
           ]),
           performers: [
@@ -355,10 +386,10 @@ export function affectionCases(
 function pair(
   body: IAutoMovieMotionHumanBody,
   facing: boolean,
-  a: IAutoMovieMotionHumanChain,
-  b: IAutoMovieMotionHumanChain,
+  a: AutoMovieMotionHumanChain,
+  b: AutoMovieMotionHumanChain,
   gap: number = facing ? 0.55 : 0.45,
-): IAutoMovieMotionHumanPerformance {
+): IAutoMovieMotionHumanPerformance.IView {
   return new AutoMovieMotionHumanPerformance({
     seed: "affection",
     performers: affectionCasePerformers(body, facing, gap),

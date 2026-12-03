@@ -1,7 +1,7 @@
 import {
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -47,26 +47,24 @@ export function HumanMountedKeys(
   slack: number,
   planted: Record<AutoMovieHumanSide, boolean>,
 ): HumanMountedKeys.IKeys {
-  const back: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  function back(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       AutoMovieEngineVector3.subtract(point, origin.position),
     );
-  const world: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  }
+  function world(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       origin.position,
       AutoMovieEngineQuaternion.rotateVector(origin.rotation, point),
     );
+  }
   const seats: HumanMountedSeats.IContext = {
     body: context.body,
     entry,
     slack,
     point: (id: string): IAutoMovieVector3 =>
-      back(HumanMountedFrame.contact(support, id, context.start)),
+      back(HumanMountedFrame.prepareContact(support, id)(context.offset)),
     contact: (id: string): IAutoMovieAffordance =>
       support.prop.affordances!.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -76,12 +74,13 @@ export function HumanMountedKeys(
       for (const shape of support.prop.shapes ?? [])
         least = Math.min(
           least,
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(placed, shape, world(a), world(b)),
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(placed)(world(a), world(b)),
         );
       return least;
     },
   };
   // A figure whose hands hold leans its trunk as far forward as brings them in reach, as the ride does (`HumanMountRider.lean`).
+  const lean = HumanMountRider.prepareLean(context.body);
   const keys: IAutoMovieMotionHumanPosture[] = context.params.figures.map(
     (
       figure: IAutoMovieMotionHumanMounted.IFigure,
@@ -104,23 +103,23 @@ export function HumanMountedKeys(
       );
       const points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
       for (const side of ["left", "right"] as const) {
-        const id: string | undefined = figure.supports?.[`${side}Hand`];
+        const id: string | undefined =
+          side === "left"
+            ? figure.supports?.leftHand
+            : figure.supports?.rightHand;
         if (id !== undefined) points[side] = seats.point(id);
       }
       // A bank seat sets its own trunk, kept in space; its hands take the reins where they are.
       return HumanMountedBank.bank(figure.seat)
         ? HumanMountedBank.key(context.body, figure.seat, key)
-        : HumanMountRider.leant(
-            key,
-            HumanMountRider.lean(context.body, key, points),
-          );
+        : HumanMountRider.leant(key, lean(key, points));
     },
   );
 
-  const hipsOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieVector3 => HumanMountedPaths.hips(context.body, posture);
-  const middles: IAutoMovieVector3[] = keys.map(hipsOf);
+  const hipsOf = HumanMountedPaths.prepareHips(context.body);
+  const middles: IAutoMovieVector3[] = keys.map(
+    (key: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => hipsOf(key),
+  );
   const arcs: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>[] =
     HumanMountedPaths.arcs(seats, entry, keys, context.params.figures, planted);
   // The ball each foot kept on its rest pivots about through each transfer.

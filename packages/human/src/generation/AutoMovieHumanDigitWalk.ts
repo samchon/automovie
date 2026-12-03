@@ -13,6 +13,7 @@ import type {
 import { AutoMovieHumanBendArc } from "./AutoMovieHumanBendArc";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanWalkPart } from "./AutoMovieHumanWalkPart";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * A digit (a finger, the thumb, a toe) as one walk over its phalanges (#3049,
@@ -211,9 +212,9 @@ export namespace AutoMovieHumanDigitWalk {
             });
           return { knots };
         }) as IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
-      return AutoMovieHumanSiteViewPart.define({ ...definition, departures });
+      return AutoMovieHumanSiteDefinition.of({ ...definition, departures });
     }
-    return AutoMovieHumanSiteViewPart.define(definition);
+    return AutoMovieHumanSiteDefinition.of(definition);
   }
 
   /*
@@ -255,5 +256,7 @@ export namespace AutoMovieHumanDigitWalk {
     );
   }
 
-  interface IDefineJoint { half: number }
+  interface IDefineJoint {
+    half: number;
+  }
 }

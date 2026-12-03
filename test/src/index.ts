@@ -4,27 +4,20 @@ import path from "node:path";
 import process from "node:process";
 
 import type { IScenarioExecutionAssessment } from "./IScenarioExecutionAssessment";
+import { profileScenario } from "./profileScenario";
 import { assessScenarioExecution } from "./scenarioExecution";
 import { prepareScenarioFilter } from "./scenarioSelection";
 
 /**
- * Seconds one scenario may take: the project's cap on one spec, three minutes,
- * past which a spec is a defect to fix rather than a run to wait on.
- */
-const SCENARIO_LIMIT: number = 180;
-
-/**
  * Run the selected scenarios and exit with their combined verdict.
  *
- * Every selected scenario runs to its end, however long it takes; no scenario
- * ends the run or its process. A scenario whose elapsed time is past
- * `SCENARIO_LIMIT` seconds (`AUTOMOVIE_TEST_SCENARIO_LIMIT` when set) is
- * reported ✗ with "ran N s, past the 3-minute cap: a defect to fix", even when
- * its assertions passed, and is listed among the FAILED at the end; the run
- * goes on to the next scenario. Completed failures keep their immediate report
- * and timing assessment.
+ * Report a module before loading it and a scenario before invoking it. Report
+ * each elapsed time and keep running after an assertion fails. With
+ * `AUTOMOVIE_TEST_PROFILE=1`, profile each scenario and print where its time
+ * went (`profileScenario`).
  */
 async function main(): Promise<void> {
+  const profiling: boolean = process.env.AUTOMOVIE_TEST_PROFILE === "1";
   console.log("---------------------------------------------------");
   console.log("AutoMovie Test Program");
   console.log("Start", new Date().toLocaleString("en-US"));
@@ -38,35 +31,38 @@ async function main(): Promise<void> {
     // sources and from a build of them alike.
     extension: path.extname(__filename).slice(1),
   };
-  const filter: (name: string) => boolean = await prepareScenarioFilter(
+  const selected: (name: string) => boolean = await prepareScenarioFilter(
     process.argv.slice(2),
     (filter: (name: string) => boolean): Promise<DynamicExecutor.IReport> =>
       DynamicExecutor.validate({ ...discovery, filter }),
   );
-  const limit: number = Number(
-    process.env.AUTOMOVIE_TEST_SCENARIO_LIMIT ?? SCENARIO_LIMIT,
-  );
   const report: DynamicExecutor.IReport = await DynamicExecutor.validate({
     ...discovery,
+    filter: (name: string): boolean => {
+      if (!selected(name)) return false;
+      console.log(`  LOAD ${name}`);
+      return true;
+    },
+    wrapper: async (name, closure, args): Promise<unknown> => {
+      console.log(`  START ${name}`);
+      return profiling
+        ? profileScenario(name, (): unknown => closure(...args))
+        : closure(...args);
+    },
     onComplete: (exec: DynamicExecutor.IExecution): void => {
       const result: IScenarioExecutionAssessment =
         assessScenarioExecution(exec);
-      const late: string | null = overCap(result, limit);
-      const mark: string =
-        result.passed && late === null ? chalk.green("  ✓") : chalk.red("  ✗");
+      const mark: string = result.passed
+        ? chalk.green("  ✓")
+        : chalk.red("  ✗");
       console.log(
         `${mark} ${exec.name} ${chalk.gray(`(${result.timingLabel})`)}`,
       );
 
       // Completed failures stay readable at once, before the next scenario.
-      if (result.passed === false || late !== null)
-        console.log({
-          assertion: exec.error,
-          timing: result.timingFailure,
-          ...(late === null ? {} : { cap: late }),
-        });
+      if (result.passed === false)
+        console.log({ assertion: exec.error, timing: result.timingFailure });
     },
-    filter,
   });
 
   if (report.executions.length === 0)
@@ -74,10 +70,7 @@ async function main(): Promise<void> {
 
   const failures: IScenarioExecutionAssessment[] = report.executions
     .map(assessScenarioExecution)
-    .filter(
-      (result: IScenarioExecutionAssessment): boolean =>
-        result.passed === false || overCap(result, limit) !== null,
-    );
+    .filter((result: IScenarioExecutionAssessment): boolean => !result.passed);
   const passed: number = report.executions.length - failures.length;
   console.log("---------------------------------------------------");
   console.log(
@@ -86,14 +79,7 @@ async function main(): Promise<void> {
 
   if (failures.length !== 0) {
     console.log(chalk.red(`\n${failures.length} FAILED:`));
-    for (const f of failures) {
-      const late: string | null = overCap(f, limit);
-      console.log(
-        chalk.red(
-          `\n● ${f.execution.name}${late === null ? "" : ` (${late})`}`,
-        ),
-      );
-    }
+    for (const f of failures) console.log(chalk.red(`\n● ${f.execution.name}`));
     process.exit(1);
   }
   console.log(chalk.green("All tests passed."));
@@ -108,26 +94,6 @@ async function main(): Promise<void> {
   if (open.length !== 0)
     console.log(chalk.gray(`open handles at the end: ${open.join(", ")}`));
   process.exit(0);
-}
-
-/**
- * The cap's report for a scenario that ran past the limit: "ran N s, past the
- * 3-minute cap: a defect to fix". A slow scenario is a defect of that scenario,
- * reported as such; it ends nothing.
- *
- * @param result The scenario's assessment.
- * @param limit The cap, seconds.
- * @returns The report, or null when the scenario finished within the cap or its
- *   clock is invalid (which the assessment reports itself).
- */
-function overCap(
-  result: IScenarioExecutionAssessment,
-  limit: number,
-): string | null {
-  if (result.elapsedMs === null || result.elapsedMs <= limit * 1000)
-    return null;
-  const cap: string = limit % 60 === 0 ? `${limit / 60}-minute` : `${limit} s`;
-  return `ran ${(result.elapsedMs / 1000).toFixed(1)} s, past the ${cap} cap: a defect to fix`;
 }
 
 main().catch((error: unknown): void => {

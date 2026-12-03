@@ -1,30 +1,55 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { type LongImplementDraw } from "./internal/LongImplementDraw";
-import { createStageSling as createStageSlingImplementation } from "./internal/createStageSling";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { LongImplementDraw } from "./internal/LongImplementDraw";
+import { Throwers } from "./internal/Throwers";
 
 /** Public operations for Auto Movie Archetype Stage Sling. */
 export namespace AutoMovieArchetypeStageSling {
   /**
    * Inert sling prop with its original display pouch and hand contacts.
    *
-   * @param params The optional scene ID and any fixed free dimension in metres or
-   *   kilograms.
+   * @param params The optional scene ID and any fixed free dimension in metres
+   *   or kilograms.
    * @param seed The seed for the recorded recipe. Without a seed, the draw uses
    *   the original defaults.
    * @returns The model with its named contact frames in model space.
-   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
-   *   outside its admitted recipe.
+   * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter
+   *   lies outside its admitted recipe.
    */
-  export function create(params?: Pick<
-    LongImplementDraw.IParams,
-    "id" | "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "mass"
-  >, seed?: number): AutoMovieArchetype<AutoMovieArchetypeStageSling.Affordance, AutoMovieArchetypeStageSling.Dimension> {
-    return createStageSlingImplementation(params, seed);
+  export function create(
+    params: Pick<
+      LongImplementDraw.IParams,
+      "id" | "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "mass"
+    > = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageSling.Affordance,
+    AutoMovieArchetypeStageSling.Dimension
+  > {
+    const {
+      builder,
+      d,
+    }: ReturnType<
+      typeof LongImplementDraw.prepare<AutoMovieArchetypeStageSling.Affordance>
+    > = LongImplementDraw.prepare<AutoMovieArchetypeStageSling.Affordance>(
+      "sling",
+      params,
+      seed,
+    );
+    Throwers.sling(builder, d);
+    return builder.build(d.mass!);
   }
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance ids. The sling hangs folded from the hand at the top, both
+   * cords running down to the pouch at the origin:
+   *
+   * - `grip`: the finger loop where the cords meet the hand, on `+X`, a handle a
+   *   finger hooks through in a hook grip, 25 mm across; any turn about it is
+   *   the same grasp.
+   * - `release`: the release cord's knot beside the loop on `-X`, held between
+   *   the thumb and the first finger in a lateral grip and let go to throw.
+   * - `pouch`: the pouch's top at the origin, an unrotated socket with `+Y` up
+   *   where the stone sits.
    */
   export type Affordance = "grip" | "pouch" | "release";
 
@@ -38,4 +63,5 @@ export namespace AutoMovieArchetypeStageSling {
     | "mass"
     | "pouchLength"
     | "pouchWidth"
-    | "shaftDiameter";}
+    | "shaftDiameter";
+}

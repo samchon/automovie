@@ -1,15 +1,14 @@
-import type { IAutoMovieMark, IAutoMoviePose } from "@automovie/interface";
+import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
 import {
-  type AutoMovieRenderDrawSubjects,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
 import { markMotionCaptureCase } from "../capture/internal/markMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
+import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
 
 /*
  * The draw page's subjects for the motion capture harness: one subject, named
@@ -25,7 +24,7 @@ import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
  * microsecond of it, a case instant or a grid frame, and any other second of
  * the clock at the grid frame at or before it, as a video holds a frame, so the
  * inspector plays the case; a second outside the clock throws. The case's
- * trails, targets and drift are its marks through `markMotionCaptureCase`, the
+ * trails, targets and drift arrive as its prepared marks, the
  * same at every second, and its labelled instants are the subject's named
  * instants, so each still's caption and record row name its beat. The delivery
  * camera stands on the three-quarter side looking at the middle of what is
@@ -34,9 +33,9 @@ import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
  * Returns: The case's subject under its name.
  * When the page was given no case data.
  */
-export const subjects: AutoMovieRenderDrawSubjects<IMotionCaptureProps | null> = (
+export function subjects(
   props: IMotionCaptureProps | null,
-): Readonly<Record<string, IAutoMovieRenderDrawSubject>> => {
+): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   if (props === null)
     throw new Error("The motion case page was given no case data");
   return {
@@ -44,7 +43,7 @@ export const subjects: AutoMovieRenderDrawSubjects<IMotionCaptureProps | null> =
       create: async (): Promise<IAutoMovieRenderDrawScene> => build(props),
     },
   };
-};
+}
 
 /*
  * Steps per second of the key that matches an asked second to a sampled
@@ -84,7 +83,7 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
     );
     figure.object.name = performer.id;
     scene.add(figure.object);
-    figures.push({ figure, poses: performer.poses });
+    figures.push({ figure, place: figure.prepare(performer.poses) });
     disposers.push((): void => figure.dispose());
   }
   for (const ghost of data.ghosts) {
@@ -98,9 +97,30 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
       ),
     );
     scene.add(figure.object);
-    figures.push({ figure, poses: ghost.poses });
+    figures.push({ figure, place: figure.prepare(ghost.poses) });
     disposers.push((): void => figure.dispose());
   }
+
+  const spheres: IBuildSphere[] = (data.spheres ?? []).map(
+    ({ id, radius, color, centres }: IMotionCaptureProps.ISphere): IBuildSphere => {
+      const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(radius, 24, 16);
+      const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ color });
+      const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+      mesh.name = id;
+      scene.add(mesh);
+      disposers.push((): void => {
+        geometry.dispose();
+        material.dispose();
+      });
+      return {
+        mesh,
+        place(index: number): void {
+          const { x, y, z }: IAutoMovieVector3 = centres[index]!;
+          mesh.position.set(x, y, z);
+        },
+      };
+    },
+  );
 
   // Boxes the figures meet.
   const boxes: THREE.Mesh[] = [];
@@ -124,12 +144,26 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   );
 
   // The floor under everything drawn at any instant.
-  const marks: IAutoMovieMark[] = markMotionCaptureCase(data);
+  const marks: IAutoMovieMark[] =
+    data.marks ??
+    markMotionCaptureCase({
+      trails: data.trails ?? [],
+      targets: data.targets ?? [],
+      drift: data.drift ?? [],
+    });
   const extent: THREE.Box3 = new THREE.Box3();
-  data.seconds.forEach((_: number, index: number): void => {
-    for (const { figure, poses } of figures) {
-      figure.place(poses[index]!);
+  const sampled: Record<number, number> = {};
+  const point: THREE.Vector3 = new THREE.Vector3();
+  data.times.forEach((time: number, index: number): void => {
+    const key: number = Math.round(time * MICRO);
+    sampled[key] ??= index;
+    for (const { figure, place } of figures) {
+      place(index);
       extent.expandByObject(figure.object);
+    }
+    for (const { mesh, place } of spheres) {
+      place(index);
+      extent.expandByObject(mesh);
     }
   });
   for (const mesh of boxes) extent.expandByObject(mesh);
@@ -138,10 +172,12 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
     const points: number[] = mark.shape.points;
     for (let k: number = 0; k + 2 < points.length; k += 3)
       extent.expandByPoint(
-        new THREE.Vector3(points[k]!, points[k + 1]!, points[k + 2]!),
+        point.set(points[k]!, points[k + 1]!, points[k + 2]!),
       );
   }
-  extent.expandByPoint(new THREE.Vector3(extent.min.x, 0, extent.min.z));
+  // A refused case can have no drawn content. Its floor is centred at the origin.
+  if (extent.isEmpty()) extent.expandByPoint(point.set(0, 0, 0));
+  else extent.expandByPoint(point.set(extent.min.x, 0, extent.min.z));
   extent.expandByScalar(MARGIN);
 
   // Grid lines every cell along both floor axes, over exactly the floor's rectangle, so the ground widens no view's framing.
@@ -193,40 +229,37 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
     );
   camera.lookAt(centre);
 
-  // Instants keyed to the microsecond: a planner moves a second that lies on its frame grid to that frame's own second, which differs from the case's only by float error.
-  const key: (seconds: number) => number = (seconds: number): number =>
-    Math.round(seconds * MICRO);
-  const index: Map<number, number> = new Map(
-    data.seconds.map((seconds: number, at: number): [number, number] => [
-      key(seconds),
-      at,
-    ]),
+  const { end, fps }: IMotionCaptureProps = data;
+  const frameCount: number = Math.round(end * fps);
+  const frames: (number | undefined)[] = Array.from(
+    { length: frameCount },
+    (_, frame): number | undefined =>
+      sampled[Math.round((frame / fps) * MICRO)],
   );
   return {
     scene,
     camera,
-    durationSeconds: data.durationSeconds,
+    durationSeconds: data.end,
     fps: data.fps,
     width: data.raster.width,
     height: data.raster.height,
-    instants: data.instants,
+    instants: data.instants.map(({ time, label }) => ({ seconds: time, label })),
     marks: (): readonly IAutoMovieMark[] => marks,
-    seek: async (seconds: number): Promise<void> => {
+    seek: async (t: number): Promise<void> => {
       // A sampled second is drawn as sampled; any other second within the clock holds the grid frame at or before it, as a video does between frames.
       const frame: number = Math.min(
-        Math.floor(seconds * data.fps + 1e-9),
-        Math.round(data.durationSeconds * data.fps) - 1,
+        Math.floor(t * fps + 1e-9),
+        frameCount - 1,
       );
       const at: number | undefined =
-        index.get(key(seconds)) ??
-        (frame >= 0 && seconds <= data.durationSeconds
-          ? index.get(key(frame / data.fps))
-          : undefined);
+        sampled[Math.round(t * MICRO)] ??
+        (frame >= 0 && t <= end ? frames[frame] : undefined);
       if (at === undefined)
         throw new Error(
-          `Case ${data.name} has no pose at ${seconds} s; its clock runs from 0 to ${data.durationSeconds} s`,
+          `Case ${data.name} has no pose at ${t} s; its clock runs from 0 to ${data.end} s`,
         );
-      for (const { figure, poses } of figures) figure.place(poses[at]!);
+      for (const { place } of figures) place(at);
+      for (const { place } of spheres) place(at);
     },
     dispose: (): void =>
       disposers.forEach((dispose: () => void): void => dispose()),
@@ -238,5 +271,11 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
  */
 type IBuildFiguresItem = {
   figure: MotionCaptureFigure;
-  poses: IAutoMoviePose[];
+  place: (index: number) => void;
 };
+
+/** A spherical prop placed by the same frame index as the figures. */
+interface IBuildSphere {
+  mesh: THREE.Mesh;
+  place(index: number): void;
+}

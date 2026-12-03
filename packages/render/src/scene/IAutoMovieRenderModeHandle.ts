@@ -27,18 +27,12 @@ export interface IAutoMovieRenderModeHandle {
    * mask pass drawn from the legacy index ramp.
    *
    * A structural pass is evidence, and evidence has to answer for what it left
-   * out. These are the same three counts {@link IAutoMovieRenderSemanticMaskHandle}
-   * carries, surfaced here so the caller that asked for the pass can read them
-   * without reaching past the handle it was given.
+   * out. These are the same three counts
+   * {@link IAutoMovieRenderSemanticMaskHandle} carries, surfaced here so the
+   * caller that asked for the pass can read them without reaching past the
+   * handle it was given.
    */
-  semantic: {
-    /** Meshes painted a semantic colour. */
-    painted: number;
-    /** Meshes left at the reserved background because no entry claimed them. */
-    unaddressed: number;
-    /** Semantic ids that name a drawable the scene does not hold. */
-    unresolved: string[];
-  } | null;
+  semantic: IAutoMovieRenderModeHandle.ISemanticCoverage | null;
 
   /**
    * Bring the override to the scene as it stands now. Present when the override
@@ -54,4 +48,16 @@ export interface IAutoMovieRenderModeHandle {
 
   /** Undo the override completely. Idempotent after successful restoration. */
   restore: () => void;
+}
+
+export namespace IAutoMovieRenderModeHandle {
+  /** What a semantic mask pass painted and what it left out. */
+  export interface ISemanticCoverage {
+    /** Meshes painted a semantic colour. */
+    painted: number;
+    /** Meshes left at the reserved background because no entry claimed them. */
+    unaddressed: number;
+    /** Semantic ids that name a drawable the scene does not hold. */
+    unresolved: string[];
+  }
 }

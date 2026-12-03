@@ -3,7 +3,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFeatureTemplate as T } from "./AutoMovieHumanFeatureTemplate";
+import { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * A relief net (`IAutoMovieLoftRelief`) drawn from feature templates over a base wall's chart window: the templates' height field
@@ -25,7 +26,7 @@ export namespace AutoMovieHumanFeatureNet {
     name: string;
 
     /** The features, in one segment's frame, each branch after the template it joins (`AutoMovieHumanFeatureTemplate.union`). */
-    templates: readonly T.ITemplate[];
+    templates: readonly AutoMovieHumanFeatureTemplate.ITemplate[];
 
     /** The bare base wall's point at a chart address, in the templates' segment frame, mm. */
     at: (station: number, phase: number) => AutoMovieVector3Tuple;
@@ -57,10 +58,16 @@ export namespace AutoMovieHumanFeatureNet {
      * read off the normal at its Greville point, so the field reproduces the wall's normal at the controls and runs smoothly between them.
      * A height then stays square to a face that curls away from `axis`, where along `axis` it would run along the face.
      */
-    stand?: {
-      normal: (station: number, phase: number) => AutoMovieVector3Tuple;
-      turn: AutoMovieVector3Tuple;
-    };
+    stand?: IStand;
+  }
+
+  /** The base's own normal the heights stand along (`IProps.stand`). */
+  export interface IStand {
+    /** The base's unit world normal at a chart address, out of the wall. */
+    normal: (station: number, phase: number) => AutoMovieVector3Tuple;
+
+    /** A world direction square to the axis. */
+    turn: AutoMovieVector3Tuple;
   }
 
   /**
@@ -78,17 +85,17 @@ export namespace AutoMovieHumanFeatureNet {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function create(props: IProps): IAutoMovieLoftRelief {
-    const { rows, columns, stations, phases } = props;
-    if (!(rows >= 7 && columns >= 7)) throw new Error("feature net: " + props.name + " needs seven controls or more a side");
-    if (!(stations.end > stations.start)) throw new Error("feature net: " + props.name + "'s stations must increase");
-    if (!(phases.end > phases.start && phases.end - phases.start < 2 * Math.PI))
+    const { rows, columns, stations, phases }: IProps = props;
+    if (rows < 7 || columns < 7) throw new Error("feature net: " + props.name + " needs seven controls or more a side");
+    if (stations.end <= stations.start) throw new Error("feature net: " + props.name + "'s stations must increase");
+    if (phases.end <= phases.start || phases.end - phases.start >= 2 * Math.PI)
       throw new Error("feature net: " + props.name + "'s phases must increase by less than a turn");
     const heights: number[] = new Array<number>(rows * columns).fill(0);
     for (let i: number = 3; i < rows - 3; ++i) {
       const s: number = stations.start + ((i - 1) / (rows - 3)) * (stations.end - stations.start);
       for (let j: number = 3; j < columns - 3; ++j) {
         const t: number = phases.start + ((j - 1) / (columns - 3)) * (phases.end - phases.start);
-        heights[i * columns + j] = T.union(props.templates, props.at(s, t), props.normal?.(s, t));
+        heights[i * columns + j] = AutoMovieHumanFeatureTemplate.union(props.templates, props.at(s, t), props.normal?.(s, t));
       }
     }
     return {
@@ -108,11 +115,10 @@ export namespace AutoMovieHumanFeatureNet {
    * `atan2(n . b, n . a)` and the tilt `asin(n . (a x b))` of the base's normal `n` from `a = axis` toward `b = turn`.
    */
   function bearing(props: IProps): IAutoMovieLoftRelief.IBearing {
-    const { rows, columns, stations, phases } = props;
+    const { rows, columns, stations, phases }: IProps = props;
     const a: AutoMovieVector3Tuple = props.axis;
     const b: AutoMovieVector3Tuple = props.stand!.turn;
-    const c: AutoMovieVector3Tuple = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const dot = (p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple): number => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const c: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(a, b);
     const turn: number[] = [];
     const tilt: number[] = [];
     for (let i: number = 0; i < rows; ++i) {
@@ -120,8 +126,8 @@ export namespace AutoMovieHumanFeatureNet {
       for (let j: number = 0; j < columns; ++j) {
         const t: number = Math.min(phases.end, Math.max(phases.start, phases.start + ((j - 1) / (columns - 3)) * (phases.end - phases.start)));
         const n: AutoMovieVector3Tuple = props.stand!.normal(s, t);
-        turn.push(Math.atan2(dot(n, b), dot(n, a)));
-        tilt.push(Math.asin(Math.max(-1, Math.min(1, dot(n, c)))));
+        turn.push(Math.atan2(AutoMovieHumanSegmentFrame.dot(n, b), AutoMovieHumanSegmentFrame.dot(n, a)));
+        tilt.push(Math.asin(Math.max(-1, Math.min(1, AutoMovieHumanSegmentFrame.dot(n, c)))));
       }
     }
     return { turn, tilt };

@@ -1,4 +1,5 @@
-import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
+import type { IAutoMovieValidationFailure } from "./IAutoMovieValidationFailure";
+import type { IAutoMovieValidationSuccess } from "./IAutoMovieValidationSuccess";
 
 /**
  * Result of the engine validation checks actually invoked for an artifact.
@@ -11,30 +12,5 @@ import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolat
  * domain validator ran.
  */
 export type IAutoMovieValidation =
-  | IAutoMovieValidation.ISuccess
-  | IAutoMovieValidation.IFailure;
-
-/** Success and failure envelopes for the checks that actually ran. */
-export namespace IAutoMovieValidation {
-  /** No collected error-severity violation. */
-  export interface ISuccess {
-    /** Discriminator. */
-    success: true;
-
-    /**
-     * `"warning"`-severity violations that did not block success: physical
-     * implausibilities the author may accept or correct. Present only when the
-     * run produced warnings; absent when everything was clean.
-     */
-    warnings?: IAutoMovieConstraintViolation[];
-  }
-
-  /** One or more collected violations have error severity. */
-  export interface IFailure {
-    /** Discriminator. */
-    success: false;
-
-    /** Every violation found, across all tiers that ran. Non-empty. */
-    violations: IAutoMovieConstraintViolation[];
-  }
-}
+  | IAutoMovieValidationSuccess
+  | IAutoMovieValidationFailure;

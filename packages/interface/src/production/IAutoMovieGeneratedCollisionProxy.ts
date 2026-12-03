@@ -1,31 +1,37 @@
+import type { IAutoMovieGeneratedCollisionProxyBoxV1 } from "./IAutoMovieGeneratedCollisionProxyBoxV1";
+import type { IAutoMovieGeneratedCollisionProxyCapsuleV1 } from "./IAutoMovieGeneratedCollisionProxyCapsuleV1";
+
 /** Explicit intended collision primitive retained in external-model provenance. */
 export type IAutoMovieGeneratedCollisionProxy =
-  | {
-      /** Capsule used by deterministic collision and mass queries. */
-      recipe: "capsule-v1";
+  | IAutoMovieGeneratedCollisionProxyCapsuleV1
+  | IAutoMovieGeneratedCollisionProxyBoxV1;
 
-      /** Positive radius and cylindrical-body height in production meters. */
-      parameters: {
-        /** Capsule and cylindrical-body radius in meters. */
-        radius: number;
+/** Named shapes of `IAutoMovieGeneratedCollisionProxy`. */
+export namespace IAutoMovieGeneratedCollisionProxy {
+  /**
+   * The `parameters` of the `recipe: "capsule-v1"` variant of
+   * `IAutoMovieGeneratedCollisionProxy`.
+   */
+  export interface ICapsuleV1Parameters {
+    /** Capsule and cylindrical-body radius in meters. */
+    radius: number;
 
-        /** Cylindrical-body height excluding spherical caps, in meters. */
-        height: number;
-      };
-    }
-  | {
-      /** Axis-aligned box used by deterministic collision and mass queries. */
-      recipe: "box-v1";
+    /** Cylindrical-body height excluding spherical caps, in meters. */
+    height: number;
+  }
 
-      /** Positive full extents in production meters. */
-      parameters: {
-        /** Full local-X extent in meters. */
-        width: number;
+  /**
+   * The `parameters` of the `recipe: "box-v1"` variant of
+   * `IAutoMovieGeneratedCollisionProxy`.
+   */
+  export interface IBoxV1Parameters {
+    /** Full local-X extent in meters. */
+    width: number;
 
-        /** Full local-Y extent in meters. */
-        height: number;
+    /** Full local-Y extent in meters. */
+    height: number;
 
-        /** Full local-Z extent in meters. */
-        depth: number;
-      };
-    };
+    /** Full local-Z extent in meters. */
+    depth: number;
+  }
+}

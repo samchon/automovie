@@ -1,16 +1,18 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import { isFloat32Point } from "../../inspection/isFloat32Point";
-import { readBufferAttribute } from "../../internal/readBufferAttribute";
 import type { AutoMovieRenderHumanPolygon } from "../../AutoMovieRenderHumanPolygon";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
+import { readBufferAttribute } from "../../internal/readBufferAttribute";
 
 /*
  * Bake and mount the original cartoon marks on the actual polygon front.
  */
 export function mountHumanCartoonFace(
   object: THREE.Group,
-  head: Pick<AutoMovieRenderHumanPolygon.IDrawing["head"], "min" | "max" | "frontAt">,
+  head: Pick<
+    AutoMovieRenderHumanPolygon.IDrawing["head"],
+    "min" | "max" | "frontAt"
+  >,
 ): void {
   const centreZ: number = (head.min[2] + head.max[2]) / 2;
   for (const child of object.children) {
@@ -56,10 +58,6 @@ export function mountHumanCartoonFace(
         }
       }
       const mountedX: number = x + positions.getX(i) - head.max[0];
-      if (!isFloat32Point(new THREE.Vector3(mountedX, y, z)))
-        throw new Error(
-          "Cartoon attachment exceeds finite Float32 coordinates",
-        );
       positions.setXYZ(i, mountedX, y, z);
     }
     positions.needsUpdate = true;

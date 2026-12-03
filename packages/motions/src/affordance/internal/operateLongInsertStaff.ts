@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { operateLongInsertCourse } from "./operateLongInsertCourse";
+import type { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 
 /*
  * A long insertion's staff: its grippable run, metres behind its working point,
@@ -20,11 +20,7 @@ import type { operateLongInsertCourse } from "./operateLongInsertCourse";
  * or bar with a length.
  */
 export function operateLongInsertStaff(
-  context: {
-    prop: (subject: string) => {
-      prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-    };
-  },
+  context: IOperateLongInsertStaffContext,
   mechanism: Pick<
     IAutoMovieMotionHumanOperateInsert.IMechanism,
     "prop" | "tip"
@@ -35,15 +31,14 @@ export function operateLongInsertStaff(
   const tip: IAutoMovieAffordance | undefined = sites.find(
     (a: IAutoMovieAffordance): boolean => a.id === (mechanism.tip ?? "tip"),
   );
-  const bar: IAutoMovieAffordance | undefined = sites
-    .filter(
-      (a: IAutoMovieAffordance): boolean =>
-        (a.kind === "bar" || a.kind === "handle") && (a.length ?? 0) > 0,
+  // The longest handle or bar, the first declared among equals.
+  let bar: IAutoMovieAffordance | undefined;
+  for (const a of sites)
+    if (
+      (a.kind === "bar" || a.kind === "handle") &&
+      (a.length ?? 0) > (bar?.length ?? 0)
     )
-    .sort(
-      (a: IAutoMovieAffordance, b: IAutoMovieAffordance): number =>
-        (b.length ?? 0) - (a.length ?? 0),
-    )[0];
+      bar = a;
   if (tip === undefined || bar === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -71,10 +66,18 @@ export namespace operateLongInsertStaff {
   /*
    * The staff's grippable run behind its working point, with its width across.
    */
-  export interface IRun extends operateLongInsertCourse.IRange {
+  export interface IRun extends operateLongInsertTrajectory.IRange {
     /*
      * The grip's width across, metres.
      */
     width: number;
   }
+}
+
+interface IOperateLongInsertStaffContextPropResult {
+  prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
+}
+
+interface IOperateLongInsertStaffContext {
+  prop: (subject: string) => IOperateLongInsertStaffContextPropResult;
 }

@@ -17,7 +17,7 @@ export namespace IAutoMovieValidateServiceNetwork {
    * missing geometry is outside that fit check's applicability rather than a
    * reconstructed wall.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed typed network; structural and scalar defects become ordered
      * violations rather than repaired declarations.
@@ -30,5 +30,5 @@ export namespace IAutoMovieValidateServiceNetwork {
      * building.
      */
     environment: IAutoMovieBuiltEnvironment;
-  };
+  }
 }

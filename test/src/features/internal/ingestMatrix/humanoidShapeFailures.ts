@@ -3,14 +3,9 @@ import { humanoidChanged } from "./humanoidChanged";
 import { humanoidResolver } from "./humanoidResolver";
 import { rejects } from "./rejects";
 
-/**
- * Register one-field skin accessor shape/count/normalization negative twins.
- */
-export const humanoidShapeFailures: () => [string, () => boolean][] = (): [
-  string,
-  () => boolean,
-][] =>
-  [
+/** Register one-field skin accessor shape/count/normalization negative twins. */
+export function humanoidShapeFailures(): [string, () => boolean][] {
+  return [
     ["jointShape", ["accessors", 1, "type"], "VEC3"],
     ["jointComponent", ["accessors", 1, "componentType"], 5120],
     ["weightShape", ["accessors", 2, "type"], "VEC3"],
@@ -28,3 +23,4 @@ export const humanoidShapeFailures: () => [string, () => boolean][] = (): [
         humanoidResolver,
       ),
   ]);
+}

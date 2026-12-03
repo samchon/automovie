@@ -1,17 +1,18 @@
-import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../IAutoMovieRenderObservePlacedSceneNativeSupport";
-import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../IAutoMovieRenderObservePlacedSceneNativeGrip";
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContact,
+  IAutoMoviePlacedContactGripProps,
+  IAutoMoviePlacedContactSupportProps,
   IAutoMoviePlacedContinuity,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { type Matrix4, type Object3D, Vector3 } from "three";
-
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../IAutoMovieRenderObservePlacedSceneNativeGrip";
+import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../IAutoMovieRenderObservePlacedSceneNativeSupport";
 import { AUTOMOVIE_PLACED_FRAME_TOLERANCE } from "../AUTOMOVIE_PLACED_FRAME_TOLERANCE";
 import type { IAutoMoviePlacedObligation } from "../IAutoMoviePlacedObligation";
 import { isAffineMatrix } from "./isAffineMatrix";
@@ -40,7 +41,8 @@ export function measurePlacedObligation(
   if (input.kind === "track")
     return input.violations === undefined
       ? {
-          status: "unsupported",
+          success: false,
+          type: "unsupported",
           reason: "No raw source clip admission was supplied.",
         }
       : checked(input.violations);
@@ -50,8 +52,6 @@ export function measurePlacedObligation(
     return measureContact(input);
   return measureContinuity(input);
 }
-type IWitness = IAutoMovieInspectionDiagnostics.IWitness;
-type IMeasurement = IAutoMovieInspectionDiagnostics.IMeasurement;
 
 type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
 
@@ -61,7 +61,7 @@ type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
 function checked(
   violations: readonly IAutoMovieConstraintViolation[],
 ): IAutoMoviePlacedObligation {
-  return { status: "checked", violations, witness: {} };
+  return { success: true, violations, witness: {} };
 }
 
 /*
@@ -77,21 +77,22 @@ function nativeContact(
 ): IAutoMoviePlacedContact.IProps {
   if (input.kind === "scene-support") {
     const { sample, path, maxGap, maxSlip } = input;
-    const request: Extract<
-      IAutoMoviePlacedContact.IProps,
-      { kind: "support" }
-    > = { kind: "support", path, maxGap, maxSlip };
+    const request: IAutoMoviePlacedContactSupportProps = {
+      kind: "support",
+      path,
+      maxGap,
+      maxSlip,
+    };
     if (sample === undefined) return request;
     const socket: Matrix4 | undefined = placedMatrix(
       scene,
       matrices,
       sample.socket,
     );
-    const frame: IAutoMovieRigidTransform | undefined =
-      readNativeRigidFrame(
-        placedMatrix(scene, matrices, sample.support),
-        AUTOMOVIE_PLACED_FRAME_TOLERANCE,
-      );
+    const frame: IAutoMovieRigidTransform | undefined = readNativeRigidFrame(
+      placedMatrix(scene, matrices, sample.support),
+      AUTOMOVIE_PLACED_FRAME_TOLERANCE,
+    );
     return socket === undefined || frame === undefined
       ? request
       : {
@@ -104,23 +105,21 @@ function nativeContact(
         };
   }
   const { sample, path, maxDistance, maxAngle } = input;
-  const request: Extract<IAutoMoviePlacedContact.IProps, { kind: "grip" }> = {
+  const request: IAutoMoviePlacedContactGripProps = {
     kind: "grip",
     path,
     maxDistance,
     maxAngle,
   };
   if (sample === undefined) return request;
-  const hand: IAutoMovieRigidTransform | undefined =
-    readNativeRigidFrame(
-      placedMatrix(scene, matrices, sample.hand),
-      AUTOMOVIE_PLACED_FRAME_TOLERANCE,
-    );
-  const prop: IAutoMovieRigidTransform | undefined =
-    readNativeRigidFrame(
-      placedMatrix(scene, matrices, sample.prop),
-      AUTOMOVIE_PLACED_FRAME_TOLERANCE,
-    );
+  const hand: IAutoMovieRigidTransform | undefined = readNativeRigidFrame(
+    placedMatrix(scene, matrices, sample.hand),
+    AUTOMOVIE_PLACED_FRAME_TOLERANCE,
+  );
+  const prop: IAutoMovieRigidTransform | undefined = readNativeRigidFrame(
+    placedMatrix(scene, matrices, sample.prop),
+    AUTOMOVIE_PLACED_FRAME_TOLERANCE,
+  );
   return hand === undefined || prop === undefined
     ? request
     : { ...request, sample: { hand, prop, expected: sample.expected } };
@@ -156,10 +155,11 @@ function measureContact(
   input: IAutoMoviePlacedContact.IProps,
 ): IAutoMoviePlacedObligation {
   const result: IAutoMoviePlacedContact.IResult =
-    AutoMovieEngineValidation.measurePlacedContact(input);
-  if (result.status === "unsupported")
+    AutoMovieEngineCollision.measurePlacedContact(input);
+  if (!result.success && result.type === "unsupported")
     return {
-      status: "unsupported",
+      success: false,
+      type: "unsupported",
       reason:
         "The declared contact point, rigid frame or target was unavailable.",
     };
@@ -168,13 +168,13 @@ function measureContact(
     input.kind === "support"
       ? input.sample?.point
       : input.sample?.prop?.position;
-  const witness: IWitness =
+  const witness: IAutoMovieInspectionDiagnostics.IWitness =
     point !== undefined && point !== null
       ? { point: { x: point.x, y: point.y, z: point.z } }
       : {};
-  if (result.status === "invalid")
-    return { status: "checked", violations: result.violations, witness };
-  const measurements: IMeasurement[] =
+  if (!result.success && result.type === "invalid")
+    return { success: true, violations: result.violations, witness };
+  const measurements: IAutoMovieInspectionDiagnostics.IMeasurement[] =
     result.kind === "support" && input.kind === "support"
       ? [
           { name: "gap", value: result.gap, limit: input.maxGap, unit: "m" },
@@ -197,7 +197,7 @@ function measureContact(
           ]
         : [];
   return {
-    status: "checked",
+    success: true,
     violations: result.violations,
     witness: { ...witness, measurements },
   };
@@ -211,15 +211,17 @@ function measureContinuity(
   input: IAutoMoviePlacedContinuity.IProps,
 ): IAutoMoviePlacedObligation {
   const result: IAutoMoviePlacedContinuity.IResult =
-    AutoMovieEngineValidation.measurePlacedContinuity(input);
-  if (result.status === "excluded")
+    AutoMovieEngineCollision.measurePlacedContinuity(input);
+  if (!result.success && result.type === "excluded")
     return {
-      status: "excluded",
+      success: false,
+      type: "excluded",
       reason: "The source declared a cut or intentional discontinuity.",
     };
-  if (result.status === "unsupported")
+  if (!result.success && result.type === "unsupported")
     return {
-      status: "unsupported",
+      success: false,
+      type: "unsupported",
       reason:
         "An authoritative source transform, endpoint or holder was unavailable.",
     };
@@ -233,12 +235,12 @@ function measureContinuity(
     return checked(result.violations);
   const point: IAutoMovieVector3 = input.after.transform.translation;
   return {
-    status: "checked",
+    success: true,
     violations: result.violations,
     witness: {
       point: { x: point.x, y: point.y, z: point.z },
-      time: { filmSeconds: input.after.seconds },
-      interval: { from: input.before.seconds, to: input.after.seconds },
+      time: { filmTime: input.after.seconds },
+      interval: { start: input.before.seconds, end: input.after.seconds },
       measurements: [
         {
           name: "distance",

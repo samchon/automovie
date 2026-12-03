@@ -4,13 +4,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { run } from "../../gait/internal/run";
-import { walk } from "../../gait/internal/walk";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { locomotionCase } from "./locomotionCase";
+import { RUN_GAITS } from "../../compose/locomotion/run";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * Capture cases of the walk law on the polygon man (E0): every body of
@@ -56,36 +57,17 @@ export function* locomotionCases(
 ): Iterable<IMotionCaptureCase> {
   for (const who of MotionBodies.SWEEP) {
     const names = [who] as const;
-    // The bodies are prepared on the first case the filter keeps.
-    let prepared: ILocomotionCasesPrepared | undefined;
-    const prepare = (): NonNullable<typeof prepared> => {
-      if (prepared === undefined) {
-        const men: humanPolygonMan.IPolygonMan[] = names.map((name) =>
-          MotionBodies.population(name),
-        );
-        prepared = {
-          men,
-          bodies: men.map((man) =>
-            AutoMovieMotionHumanBody.create(
-              man.body.skeleton,
-              man.body.profile,
-            ),
-          ),
-        };
-      }
-      return prepared;
-    };
     const all: ILocomotionCasesAllItem[] = [
       ...(["slow", "normal", "fast"] as const).map((pace) => ({
         gait: { law: "walk", pace } satisfies locomotionCase.IGait,
-        froude: walk.FROUDE[pace],
+        froude: WALK_FROUDE[pace],
         label: pace,
         to: { x: 0, y: 0, z: 4 },
         extra: {},
       })),
       ...(["jog", "run", "sprint"] as const).map((pace) => ({
         gait: { law: "run", pace } satisfies locomotionCase.IGait,
-        froude: run.GAITS[pace].froude,
+        froude: RUN_GAITS[pace].froude,
         label: pace,
         to: { x: 0, y: 0, z: 10 },
         extra: {},
@@ -97,7 +79,7 @@ export function* locomotionCases(
                 law: "walk",
                 pace: "normal",
               } satisfies locomotionCase.IGait,
-              froude: walk.FROUDE.normal,
+              froude: WALK_FROUDE.normal,
               label: "path",
               to: { x: 1.5, y: 0, z: 4 },
               extra: {
@@ -111,10 +93,20 @@ export function* locomotionCases(
           ]
         : []),
     ];
-    for (const { gait, froude: fr, label, to, extra } of all) {
-      if (gait.law !== kind) continue;
-      if (only !== undefined && !only(`${gait.law}-${label}-${who}`)) continue;
-      const { men, bodies } = prepare();
+    const kept: ILocomotionCasesAllItem[] = all.filter(
+      ({ gait, label }: ILocomotionCasesAllItem): boolean =>
+        gait.law === kind &&
+        (only === undefined || only(`${gait.law}-${label}-${who}`)),
+    );
+    // The bodies are prepared once, only for a body that keeps a case.
+    if (kept.length === 0) continue;
+    const men: humanPolygonMan.IPolygonMan[] = names.map((name) =>
+      MotionBodies.population(name),
+    );
+    const bodies: IAutoMovieMotionHumanBody[] = men.map((man) =>
+      AutoMovieMotionHumanBody.create(man.body.skeleton, man.body.profile),
+    );
+    for (const { gait, froude: fr, label, to, extra } of kept) {
       yield locomotionCase({
         who,
         names,
@@ -145,14 +137,6 @@ type ILocomotionCasesAllItem = {
  * The alternatives of `AllExtraItem`'s site.
  */
 type AllExtraItem = "to" | "pace";
-
-/*
- * The record of `ILocomotionCasesPrepared`'s site.
- */
-type ILocomotionCasesPrepared = {
-  men: humanPolygonMan.IPolygonMan[];
-  bodies: IAutoMovieMotionHumanBody[];
-};
 
 /*
  * The alternatives of `LocomotionCasesKind`'s site.

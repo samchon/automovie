@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
+import { QuadrupedLimb } from "./QuadrupedLimb";
 
 /*
  * One limb's terminal support for the ride pose (`QuadrupedRidePose`): its
@@ -22,7 +25,7 @@ export namespace QuadrupedRideTerminal {
     /*
      * Chain with its terminal direction constrained by a pose goal.
      */
-    solver: AutoMovieArchetypeQuadrupedLimb.IOriented;
+    solver: QuadrupedLimb.IOriented;
     /*
      * Endpoint height above the terminal primitive's lowest surface, metres.
      */
@@ -69,8 +72,10 @@ export namespace QuadrupedRideTerminal {
       z: dz / length,
     };
     const shape: typeof terminal.geometry.shape = terminal.geometry.shape;
-    const prepared: AutoMovieArchetypeQuadrupedLimb.IPrepared =
-      AutoMovieArchetypeQuadrupedLimb.prepare(chain, limb.endsWith("Fore"));
+    const prepared: QuadrupedLimb.IPrepared = QuadrupedLimb.prepare(
+      chain,
+      limb.endsWith("Fore"),
+    );
     const defaultSupport: IEnd = support(axis, false);
     return (
       orientation: IAutoMovieQuaternion | undefined,
@@ -101,11 +106,15 @@ export namespace QuadrupedRideTerminal {
           : shape.radius *
             (normal === undefined
               ? Math.hypot(direction.x, direction.z)
-              : AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(direction, normal)));
+              : AutoMovieEngineVector3.length(
+                  AutoMovieEngineVector3.cross(direction, normal),
+                ));
       const vertical: number =
-        normal === undefined ? direction.y : AutoMovieEngineVector3.dot(normal, direction);
+        normal === undefined
+          ? direction.y
+          : AutoMovieEngineVector3.dot(normal, direction);
       const clearance: number = Math.max(0, vertical) * shape.height + radial;
-      if (!(clearance >= 0))
+      if (clearance < 0)
         throw new RangeError(`The ${limb} sole clearance is not representable`);
       return { solver: prepared.oriented(direction, lateral), clearance };
     }

@@ -5,12 +5,10 @@ import type {
   IAutoMoviePhysicsCache,
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
-
-import type { IPhysicalCoupledTargetRun } from "./IPhysicalCoupledTargetRun";
-import { bindPhysicalKinematicFrame } from "./bindPhysicalKinematicFrame";
-import { createPhysicalKinematicFrame } from "./createPhysicalKinematicFrame";
 import { AutoMovieEnginePhysicalGeometry } from "../AutoMovieEnginePhysicalGeometry";
 import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Compute authored frames and geometric relationships without a dynamics world.
@@ -21,7 +19,7 @@ export async function computePhysicalKinematicFrames(
   cache: IAutoMoviePhysicsCache,
   signal?: AbortSignal,
   progress?: (completed: number, total: number) => void,
-  coupling?: IPhysicalCoupledTargetRun,
+  coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
 ): Promise<void> {
   const count: number = Math.round(input.duration * input.rate);
   const profiles: Record<string, IAutoMoviePhysicalProfile> =
@@ -37,7 +35,7 @@ export async function computePhysicalKinematicFrames(
       cache.ownership.push({
         body: body.id,
         bone: segment.bone,
-        seconds: 0,
+        time: 0,
         kind: "authored",
       });
   const geometry:
@@ -54,26 +52,24 @@ export async function computePhysicalKinematicFrames(
   )
     ? await AutoMovieEnginePhysicalGeometry.prepare()
     : undefined;
+  const create = AutoMovieEnginePhysics.prepareCreatePhysicalKinematicFrame(input);
+  const bind = geometry === undefined
+    ? undefined
+    : AutoMovieEnginePhysics.prepareBindPhysicalKinematicFrame(input, geometry, profiles, coupling);
+  let previous: IAutoMoviePhysicalFrame | undefined = cache.frames.at(-1);
   for (let step: number = 0; step <= count; step++) {
     signal?.throwIfAborted();
-    const frame: IAutoMoviePhysicalFrame = createPhysicalKinematicFrame(
-      input,
-      step,
-    );
-    cache.frames.push(
-      geometry
-        ? bindPhysicalKinematicFrame(
-            input,
-            step,
-            frame,
-            cache.frames.at(-1),
-            geometry,
-            cache.contacts,
-            profiles,
-            coupling,
-          )
-        : frame,
-    );
+    const frame: IAutoMoviePhysicalFrame = create(step);
+    const bound: AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult | undefined =
+      bind?.(step, frame, previous);
+    if (bound !== undefined) {
+      for (const receipt of bound.contacts) cache.contacts.push(receipt);
+      if (bound.fits !== undefined && coupling !== undefined)
+        coupling.fits[step] = bound.fits;
+    }
+    const next: IAutoMoviePhysicalFrame = bound?.frame ?? frame;
+    cache.frames.push(next);
+    previous = next;
     if (step % input.yieldEvery === 0 || step === count)
       await yieldPhysicalSimulation(
         step,

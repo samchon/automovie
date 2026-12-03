@@ -1,8 +1,11 @@
+import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import type { IAutoMovieInstanceSlot } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { createInstanceVariationPlacement as crowd } from "../internal/createInstanceVariationPlacement";
 import { namedFacts, nclose } from "../internal/predicates";
 import { sampleInstanceVariationSlots as slots } from "../internal/sampleInstanceVariationSlots";
+import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 const COUNT: number = 2_000;
 
@@ -12,16 +15,18 @@ const COUNT: number = 2_000;
  * Scenarios:
  * 1. All 2,000 draws remain in the authored ranges and use every palette entry.
  * 2. A second seed changes more than 90% of scale draws; 64 fixed draws stay exact.
+ * 3. The same prepared reader reproduces its full records in reverse slot order.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Regenerates each addressed member through the actual instance-slot owner, observing scale/trait range bounds, palette coverage, unchanged zero-width ranges and changed scale draws after a seed edit.
+ * @evidence contracts/development/testing.md#behavioral-verification Regenerates each addressed member through the actual instance-slot owner, observing scale and trait bounds, palette coverage, exact zero-width ranges, changed scales after a seed edit and exact reverse-order replay.
  * @evidence contracts/development/testing.md#independent-expectations Authored .5..1.5 and -1..1 intervals, three palette entries, 1.2/.25 fixed values and the original greater-than-90-percent threshold define the oracle independently. Two selected seeds witness sensitivity without proving all seeds or statistical independence.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves the full 2000-member varying population, its same-slot reseeded twin and 64 fixed-range draws; prototype, transform and visibility laws have separate units. Original inclusive ranges, strict change-count bound and 1e-12 fixed tolerances remain unchanged.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous unit owns placements/member arrays through the existing canonical fixtures, starts no filesystem/renderer/browser/GPU work and mutates no production consumer or foreign method.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 2 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: All 2,000 draws remain in the authored ranges and use every palette entry.).
+ * @evidence contracts/development/common.md#meaningful-documentation Two thousand samples exercise authored bounds and palette coverage. A changed seed changes most scales, while fixed cases replay exactly.
  */
 export function test_engine_instance_slot_range_seed(): void {
-  // 2. Ranged values.
-  const members: ReturnType<typeof slots> = slots(crowd());
+  const read = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(crowd());
+  const members: IAutoMovieInstanceSlot[] = Array.from(
+    { length: COUNT },
+    (_: unknown, slot: number): IAutoMovieInstanceSlot => read(slot),
+  );
   const reseeded: ReturnType<typeof slots> = slots(crowd({ seed: 54_321 }));
   const fixed: ReturnType<typeof slots> = slots(
     crowd({
@@ -72,6 +77,14 @@ export function test_engine_instance_slot_range_seed(): void {
           ),
       ],
       [
+        "replay",
+        (): boolean =>
+          members.every((_: IAutoMovieInstanceSlot, index: number): boolean => {
+            const slot: number = COUNT - 1 - index;
+            return test12ValuesClose(read(slot), members[slot]);
+          }),
+      ],
+      [
         "seedMatters",
         (): boolean =>
           members.filter(
@@ -86,6 +99,7 @@ export function test_engine_instance_slot_range_seed(): void {
       traitRange: true,
       everyPaletteEntry: true,
       zeroWidth: true,
+      replay: true,
       seedMatters: true,
     },
   );

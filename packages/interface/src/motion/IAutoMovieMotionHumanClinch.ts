@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Taking a clinch grip on a partner standing within reach and holding it: the
@@ -76,13 +76,13 @@ export namespace IAutoMovieMotionHumanClinch {
   }
 
   /** The under object of {@link IParams}. */
-  export type IParamsUnder = {
+  export interface IParamsUnder {
     /** This body's region the partner turns over. */
     fulcrum: AutoMovieHumanoidRegion;
 
     /** The partner's region that lies on it. */
     on: AutoMovieHumanoidRegion;
-  };
+  }
 
   /**
    * The partner's region each hand grips and the sideways offset across it, a
@@ -96,28 +96,28 @@ export namespace IAutoMovieMotionHumanClinch {
    * share of the partner's half shoulder width toward the partner's left.
    * Result returned by clinch.regions. The region and offset by hand.
    */
-  export type IRegionsResult = Record<
-    AutoMovieHumanSide,
-    {
-      /** Partner body region grasped by this hand. */
-      region: AutoMovieHumanoidRegion;
-      /**
-       * Lateral offset toward the partner's left, in shares of half the
-       * partner's shoulder width.
-       */
-      across: number;
-    }
-  >;
+  export type IRegionsResult = Record<AutoMovieHumanSide, IRegionsResultEntry>;
 
   /**
    * A partner's region on displayed bones, moved across by a share of the half
    * shoulder width toward the partner's left. Result returned by clinch.place.
    * The point and outward normal, world.
    */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /** Clinch contact point on the displayed partner in world metres. */
     point: IAutoMovieVector3;
     /** Partner's outward surface normal in world coordinates. */
     normal: IAutoMovieVector3;
-  };
+  }
+
+  /** The `IRegionsResult`. */
+  export interface IRegionsResultEntry {
+    /** Partner body region grasped by this hand. */
+    region: AutoMovieHumanoidRegion;
+    /**
+     * Lateral offset toward the partner's left, in shares of half the partner's
+     * shoulder width.
+     */
+    across: number;
+  }
 }

@@ -1,20 +1,18 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStrike } from "@automovie/motions";
-import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { BakedTake } from "../src/baked/BakedTake";
-import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
+import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/HumanColliders";
+import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../src/playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../src/scenes/SCENES";
@@ -26,6 +24,7 @@ import { scenePracticalLight } from "../src/scenes/package/scenePracticalLight";
 import type { IScene } from "../src/scenes/structures/IScene";
 import { TakeCompute } from "../src/takes/package/TakeCompute";
 import type { ITake } from "../src/takes/structures/ITake";
+import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** How deep the palm may press into the hip's skin, metres. */
 const PRESS: number = 0.005;
@@ -33,72 +32,79 @@ const PRESS: number = 0.005;
 /** The track's position resolution the light cue is read within, metres. */
 const RESOLUTION: number = 0.0005;
 
+/** Fall and Rise's two published body combinations, by their take places. */
+const BODIES: readonly number[] = [0, 2];
+
 /**
  * Check the site-rate observations for authored office and recovery actions.
  *
  * Scenarios:
- * 1. The office's visible rocker reaches its native limit. Its lamp follows
- *    the same take's press cue at the endpoint and when rewinding.
- * 2. On both published body combinations Dee's stagger is caught and her
- *    rise ends on both feet planted on the floor.
+ *
+ * 1. The office's visible rocker reaches its native limit. Its lamp follows the
+ *    same take's press cue at the endpoint and when rewinding.
+ * 2. On both published body combinations Dee's stagger is caught and her rise ends
+ *    on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
  * 4. The original 1.2 m/s push still refuses on the stagger's speed.
+ *
+ * Scenarios 1 to 3 read the office's first take and the two Fall and Rise takes
+ * as their jobs play them; the probe plays scenario 4.
  */
-export function checkEverydayScenes(): void {
-  checkOffice();
-  const fall: IScene = SCENES.find(
-    (scene: IScene): boolean => scene.id === "fall-and-rise",
-  )!;
-  for (const choice of [fall.takes[0]!, fall.takes[2]!]) {
-    const composition: IPlaygroundComposition = SceneTake.apply(
-      fall.composition!,
-      choice,
-    );
-    const { performance }: PlaygroundPerformance.IBuilt =
-      PlaygroundPerformance.build(composition);
-    checkRecovery(performance, choice.label);
-    checkHipHold(performance, choice.label);
+export namespace checkEverydayScenes {
+  /** The played takes scenarios 1 to 3 read. */
+  export const READERS: readonly checkSceneTakes.IReader[] = [
+    { scene: "office", takes: [0], read: checkOffice },
+    { scene: "fall-and-rise", takes: BODIES, read: checkFall },
+  ];
 
-    composition.performers
-      .find(
-        (person: IPlaygroundComposition.IPerformer): boolean =>
-          person.subject === "dee",
-      )!
-      .actions.find(
-        (action: IPlaygroundComposition.IAction): boolean =>
-          action.name === "stagger",
-      )!.params = { speed: 1.2 };
-    const refused: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-      composition,
-      SCENE_FPS,
-    );
-    assert(
-      !("track" in refused) &&
-        refused.act === "stagger" &&
-        refused.axis === "speed",
-      choice.label + " refuses the 1.2 m/s push",
-    );
+  /** Scenario 4 on both body combinations. */
+  export function probe(): void {
+    const fall: IScene = SCENES.find(
+      (scene: IScene): boolean => scene.id === "fall-and-rise",
+    )!;
+    for (const index of BODIES) {
+      const choice: IScene.ITake = fall.takes[index]!;
+      const composition: IPlaygroundComposition = SceneTake.apply(
+        fall.composition!,
+        choice,
+      );
+      composition.performers
+        .find(
+          (person: IPlaygroundComposition.IPerformer): boolean =>
+            person.subject === "dee",
+        )!
+        .actions.find(
+          (action: IPlaygroundComposition.IAction): boolean =>
+            action.name === "stagger",
+        )!.params = { speed: 1.2 };
+      const refused: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
+        composition,
+        SCENE_FPS,
+      );
+      assert(
+        !("track" in refused) &&
+          refused.act === "stagger" &&
+          refused.axis === "speed",
+        choice.label + " refuses the 1.2 m/s push",
+      );
+    }
   }
 }
 
-/** The office rocker's travel and the lamp it switches, read from the baked track. */
-function checkOffice(): void {
-  const office: IScene = SCENES.find(
-    (scene: IScene): boolean => scene.id === "office",
-  )!;
-  const composition: IPlaygroundComposition = SceneTake.apply(
-    office.composition!,
-    office.takes[0]!,
-  );
-  const response: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
-    composition,
-    SCENE_FPS,
-  );
-  assert(
-    "track" in response,
-    "message" in response ? response.message : undefined,
-  );
-  const take: ITake = BakedTake.decode(BakedTake.encode(response));
+/** Dee's recovery and Eve's hip hold on one Fall and Rise take. */
+function checkFall(played: checkSceneTakes.IPlayed): void {
+  checkRecovery(played.performance, played.take.label);
+  checkHipHold(played.performance, played.take.label);
+}
+
+/**
+ * The office rocker's travel and the lamp it switches, read from the baked
+ * track.
+ */
+function checkOffice(played: checkSceneTakes.IPlayed): void {
+  const office: IScene = played.scene;
+  const composition: IPlaygroundComposition = played.composition;
+  const take: ITake = played.baked;
   const pressed: number = take.timeline.tracks
     .find(
       (track: IPlaygroundTimeline.ITrack): boolean => track.subject === "eli",
@@ -110,13 +116,12 @@ function checkOffice(): void {
       (event: IPlaygroundTimeline.IEvent): boolean => event.name === "stroke",
     )!.seconds;
   const propIndex: number = take.figures.length + take.props.indexOf("switch");
-  const faceAt: (seconds: number) => SceneTrack.IPlacement = (
-    seconds: number,
-  ): SceneTrack.IPlacement =>
-    SceneTrack.sample(take.track, seconds)[propIndex]!.find(
+  function faceAt(seconds: number): SceneTrack.IPlacement {
+    return SceneTrack.sample(take.track, seconds)[propIndex]!.find(
       (part: SceneTrack.IPlacement): boolean =>
         part.bone === SceneTrack.PROP_PART + "face",
     )!;
+  }
   const limit: number = SceneArchetype.model(
     object(composition, "switch"),
   ).affordance("press").travel!;
@@ -154,7 +159,7 @@ function checkOffice(): void {
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
 function checkRecovery(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   label: string,
 ): void {
   const dee: readonly IAutoMovieMotionHumanSegment[] =
@@ -165,13 +170,13 @@ function checkRecovery(
     [cue(stagger, "caught"), "caught"],
     [rise.end, "risen"],
   ] as const) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("dee", seconds);
+    const bones: IAutoMovieResolvedBones =
+      performance.bones("dee")(seconds);
     for (const side of ["left", "right"] as const)
       assert(
-        HumanFoot.sockets(stagger.context.body, bones, side).some(
+        prepareHumanFootSockets(stagger.context.body, side)(bones).some(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-            Math.abs(socket.point.y) <= HumanFoot.BEARING,
+            Math.abs(socket.point.y) <= HUMAN_FOOT_BEARING,
         ),
         `${label}: Dee's ${side} sole bears on the floor when ${beat}`,
       );
@@ -180,7 +185,7 @@ function checkRecovery(
 
 /** Eve's right palm stays on her own hip from the touch's ready to its relax. */
 function checkHipHold(
-  performance: IAutoMovieMotionHumanPerformance,
+  performance: IAutoMovieMotionHumanPerformance.IView,
   label: string,
 ): void {
   const eve: readonly IAutoMovieMotionHumanSegment[] =
@@ -190,23 +195,25 @@ function checkHipHold(
   const ready: number = cue(touch, "ready");
   const relax: number = cue(touch, "relax");
   assert(named(eve, "kneel").end <= ready, label + " touches after the kneel");
-  assert(named(eve, "wipe").start > relax, label + " wipes after the touch");
+  assert(named(eve, "wipe").entryTime > relax, label + " wipes after the touch");
+  const surface = body.surfaces.regions.hipRight;
+  const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+  const colliders = prepareHumanCollidersReading(body);
+  const posed = performance.bones("eve");
   for (
     let frame: number = Math.ceil(ready * SCENE_FPS);
     frame < relax * SCENE_FPS;
     frame++
   ) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("eve", frame / SCENE_FPS);
+    const bones: IAutoMovieResolvedBones =
+      posed(frame / SCENE_FPS);
 
     // The visible hip is a physical patch. Read its central skin point on
     // the posed pelvis independently of the aim used to bring the hand in.
-    const distance: number = HumanColliders.distance(
-      body,
-      new Map([["rightHand", bones.get("rightHand")!]]),
-      AutoMovieMotionHumanStrike.StrikingBody.region(body, bones, "hipRight")
-        .point,
-    ).distance;
+    const hand = AutoMovieEngineBoneIndex.rightHand;
+    const selected: IAutoMovieResolvedBones = Object.assign([], { [hand]: bones[hand] });
+    const point = locate(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
+    const distance: number = colliders(selected).segment(point, point).distance;
     assert(
       distance <= 0 && distance >= -PRESS,
       `${label}: palm-to-hip distance ${distance} m`,
@@ -229,11 +236,11 @@ function named(
 
 /** The film second of a segment's named event. */
 function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = segment.plan.events.find(
+  const event: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
     (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
   );
   assert(event, segment.name + " supplies " + name);
-  return segment.start + segment.plan.duration * event.share;
+  return segment.offset + event.time;
 }
 
 /** A composition's placed object by its scene id. */

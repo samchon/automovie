@@ -4,8 +4,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { isFloat32Point } from "../inspection/isFloat32Point";
-
 /*
  * Use a ring of the Three.js tube at each distinct adjoining particle. The
  * input is an unindexed one-wide surface in world metres.
@@ -24,7 +22,7 @@ export function softPropCordSurface(
     positions.length % 3 !== 0
   )
     throw new Error(
-      `Soft prop domain "${surface.domain}" needs an unindexed cord with finite particles and a positive finite radius.`,
+      `Soft prop domain "${surface.domain}" needs an unindexed cord of at least two particles and a positive radius.`,
     );
 
   const points: THREE.Vector3[] = [];
@@ -33,7 +31,13 @@ export function softPropCordSurface(
       positions,
       offset,
     );
-    if (!isFloat32Point(point))
+    // Detects overflow of this code's own Float32 tube buffer, which a
+    // binary64 particle past Float32 range rounds to an infinity.
+    if (
+      Math.abs(Math.fround(point.x)) === Infinity ||
+      Math.abs(Math.fround(point.y)) === Infinity ||
+      Math.abs(Math.fround(point.z)) === Infinity
+    )
       throw new Error(
         `Soft prop domain "${surface.domain}" has an unrepresentable cord particle.`,
       );

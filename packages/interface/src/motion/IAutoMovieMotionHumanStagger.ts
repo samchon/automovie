@@ -50,38 +50,38 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * Once caught, the other foot closes at the entry's stance width, as far ahead
  * or behind as stands the middle of the two ankles under the caught point as
  * the entry stood over its own. The extrapolated centre of mass then tracks a
- * minimum-jerk course to where the body stood over its feet, its centre of
+ * minimum-jerk trajectory to where the body stood over its feet, its centre of
  * pressure placed by the divergent component's tracking law inside the base
  * (Englsberger, Ott and Albu-Schaffer 2015), and the centre of mass follows it,
  * `x' = omega0 (xi - x)`, until both rest within a millimetre.
  *
- * The body over its feet is read at each second from prepared courses
- * (`StaggerFeet`): the trunk bends about the hips against the fall, the hip
- * strategy (Horak and Nashner 1986, J Neurophysiol 55:1369), by the inclination
- * of the extrapolated centre of mass's lead over the pendulum's length, bounded
- * by the hip's extension (`staggerLean`); the pelvis carries the centre of
- * mass's course less the shift that tilt makes of it, and is lowered to the
- * height its planted legs allow, as the walk settles its pelvis
- * (`walkReach.ground`), each heel rising about its ball where the ankle runs
- * out of room. A stance whose leg leans further to its side than the ankle's
- * inversion or eversion rolls onto its edge (`walkReachStance.SIDE`); a
- * stepping foot first rises clear of the floor by the minimum toe clearance of
- * walking (`walkFoot.CLEARANCE`, Killeen et al. 2017), over the share of its
- * swing a walking foot takes to set down from that height, then swings as a
- * walking foot swings (`walkFoot.prepareSwing`) to the stance it lands in, held
- * inside its leg's ranges and as high over the floor as its swing carries it
+ * The body over its feet is read at each second from prepared trajectories: the
+ * trunk bends about the hips against the fall, the hip strategy (Horak and
+ * Nashner 1986, J Neurophysiol 55:1369), by the inclination of the extrapolated
+ * centre of mass's lead over the pendulum's length, bounded by the hip's
+ * extension (`staggerLean`); the pelvis carries the centre of mass's trajectory
+ * less the shift that tilt makes of it, and is lowered to the height its
+ * planted legs allow, as the walk settles its pelvis (`walkReach.ground`), each
+ * heel rising about its ball where the ankle runs out of room. A stance whose
+ * leg leans further to its side than the ankle's inversion or eversion rolls
+ * onto its edge (`walkReachStance.SIDE`); a stepping foot first rises clear of
+ * the floor by the minimum toe clearance of walking (`walkFoot.CLEARANCE`,
+ * Killeen et al. 2017), over the share of its swing a walking foot takes to set
+ * down from that height, then swings as a walking foot swings
+ * (`walkFoot.prepareSwing`) to the stance it lands in, held inside its leg's
+ * ranges and as high over the floor as its swing carries it
  * (`walkReach.swing`), so it leaves and joins its stances where they stand.
  *
  * Both arms abduct as balance reactions, 9.4 degrees from 154 ms after the push
  * (the mean of the two arms' abduction within 200 ms of a backward release,
  * 10.7 and 8.0 degrees, at its measured onset; Weerdesteyn, Laing and
  * Robinovitch 2008, Exp Brain Res 186:571), held through the steps and let down
- * as the body settles, each let out further where it would pass into the body
- * (`HumanArmSwing.of`). The steps, the catch and the settling are the body's
- * dynamics, which no manner changes; the manner's tempo scales the righting.
+ * as the body settles, each let out further where it would pass into the body.
+ * The steps, the catch and the settling are the body's dynamics, which no
+ * manner changes; the manner's tempo scales the righting.
  *
  * The push is read where its source is as the plan begins, the causal read a
- * reaction makes (`ReactionSource`).
+ * reaction makes.
  *
  * A performer standing on one foot, a kicker mid-kick, catches no push: the
  * stagger is refused, naming the speed it can catch.

@@ -7,12 +7,13 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { courseHumanLegs } from "../../compose/internal/courseHumanLegs";
-import { sitHandMeet } from "./sitHandMeet";
+import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
+import { prepareSitHandMeet } from "./sitHandMeet";
+import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 
 /*
- * A sit's legs planned once over it (`courseHumanLegs`: every reader of its
- * posture places them at this course, `IAutoMovieHumanLimbGoal.seed`, so the
+ * Prepare a sit's legs, planned once over it (`trajectoryHumanLegs`: every reader of its
+ * posture places them at this trajectory, `IAutoMovieHumanLimbGoal.seed`, so the
  * thighs the hands are laid on are the thighs shown), and when each hand leaves
  * its hanging rest and when it rests, and how far it is on the way at a second.
  * A hand with an armrest is brought onto it from `reaching` of the descent to
@@ -21,44 +22,56 @@ import { sitHandMeet } from "./sitHandMeet";
  * meets before the seat takes the body (`sitHandMeet`, the body's own geometry)
  * lands on the thigh as the thigh comes up instead: its rest opens at that
  * instant, reached over the law's own reach time (seated less contact). The
- * course and the meeting instants are read once, here, at plan time.
+ * trajectory and the meeting instants are read once, here, at plan time.
  * Parameter props: The sit's timing, its lowering, its armrests and the entry.
  * Returns: The legs' stamp and each hand's span and progress.
  */
-export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
+export function prepareSitHandSpans(
+  props: sitHandSpans.IProps,
+): sitHandSpans.ISpans {
   const { contact, descent, duration }: sitHandSpans.IProps = props;
-  const braced: Readonly<Record<AutoMovieHumanSide, boolean>> = {
-    left: props.armrest("left"),
-    right: props.armrest("right"),
-  };
-  const legs: courseHumanLegs.Seeded = courseHumanLegs({
+  const hands: readonly IBraced[] = SIDES.map(
+    (side: AutoMovieHumanSide): IBraced => ({
+      side,
+      braced: props.armrest(side),
+    }),
+  );
+  const legs: TrajectoryHumanLegsSeeded = trajectoryHumanLegs({
     body: props.body,
     posture: props.lowered,
     span: { start: 0, end: duration },
     instants: [contact, descent],
     entry: props.entry,
   });
-  const meets: Partial<Record<AutoMovieHumanSide, number>> = sitHandMeet({
-    body: props.body,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-      legs(props.lowered(seconds), seconds),
-    entry: props.entry,
-    sides: new Set<AutoMovieHumanSide>(
-      SIDES.filter((side: AutoMovieHumanSide): boolean => !braced[side]),
-    ),
-    until: contact,
-  });
-  const span = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanArmPlanned.ISpan => {
-    if (braced[side])
+  const meets: Partial<Record<AutoMovieHumanSide, number>> =
+    prepareSitHandMeet({
+      body: props.body,
+      entry: props.entry,
+      sides: hands
+        .filter(({ braced }: IBraced): boolean => !braced)
+        .map(({ side }: IBraced): AutoMovieHumanSide => side),
+      end: contact,
+    })(
+      (t: number): IAutoMovieMotionHumanPosture => legs(props.lowered(t), t),
+    );
+  function prepareHand({ side, braced }: IBraced): sitHandSpans.IHand {
+    const span: IAutoMovieMotionHumanArmPlanned.ISpan = spanOf(
+      braced,
+      meets[side],
+    );
+    return { span, progress: sitHandSpans.prepareProgress(span) };
+  }
+  function spanOf(
+    braced: boolean,
+    meet: number | undefined,
+  ): IAutoMovieMotionHumanArmPlanned.ISpan {
+    if (braced)
       return {
         start: props.reaching * descent,
         ready: contact,
         relax: duration,
         end: duration,
       };
-    const meet: number | undefined = meets[side];
     return meet !== undefined && meet < contact
       ? {
           start: Math.max(0, meet - (descent - contact)),
@@ -67,38 +80,38 @@ export function sitHandSpans(props: sitHandSpans.IProps): sitHandSpans.ISpans {
           end: duration,
         }
       : { start: contact, ready: descent, relax: duration, end: duration };
-  };
-  const prepared: Readonly<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmPlanned.ISpan>
-  > = { left: span("left"), right: span("right") };
-  return {
-    legs,
-    span: (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmPlanned.ISpan =>
-      prepared[side],
-    hand: (side: AutoMovieHumanSide, t: number): number =>
-      sitHandSpans.progress(prepared[side], t),
-  };
+  }
+  const [left, right] = hands as [IBraced, IBraced];
+  return { legs, left: prepareHand(left), right: prepareHand(right) };
 }
 
 /*
- * The companion types of a sit's legs and hands' spans (`sitHandSpans`).
+ * One hand and whether it has an armrest.
+ */
+interface IBraced {
+  side: AutoMovieHumanSide;
+  braced: boolean;
+}
+
+/*
+ * The companion types of a sit's legs and hands' spans (`prepareSitHandSpans`).
  */
 export namespace sitHandSpans {
   /*
-   * Read the hand's progress over its prepared reach. A hand that already
-   * meets its support at departure is resting from that second onward.
+   * Prepare a hand's reach, which reads its progress. A hand that already meets
+   * its support at departure is resting from that second onward.
    * Parameter span: The start of the reach and the time the hand is in place.
-   * Parameter seconds: Seconds since the sit starts.
-   * Returns: The completed share of the reach.
+   * Returns: The completed share of the reach by the time since the sit starts.
    */
-  export function progress(
+  export function prepareProgress(
     span: Pick<IAutoMovieMotionHumanArmPlanned.ISpan, "start" | "ready">,
-    seconds: number,
-  ): number {
-    if (span.ready === span.start) return seconds < span.ready ? 0 : 1;
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      (seconds - span.start) / (span.ready - span.start),
-    );
+  ): (t: number) => number {
+    const { start, ready } = span;
+    if (ready === start) return (t: number): number => (t < ready ? 0 : 1);
+    const duration: number = ready - start;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => share((t - start) / duration);
   }
 
   /*
@@ -112,9 +125,9 @@ export namespace sitHandSpans {
 
     /*
      * The sit's posture at a second since its start, its legs, root and trunk
-     * as it lowers them, before its legs' course; its arms are not read.
+     * as it lowers them, before its legs' trajectory; its arms are not read.
      */
-    lowered(seconds: number): IAutoMovieMotionHumanPosture;
+    lowered(t: number): IAutoMovieMotionHumanPosture;
 
     /*
      * The displayed pose the sit is entered with, whose arms hang.
@@ -153,19 +166,34 @@ export namespace sitHandSpans {
    */
   export interface ISpans {
     /*
-     * A posture's leg goals stamped with the legs' course there.
+     * A posture's leg goals stamped with the legs' trajectory there.
      */
-    legs: courseHumanLegs.Seeded;
+    legs: TrajectoryHumanLegsSeeded;
 
     /*
-     * When a hand leaves its hanging rest and when it rests.
+     * The left hand.
      */
-    span(side: AutoMovieHumanSide): IAutoMovieMotionHumanArmPlanned.ISpan;
+    left: IHand;
 
     /*
-     * How far a hand is from hanging to resting, at a second.
+     * The right hand.
      */
-    hand(side: AutoMovieHumanSide, t: number): number;
+    right: IHand;
+  }
+
+  /*
+   * One hand's span and its progress along it.
+   */
+  export interface IHand {
+    /*
+     * When the hand leaves its hanging rest and when it rests.
+     */
+    span: IAutoMovieMotionHumanArmPlanned.ISpan;
+
+    /*
+     * How far the hand is from hanging to resting, at a time.
+     */
+    progress: (t: number) => number;
   }
 }
 

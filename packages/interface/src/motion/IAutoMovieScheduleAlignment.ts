@@ -9,7 +9,13 @@ import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
  */
 export interface IAutoMovieScheduleAlignment extends IAutoMovieScheduleContext {
   /** The instant aligned to. */
-  anchor: {
+  anchor: IAutoMovieScheduleAlignment.IAnchor;
+}
+
+/** Named shapes of `IAutoMovieScheduleAlignment`. */
+export namespace IAutoMovieScheduleAlignment {
+  /** The `anchor` of `IAutoMovieScheduleAlignment`. */
+  export interface IAnchor {
     /** The anchor or cue track. */
     of: string;
 
@@ -24,5 +30,5 @@ export interface IAutoMovieScheduleAlignment extends IAutoMovieScheduleContext {
 
     /** Every named instant of the anchor or track, in film seconds. */
     instants: readonly IAutoMovieScheduleCue[];
-  };
+  }
 }

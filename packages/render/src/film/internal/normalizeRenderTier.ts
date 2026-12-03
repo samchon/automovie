@@ -9,11 +9,9 @@ import type { IAutoMovieProductionRenderTier } from "@automovie/interface";
  * so a proxy cannot claim final's output and final cannot be spelled as a
  * proxy. Throws one error naming both admitted shapes.
  */
-export const normalizeRenderTier: (
+export function normalizeRenderTier(
   tier: IAutoMovieProductionRenderTier | undefined,
-) => IAutoMovieProductionRenderTier = (
-  tier: IAutoMovieProductionRenderTier | undefined,
-): IAutoMovieProductionRenderTier => {
+): IAutoMovieProductionRenderTier {
   const value: Readonly<IAutoMovieProductionRenderTier> = tier ?? FINAL_TIER;
   if (
     value.resolutionScale <= 0 ||
@@ -30,7 +28,7 @@ export const normalizeRenderTier: (
       "Render tier must be exact final (scale 1, step 1) or a bounded cheaper proxy (scale in (0, 1], integer step 1..16, with at least one reduction).",
     );
   return structuredClone(value);
-};
+}
 
 /*
  * The tier an omitted declaration means: exact final output.

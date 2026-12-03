@@ -11,10 +11,10 @@ import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
  * prop offset is bone-relative. The same representation does not convert them.
  *
  * Values are mutable object components. Callers retain ownership unless their
- * operation says it allocates a result. Physical-profile admission checks
- * finite native-representable translation and quaternion norm within 1e-6;
- * motion and composition producers own the premises of their evaluated
- * placements. This record neither validates nor normalizes supplied values.
+ * operation says it allocates a result. Physical-profile admission checks a
+ * native-representable translation and a quaternion norm within 1e-6; motion
+ * and composition producers own the premises of their evaluated placements.
+ * This record neither validates nor normalizes supplied values.
  */
 export interface IAutoMovieRigidTransform {
   /**

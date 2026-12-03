@@ -5,11 +5,12 @@ import type {
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryReconstruction,
+  IAutoMovieRecoveryTensorFamiliesInput,
   IAutoMovieRecoveryTensorRealization,
 } from "@automovie/interface";
 
-import { realizeRecoveryAnalyticDomains } from "./realizeRecoveryAnalyticDomains";
-import { realizeRecoveryTensorFamilies } from "./realizeRecoveryTensorFamilies";
+import { AutoMovieRecoveryReconstruction } from "../AutoMovieRecoveryReconstruction";
 
 /*
  * Generate saved ordinary tensor families and retained curve-only event or
@@ -24,9 +25,9 @@ import { realizeRecoveryTensorFamilies } from "./realizeRecoveryTensorFamilies";
  * generating inputs are immutable.
  */
 export function reconstructRecovery(
-  bundle: Parameters<IAutoMovieReconstructRecovery.Operation>[0],
-  options: Parameters<IAutoMovieReconstructRecovery.Operation>[1] = {},
-): ReturnType<IAutoMovieReconstructRecovery.Operation> {
+  bundle: IAutoMovieRecoveryTensorFamiliesInput,
+  options: IAutoMovieReconstructRecovery.IOptions = {},
+): IAutoMovieRecoveryReconstruction {
   if (
     bundle.reports.length !== bundle.loft.sections.length ||
     !bundle.loft.intervals
@@ -50,9 +51,9 @@ export function reconstructRecovery(
       diagnostics.push(`${section.coordinateMm} mm: ${diagnostic}`);
   }
   const tensor: IAutoMovieRecoveryTensorRealization =
-    realizeRecoveryTensorFamilies(bundle);
+    AutoMovieRecoveryReconstruction.realizeTensorFamilies(bundle);
   const analytic: IAutoMovieRecoveryAnalyticRealization =
-    options.analytic ?? realizeRecoveryAnalyticDomains(bundle);
+    options.analytic ?? AutoMovieRecoveryReconstruction.realizeAnalyticDomains(bundle);
   const replacements: Map<string, string> = new Map(tensor.replacements);
   for (const [key, id] of analytic.closedGroups) replacements.set(key, id);
   const generated: IAutoMovieContourLoft64.IResult =

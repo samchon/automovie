@@ -15,7 +15,12 @@ import { nclose } from "../../internal/nclose";
  *
  * 1. An elliptical loft accepts legacy endpoints and applies the height scale.
  * 2. A support loft accepts the same legacy endpoints and applies the scale.
- * 3. Nonfinite or overflowing Y intervals refuse before geometry generation.
+ * 3. Elliptic atlas controls below their domain limits refuse, and extra budget
+ *    keys cannot replace the saved coefficients or atlas identity.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains coverage of legacy intervals, scaled Y bounds and caller-supplied atlas controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Compiles both saved loft shapes, checks generated bounds and submits undersized controls. Extra keys carry conflicting topology and shape data through the same public compiler.
+ * @evidence contracts/development/testing.md#independent-expectations The saved Y endpoints and scale determine the expected physical extent. The saved radius 0.02 m and model ID determine the first X control and atlas identity, independently of the budget inputs.
  */
 export function test_recovery_reconstruction_legacy_loft_intervals(): void {
   const base = {
@@ -107,20 +112,58 @@ export function test_recovery_reconstruction_legacy_loft_intervals(): void {
         nclose(Math.max(...heights), 4, 1e-12),
     );
   }
-  for (const interval of [
-    { lowerY: -Infinity, upperY: 3 },
-    { lowerY: 1, upperY: Number.MAX_VALUE },
+  for (const invalid of [
+    { tolerance: 0 },
+    { maxCells: 0 },
+    { maxVertices: 2 },
   ]) {
-    const refusal = AutoMovieRecoveryCompilation.compileImageLoft(
-      { ...image, loft: { spans: [{ ...image.loft.spans[0]!, interval }] } },
-      imageBudget,
-    );
+    const refusal = AutoMovieRecoveryCompilation.compileImageLoft(image, {
+      ...imageBudget,
+      ...invalid,
+    });
     TestValidator.predicate(
-      "invalid Y endpoints are rejected before geometry generation",
-      refusal.status === "refused" &&
+      `invalid elliptic atlas controls refuse (${Object.entries(invalid).join("=")})`,
+      !refusal.success &&
+        refusal.type === "refused" &&
+        !("value" in refusal) &&
         refusal.diagnostics.some((line: string): boolean =>
-          line.includes("finite, increasing Y endpoints"),
+          line.startsWith("invalid-image-loft-budget"),
         ),
     );
   }
+  const configured = {
+    tolerance: 0.002,
+    maxCells: 1,
+    maxVertices: 3,
+  };
+  const extraKeys = {
+    ...configured,
+    topologyDomain: "budget-does-not-own-identity",
+    loft: {
+      spans: [
+        {
+          ...image.loft.spans[0]!,
+          interval: { lowerY: 1, upperY: 3 },
+          radiusX: [4, 4, 4, 4],
+        },
+      ],
+    },
+  };
+  const bounded = AutoMovieRecoveryCompilation.compileImageLoft(
+    image,
+    extraKeys,
+  );
+  if (!("value" in bounded)) throw new Error(bounded.diagnostics.join(" "));
+  const atlas = bounded.value.model.parts[0]?.geometry;
+  if (atlas?.type !== "bicubic-atlas")
+    throw new Error("Expected a bicubic atlas");
+  TestValidator.predicate(
+    "the elliptic atlas retains configured controls and saved geometry identity",
+    bounded.type === "partial" &&
+      atlas.tolerance === configured.tolerance &&
+      atlas.maxCells === configured.maxCells &&
+      atlas.maxVertices === configured.maxVertices &&
+      atlas.topologyDomain === "image-loft:legacy-loft" &&
+      atlas.controls[0]?.x === 0.02,
+  );
 }

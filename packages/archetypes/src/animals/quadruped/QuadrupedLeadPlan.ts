@@ -4,15 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
-import { AnnularFitting } from "../fittings/AnnularFitting";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../AutoMovieArchetypeQuadrupedLead";
+import { AnnularFitting } from "../fittings/AnnularFitting";
 
 /*
  * One admitted collar/lead assembly, prepared without changing a model builder.
@@ -54,19 +52,20 @@ export class QuadrupedLeadPlan {
     tack: AutoMovieArchetypeQuadrupedLead.IParams,
     archetype: string,
   ) {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rig.poll, rig.neck);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rig.poll,
+      rig.neck,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
-    if (!(length > 0 && rig.neckRadius > 0))
-      throw new RangeError(
-        "A collar plan requires an actual positive finite neck",
-      );
+    if (length <= 0 || rig.neckRadius <= 0)
+      throw new RangeError("A collar plan requires an actual positive neck");
     for (const key of [
       "width",
       "thickness",
       "leadLength",
       "leadRadius",
     ] as const)
-      if (!(tack[key] > 0 && (key !== "width" || tack[key] <= length)))
+      if (tack[key] <= 0 || (key === "width" && tack[key] > length))
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype,
@@ -118,7 +117,10 @@ export class QuadrupedLeadPlan {
     this.#length = tack.leadLength;
     this.#aperture = 2 * tack.leadRadius;
     this.#frame = AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(this.#attached, this.#end), 0.5),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(this.#attached, this.#end),
+        0.5,
+      ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     );

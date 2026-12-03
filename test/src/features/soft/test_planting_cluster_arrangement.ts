@@ -12,11 +12,9 @@ import { namedFacts, nclose, qunit } from "../internal/predicates";
 import { plantingCluster, plantingRecipe } from "../internal/softFixtures";
 
 /** Smallest horizontal distance between any two accepted members. */
-const closestPair: (
+function closestPair(
   placements: readonly { translation: { x: number; z: number } }[],
-) => number = (
-  placements: ReadonlyArray<{ translation: { x: number; z: number } }>,
-): number => {
+): number {
   let closest: number = Infinity;
   for (let a: number = 0; a < placements.length; ++a)
     for (let b: number = a + 1; b < placements.length; ++b) {
@@ -27,9 +25,11 @@ const closestPair: (
       closest = Math.min(closest, Math.sqrt(dx * dx + dz * dz));
     }
   return closest;
-};
+}
 
-/** Verify seeded cluster placement, counted spacing refusal, full transforms and declared tree/leaf budgets, preserving the 4,000-member witness.
+/**
+ * Verify seeded cluster placement, counted spacing refusal, full transforms and
+ * declared tree/leaf budgets, preserving the 4,000-member witness.
  *
  * Scenarios:
  *
@@ -42,8 +42,8 @@ const closestPair: (
  *    drawn onto the same point.
  * 3. Every member's transform is lossless: a unit quaternion, a pure turn about
  *    `+y`, and three independently drawn scale axes inside the declared range.
- * 4. Two calls reproduce each ordinary member's X position, rotation W and
- *    scale Y exactly; a different seed changes X, and slot ids and indices are stable.
+ * 4. Two calls reproduce each ordinary member's X position, rotation W and scale Y
+ *    exactly; a different seed changes X, and slot ids and indices are stable.
  * 5. Boundaries: a single member with zero extent lands exactly on the anchor; a
  *    cluster with zero yaw jitter hands out the exact identity rotation; and a
  *    cluster whose extent is zero but whose spacing is positive rejects every
@@ -58,13 +58,10 @@ const closestPair: (
  *    the same way and not read off the declared cap — a bare winter branch
  *    costs no leaves at all, and a leafed recipe costs exactly the eight blades
  *    the derivation goes on to emit.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Real arrangement and growth/budget outputs catch lost spacing, slots, seed influence, per-axis scale, yaw normalization or count accounting. The independent large-population spacing oracle remains intact.
  * @evidence contracts/development/testing.md#independent-expectations Authored rectangle/spacing/scale bounds, quaternion unit law, exhaustive small-population distances and the independent x-sorted large-population sweep supply expectations. Complete binary depth-three counts give 7 branches, 42 requested instances and 8 density-derived leaves; repeated output checks are metamorphic replay witnesses.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserve ordinary/tight/no-spacing populations, seed changes, singleton/zero extents, identity yaw/fixed scale, impossible positive spacing, all 4,000 meadow slots and bare/leafed/jitter budget cases without reducing population or weakening checks.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_planting_cluster_arrangement; the exported test owns authored cases and delegates only its independent large-spacing predicate, without starting a GPU instancing host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: An ordinary cluster places every member it asked for, inside the declared).
+ * @evidence contracts/development/common.md#meaningful-documentation Ordinary and 4,000-member clusters exercise placement, spacing, counts and repeatability. Singleton and zero-jitter cases check placement boundaries, and recipe counts supply the budget.
  */
 export function test_planting_cluster_arrangement(): void {
   const cluster: IAutoMoviePlantingCluster = plantingCluster();
@@ -99,9 +96,10 @@ export function test_planting_cluster_arrangement(): void {
     },
   );
 
-  const tight: IAutoMoviePlantingArrangement = AutoMovieEnginePlanting.arrangePlantingCluster(
-    plantingCluster({ count: 8, minSpacing: 3 }),
-  );
+  const tight: IAutoMoviePlantingArrangement =
+    AutoMovieEnginePlanting.arrangePlantingCluster(
+      plantingCluster({ count: 8, minSpacing: 3 }),
+    );
   TestValidator.equals(
     "the spacing rule is honoured, and what it refuses is counted",
     namedFacts([
@@ -115,13 +113,14 @@ export function test_planting_cluster_arrangement(): void {
       [
         "noRuleRefusesNothing",
         (): boolean => {
-          const packed: IAutoMoviePlantingArrangement = AutoMovieEnginePlanting.arrangePlantingCluster(
-            plantingCluster({
-              count: 12,
-              minSpacing: 0,
-              extent: { x: 0, z: 0 },
-            }),
-          );
+          const packed: IAutoMoviePlantingArrangement =
+            AutoMovieEnginePlanting.arrangePlantingCluster(
+              plantingCluster({
+                count: 12,
+                minSpacing: 0,
+                extent: { x: 0, z: 0 },
+              }),
+            );
           return (
             packed.placements.length === 12 &&
             packed.rejected === 0 &&
@@ -206,7 +205,9 @@ export function test_planting_cluster_arrangement(): void {
       [
         "identical",
         (): boolean =>
-          AutoMovieEnginePlanting.arrangePlantingCluster(plantingCluster()).placements.every(
+          AutoMovieEnginePlanting.arrangePlantingCluster(
+            plantingCluster(),
+          ).placements.every(
             (placement: IAutoMoviePlantingPlacement, index: number): boolean =>
               Object.is(
                 placement.translation.x,
@@ -225,8 +226,10 @@ export function test_planting_cluster_arrangement(): void {
       [
         "reseeded",
         (): boolean =>
-          AutoMovieEnginePlanting.arrangePlantingCluster(plantingCluster({ seed: 99 })).placements[0]
-            .translation.x !== arrangement.placements[0].translation.x,
+          AutoMovieEnginePlanting.arrangePlantingCluster(
+            plantingCluster({ seed: 99 }),
+          ).placements[0].translation.x !==
+          arrangement.placements[0].translation.x,
       ],
       [
         "identity",
@@ -241,18 +244,20 @@ export function test_planting_cluster_arrangement(): void {
     { identical: true, reseeded: true, identity: true },
   );
 
-  const lone: IAutoMoviePlantingArrangement = AutoMovieEnginePlanting.arrangePlantingCluster(
-    plantingCluster({
-      count: 1,
-      extent: { x: 0, z: 0 },
-      anchor: { x: 3, y: 1, z: -2 },
-      yawJitter: 0,
-      scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } },
-    }),
-  );
-  const crowded: IAutoMoviePlantingArrangement = AutoMovieEnginePlanting.arrangePlantingCluster(
-    plantingCluster({ count: 4, extent: { x: 0, z: 0 }, minSpacing: 1 }),
-  );
+  const lone: IAutoMoviePlantingArrangement =
+    AutoMovieEnginePlanting.arrangePlantingCluster(
+      plantingCluster({
+        count: 1,
+        extent: { x: 0, z: 0 },
+        anchor: { x: 3, y: 1, z: -2 },
+        yawJitter: 0,
+        scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } },
+      }),
+    );
+  const crowded: IAutoMoviePlantingArrangement =
+    AutoMovieEnginePlanting.arrangePlantingCluster(
+      plantingCluster({ count: 4, extent: { x: 0, z: 0 }, minSpacing: 1 }),
+    );
   TestValidator.equals(
     "the boundary cases behave",
     namedFacts([
@@ -297,15 +302,16 @@ export function test_planting_cluster_arrangement(): void {
   // Retain the full 4,000-member witness; an independent x-sorted sweep
   // replaces only its quadratic exhaustive spacing oracle. Small populations
   // above still use the original exhaustive closest-pair calculation.
-  const crowd: IAutoMoviePlantingArrangement = AutoMovieEnginePlanting.arrangePlantingCluster(
-    plantingCluster({
-      id: "meadow",
-      count: 4_000,
-      extent: { x: 40, z: 40 },
-      minSpacing: 1,
-      attempts: 16,
-    }),
-  );
+  const crowd: IAutoMoviePlantingArrangement =
+    AutoMovieEnginePlanting.arrangePlantingCluster(
+      plantingCluster({
+        id: "meadow",
+        count: 4_000,
+        extent: { x: 40, z: 40 },
+        minSpacing: 1,
+        attempts: 16,
+      }),
+    );
   TestValidator.equals(
     "the declared member budget is bounded work, not a quarter-trillion tests",
     namedFacts([
@@ -318,15 +324,16 @@ export function test_planting_cluster_arrangement(): void {
       [
         "reproducible",
         (): boolean => {
-          const again: IAutoMoviePlantingArrangement = AutoMovieEnginePlanting.arrangePlantingCluster(
-            plantingCluster({
-              id: "meadow",
-              count: 4_000,
-              extent: { x: 40, z: 40 },
-              minSpacing: 1,
-              attempts: 16,
-            }),
-          );
+          const again: IAutoMoviePlantingArrangement =
+            AutoMovieEnginePlanting.arrangePlantingCluster(
+              plantingCluster({
+                id: "meadow",
+                count: 4_000,
+                extent: { x: 40, z: 40 },
+                minSpacing: 1,
+                attempts: 16,
+              }),
+            );
           return (
             again.rejected === crowd.rejected &&
             again.placements.every(
@@ -348,7 +355,10 @@ export function test_planting_cluster_arrangement(): void {
 
   TestValidator.equals(
     "a bare recipe's cost counts no leaf, however large its cap",
-    AutoMovieEnginePlanting.plantingBudget({ domain: plantingRecipe(), cluster }),
+    AutoMovieEnginePlanting.plantingBudget({
+      domain: plantingRecipe(),
+      cluster,
+    }),
     {
       domain: "fern",
       worstCaseBranches: 7,
@@ -375,14 +385,20 @@ export function test_planting_cluster_arrangement(): void {
     namedFacts([
       [
         "worstCase",
-        (): boolean => AutoMovieEnginePlanting.plantingBudget({ domain: leafed }).worstCaseLeaves === 8,
+        (): boolean =>
+          AutoMovieEnginePlanting.plantingBudget({ domain: leafed })
+            .worstCaseLeaves === 8,
       ],
-      ["grown", (): boolean => AutoMovieEnginePlanting.growPlanting(leafed).leaves.length === 8],
+      [
+        "grown",
+        (): boolean =>
+          AutoMovieEnginePlanting.growPlanting(leafed).leaves.length === 8,
+      ],
       [
         "instances",
         (): boolean =>
-          AutoMovieEnginePlanting.plantingBudget({ domain: leafed, cluster }).worstCaseLeafInstances ===
-          48,
+          AutoMovieEnginePlanting.plantingBudget({ domain: leafed, cluster })
+            .worstCaseLeafInstances === 48,
       ],
       [
         "jitterWidensTheBound",

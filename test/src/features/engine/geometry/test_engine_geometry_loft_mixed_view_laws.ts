@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewLoft,
   AutoMovieEngineViewSection,
@@ -13,11 +13,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * A mixed span blends two view laws (`IAutoMovieLoftSectionConnect.ISpanMixed` with view sources on both sides): with its native law
+ * A mixed span blends two view laws (`IAutoMovieLoftSectionConnectSpanMixed` with view sources on both sides): with its native law
  * inside (`nativeEnd: "inside"`), the native law owns the span's core, the other law both its ends, and over each taper the two are
  * blended at equal phase by the quintic weight. So a feature line on its own station domain is one span on the plain family's chain.
  *
- * Fixture: two made families lofted round one horizontal course from station 0 to 100 mm (`AutoMovieEngineViewLoft`): the plain one a
+ * Fixture: two made families lofted round one horizontal path from station 0 to 100 mm (`AutoMovieEngineViewLoft`): the plain one a
  * cone of radius `20 + 0.1 s` mm, the line an ellipse of half axes `24 + 0.1 s` and `17 + 0.05 s` mm. The plain chain carries one
  * mixed span from 30 to 70 mm, the line's source inside, the plain source outside, with a 10 mm taper at each end.
  *
@@ -30,7 +30,7 @@ import { TestValidator } from "@nestia/e2e";
  *    the blend is C2 there.
  * 5. A span whose inside law has no taper is refused where it is read.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Each scenario reads the public chain reader (`AutoMovieEngineLoftChain.point`) on lofted chains against the two families' own chains, independently lofted.
+ * @evidence contracts/development/testing.md#behavioral-verification Each scenario reads the public chain reader (`AutoMovieEngineLoftPoint.point`) on lofted chains against the two families' own chains, independently lofted.
  * @evidence contracts/development/testing.md#independent-expectations The core and the outside are the two families exactly; the taper's middle is their mean by the quintic's symmetry; continuity is read by one-sided differences on each side, which a linear or a cubic weight fails at the second derivative.
  * @evidence contracts/development/common.md#meaningful-documentation The comment states the contract, the fixture and each scenario's expectation.
  */
@@ -72,7 +72,7 @@ export function test_engine_geometry_loft_mixed_view_laws(): void {
     sectionSpans: [{ kind: "mixed", from: 30, to: 70, nativeEnd: "inside", taper: 10, native: source(line), basis: source(plain) }],
   };
   const at = (chain: IAutoMovieLoftChain, s: number, t: number): AutoMovieVector3Tuple =>
-    AutoMovieEngineLoftChain.point(chain, s, t) as AutoMovieVector3Tuple;
+    AutoMovieEngineLoftPoint.point(chain, s, t);
   const phases: number[] = [0, 0.7, 2, -1.2, Math.PI];
 
   // 1.

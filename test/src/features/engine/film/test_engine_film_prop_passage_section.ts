@@ -1,4 +1,7 @@
-import { AutoMovieEngineArchitecture, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineArchitecture,
+  AutoMovieEngineProp,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintViolation,
@@ -11,20 +14,17 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts } from "../../internal/predicates";
 
 /** Construct the literal metre probe spanning y = 0.4 through 1.4. */
-const box: (
+function box(
   minX: number,
   minZ: number,
   maxX: number,
   maxZ: number,
-) => IAutoMoviePropBox = (
-  minX: number,
-  minZ: number,
-  maxX: number,
-  maxZ: number,
-): IAutoMoviePropBox => ({
-  min: { x: minX, y: 0.4, z: minZ },
-  max: { x: maxX, y: 1.4, z: maxZ },
-});
+): IAutoMoviePropBox {
+  return {
+    min: { x: minX, y: 0.4, z: minZ },
+    max: { x: maxX, y: 1.4, z: maxZ },
+  };
+}
 
 /**
  * Three corridors whose usable section is stated three different ways.
@@ -35,8 +35,8 @@ const box: (
  * is under test is the volume a connector sweeps, and that comes from the route
  * and the section alone.
  */
-const corridors: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function corridors(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "wing",
     units: "meter",
@@ -115,15 +115,16 @@ const corridors: () => IAutoMovieBuiltEnvironment =
     ],
     surfaces: [],
     walkable: [],
-  });
+  };
+}
 
 /** The ids a probe volume is reported to block, in report order. */
-const blocked: (bounds: IAutoMoviePropBox) => string[] = (
-  bounds: IAutoMoviePropBox,
-): string[] =>
-  AutoMovieEngineFilm.propBlockedPassages({ environment: corridors(), bounds }).map(
-    (blockage: IAutoMoviePassageBlockage): string => blockage.id,
-  );
+function blocked(bounds: IAutoMoviePropBox): string[] {
+  return AutoMovieEngineProp.propBlockedPassages({
+    environment: corridors(),
+    bounds,
+  }).map((blockage: IAutoMoviePassageBlockage): string => blockage.id);
+}
 
 /**
  * A prop blocks the corridor that is actually there, at the width the corridor
@@ -149,6 +150,10 @@ const blocked: (bounds: IAutoMoviePropBox) => string[] = (
  *    against the same route blocks it the moment a section is stated, and
  *    validation refuses the undeclared record at the field that is missing.
  * 5. A probe clear of every corridor blocks nothing.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify taper, interior width station, undeclared section and a fully clear control, including the owning validation field.
+ * @evidence contracts/development/testing.md#behavioral-verification The test passes authored corridor descriptions and prepared bounds to propBlockedPassages and observes returned connector IDs. A separate environment validation call checks the missing section address.
+ * @evidence contracts/development/testing.md#independent-expectations At 1.5 metres from the center, the probe overlaps a four-metre width and clears a two-metre width. An independent interior station can widen a segment without changing either end width. A wholly unspecified section supplies no sweep width to intersect.
  */
 export function test_engine_film_prop_passage_section(): void {
   TestValidator.equals(
@@ -193,7 +198,7 @@ export function test_engine_film_prop_passage_section(): void {
           const stated: IAutoMovieBuiltEnvironment = corridors();
           stated.connectors[2]!.width = 2;
           stated.connectors[2]!.clearHeight = 2;
-          return AutoMovieEngineFilm.propBlockedPassages({
+          return AutoMovieEngineProp.propBlockedPassages({
             environment: stated,
             bounds: box(0, 19.5, 10, 20.5),
           }).some(
@@ -221,9 +226,10 @@ export function test_engine_film_prop_passage_section(): void {
   TestValidator.equals(
     "the undeclared section is refused by validation, not guessed at here",
     ((): string[] => {
-      const validation: IAutoMovieValidation = AutoMovieEngineArchitecture.validateBuiltEnvironment({
-        environment: corridors(),
-      });
+      const validation: IAutoMovieValidation =
+        AutoMovieEngineArchitecture.validateBuiltEnvironment({
+          environment: corridors(),
+        });
       return validation.success === true
         ? []
         : validation.violations.map(

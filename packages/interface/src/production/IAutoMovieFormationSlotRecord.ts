@@ -18,7 +18,7 @@ export namespace IAutoMovieFormationSlotRecord {
    * domain constant, whichever actor or position it is handed. The slot index
    * is not range-checked here; the caller's placement already refused it.
    */
-  export type IFormation = {
+  export interface IFormation {
     /**
      * Stable formation ID included in anonymous node IDs; heroes instead use
      * their actor ID as the node ID.
@@ -43,13 +43,13 @@ export namespace IAutoMovieFormationSlotRecord {
      * that draw.
      */
     seed: number;
-  };
+  }
 
   /**
    * A slot's resolved actor promotion and staged point, supplied by the
    * placement caller.
    */
-  export type IMember = {
+  export interface IMember {
     /**
      * Promoted actor ID used verbatim as the scene-node ID, or null for an
      * anonymous slot whose node ID is derived from formation ID and padded slot
@@ -63,5 +63,5 @@ export namespace IAutoMovieFormationSlotRecord {
      * additional placement occurs.
      */
     position: IAutoMovieVector3;
-  };
+  }
 }

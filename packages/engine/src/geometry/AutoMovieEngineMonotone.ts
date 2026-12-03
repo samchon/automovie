@@ -1,14 +1,16 @@
 import type { IAutoMovieMonotone } from "@automovie/interface";
 
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+
 /**
  * The Fritsch-Carlson monotone cubic on caller-owned arrays: slopes computed in
  * place and evaluation without allocation, so a profile whose values change
  * every frame, such as a posed sweep's volume scale, is rebuilt into the same
  * buffers.
  *
- * `interpolateMonotone` validates its knots and wraps these two
- * functions in a closure; callers that already hold validated knots call them
- * directly. A `period` of 0 means an open curve.
+ * `interpolateMonotone` validates its knots and wraps these two functions in a
+ * closure; callers that already hold validated knots call them directly. A
+ * `period` of 0 means an open curve.
  */
 export namespace AutoMovieEngineMonotone {
   /**
@@ -26,13 +28,13 @@ export namespace AutoMovieEngineMonotone {
    * @param period Repeat length, or 0 for an open curve.
    * @param slopes Output, at least `n`.
    */
-  export const slope = (
+  export function slope(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
     n: number,
     period: number,
     slopes: IAutoMovieMonotone.ISlopeSlopes,
-  ): void => {
+  ): void {
     if (n < 2) {
       if (n === 1) slopes[0] = 0;
       return;
@@ -71,7 +73,7 @@ export namespace AutoMovieEngineMonotone {
         slopes[l] = tau * Math.max(0, beta) * d;
       }
     }
-  };
+  }
 
   /**
    * Evaluate the curve at `x`.
@@ -88,14 +90,14 @@ export namespace AutoMovieEngineMonotone {
    * @param input Abscissa.
    * @returns The value.
    */
-  export const evaluate = (
+  export function evaluate(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
     slopes: ArrayLike<number>,
     n: number,
     period: number,
     input: number,
-  ): number => {
+  ): number {
     if (n === 1) return ys[0]!;
     const first: number = xs[0]!;
     const last: number = xs[n - 1]!;
@@ -117,7 +119,7 @@ export namespace AutoMovieEngineMonotone {
       }
     const k: number = low;
     const l: number = (k + 1) % n;
-    const h: number = width(xs, n, period, k);
+    const h: number = AutoMovieEngineMath.periodicWidth(xs, n, period, k);
     const t: number = (x - xs[k]!) / h;
     const t2: number = t * t;
     const t3: number = t2 * t;
@@ -127,26 +129,21 @@ export namespace AutoMovieEngineMonotone {
       (-2 * t3 + 3 * t2) * ys[l]! +
       (t3 - t2) * h * slopes[l]!
     );
-  };
-
-  /*
-   * Width of segment `k`, the wrap segment's taken across the period.
-   */
-  const width = (
-    xs: ArrayLike<number>,
-    n: number,
-    period: number,
-    k: number,
-  ): number => (k < n - 1 ? xs[k + 1]! - xs[k]! : xs[0]! + period - xs[n - 1]!);
+  }
 
   /*
    * Secant of segment `k`.
    */
-  const secant = (
+  function secant(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,
     n: number,
     period: number,
     k: number,
-  ): number => (ys[(k + 1) % n]! - ys[k]!) / width(xs, n, period, k);
+  ): number {
+    return (
+      (ys[(k + 1) % n]! - ys[k]!) /
+      AutoMovieEngineMath.periodicWidth(xs, n, period, k)
+    );
+  }
 }

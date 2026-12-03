@@ -12,7 +12,13 @@
  * constant Q / (π f) ≈ 14 ms, so 200 ms leaves under 1e−6 of its start-up
  * transient. These are design choices of the generator, not measured values.
  */
-export const AUTOMOVIE_ROOM_TONE: Readonly<{
+export const AUTOMOVIE_ROOM_TONE: Readonly<IAutomovieRoomTone> = {
+  bandsHz: [31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
+  crossfadeSeconds: 0.1,
+  warmUpSeconds: 0.2,
+};
+
+interface IAutomovieRoomTone {
   /*
    * Octave band centres in Hz.
    */
@@ -27,8 +33,4 @@ export const AUTOMOVIE_ROOM_TONE: Readonly<{
    * Filter warm-up before a bed's first sample, in seconds.
    */
   warmUpSeconds: number;
-}> = {
-  bandsHz: [31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000],
-  crossfadeSeconds: 0.1,
-  warmUpSeconds: 0.2,
-};
+}

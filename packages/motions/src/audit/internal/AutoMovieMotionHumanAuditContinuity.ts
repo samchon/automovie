@@ -1,12 +1,10 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanAuditContinuity,
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanAuditContinuity, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+} from "@automovie/engine";
 
 /*
  * Whether every joint centre of a displayed motion travels a continuous,
@@ -84,45 +82,44 @@ export namespace AutoMovieMotionHumanAuditContinuity {
     limit: number = 0.005,
     floor: number = 0,
   ): IAutoMovieMotionHumanAuditContinuity.IResult {
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
-    const frames: IPoints[] = times.map(
-      (t: number): IPoints => points(motion, subject, t),
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.end,
+      rate,
     );
+    const points: (t: number) => IPoints = preparePoints(motion, subject);
+    const quarter: Quarter = prepareQuarter(points, limit);
+    const frames: IPoints[] = times.map(points);
     const result: IAutoMovieMotionHumanAuditContinuity.IResult = {
-      jump: { value: 0, seconds: 0, where: "none" },
-      reversal: { value: 0, seconds: 0, where: "none" },
-      speed: { value: 0, seconds: 0, where: "none" },
+      jump: { value: 0, time: 0, where: "none" },
+      reversal: { value: 0, time: 0, where: "none" },
+      speed: { value: 0, time: 0, where: "none" },
     };
     // The reversal's own instants across two grid intervals: the grid's
     // own three when it is as fine as the reversal's, else as many equal
     // intervals as make each no longer than `1 / REVERSAL`.
-    const finerTimes = (i: number): number[] => {
+    function finer(i: number): IFiner {
       const span: number = times[i + 2]! - times[i]!;
       const count: number = Math.max(2, Math.ceil(span * REVERSAL - 1e-9));
-      return Array.from(
+      const instants: number[] = Array.from(
         { length: count + 1 },
         (_: unknown, k: number): number => times[i]! + (span * k) / count,
       );
-    };
-    const fined: Map<number, IPoints[]> = new Map();
-    const finer = (i: number): IPoints[] => {
-      let found: IPoints[] | undefined = fined.get(i);
-      if (found === undefined) {
-        const at: number[] = finerTimes(i);
-        found =
-          at.length === 3
+      return {
+        times: instants,
+        frames:
+          instants.length === 3
             ? [frames[i]!, frames[i + 1]!, frames[i + 2]!]
-            : at.map((t: number): IPoints => points(motion, subject, t));
-        fined.set(i, found);
-      }
-      return found;
-    };
+            : instants.map(points),
+      };
+    }
+    const hips: number = AutoMovieEngineBoneIndex.hips;
     for (let i: number = 0; i + 1 < times.length; i++) {
       let departs: boolean = false;
       // The body's bulk motion over the interval, read at the hips.
-      const hipsHere: IAutoMovieVector3 | undefined = frames[i]!.get("hips");
-      const hipsNext: IAutoMovieVector3 | undefined =
-        frames[i + 1]!.get("hips");
+      const hipsHere: IAutoMovieVector3 | undefined =
+        frames[i]![hips];
+      const hipsNext: IAutoMovieVector3 | undefined = frames[i + 1]![hips];
       const hx: number =
         hipsHere === undefined || hipsNext === undefined
           ? 0
@@ -135,12 +132,14 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         hipsHere === undefined || hipsNext === undefined
           ? 0
           : hipsNext.z - hipsHere.z;
-      for (const bone of frames[i]!.keys()) {
+      for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
+        if (frames[i]![b] === undefined) continue;
+        const bone: AutoMovieHumanoidBone = AutoMovieEngineBoneNames[b]!;
         // This interval's displacement, the one before and the one after (this
         // one's at either end of the motion), a component each: the numbers
         // the vector forms gave, without a record per displacement.
-        const here: IAutoMovieVector3 = frames[i]!.get(bone)!;
-        const next: IAutoMovieVector3 = frames[i + 1]!.get(bone)!;
+        const here: IAutoMovieVector3 = frames[i]![b]!;
+        const next: IAutoMovieVector3 = frames[i + 1]![b]!;
         const nx: number = next.x - here.x;
         const ny: number = next.y - here.y;
         const nz: number = next.z - here.z;
@@ -148,7 +147,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         let by: number = ny;
         let bz: number = nz;
         if (i > 0) {
-          const last: IAutoMovieVector3 = frames[i - 1]!.get(bone)!;
+          const last: IAutoMovieVector3 = frames[i - 1]![b]!;
           bx = here.x - last.x;
           by = here.y - last.y;
           bz = here.z - last.z;
@@ -157,7 +156,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         let ay: number = ny;
         let az: number = nz;
         if (i + 2 < times.length) {
-          const far: IAutoMovieVector3 = frames[i + 2]!.get(bone)!;
+          const far: IAutoMovieVector3 = frames[i + 2]![b]!;
           ax = far.x - next.x;
           ay = far.y - next.y;
           az = far.z - next.z;
@@ -166,7 +165,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         const speed: number =
           Math.hypot(nx - hx, ny - hy, nz - hz) / (times[i + 1]! - times[i]!);
         if (speed > result.speed.value)
-          result.speed = { value: speed, seconds: times[i]!, where: bone };
+          result.speed = { value: speed, time: times[i]!, where: bone };
         const coarse: number =
           i + 2 < times.length
             ? -(nx * ax + ny * ay + nz * az) /
@@ -175,7 +174,7 @@ export namespace AutoMovieMotionHumanAuditContinuity {
         if (coarse > result.reversal.value && coarse <= floor)
           result.reversal = {
             value: coarse,
-            seconds: times[i + 1]!,
+            time: times[i + 1]!,
             where: bone,
           };
         else if (coarse > result.reversal.value) {
@@ -185,25 +184,24 @@ export namespace AutoMovieMotionHumanAuditContinuity {
           // than over the grid's, and a spike at a grid instant reads its
           // height on both, so a turn the grid reads below the worst found,
           // or below the caller's floor, is not read again.
-          const fine: IPoints[] = finer(i);
-          const at: number[] = finerTimes(i);
-          for (let k: number = 0; k + 2 < fine.length; k++) {
+          const read: IFiner = finer(i);
+          for (let k: number = 0; k + 2 < read.frames.length; k++) {
             const out: IAutoMovieVector3 = subtract(
-              fine[k + 1]!.get(bone)!,
-              fine[k]!.get(bone)!,
+              read.frames[k + 1]![b]!,
+              read.frames[k]![b]!,
             );
             const back: IAutoMovieVector3 = subtract(
-              fine[k + 2]!.get(bone)!,
-              fine[k + 1]!.get(bone)!,
+              read.frames[k + 2]![b]!,
+              read.frames[k + 1]![b]!,
             );
             const opposed: number = -dot(out, back);
-            if (!(opposed > 0)) continue;
+            if (opposed <= 0) continue;
             const reversal: number =
               opposed / Math.max(length(out), length(back));
             if (reversal > result.reversal.value)
               result.reversal = {
                 value: reversal,
-                seconds: at[k + 1]!,
+                time: read.times[k + 1]!,
                 where: bone,
               };
           }
@@ -215,10 +213,10 @@ export namespace AutoMovieMotionHumanAuditContinuity {
           // it by its fourth derivative times the interval to the fourth,
           // while a step departs by the step, so smooth fast motion (a
           // rider on a trot) is not quartered for nothing.
-          const before: IAutoMovieVector3 = frames[i - 2]!.get(bone)!;
-          const after: IAutoMovieVector3 = frames[i + 3]!.get(bone)!;
-          const last: IAutoMovieVector3 = frames[i - 1]!.get(bone)!;
-          const far: IAutoMovieVector3 = frames[i + 2]!.get(bone)!;
+          const before: IAutoMovieVector3 = frames[i - 2]![b]!;
+          const after: IAutoMovieVector3 = frames[i + 3]![b]!;
+          const last: IAutoMovieVector3 = frames[i - 1]![b]!;
+          const far: IAutoMovieVector3 = frames[i + 2]![b]!;
           const px: number =
             (-(last.x - before.x) + 4 * bx + 4 * ax - (after.x - far.x)) / 6;
           const py: number =
@@ -237,13 +235,10 @@ export namespace AutoMovieMotionHumanAuditContinuity {
       }
       if (!departs) continue;
       const left: IAutoMovieMotionHumanAuditMeasure = quarter(
-        motion,
-        subject,
         times[i]!,
         times[i + 1]!,
         frames[i]!,
         frames[i + 1]!,
-        limit,
         0,
       );
       if (left.value > result.jump.value) result.jump = left;
@@ -269,42 +264,33 @@ export namespace AutoMovieMotionHumanAuditContinuity {
    * interval where no joint is followed holds no jump of that size.
    * Parameter motion: The motion.
    * Parameter subject: The person.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds, after `from`.
    * Parameter limit: The smallest jump resolved, metres.
-   * Returns: The displacement, the start of the final interval and the joint;
-   * zero at `none` when the path is continuous at this limit.
+   * Returns: The reader at an interval's start and its later end, film seconds:
+   * the displacement, the start of the final interval and the joint; zero at
+   * `none` when the path is continuous at this limit.
    */
-  export function resolve(
+  export function prepareResolve(
     motion: IAutoMovieMotionHumanAuditMotion,
     subject: string,
-    from: number,
-    to: number,
     limit: number,
-  ): IAutoMovieMotionHumanAuditMeasure {
-    return quarter(
-      motion,
-      subject,
-      from,
-      to,
-      points(motion, subject, from),
-      points(motion, subject, to),
-      limit,
-      0,
-    );
+  ): (start: number, end: number) => IAutoMovieMotionHumanAuditMeasure {
+    const points: (t: number) => IPoints = preparePoints(motion, subject);
+    const quarter: Quarter = prepareQuarter(points, limit);
+    return (start: number, end: number): IAutoMovieMotionHumanAuditMeasure =>
+      quarter(start, end, points(start), points(end), 0);
   }
 }
 
 /*
  * Every bone's joint centre at an instant.
  */
-type IPoints = Map<AutoMovieHumanoidBone, IAutoMovieVector3>;
+type IPoints = (IAutoMovieVector3 | undefined)[];
 
 /*
  * Each joint's departure from a constant-jerk path over one quartered interval,
  * metres: the joints that may hold a step there.
  */
-type IStepping = Map<AutoMovieHumanoidBone, number>;
+type IStepping = (number | undefined)[];
 
 /*
  * The line through three of a joint's four displacements, read at the fourth,
@@ -329,134 +315,176 @@ const LINE: readonly (readonly number[])[] = [
 const RICHARDSON: number = 16;
 
 /*
- * One level of AutoMovieMotionHumanAuditContinuity.resolve.
+ * One level of AutoMovieMotionHumanAuditContinuity.prepareResolve, at an
+ * interval's two ends and the joint centres there.
  */
-const quarter = (
-  motion: IAutoMovieMotionHumanAuditMotion,
-  subject: string,
-  from: number,
-  to: number,
+type Quarter = (
+  start: number,
+  end: number,
   first: IPoints,
   last: IPoints,
-  limit: number,
   level: number,
   parent?: IStepping,
-): IAutoMovieMotionHumanAuditMeasure => {
-  let worst: IAutoMovieMotionHumanAuditMeasure = {
-    value: 0,
-    seconds: from,
-    where: "none",
-  };
-  if (level === AutoMovieMotionHumanAuditContinuity.LEVELS) {
-    for (const [bone, point] of first) {
-      const value: number = length(subtract(last.get(bone)!, point));
-      if (value > worst.value) worst = { value, seconds: from, where: bone };
-    }
-    return worst;
-  }
-  const times: number[] = [0, 1, 2, 3, 4].map(
-    (k: number): number => from + ((to - from) * k) / 4,
-  );
-  const frames: IPoints[] = [
-    first,
-    points(motion, subject, times[1]!),
-    points(motion, subject, times[2]!),
-    points(motion, subject, times[3]!),
-    last,
-  ];
-  const departures: number[] = [0, 0, 0, 0];
-  const stepping: IStepping = new Map();
-
-  // One joint's four displacements, a component each, written anew for every
-  // joint. Only a joint that may step here is read: every joint at the first
-  // level, then those that departed over the enclosing interval.
-  const dx: number[] = [0, 0, 0, 0];
-  const dy: number[] = [0, 0, 0, 0];
-  const dz: number[] = [0, 0, 0, 0];
-  for (const bone of parent === undefined ? first.keys() : parent.keys()) {
-    let earlier: IAutoMovieVector3 = frames[0]!.get(bone)!;
-    for (let k: number = 0; k < 4; k++) {
-      const later: IAutoMovieVector3 = frames[k + 1]!.get(bone)!;
-      dx[k] = later.x - earlier.x;
-      dy[k] = later.y - earlier.y;
-      dz[k] = later.z - earlier.z;
-      earlier = later;
-    }
-
-    // The departure from a constant-jerk path, the third difference of the
-    // displacements: the residual of the quadratic predictor the grid reads
-    // with, zero on a cubic path. A smooth path's falls with the fourth power
-    // of the interval, 256-fold a quartering, and a step of `s` in any part
-    // leaves at least `s`. A joint is followed while its departure reaches
-    // the limit and, below the first level, has not fallen like a smooth
-    // path's from the enclosing interval's (the Richardson test).
-    const jerk: number = Math.hypot(
-      dx[3]! - 3 * dx[2]! + 3 * dx[1]! - dx[0]!,
-      dy[3]! - 3 * dy[2]! + 3 * dy[1]! - dy[0]!,
-      dz[3]! - 3 * dz[2]! + 3 * dz[1]! - dz[0]!,
-    );
-    if (jerk < limit) continue;
-    if (parent !== undefined && RICHARDSON * jerk <= parent.get(bone)!)
-      continue;
-    stepping.set(bone, jerk);
-
-    // Which part holds the step: each part's departure from the line through
-    // the other three, which a step leaves at its own part in full.
-    for (let k: number = 0; k < 4; k++) {
-      const w: readonly number[] = LINE[k]!;
-      departures[k] = Math.max(
-        departures[k]!,
-        Math.hypot(
-          dx[k]! -
-            (w[0]! * dx[0]! + w[1]! * dx[1]! + w[2]! * dx[2]! + w[3]! * dx[3]!),
-          dy[k]! -
-            (w[0]! * dy[0]! + w[1]! * dy[1]! + w[2]! * dy[2]! + w[3]! * dy[3]!),
-          dz[k]! -
-            (w[0]! * dz[0]! + w[1]! * dz[1]! + w[2]! * dz[2]! + w[3]! * dz[3]!),
-        ),
-      );
-    }
-  }
-  if (stepping.size === 0) return worst;
-  const largest: number = Math.max(...departures);
-  for (let k: number = 0; k < 4; k++) {
-    if (departures[k]! < limit || departures[k]! < largest / 2) continue;
-    const found: IAutoMovieMotionHumanAuditMeasure = quarter(
-      motion,
-      subject,
-      times[k]!,
-      times[k + 1]!,
-      frames[k]!,
-      frames[k + 1]!,
-      limit,
-      level + 1,
-      stepping,
-    );
-    if (found.value > worst.value) worst = found;
-  }
-  return worst;
-};
+) => IAutoMovieMotionHumanAuditMeasure;
 
 /*
- * Every bone's joint centre of a person at an instant.
+ * The instants a reversal is read at across two grid intervals, and the joint
+ * centres there.
  */
-const points = (
+interface IFiner {
+  /*
+   * The instants, film seconds.
+   */
+  times: readonly number[];
+
+  /*
+   * The joint centres at each.
+   */
+  frames: readonly IPoints[];
+}
+
+/*
+ * One level of AutoMovieMotionHumanAuditContinuity.prepareResolve.
+ */
+function prepareQuarter(
+  points: (t: number) => IPoints,
+  limit: number,
+): Quarter {
+  return function quarter(
+    start: number,
+    end: number,
+    first: IPoints,
+    last: IPoints,
+    level: number,
+    parent?: IStepping,
+  ): IAutoMovieMotionHumanAuditMeasure {
+    let worst: IAutoMovieMotionHumanAuditMeasure = {
+      value: 0,
+      time: start,
+      where: "none",
+    };
+    if (level === AutoMovieMotionHumanAuditContinuity.LEVELS) {
+      for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
+        const point: IAutoMovieVector3 | undefined = first[b];
+        if (point === undefined) continue;
+        const value: number = length(subtract(last[b]!, point));
+        if (value > worst.value)
+          worst = {
+            value,
+            time: start,
+            where: AutoMovieEngineBoneNames[b]!,
+          };
+      }
+      return worst;
+    }
+    const times: number[] = [0, 1, 2, 3, 4].map(
+      (k: number): number => start + ((end - start) * k) / 4,
+    );
+    const frames: IPoints[] = [
+      first,
+      points(times[1]!),
+      points(times[2]!),
+      points(times[3]!),
+      last,
+    ];
+    const departures: number[] = [0, 0, 0, 0];
+    const stepping: IStepping = [];
+
+    // One joint's four displacements, a component each, written anew for every
+    // joint. Only a joint that may step here is read: every joint at the first
+    // level, then those that departed over the enclosing interval.
+    const dx: number[] = [0, 0, 0, 0];
+    const dy: number[] = [0, 0, 0, 0];
+    const dz: number[] = [0, 0, 0, 0];
+    for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
+      if ((parent ?? first)[b] === undefined) continue;
+      let earlier: IAutoMovieVector3 = frames[0]![b]!;
+      for (let k: number = 0; k < 4; k++) {
+        const later: IAutoMovieVector3 = frames[k + 1]![b]!;
+        dx[k] = later.x - earlier.x;
+        dy[k] = later.y - earlier.y;
+        dz[k] = later.z - earlier.z;
+        earlier = later;
+      }
+
+      // The departure from a constant-jerk path, the third difference of the
+      // displacements: the residual of the quadratic predictor the grid reads
+      // with, zero on a cubic path. A smooth path's falls with the fourth power
+      // of the interval, 256-fold a quartering, and a step of `s` in any part
+      // leaves at least `s`. A joint is followed while its departure reaches
+      // the limit and, below the first level, has not fallen like a smooth
+      // path's from the enclosing interval's (the Richardson test).
+      const jerk: number = Math.hypot(
+        dx[3]! - 3 * dx[2]! + 3 * dx[1]! - dx[0]!,
+        dy[3]! - 3 * dy[2]! + 3 * dy[1]! - dy[0]!,
+        dz[3]! - 3 * dz[2]! + 3 * dz[1]! - dz[0]!,
+      );
+      if (jerk < limit) continue;
+      if (parent !== undefined && RICHARDSON * jerk <= parent[b]!) continue;
+      stepping[b] = jerk;
+
+      // Which part holds the step: each part's departure from the line through
+      // the other three, which a step leaves at its own part in full.
+      for (let k: number = 0; k < 4; k++) {
+        const w: readonly number[] = LINE[k]!;
+        departures[k] = Math.max(
+          departures[k]!,
+          Math.hypot(
+            dx[k]! -
+              (w[0]! * dx[0]! + w[1]! * dx[1]! + w[2]! * dx[2]! + w[3]! * dx[3]!),
+            dy[k]! -
+              (w[0]! * dy[0]! + w[1]! * dy[1]! + w[2]! * dy[2]! + w[3]! * dy[3]!),
+            dz[k]! -
+              (w[0]! * dz[0]! + w[1]! * dz[1]! + w[2]! * dz[2]! + w[3]! * dz[3]!),
+          ),
+        );
+      }
+    }
+    if (stepping.length === 0) return worst;
+    const largest: number = Math.max(...departures);
+    for (let k: number = 0; k < 4; k++) {
+      if (departures[k]! < limit || departures[k]! < largest / 2) continue;
+      const found: IAutoMovieMotionHumanAuditMeasure = quarter(
+        times[k]!,
+        times[k + 1]!,
+        frames[k]!,
+        frames[k + 1]!,
+        level + 1,
+        stepping,
+      );
+      if (found.value > worst.value) worst = found;
+    }
+    return worst;
+  };
+}
+
+/*
+ * Every bone's joint centre of a person at an instant, by the bone's index.
+ */
+function preparePoints(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
-  seconds: number,
-): IPoints => {
-  const out: IPoints = new Map();
-  for (const [bone, resolved] of motion.bones(subject, seconds))
-    out.set(bone, resolved.worldPosition);
-  return out;
-};
+): (t: number) => IPoints {
+  const bonesAt: (t: number) => IAutoMovieResolvedBones = motion.bones(subject);
+  return (t: number): IPoints =>
+    bonesAt(t).map(
+      (
+        resolved: IAutoMovieResolvedBone | undefined,
+      ): IAutoMovieVector3 | undefined => resolved?.worldPosition,
+    );
+}
 
-const subtract = (
+function subtract(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-): IAutoMovieVector3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+): IAutoMovieVector3 {
+  return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+}
 
-const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-  a.x * b.x + a.y * b.y + a.z * b.z;
+function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 
-const length = (a: IAutoMovieVector3): number => Math.hypot(a.x, a.y, a.z);
+function length(a: IAutoMovieVector3): number {
+  return Math.hypot(a.x, a.y, a.z);
+}

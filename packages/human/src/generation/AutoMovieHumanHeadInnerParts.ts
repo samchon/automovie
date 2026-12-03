@@ -84,9 +84,8 @@ export namespace AutoMovieHumanHeadInnerParts {
     const nose: IAutoMovieViewPart = parent("nose");
     const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
     const k: number = plan.scale;
-    const prior: IAutoMovieHumanHeadPrior.IPrior =
-      AutoMovieHumanHeadPrior.PRIOR;
-    const f: IAutoMovieHumanHeadPrior.IFace = prior.face;
+    const f: IAutoMovieHumanHeadPrior.IFace =
+      AutoMovieHumanHeadPrior.PRIOR.face;
     const out: IAutoMovieHumanHeadFeatures.IFeature[] = [];
     const alarSpan: number = plan.nasion - plan.tip;
     const nasalForward: number = m.pronasale[0] - m.subnasale[0];
@@ -244,7 +243,8 @@ export namespace AutoMovieHumanHeadInnerParts {
       0,
     ];
     const sulcus: number =
-      prior.profile.sulcus * (plan.faceHeight / prior.profile.unit);
+      AutoMovieHumanHeadPrior.PRIOR.profile.sulcus *
+      (plan.faceHeight / AutoMovieHumanHeadPrior.PRIOR.profile.unit);
     out.push(
       ...part(
         "sulcus.mentolabial",

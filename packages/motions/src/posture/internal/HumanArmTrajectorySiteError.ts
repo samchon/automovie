@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 
 /*
  * A hand's error on its site at a waypoint, the very function the trajectory's
@@ -55,16 +55,18 @@ export namespace HumanArmTrajectorySiteError {
   /*
    * Project the contact onto its authored disc and hold each component of the
    * projected point as an equality in the local quadratic program.
-   * Parameter error: The site's offsets and their Jacobian, in millimetres.
    * Parameter radius: The site's admissible radius, millimetres.
    * Parameter key: The rows' key prefix within the quadratic program.
-   * Returns: The hard equality rows.
+   * Returns: The reader of the hard equality rows at the site's offsets and
+   * their Jacobian, in millimetres.
    */
-  export function equalities(
-    error: ILinearisation,
+  export function prepareEqualities(
     radius: number,
     key: string,
-  ): IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+  ): (error: ILinearisation) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+    return (
+      error: ILinearisation,
+    ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
     const length: number = Math.hypot(...error.offsets);
     const shift: number = length > radius ? radius / length - 1 : 0;
     return error.offsets.map(
@@ -82,6 +84,7 @@ export namespace HumanArmTrajectorySiteError {
         };
       },
     );
+    };
   }
 
   /*
@@ -89,18 +92,20 @@ export namespace HumanArmTrajectorySiteError {
    * `d` dimensions each bound is `±radius / sqrt(d)`, so the box's corners lie
    * on the round region. The additional variables move the selected contact
    * from the projection onto the box.
-   * Parameter error: The site's offsets and their Jacobian, in millimetres.
    * Parameter radius: The positive radius of the authored region, millimetres.
    * Parameter key: The rows' key prefix within the quadratic program.
    * Parameter first: The first additional variable's index in the program.
-   * Returns: The hard Cartesian equality and box rows.
+   * Returns: The reader of the hard Cartesian equality and box rows at the
+   * site's offsets and their Jacobian, in millimetres.
    */
-  export function region(
-    error: ILinearisation,
+  export function prepareRegion(
     radius: number,
     key: string,
     first: number,
-  ): IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+  ): (error: ILinearisation) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+    return (
+      error: ILinearisation,
+    ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
     const half: number = radius / Math.sqrt(error.offsets.length);
     return error.offsets.flatMap(
       (
@@ -127,57 +132,75 @@ export namespace HumanArmTrajectorySiteError {
         ];
       },
     );
+    };
   }
 
   /*
    * The error and its Jacobian in the arms' free coordinates at the waypoint.
    * Parameter c: The context.
-   * Parameter placed: The iterate's placements.
-   * Parameter x: Each arm's coordinates at each waypoint, the iterate.
    * Parameter a: The arm.
-   * Parameter k: The waypoint.
-   * Parameter site: Its site.
    * Parameter index: The convex model's index of an arm's free coordinate there.
-   * Returns: The reading.
+   * Returns: The preparation by the waypoint and its site, whose reader gives
+   * the reading at the iterate's placements and each arm's coordinates at each
+   * waypoint, the iterate.
    */
-  export function read(
-    c: M.IContext,
-    placed: M.IEvaluation["placed"],
-    x: readonly (readonly (readonly number[])[])[],
+  export function prepareRead(
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
-    k: number,
-    site: M.ISite,
     index: (a: number, k: number, f: number) => number,
-  ): IReading {
-    const base: IValue = value(c, placed, x, a, k, site, -1, -1, 0);
-    const arms: number[] = [a];
-    const riding: number | undefined = P.located(
-      c,
-      (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        placed[arm]![k]!,
-      a,
-      k,
-      site,
-    ).on?.arm;
-    if (riding !== undefined && riding !== a) arms.push(riding);
-    const idx: number[] = [];
-    const excessRow: number[] = [];
-    const offsetRows: number[][] = base.offsets.map((): number[] => []);
-    for (const b of arms)
-      c.free[b]!.forEach((d: number, f: number): void => {
-        const moved: IValue = value(c, placed, x, a, k, site, b, d, EPSILON);
-        idx.push(index(b, k, f));
-        excessRow.push((moved.excess - base.excess) / EPSILON);
-        moved.offsets.forEach((o: number, i: number): void => {
-          offsetRows[i]!.push((o - base.offsets[i]!) / EPSILON);
-        });
-      });
-    return {
-      excess: base.excess,
-      offsets: base.offsets,
-      index: idx,
-      excessRow,
-      offsetRows,
+  ): (
+    k: number,
+    site: HumanArmTrajectoryModel.ISite,
+  ) => (
+    placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+    x: readonly (readonly (readonly number[])[])[],
+  ) => IReading {
+    const valueAt: ReturnType<typeof prepareValue> = prepareValue(c, a);
+    return (
+      k: number,
+      site: HumanArmTrajectoryModel.ISite,
+    ): ((
+      placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+      x: readonly (readonly (readonly number[])[])[],
+    ) => IReading) => {
+      const value: ReturnType<typeof valueAt> = valueAt(k, site);
+      const riding: number | undefined = site.on?.arm;
+      const arms: number[] =
+        riding !== undefined && riding !== a ? [a, riding] : [a];
+      const variables: IVariable[] = arms.flatMap(
+        (arm: number): IVariable[] =>
+          c.free[arm]!.map(
+            (coordinate: number, f: number): IVariable => ({
+              arm,
+              coordinate,
+              index: index(arm, k, f),
+            }),
+          ),
+      );
+      return (
+        placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+        x: readonly (readonly (readonly number[])[])[],
+      ): IReading => {
+        const base: IValue = value(placed, x);
+        const idx: number[] = [];
+        const excessRow: number[] = [];
+        const offsetRows: number[][] = base.offsets.map((): number[] => []);
+        for (const variable of variables) {
+          const moved: IValue = value(placed, x, variable);
+          idx.push(variable.index);
+          excessRow.push((moved.excess - base.excess) / EPSILON);
+          moved.offsets.forEach((o: number, i: number): void => {
+            offsetRows[i]!.push((o - base.offsets[i]!) / EPSILON);
+          });
+        }
+        return {
+          excess: base.excess,
+          offsets: base.offsets,
+          index: idx,
+          excessRow,
+          offsetRows,
+        };
+      };
     };
   }
 
@@ -202,34 +225,75 @@ export namespace HumanArmTrajectorySiteError {
   }
 
   /*
-   * The evaluation's own site reading with one coordinate moved by a step: the
-   * contact's offset from the located site, its slide along the surface past
+   * A free coordinate of an arm at the waypoint, as the convex model indexes it.
+   */
+  interface IVariable {
+    arm: number;
+    coordinate: number;
+    index: number;
+  }
+
+  /*
+   * The evaluation's own site reading, with one coordinate moved by a step of
+   * `EPSILON` where a variable is given: the contact's offset from the located site, its slide along the surface past
    * the region's disc, and its offsets along the surface's tangents (on every
    * axis where the site has no surface).
    */
-  function value(
-    c: M.IContext,
-    placed: M.IEvaluation["placed"],
-    x: readonly (readonly (readonly number[])[])[],
+  function prepareValue(
+    c: HumanArmTrajectoryModel.IContext,
     a: number,
+  ): (
     k: number,
-    site: M.ISite,
-    arm: number,
-    coordinate: number,
-    step: number,
-  ): IValue {
+    site: HumanArmTrajectoryModel.ISite,
+  ) => (
+    placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+    x: readonly (readonly (readonly number[])[])[],
+    variable?: IVariable,
+  ) => IValue {
+    const locatedAt: ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated> =
+      HumanArmTrajectoryPairs.prepareLocated(c, a);
+    return (
+      k: number,
+      site: HumanArmTrajectoryModel.ISite,
+    ): ((
+      placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+      x: readonly (readonly (readonly number[])[])[],
+      variable?: IVariable,
+    ) => IValue) => {
+      const located: ReturnType<typeof locatedAt> = locatedAt(k, site);
+      const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
+        HumanArmTrajectoryPairs.preparePad(site.contact);
+      const disc: number = 1000 * site.disc;
+      // The arms a step of one coordinate moves, each placed in its frame at
+      // the waypoint without surface probes.
+      const placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>[] =
+        [];
+      for (const arm of site.on === undefined ? [a] : [a, site.on.arm])
+        placing[arm] = preparePlaceHumanArm(
+          c.setups[arm]!,
+          false,
+        )(c.frames[arm]![k]!);
+      return (
+        placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+        x: readonly (readonly (readonly number[])[])[],
+        variable?: IVariable,
+      ): IValue => {
     let moved: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined;
-    if (arm >= 0) {
+    if (variable !== undefined) {
+      const { arm, coordinate }: IVariable = variable;
       const q: number[] = [...x[arm]![k]!];
-      q[coordinate] = q[coordinate]! + step;
+      q[coordinate] = q[coordinate]! + EPSILON;
       // The site uses the chain frames. Its finite difference needs no
       // surface probe positions or copies of the other waypoints.
-      moved = G.placed(c.setups[arm]!, c.frames[arm]![k]!, q, false);
+      moved = placing[arm]!(q);
     }
-    const read = (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      b === arm && moved !== undefined ? moved : placed[b]![k]!;
-    const at: P.ILocated = P.located(c, read, a, k, site);
-    const contact: IAutoMovieVector3 = P.pad(read(a), site.contact);
+    function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
+      return b === variable?.arm && moved !== undefined
+        ? moved
+        : placed[b]![k]!;
+    }
+    const at: HumanArmTrajectoryPairs.ILocated = located(read);
+    const contact: IAutoMovieVector3 = pad(read(a));
     const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(contact, at.point),
       1000,
@@ -240,13 +304,20 @@ export namespace HumanArmTrajectorySiteError {
         ? off
         : AutoMovieEngineVector3.subtract(
             off,
-            AutoMovieEngineVector3.scale(normal, AutoMovieEngineVector3.dot(off, normal)),
+            AutoMovieEngineVector3.scale(
+              normal,
+              AutoMovieEngineVector3.dot(off, normal),
+            ),
           );
     const axes: readonly IAutoMovieVector3[] =
-      normal === undefined ? P.AXES : P.tangents(normal);
+      normal === undefined ? HumanArmTrajectoryPairs.AXES : HumanArmTrajectoryPairs.tangents(normal);
     return {
-      excess: AutoMovieEngineVector3.length(slide) - 1000 * site.disc,
-      offsets: axes.map((e: IAutoMovieVector3): number => AutoMovieEngineVector3.dot(off, e)),
+      excess: AutoMovieEngineVector3.length(slide) - disc,
+      offsets: axes.map((e: IAutoMovieVector3): number =>
+        AutoMovieEngineVector3.dot(off, e),
+      ),
+    };
+      };
     };
   }
 }

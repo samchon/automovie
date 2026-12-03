@@ -14,7 +14,12 @@ import { TestValidator } from "@nestia/e2e";
 import { hasViolation, namedFacts, nclose, violationCount } from "./predicates";
 import { withNode, withPort, withSegment, withSystem } from "./serviceFixtures";
 
-/** Run the original load-direction, spatial, root, state and numeric defect cases after the earlier test_service_network_defects cases. The original clean network and refusal closure are borrowed unchanged; this helper registers no separate test or host. */
+/**
+ * Run the original load-direction, spatial, root, state and numeric defect
+ * cases after the earlier test_service_network_defects cases. The original
+ * clean network and refusal closure are borrowed unchanged; this helper
+ * registers no separate test or host.
+ */
 export function assertServiceNetworkSpatialDefects(
   clean: IAutoMovieServiceNetwork,
   refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation,
@@ -36,7 +41,10 @@ export function assertServiceNetworkSpatialDefects(
         "supplyReadsItsInlets",
         () =>
           nclose(
-            AutoMovieEngineService.serviceSystemLoad({ network: clean, system: clean.systems[0]! }),
+            AutoMovieEngineService.serviceSystemLoad({
+              network: clean,
+              system: clean.systems[0]!,
+            }),
             0.0002,
             1e-15,
           ),
@@ -45,7 +53,10 @@ export function assertServiceNetworkSpatialDefects(
         "stackReadsItsOutlets",
         () =>
           nclose(
-            AutoMovieEngineService.serviceSystemLoad({ network: clean, system: clean.systems[2]! }),
+            AutoMovieEngineService.serviceSystemLoad({
+              network: clean,
+              system: clean.systems[2]!,
+            }),
             0.001,
             1e-15,
           ),
@@ -281,7 +292,7 @@ export function assertServiceNetworkSpatialDefects(
         ...entry,
         maintenance: {
           min: { x: 0, y: 0, z: 0 },
-          max: { x: 0, y: Number.NaN, z: 1 },
+          max: { x: 0, y: 1, z: 1 },
         },
       }),
     ),

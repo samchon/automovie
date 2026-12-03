@@ -326,7 +326,7 @@ export namespace FamilyConicFit {
 
   /** A plain family and a line on its own domain, fitted and read blended (`lined`). */
   export interface ILined {
-    /** The plain family, over the whole course. */
+    /** The plain family, over the whole path. */
     plain: IResult;
 
     /** The line's family, over its domain's core. */
@@ -339,7 +339,7 @@ export namespace FamilyConicFit {
   /**
    * The line's weight at station `s`: 0 outside its domain, 1 on its core, and over each taper the quintic `10u^3 - 15u^4 + 6u^5` of
    * the share `u` crossed, whose first and second derivatives vanish at both ends (the engine's mixed span's weight,
-   * `IAutoMovieLoftSectionConnect.ISpanMixed`), so the blended surface is C2 along the stations wherever both families are.
+   * `IAutoMovieLoftSectionConnectSpanMixed`), so the blended surface is C2 along the stations wherever both families are.
    */
   export function blend(line: Pick<ILine, "from" | "to" | "taper">, s: number): number {
     const u: number = Math.min(1, Math.max(0, Math.min(s - line.from, line.to - s) / line.taper));
@@ -353,9 +353,9 @@ export namespace FamilyConicFit {
    * station between. So the line ends, as a feature that fades out is ended in surface modelling: a variable fillet reaches zero size
    * only at an edge's endpoint, split there for it (SolidWorks' split line), a width-controlled blend fails where its dihedral goes to
    * zero (Onshape), and a feature that washes into a face is closed by a transition patch tangent to both sides, never by a degenerate
-   * feature (SolidWorks surfacing practice). Here the line's family carries its domain's core and the plain family the whole course, and
+   * feature (SolidWorks surfacing practice). Here the line's family carries its domain's core and the plain family the whole path, and
    * over each taper the transition patch is their blend along every ray, `r = w r_line + (1 - w) r_plain` (`blend`): both sections are
-   * star-shaped about the one course point, so the blend is, and it is no conic chain and needs none of a chain's admissibility.
+   * star-shaped about the one path point, so the blend is, and it is no conic chain and needs none of a chain's admissibility.
    *
    * The plain family is fitted to every row the weight does not give wholly to the line, the line's to the rows on its core, where its
    * groove lives at every station; over the tapers its fields run on by the natural cubic's straight extension, the groove kept, and the
@@ -568,7 +568,7 @@ export namespace FamilyConicFit {
     });
     }
 
-    // `--seeds`: each fitting section's conic conversion (`FamilyConicSection.converted`) over each 100 mm of course: how many ran out of
+    // `--seeds`: each fitting section's conic conversion (`FamilyConicSection.converted`) over each 100 mm of path: how many ran out of
     // arcs, and the inflections on the +Z side's front quarter (phase 0 to 90 degrees) and back quarter (90 to 180), mean and most, with
     // how many of them turn less than the line ramp's floor (half `FEATURE_LEAST` on either side) and so seed no line.
     // `--sections=<file>`: the fitting sections' stations and polygons, written as JSON, so a section the conversion refuses can be studied
@@ -871,7 +871,7 @@ export namespace FamilyConicFit {
     }
     // `--barrier`: an interior-point term over the same stations (Nocedal and Wright, ch. 19). A barrier must guard the very region the
     // acceptance test defines, so a chain's margins are exactly what `admissible` asks to be positive: every step of its points' phase
-    // round the course, radians, with the turn's remainder; every least tangent meeting of its arcs less the fit's `margin` (the quantity
+    // round the path, radians, with the turn's remainder; every least tangent meeting of its arcs less the fit's `margin` (the quantity
     // `leastMeetings` measures, so the barrier and the check read one definition); and every share and one less every share.
     // `-mu sum log(margin)` is added at every station, so a candidate moves freely inside the admissible region and never crosses its wall;
     // `mu` falls over rounds toward the plain fit. The stored rounding stays the acceptance test alone: a barrier cannot be smooth across a
@@ -1159,7 +1159,7 @@ export namespace FamilyConicFit {
         bands.set(key, band);
       });
       process.stderr.write(`lines held by 5 mm: ${[...bands].map(([k, v]): string => `${k}-${k + 5}: ${v.refused}/${v.total}${v.kinds.size === 0 ? "" : ` (${[...v.kinds].map(([a, n]): string => `${a} ${n}`).join(", ")})`}`).join(" | ")}\n`);
-      // And by stretch of the course, 100 mm at a time, with each stretch's first fault, so a refusal is placed by region.
+      // And by stretch of the path, 100 mm at a time, with each stretch's first fault, so a refusal is placed by region.
       const stretches: Map<
         number,
         { count: number; total: number; first: string }
@@ -1265,7 +1265,7 @@ export namespace FamilyConicFit {
             value: Infinity,
             at: "",
           };
-          // The refused readings over every 20 mm of course: how many, and the least meeting among them with its arc and side, so a
+          // The refused readings over every 20 mm of path: how many, and the least meeting among them with its arc and side, so a
           // refusal is placed along the whole part and not only at its first 24 readings.
           const stretches: Map<
             number,
@@ -1359,7 +1359,7 @@ export namespace FamilyConicFit {
       );
     }
 
-    // `--seeds`: the start's smallest admissibility margins over each 100 mm of course, named by the margin and arc they belong to.
+    // `--seeds`: the start's smallest admissibility margins over each 100 mm of path, named by the margin and arc they belong to.
     if (process.argv.includes("--seeds")) {
       const named: Map<number, { value: number; what: string }> = new Map();
       dense.forEach((b: number[], d: number): void => {
@@ -2087,10 +2087,10 @@ export namespace FamilyConicFit {
   /**
    * The start derived from lines (lofting.md, Defining a family: "A family can be defined by a few view curves", and a groove is "one more
    * longitudinal control curve, an inflection line drawn like the outlines"): each anchor of every section whose own seed the fit admits
-   * is read in physical coordinates, its phase about the course, its radius and its tangent's heading from the radial direction, and each
+   * is read in physical coordinates, its phase about the path, its radius and its tangent's heading from the radial direction, and each
    * arc's shoulder as it stands; each of those numbers is smoothed along the stations as a line by Whittaker's smoother (Eilers, A perfect
    * smoother, Analytical Chemistry 75, 2003), second differences penalised with the weight that halves a wavelength of `FAIR_MM` (the
-   * sections' own form scale, along the course too), a refused seed weighing nothing; at any station the field vector is derived from the
+   * sections' own form scale, along the path too), a refused seed weighing nothing; at any station the field vector is derived from the
    * lines (`FamilyConicSection.fields`). Reports the round trip (each admitted seed derived back from its own anchors) and the derived
    * vector's refusals at every `DENSE_MM` station by stretch.
    */

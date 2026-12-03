@@ -1,4 +1,8 @@
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -20,6 +24,10 @@ import { singleMaterial } from "../../internal/singleMaterial";
  * 4. A colour that makes one kind share another kind's colour is refused naming
  *    both, and a colour on an object under a guide pass is refused.
  * 5. `restore` gives the quad its own material back.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the matched quad and mark colors, shade handling, override order, refusal and restoration.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the inspection owner using named quads and mark kinds. Reads the resulting material types and colors, mark colors, legend and original material after restore. Executes the two refused requests against the same scene.
+ * @evidence contracts/development/testing.md#independent-expectations The named quad's requested hex color must appear on its basic or Lambert material according to the selected shade. The sibling stays red. The joint color changes, and contact keeps its original color. A later matching color wins. A kind-color collision or an object color in the depth guide throws.
  */
 export function test_render_scene_apply_inspection_color(): void {
   const left: THREE.Mesh = InspectionScene.quad("left", -2, 1);
@@ -36,7 +44,7 @@ export function test_render_scene_apply_inspection_color(): void {
       points: [0, 1, 0, 1, 1, 0],
     }),
   ];
-  const hex: (mesh: THREE.Mesh) => number = (mesh: THREE.Mesh): number => {
+  function hex(mesh: THREE.Mesh): number {
     const material: THREE.Material = singleMaterial(mesh.material);
     if (
       !AutoMovieRenderThreeKind.isMeshBasicMaterial(material) &&
@@ -45,20 +53,21 @@ export function test_render_scene_apply_inspection_color(): void {
     )
       throw new Error("Expected a coloured material");
     return material.color.getHex();
-  };
+  }
 
   // 1. Beauty.
-  const beauty: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      marks: ["joint", "contact"],
-      color: [
-        { pattern: "left", color: 0x336699 },
-        { pattern: "joint", color: 0xaa5500 },
-      ],
-    }),
-    marks,
-  });
+  const beauty: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        marks: ["joint", "contact"],
+        color: [
+          { pattern: "left", color: 0x336699 },
+          { pattern: "joint", color: 0xaa5500 },
+        ],
+      }),
+      marks,
+    });
   TestValidator.equals(
     "the quad and the kind take their colours",
     [
@@ -86,13 +95,14 @@ export function test_render_scene_apply_inspection_color(): void {
   beauty.restore();
 
   // 2. Clay.
-  const clay: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      shade: "clay",
-      color: [{ pattern: "left", color: 0x336699 }],
-    }),
-  });
+  const clay: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        shade: "clay",
+        color: [{ pattern: "left", color: 0x336699 }],
+      }),
+    });
   TestValidator.equals(
     "under clay it is lit in its colour",
     [singleMaterial(left.material).type, hex(left)],
@@ -101,15 +111,16 @@ export function test_render_scene_apply_inspection_color(): void {
   clay.restore();
 
   // 3. A later entry wins.
-  const later: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      color: [
-        { pattern: "left", color: 0x336699 },
-        { pattern: "*", color: 0x996633 },
-      ],
-    }),
-  });
+  const later: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        color: [
+          { pattern: "left", color: 0x336699 },
+          { pattern: "*", color: 0x996633 },
+        ],
+      }),
+    });
   TestValidator.equals("the later entry wins", hex(left), 0x996633);
   later.restore();
 

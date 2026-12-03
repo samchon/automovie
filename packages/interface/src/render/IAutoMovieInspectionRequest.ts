@@ -1,21 +1,24 @@
 import type { IAutoMovieSectionPlane } from "../index";
 import type { AutoMovieInspectionShade } from "./AutoMovieInspectionShade";
 import type { IAutoMovieInspectionColorAssignment } from "./IAutoMovieInspectionColorAssignment";
+import type { IAutoMovieInspectionGrid } from "./IAutoMovieInspectionGrid";
+import type { IAutoMovieInspectionPickPoint } from "./IAutoMovieInspectionPickPoint";
+import type { IAutoMovieInspectionUnderlay } from "./IAutoMovieInspectionUnderlay";
 
 /**
  * What one inspection picture shows of a scene: which objects and marks, under
- * which shade, which kinds of marks, which objects' travel, and where it is
- * cut.
+ * which shade, which kinds of marks, which objects' travel, where it is cut,
+ * which floor references it lays down and which points it reports on.
  *
- * Every member has a value. The request `parseInspectionRequest`
- * returns when nothing is asked changes nothing: every object, the `beauty`
- * shade, no marks and no cut.
+ * Every member has a value. The request `parseInspectionRequest` returns when
+ * nothing is asked changes nothing: every object, the `beauty` shade, no marks,
+ * no cut, no floor reference and no picked point.
  */
 export interface IAutoMovieInspectionRequest {
   /**
    * Path patterns of the objects and marks to draw, read by
-   * `matchInspectionPath`. Empty draws every object and every mark of
-   * the asked kinds.
+   * `matchInspectionPath`. Empty draws every object and every mark of the asked
+   * kinds.
    */
   parts: string[];
 
@@ -32,9 +35,9 @@ export interface IAutoMovieInspectionRequest {
   surface: boolean;
 
   /**
-   * Kind patterns of the marks to draw, read by `matchInspectionPath`
-   * against each mark's kind, such as `curve/section`, `defect` or `**`. Empty
-   * draws no mark.
+   * Kind patterns of the marks to draw, read by `matchInspectionPath` against
+   * each mark's kind, such as `curve/section`, `defect` or `**`. Empty draws no
+   * mark.
    */
   marks: string[];
 
@@ -77,15 +80,15 @@ export interface IAutoMovieInspectionRequest {
   /**
    * Path patterns of the objects whose travel is drawn as a trail, sampled by
    * `AutoMovieRenderInspection.sampleTrails` and drawn by
-   * `AutoMovieRenderInspection.markTrails` as the `trail` and `trail/now` kinds, which
-   * `marks` must also ask for. Empty samples none.
+   * `AutoMovieRenderInspection.markTrails` as the `trail` and `trail/now`
+   * kinds, which `marks` must also ask for. Empty samples none.
    */
   trail: string[];
 
   /**
    * Seconds sampled before and after the drawn second for a trail, a positive
-   * duration; `AutoMovieRenderInspection.planTrailTimes` clips the window to the
-   * subject's running time.
+   * duration; `AutoMovieRenderInspection.planTrailTimes` clips the window to
+   * the subject's running time.
    */
   reach: number;
 
@@ -94,4 +97,24 @@ export interface IAutoMovieInspectionRequest {
    * the drawn second.
    */
   ticks: number;
+
+  /**
+   * Metre grid on the stage floor, measured as the `grid`, `grid/axis` and
+   * `grid/origin` kinds, which `marks` must also ask for; null measures no
+   * grid.
+   */
+  grid: IAutoMovieInspectionGrid | null;
+
+  /**
+   * Reference image laid on the stage floor, one of the images the subject
+   * supplies by name; null lays none.
+   */
+  underlay: IAutoMovieInspectionUnderlay | null;
+
+  /**
+   * Points of the picture to report what lies under, through
+   * `AutoMovieRenderInspection.pick` on the delivered scene. They change
+   * nothing drawn. Empty asks none.
+   */
+  pick: IAutoMovieInspectionPickPoint[];
 }

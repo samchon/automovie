@@ -9,7 +9,7 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 /*
  * How far a torque through the arm bends a trunk that resists it: the share of
  * the trunk's side-bending range at which its stiffness holds the torque, the
- * share `HumanTrunkTurn.turned` takes.
+ * share `HumanTrunkPose.turned` takes.
  *
  * The trunk's lateral bending stiffness rises through its range; the pooled
  * values by quarter of the range are Watt, Callaway and Williams 2022 (Med Biol
@@ -46,47 +46,65 @@ export namespace HumanForceTrunk {
   export const ROTATION: number = 0.65;
 
   /*
-   * The trunk's side-bending range toward a side: the spine's and the chest's
-   * ranges from upright to their ends on that side, together.
+   * Prepare the trunk's side-bending range toward a side: the spine's and the
+   * chest's ranges from upright to their ends on that side, together.
    * Parameter body: The body.
-   * Parameter side: The side bent toward.
-   * Returns: Degrees.
+   * Returns: The reader of the range, degrees, by the side bent toward.
    */
-  export function range(
+  export function prepareRange(
     body: Pick<IAutoMovieMotionHumanBody, "bones">,
-    side: AutoMovieHumanSide,
-  ): number {
-    let sum: number = 0;
-    for (const bone of ["spine", "chest"] as const) {
-      const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> = AutoMovieEngineKinematics.getConstraint(
-        bone,
-        readHumanBone(body, bone)?.constraint ?? null,
-      );
-      const abduction:
-        | NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstraint>>["abduction"]
-        | null = limits?.abduction ?? null;
-      if (abduction === null || abduction === undefined) continue;
-      sum +=
-        side === "left" ? Math.abs(abduction.min) : Math.abs(abduction.max);
-    }
-    return sum;
+  ): (side: AutoMovieHumanSide) => number {
+    const spine: IAbduction | null = abductionOf(body, "spine");
+    const chest: IAbduction | null = abductionOf(body, "chest");
+    return (side: AutoMovieHumanSide): number =>
+      (spine === null ? 0 : reach(spine, side)) +
+      (chest === null ? 0 : reach(chest, side));
   }
 
   /*
-   * The share of the side-bending range at which the trunk holds a torque.
-   * Parameter torque: Newton metres.
+   * Prepare the share of the side-bending range at which the trunk holds a
+   * torque.
    * Parameter range: The side-bending range, degrees.
-   * Returns: The share, in [0, 1].
+   * Returns: The reader of the share, in [0, 1], by the torque, newton metres.
    */
-  export function share(torque: number, range: number): number {
-    if (!(torque > 0) || !(range > 0)) return 0;
+  export function prepareShare(range: number): (torque: number) => number {
     const quarter: number = range / LATERAL.length;
-    let left: number = torque;
-    for (let q: number = 0; q < LATERAL.length; q++) {
-      const holds: number = LATERAL[q]! * quarter;
-      if (left <= holds) return (q + left / holds) / LATERAL.length;
-      left -= holds;
-    }
-    return 1;
+    const holds: readonly number[] = LATERAL.map(
+      (stiffness: number): number => stiffness * quarter,
+    );
+    return (torque: number): number => {
+      if (torque <= 0 || range <= 0) return 0;
+      let left: number = torque;
+      for (let q: number = 0; q < holds.length; q++) {
+        if (left <= holds[q]!) return (q + left / holds[q]!) / holds.length;
+        left -= holds[q]!;
+      }
+      return 1;
+    };
+  }
+
+  /*
+   * A bone's abduction range, when its rig constrains it.
+   */
+  type IAbduction = NonNullable<
+    NonNullable<
+      ReturnType<typeof AutoMovieEngineKinematics.getConstraint>
+    >["abduction"]
+  >;
+
+  function abductionOf(
+    body: Pick<IAutoMovieMotionHumanBody, "bones">,
+    bone: "spine" | "chest",
+  ): IAbduction | null {
+    return (
+      AutoMovieEngineKinematics.getConstraint(
+        bone,
+        readHumanBone(body, bone)?.constraint ?? null,
+      )?.abduction ?? null
+    );
+  }
+
+  function reach(abduction: IAbduction, side: AutoMovieHumanSide): number {
+    return side === "left" ? Math.abs(abduction.min) : Math.abs(abduction.max);
   }
 }

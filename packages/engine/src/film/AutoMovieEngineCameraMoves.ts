@@ -8,5 +8,5 @@ import { CameraMovesData } from "./internal/CameraMovesData";
  * Built from a record keyed by the union, so a move added to the interface
  * fails compilation here instead of being silently refused by every gate.
  */
-export const AutoMovieEngineCameraMoves: ReadonlySet<IAutoMovieCameraAction["move"]> =
-  new Set(Object.keys(CameraMovesData.MOVES) as IAutoMovieCameraAction["move"][]);
+export const AutoMovieEngineCameraMoves: readonly IAutoMovieCameraAction["move"][] =
+  Object.keys(CameraMovesData.MOVES) as IAutoMovieCameraAction["move"][];

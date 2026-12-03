@@ -1,78 +1,46 @@
 import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
+import type { IAutoMovieBernsteinCurvePiece64Polynomial } from "./IAutoMovieBernsteinCurvePiece64Polynomial";
+import type { IAutoMovieBernsteinCurvePiece64Rational } from "./IAutoMovieBernsteinCurvePiece64Rational";
+import type { IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY } from "./IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY";
 import type { IAutoMovieCurve64 } from "./IAutoMovieCurve64";
 
 /**
- * Polynomial, positive-weight rational, or rational-XZ/polynomial-Y
- * coefficients over local t in [0,1]. Rational numerators and weights are
- * authoritative; an optional Euclidean control cache is checked against their
- * quotient.
+ * Describe one Bernstein curve piece on the normalized local interval `[0, 1]`.
+ *
+ * The Engine evaluates positions in millimetres and derivatives per local
+ * parameter unit from the saved coefficients. The available fields are a
+ * polynomial, a positive-weight rational curve, or rational XZ with an
+ * independent polynomial Y. Source metadata records provenance while the local
+ * parameter still controls evaluation.
  */
-export type IAutoMovieBernsteinCurvePiece64 = IAutoMovieCurve64.PieceMetadata &
-  (
-    | {
-        /** Selects a polynomial position field. */
-        primitive: "polynomialBezier";
+export type IAutoMovieBernsteinCurvePiece64 =
+  | IAutoMovieBernsteinCurvePiece64Polynomial
+  | IAutoMovieBernsteinCurvePiece64Rational
+  | IAutoMovieBernsteinCurvePiece64RationalXZPolynomialY;
 
-        /** Polynomial degree; controls has exactly degree plus one entries. */
-        degree: number;
+/** Bernstein coefficient layouts selected by `primitive`. */
+export namespace IAutoMovieBernsteinCurvePiece64 {
+  /**
+   * Weighted position coefficients and denominator for rational evaluation.
+   *
+   * Both arrays have `degree + 1` entries in Bernstein order. An optional
+   * derived cache describes the quotient of corresponding coefficient pairs.
+   */
+  export interface IRationalCoefficients
+    extends IAutoMovieCurve64.IPieceMetadata {
+    /** Shared nonnegative integer degree of the numerator and denominator. */
+    degree: number;
 
-        /** Position coefficients in millimetres and Bernstein order. */
-        controls: readonly Readonly<AutoMovieVector3Tuple>[];
-      }
-    | {
-        /** Selects a rational position field for every coordinate. */
-        primitive: "rationalBezier";
+    /** XYZ positions in millimetres multiplied by their dimensionless weights. */
+    homogeneousNumerator: readonly Readonly<AutoMovieVector3Tuple>[];
 
-        /** Common numerator and denominator degree. */
-        degree: number;
+    /** Strictly positive finite dimensionless denominator coefficients. */
+    weights: readonly number[];
 
-        /**
-         * Weighted position coefficients, millimetres times the dimensionless
-         * weight.
-         */
-        homogeneousNumerator: readonly Readonly<AutoMovieVector3Tuple>[];
-
-        /** Strictly positive dimensionless denominator coefficients. */
-        weights: readonly number[];
-
-        /**
-         * Optional Euclidean quotient cache in millimetres, checked against
-         * numerator divided by weight.
-         */
-        controls?: readonly Readonly<AutoMovieVector3Tuple>[];
-      }
-    | {
-        /**
-         * Selects rational transverse X/Z and independent polynomial
-         * longitudinal Y.
-         */
-        primitive: "rationalXZPolynomialYBezier";
-
-        /**
-         * Numerator/denominator degree; it does not set polynomialYControls
-         * degree.
-         */
-        degree: number;
-
-        /**
-         * Weighted XYZ coefficients; rational Y is evaluated but replaced by
-         * the independent polynomial Y result.
-         */
-        homogeneousNumerator: readonly Readonly<AutoMovieVector3Tuple>[];
-
-        /** Positive dimensionless weights shared by the rational coordinates. */
-        weights: readonly number[];
-
-        /**
-         * Longitudinal millimetre coefficients; their count minus one is this
-         * polynomial's independent degree.
-         */
-        polynomialYControls: readonly number[];
-
-        /**
-         * Optional quotient cache for the homogeneous field before hybrid Y
-         * replacement.
-         */
-        controls?: readonly Readonly<AutoMovieVector3Tuple>[];
-      }
-  );
+    /**
+     * Optional Euclidean XYZ cache in millimetres. The Engine checks each
+     * component against its numerator divided by its weight.
+     */
+    controls?: readonly Readonly<AutoMovieVector3Tuple>[];
+  }
+}

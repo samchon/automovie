@@ -5,12 +5,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { kneel } from "../../everyday/internal/kneel";
-import { crawl } from "./crawl";
+import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
 import { crawlFeet } from "./crawlFeet";
-import { floorEntry } from "./floorEntry";
+import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 
 /*
  * The way down from standing onto all fours (`crawlDown`), or none when the
@@ -32,7 +31,7 @@ export function crawlWayDown(
     context,
     period,
     kneeling,
-    print,
+    first,
     pitch,
     tucks,
     bear,
@@ -43,7 +42,8 @@ export function crawlWayDown(
         body,
         standing,
         entry: context.entry.pose,
-        sit: ((kneel.PHASES.lower + kneel.PHASES.sit) * period) / crawl.CYCLE,
+        sit:
+          ((kneel.PHASES.lower + kneel.PHASES.sit) * period) / CrawlData.CYCLE,
         kneeling: (
           posture: IAutoMovieMotionHumanPosture,
           back: number,
@@ -52,7 +52,7 @@ export function crawlWayDown(
         ): IAutoMovieMotionHumanPosture =>
           kneeling(
             posture,
-            (limb: IAutoMovieMotionHumanCrawl.Limb) => print(limb, 0),
+            first,
             0,
             back,
             lean,
@@ -76,7 +76,7 @@ export namespace crawlWayDown {
     /*
      * The `entered` `crawl.plan` prepared.
      */
-    entered: floorEntry.IStart["entered"];
+    entered: IFloorEntryStart["entered"];
 
     /*
      * The `body` `crawl.plan` prepared.
@@ -86,7 +86,7 @@ export namespace crawlWayDown {
     /*
      * The `standing` `crawl.plan` prepared.
      */
-    standing: floorEntry.IStart["standing"];
+    standing: IFloorEntryStart["standing"];
 
     /*
      * The `context` `crawl.plan` prepared.
@@ -103,7 +103,7 @@ export namespace crawlWayDown {
      */
     kneeling: (
       posture: IAutoMovieMotionHumanPosture,
-      at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
+      at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
       level: number,
       back: number,
       lean: number,
@@ -113,10 +113,7 @@ export namespace crawlWayDown {
     /*
      * The `print` `crawl.plan` prepared.
      */
-    print: (
-      limb: IAutoMovieMotionHumanCrawl.Limb,
-      j: number,
-    ) => IAutoMovieVector3;
+    first: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>;
 
     /*
      * The `pitch` `crawl.plan` prepared.

@@ -1,108 +1,59 @@
 import type {
+  IAutoMoviePreparedJointRotationFrame,
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistBasis,
+  IAutoMovieSwingTwistChartPosition,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineRigAngle } from "../../rom/internal/AutoMovieEngineRigAngle";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import { AutoMovieEngineSwingTwistBasis } from "../AutoMovieEngineSwingTwistBasis";
-import { AutoMovieEngineSwingTwistRange } from "../AutoMovieEngineSwingTwistRange";
 
 /*
  * Invert a swing-twist disc coordinate through the original placed arithmetic.
- * Optional caller-owned state shares only unchanged frame/source/axis/affine
- * metadata for the actual prepared endpoint blender. A direct caller supplies
- * no state and keeps every original admission and ordinary numerical entry.
- */
-export function placeSwingTwistChart(
-  place: IPlace,
-  joint: AutoMovieEngineSwingTwistRange.IPrepared,
-  radius: IRadius,
-  state?: IState,
-): IAutoMovieQuaternion {
-  const basis: IAutoMovieSwingTwistBasis.IBasis =
-    state?.basis ?? AutoMovieEngineSwingTwistBasis.of(joint.axes);
-  const k: number = Math.hypot(place.x, place.y);
-  const azimuth: number =
-    k > 1e-12 ? Math.atan2(place.y, place.x) * AutoMovieEngineSwingTwistBasis.DEG : 0;
-  const direction: IAutoMovieVector3 = AutoMovieEngineSwingTwistBasis.direction(
-    basis,
-    k * radius(joint, azimuth),
-    azimuth,
-  );
-  const aimed: IAutoMovieQuaternion =
-    state === undefined
-      ? AutoMovieEngineMath.rotationBetween(basis.u, direction)
-      : state.aim(direction);
-  const angle: number =
-    state === undefined
-      ? AutoMovieEngineRigAngle.toRigAngle(place.twist, joint.frame?.twist)!
-      : state.rig(place.twist, joint.frame?.twist)!;
-  const turned: IAutoMovieQuaternion =
-    state === undefined
-      ? AutoMovieEngineQuaternion.fromAxisAngle(basis.u, angle)
-      : state.turn(angle);
-  return AutoMovieEngineQuaternion.normalize(AutoMovieEngineQuaternion.multiply(aimed, turned));
-}
-
-/*
- * Private numerical preparation for the actual fixed-endpoint chart blender.
  */
 export namespace placeSwingTwistChart {
   /*
-   * Release this reader with its fixed endpoint pair and unchanged rig.
+   * Prepare one unchanged joint and its region's radius for the rotation of a
+   * disc coordinate and a twist.
    */
   export function prepare(
-    joint: AutoMovieEngineSwingTwistRange.IPrepared,
+    joint: IAutoMoviePreparedJointRotationFrame,
     radius: IRadius,
-  ): (place: IPlace) => IAutoMovieQuaternion {
-    const basis: IAutoMovieSwingTwistBasis.IBasis = AutoMovieEngineSwingTwistBasis.of(
-      joint.axes,
-    );
-    const state: IState = {
-      basis,
-      aim: AutoMovieEngineMath.prepareRotationBetween(basis.u),
-      turn: AutoMovieEngineQuaternion.prepareAxisAngle(basis.u),
-      rig: AutoMovieEngineRigAngle.prepareToRigAngle(),
+  ): (place: IAutoMovieSwingTwistChartPosition) => IAutoMovieQuaternion {
+    const basis: IAutoMovieSwingTwistBasis.IBasis = joint.swing;
+    const aim: (target: IAutoMovieVector3) => IAutoMovieQuaternion =
+      AutoMovieEngineMath.prepareRotationBetween(basis.u);
+    const turn: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(basis.u);
+    const direction: (
+      swing: number,
+      azimuthDegrees: number,
+    ) => IAutoMovieVector3 =
+      AutoMovieEngineSwingTwistBasis.prepareDirection(basis);
+    const rigTwist: (clinical: number | null) => number | null =
+      AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
+    return (place: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion => {
+      const k: number = Math.hypot(place.x, place.y);
+      const azimuth: number =
+        k > 1e-12
+          ? Math.atan2(place.y, place.x) * AutoMovieEngineSwingTwistBasis.DEG
+          : 0;
+      const aimed: IAutoMovieQuaternion = aim(
+        direction(k * radius(azimuth), azimuth),
+      );
+      const angle: number = rigTwist(place.twist)!;
+      return AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(aimed, turn(angle)),
+      );
     };
-    return (place: IPlace): IAutoMovieQuaternion =>
-      placeSwingTwistChart(place, joint, radius, state);
   }
 }
 
 /*
- * A disc coordinate pair and clinical-degree twist, as the chart produces.
+ * The region's radius on a great circle of the joint, both prepared, at its
+ * azimuth.
  */
-type IPlace = ReturnType<typeof AutoMovieEngineSwingTwistRange.chart>;
-
-/*
- * Existing region-radius owner, passed without constructing a per-read closure.
- */
-type IRadius = typeof AutoMovieEngineSwingTwistRange.radius;
-
-/*
- * One fixed chart inversion's prepared scalar metadata.
- */
-interface IState {
-  /*
-   * Admitted swing frame.
-   */
-  basis: IAutoMovieSwingTwistBasis.IBasis;
-
-  /*
-   * Source normalization of the swing axis.
-   */
-  aim: ReturnType<typeof AutoMovieEngineMath.prepareRotationBetween>;
-
-  /*
-   * Fixed twist axis.
-   */
-  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
-
-  /*
-   * Fixed affine operands of the twist conversion.
-   */
-  rig: ReturnType<typeof AutoMovieEngineRigAngle.prepareToRigAngle>;
-}
+type IRadius = (azimuth: number) => number;

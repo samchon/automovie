@@ -8,30 +8,26 @@ import type { IAutoMovieRecoveryChartFitRows } from "@automovie/interface";
  * target is restricted to the position enclosure. Row mass is measured in the
  * same arithmetic so a solver can translate position coordinates without
  * subtracting its origin from an unscaled derivative target.
+ * An out-of-chart position or a zero directional operator throws when its row
+ * is requested. Previously yielded rows and their target references stay
+ * unchanged.
  */
 export function* RecoveryChartFitRows(
-  sample: Parameters<IAutoMovieRecoveryChartFitRows.Operation>[0],
-): ReturnType<IAutoMovieRecoveryChartFitRows.Operation> {
-  if (
-    sample.u < 0 ||
-    sample.u > 1 ||
-    sample.v < 0 ||
-    sample.v > 1 ||
-    sample.pointMm.length !== 3
-  )
-    throw new Error("Finite unit-chart position observations are required");
-  const basis: (t: number) => number[] = (t: number): number[] => [
-    (1 - t) ** 3,
-    3 * t * (1 - t) ** 2,
-    3 * t ** 2 * (1 - t),
-    t ** 3,
-  ];
-  const derivative: (t: number) => number[] = (t: number): number[] => [
-    -3 * (1 - t) ** 2,
-    3 * (1 - t) * (1 - 3 * t),
-    3 * t * (2 - 3 * t),
-    3 * t ** 2,
-  ];
+  sample: IAutoMovieRecoveryChartFitRows.ISample,
+): Generator<IAutoMovieRecoveryChartFitRows.IRow, void, void> {
+  if (sample.u < 0 || sample.u > 1 || sample.v < 0 || sample.v > 1)
+    throw new Error("Unit-chart position observations are required");
+  function basis(t: number): number[] {
+    return [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3];
+  }
+  function derivative(t: number): number[] {
+    return [
+      -3 * (1 - t) ** 2,
+      3 * (1 - t) * (1 - 3 * t),
+      3 * t * (2 - 3 * t),
+      3 * t ** 2,
+    ];
+  }
   const u: number[] = basis(sample.u),
     v: number[] = basis(sample.v),
     du: number[] = derivative(sample.u),
@@ -55,27 +51,23 @@ export function* RecoveryChartFitRows(
         "A physical tangent frame requires exactly two directional observations",
       );
     for (const direction of sample.physicalJet.directions) {
-      if (
-        direction.targetMm.length !== 3 ||
-        (direction.du === 0 && direction.dv === 0)
-      )
-        throw new Error(
-          "Finite nonzero physical directional operators and finite derivative targets are required",
-        );
+      if (direction.du === 0 && direction.dv === 0)
+        throw new Error("Nonzero physical directional operators are required");
       const coefficients: number[] = Array.from(
         { length: 16 },
         (_: unknown, id: number): number =>
           direction.du * du[id % 4]! * v[Math.floor(id / 4)]! +
           direction.dv * u[id % 4]! * dv[Math.floor(id / 4)]!,
       );
+      const mass: number = coefficients.reduce(
+        (sum: number, value: number): number => sum + value,
+        0,
+      );
       yield {
         kind: "physical-gradient",
         coefficients,
         targetMm: direction.targetMm,
-        mass: coefficients.reduce(
-          (sum: number, value: number): number => sum + value,
-          0,
-        ),
+        mass,
       };
     }
   }

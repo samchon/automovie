@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   AutoMovieHumanSexPair,
-  AutoMovieHumanSex as AutoMovieHumanSexType,
+  AutoMovieHumanSex,
   IAutoMovieAffineCoefficients,
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanBodyAnthropometry,
@@ -11,10 +11,9 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanBodyBox } from "./AutoMovieHumanBodyBox";
 import { AutoMovieHumanBodyBreadths } from "./AutoMovieHumanBodyBreadths";
-import { AutoMovieHumanBodyCourses } from "./AutoMovieHumanBodyCourses";
+import { AutoMovieHumanBodyPaths } from "./AutoMovieHumanBodyPaths";
 import { AutoMovieHumanBodyFat } from "./AutoMovieHumanBodyFat";
 import { AutoMovieHumanFootConstruction } from "./AutoMovieHumanFootConstruction";
 
@@ -50,8 +49,8 @@ export namespace AutoMovieHumanBodyAnatomy {
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyMeasures {
     const given: IAutoMovieHumanBodyAnatomy = params.body.anatomy;
-    const sex: AutoMovieHumanSexType = sexOf(params);
-    const k: 0 | 1 = sex === AutoMovieHumanSex.Female ? 0 : 1;
+    const sex: AutoMovieHumanSex = sexOf(params);
+    const k: 0 | 1 = sex === "female" ? 0 : 1;
     function line(
       fit: readonly [
         IAutoMovieAffineCoefficients,
@@ -69,13 +68,6 @@ export namespace AutoMovieHumanBodyAnatomy {
     function tape(name: IAutoMovieHumanBodyAnthropometry.TapeControl): number {
       return given[TAPE_FIELD[name]] ?? line(TAPE_ON_STATURE[name], stature);
     }
-
-    // Each trunk level's breadth, depth and girth: the person's, else the
-    // girth's line on stature and the breadth's and depth's lines on the
-    // girth of their own level (`AutoMovieHumanBodyBreadths`), every default
-    // then held inside the box range the supplied measures leave
-    // (`AutoMovieHumanBodyBox.place`).
-    const B: typeof AutoMovieHumanBodyBreadths = AutoMovieHumanBodyBreadths;
     function box(
       level: IAutoMovieHumanBodyBox.Level,
       control: IAutoMovieHumanBodyAnthropometry.TapeControl,
@@ -105,19 +97,19 @@ export namespace AutoMovieHumanBodyAnatomy {
       "chest",
       "chest",
       CHEST_BREADTH_ON_CHEST,
-      B.CHEST_DEPTH_ON_CHEST,
+      AutoMovieHumanBodyBreadths.CHEST_DEPTH_ON_CHEST,
     );
     const natural: IResolveNatural = box(
       "waist",
       "waist",
-      B.WAIST_BREADTH_ON_WAIST,
-      B.WAIST_DEPTH_ON_WAIST,
+      AutoMovieHumanBodyBreadths.WAIST_BREADTH_ON_WAIST,
+      AutoMovieHumanBodyBreadths.WAIST_DEPTH_ON_WAIST,
     );
     const pelvis: IResolvePelvis = box(
       "hip",
       "hip",
-      B.HIP_BREADTH_ON_HIP,
-      B.BUTTOCK_DEPTH_ON_HIP,
+      AutoMovieHumanBodyBreadths.HIP_BREADTH_ON_HIP,
+      AutoMovieHumanBodyBreadths.BUTTOCK_DEPTH_ON_HIP,
     );
     const waist: number = natural.girth;
     const hip: number = pelvis.girth;
@@ -186,18 +178,12 @@ export namespace AutoMovieHumanBodyAnatomy {
       hands === undefined
         ? line(HAND_BREADTH_ON_HAND_CIRCUMFERENCE, t.handCircumference)
         : (hands.left.handBreadth + hands.right.handBreadth) / 2;
-
-    // The foot's girths and instep and the crotch's course default by their
-    // surveyed lines and share (`AutoMovieHumanBodyCourses`). A crotch length
-    // supplied alone keeps the surveyed posterior share of it, and a posterior
-    // part supplied alone sets the whole by the same share, so a default never
-    // stands shorter than its own part.
-    const C: typeof AutoMovieHumanBodyCourses = AutoMovieHumanBodyCourses;
     const crotchLength: number =
       given.crotchLength ??
       (given.posteriorCrotchLength === undefined
-        ? line(C.CROTCH_ON_HIP, t.hip)
-        : given.posteriorCrotchLength / C.POSTERIOR_CROTCH_SHARE[k]);
+        ? line(AutoMovieHumanBodyPaths.CROTCH_ON_HIP, t.hip)
+        : given.posteriorCrotchLength /
+          AutoMovieHumanBodyPaths.POSTERIOR_CROTCH_SHARE[k]);
     const fat: number =
       given.bodyFatPercentage ??
       AutoMovieHumanBodyFat.navy(sex, stature, t.neck, t.waist, t.hip);
@@ -230,16 +216,23 @@ export namespace AutoMovieHumanBodyAnatomy {
       wristSkinBreadth:
         given.wristSkinBreadth ??
         (2 * t.wrist) /
-          AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(1, WRIST_CIRCULARITY),
+          AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(
+            1,
+            WRIST_CIRCULARITY,
+          ),
       wristDepth:
         given.wristDepth ??
         (2 * WRIST_CIRCULARITY * t.wrist) /
-          AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(1, WRIST_CIRCULARITY),
+          AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(
+            1,
+            WRIST_CIRCULARITY,
+          ),
       handCircumference: t.handCircumference,
       inseam: t.inseam,
       thighCircumference: t.thigh,
       lowerThighCircumference:
-        given.lowerThighCircumference ?? C.lowerThigh(k, stature, fat),
+        given.lowerThighCircumference ??
+        AutoMovieHumanBodyPaths.lowerThigh(k, stature, fat),
       kneeCircumference: t.knee,
       calfCircumference: t.calf,
       sex,
@@ -264,10 +257,14 @@ export namespace AutoMovieHumanBodyAnatomy {
       hipBreadth: pelvis.breadth,
       buttockDepth: pelvis.depth,
       bideltoidBreadth:
-        given.bideltoidBreadth ?? line(B.BIDELTOID_ON_CHEST, t.chest),
+        given.bideltoidBreadth ??
+        line(AutoMovieHumanBodyBreadths.BIDELTOID_ON_CHEST, t.chest),
       bicristalBreadth:
         given.bicristalBreadth ??
-        line(B.BICRISTAL_ON_HIP_BREADTH, pelvis.breadth),
+        line(
+          AutoMovieHumanBodyBreadths.BICRISTAL_ON_HIP_BREADTH,
+          pelvis.breadth,
+        ),
       elbowBreadth:
         given.elbowBreadth ?? line(ELBOW_BREADTH_ON_FOREARM, t.forearm),
       wristBreadth: given.wristBreadth ?? line(WRIST_BREADTH_ON_WRIST, t.wrist),
@@ -281,12 +278,13 @@ export namespace AutoMovieHumanBodyAnatomy {
         given.ballOfFootLength ?? line(BALL_OF_FOOT_ON_FOOT_LENGTH, footLength),
       ballOfFootCircumference:
         given.ballOfFootCircumference ??
-        line(C.BALL_OF_FOOT_ON_FOOT_BREADTH, footBreadth),
+        line(AutoMovieHumanBodyPaths.BALL_OF_FOOT_ON_FOOT_BREADTH, footBreadth),
       heelAnkleCircumference:
         given.heelAnkleCircumference ??
-        line(C.HEEL_ANKLE_ON_FOOT_LENGTH, footLength),
+        line(AutoMovieHumanBodyPaths.HEEL_ANKLE_ON_FOOT_LENGTH, footLength),
       instepLength:
-        given.instepLength ?? line(C.INSTEP_ON_FOOT_LENGTH, footLength),
+        given.instepLength ??
+        line(AutoMovieHumanBodyPaths.INSTEP_ON_FOOT_LENGTH, footLength),
       glutealFurrowHeight:
         given.glutealFurrowHeight ??
         line(GLUTEAL_FURROW_ON_CROTCH, t.inseam + ankle),
@@ -300,7 +298,7 @@ export namespace AutoMovieHumanBodyAnatomy {
       crotchLength,
       posteriorCrotchLength:
         given.posteriorCrotchLength ??
-        C.POSTERIOR_CROTCH_SHARE[k] * crotchLength,
+        AutoMovieHumanBodyPaths.POSTERIOR_CROTCH_SHARE[k] * crotchLength,
       kyphoticAngle: given.kyphoticAngle ?? KYPHOTIC_ANGLE[k],
       lordoticAngle: given.lordoticAngle ?? LORDOTIC_ANGLE[k],
       thumbBreadth:
@@ -315,10 +313,8 @@ export namespace AutoMovieHumanBodyAnatomy {
    *
    * @param params Public input.
    */
-  export function sexOf(
-    params: IAutoMovieHumanParameters,
-  ): AutoMovieHumanSexType {
-    return params.body.anatomy.sex ?? AutoMovieHumanSex.Female;
+  export function sexOf(params: IAutoMovieHumanParameters): AutoMovieHumanSex {
+    return params.body.anatomy.sex ?? "female";
   }
 
   /**
@@ -334,7 +330,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @returns Adiposity coordinate, -1 to 1.
    */
   export function adiposity(measures: IAutoMovieHumanBodyMeasures): number {
-    const k: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
+    const k: 0 | 1 = measures.sex === "female" ? 0 : 1;
     const bmi: number =
       (measures.bodyFatPercentage - 0.23 * MEAN_AGE[k] + 10.8 * k + 5.4) / 1.2;
     return Math.max(-1, Math.min(1, (bmi - BMI[k][0]) / BMI[k][1] / 2.326));
@@ -347,7 +343,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @param measures The person's resolved measures.
    */
   export function sexCoordinate(measures: IAutoMovieHumanBodyMeasures): number {
-    return measures.sex === AutoMovieHumanSex.Female ? 1 : -1;
+    return measures.sex === "female" ? 1 : -1;
   }
 
   /** Mean age by sex, years; ANSUR 1988, 26.2 and 27.2 (`docs/sources/ansur-1988.md`). */
@@ -554,7 +550,7 @@ export namespace AutoMovieHumanBodyAnatomy {
   /**
    * Ratio of the ISO 8559-1 5.4.3 across back shoulder width to the straight
    * breadth between the same shoulder points, read on the reference skins f1
-   * and f2 by `test_human_anatomy_course` (395.6 over 355.4 and 401.7 over
+   * and f2 by `test_human_anatomy_path` (395.6 over 355.4 and 401.7 over
    * 363.2): the default of an unknown across back width on the person's
    * biacromial breadth, since no survey takes the ISO path.
    */
@@ -690,17 +686,32 @@ export namespace AutoMovieHumanBodyAnatomy {
     calf: "calfCircumference",
   };
 
-  interface IResolveBoxResult { breadth: number; depth: number; girth: number }
+  interface IResolveBoxResult {
+    breadth: number;
+    depth: number;
+    girth: number;
+  }
 
-  interface IResolveChest { breadth: number; depth: number; girth: number }
+  interface IResolveChest {
+    breadth: number;
+    depth: number;
+    girth: number;
+  }
 
-  interface IResolveNatural { breadth: number; depth: number; girth: number }
+  interface IResolveNatural {
+    breadth: number;
+    depth: number;
+    girth: number;
+  }
 
-  interface IResolvePelvis { breadth: number; depth: number; girth: number }
+  interface IResolvePelvis {
+    breadth: number;
+    depth: number;
+    girth: number;
+  }
 }
 
 /*
  * Perry et al. 2021's fitted wrist circularity at stylion (x = 1 of radiale-stylion), the polynomial 1.4204 - 3.1362 + 1.8798 + 0.5104.
  */
 const WRIST_CIRCULARITY: number = 1.4204 - 3.1362 + 1.8798 + 0.5104;
-

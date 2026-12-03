@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanStrikingReach } from "./IAutoMovieMotionHumanStrikingReach";
 
 /**
@@ -9,8 +8,7 @@ import type { IAutoMovieMotionHumanStrikingReach } from "./IAutoMovieMotionHuman
  * surface. Audits compare a strike against this plan, so a clumsy strike still
  * passes when it lands where it meant to.
  *
- * Each strike's plan carries its record (IPlan.record), built on demand from
- * the plan's geometry, so reading one evaluates the strike's postures.
+ * The stop reader reports the committed contact on the film clock.
  */
 export namespace IAutoMovieMotionHumanStrikingRecord {
   /** One strike's decisions. */
@@ -38,24 +36,13 @@ export namespace IAutoMovieMotionHumanStrikingRecord {
     status: IAutoMovieMotionHumanStrikingReach.ISolution["status"];
 
     /**
-     * The film second the weapon met a surface by a second, if it has.
+     * The second the weapon met a surface, as the performance committed it, if
+     * it is no later than `t`.
      *
-     * @param seconds Film seconds.
-     * @returns The contact second, or undefined.
+     * @param t A film second.
+     * @returns The film second of the contact, or none when there is none by
+     *   then.
      */
-    stop(seconds: number): number | undefined;
-  }
-
-  /**
-   * A strike's plan: the plan itself carries its record, built on demand from
-   * its current geometry and committed stop.
-   */
-  export interface IPlan extends IAutoMovieMotionHumanActionPlan {
-    /**
-     * What the strike decided, read from its current geometry.
-     *
-     * @returns The record.
-     */
-    record(): IAutoMovieMotionHumanStrikingRecord.IRecord;
+    stop(t: number): number | undefined;
   }
 }

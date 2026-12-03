@@ -1,9 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /** The two maps of one rig. */
 export namespace IAutoMoviePoseJointCodec {
-  /** The two maps of one rig. */
+  /** The two maps of one rig, by a bone's index (`AutoMovieEngineBoneIndex`). */
   export interface ICodec {
     /**
      * A bone's articulation, the rotation applied after its rest rotation, from
@@ -15,7 +14,7 @@ export namespace IAutoMoviePoseJointCodec {
      * throughout the codec lifetime.
      */
     rotation: (
-      bone: AutoMovieHumanoidBone,
+      bone: number,
       angles: readonly [number, number, number],
     ) => IAutoMovieQuaternion;
 
@@ -29,7 +28,7 @@ export namespace IAutoMoviePoseJointCodec {
      * The returned triple is fresh and errors propagate.
      */
     angles: (
-      bone: AutoMovieHumanoidBone,
+      bone: number,
       rotation: IAutoMovieQuaternion,
     ) => [number, number, number];
 
@@ -46,6 +45,6 @@ export namespace IAutoMoviePoseJointCodec {
      * codec releases its table references; callers keep the rig stable while
      * using the codec.
      */
-    ball: (bone: AutoMovieHumanoidBone) => boolean;
+    ball: (bone: number) => boolean;
   }
 }

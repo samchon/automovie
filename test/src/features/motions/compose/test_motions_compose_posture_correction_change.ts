@@ -1,9 +1,10 @@
 import type {
-  IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import {
-  prepareHumanPostureCorrection
+  prepareHumanPostureCorrection,
+  prepareHumanPostureCorrectionMarks
 } from "../../../../../packages/motions/src/compose/internal/prepareHumanPostureCorrection";
 import { TestValidator } from "@nestia/e2e";
 
@@ -13,20 +14,20 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-9;
 
 /** Half a millimetre, a hundredth of a degree, a frame. */
-const REQUIREMENT: prepareHumanPostureCorrection.IRequirement = {
+const REQUIREMENT: Parameters<typeof prepareHumanPostureCorrection>[4] = {
   root: 5e-4,
   angle: 0.01,
   step: 1 / 30,
 };
 
 /** A window from 1 to 3 s, its ramps half a second, its phase 1.8 to 2.4 s. */
-const WINDOW: IAutoMovieMotionHumanBalance.IWindow = {
+const WINDOW: IAutoMovieMotionHumanBalanceWindow = {
   by: "hips",
   weight: 1,
-  from: 1,
-  to: 3,
+  start: 1,
+  end: 3,
   ramp: { in: 0.5, out: 0.5 },
-  phase: { from: 1.8, to: 2.4 },
+  phase: { start: 1.8, end: 2.4 },
 };
 
 /** The uncorrected posture: standing, its spine unset. */
@@ -40,7 +41,7 @@ const STILL: IAutoMovieMotionHumanPosture = {
 };
 
 /**
- * `prepareHumanPostureCorrection` courses the change a correction makes, not
+ * `prepareHumanPostureCorrection` traces the change a correction makes, not
  * the corrected posture: a read adds the change at its second to the posture it
  * is given, so a posture other than the one corrected keeps its own values and
  * takes the change on top, a joint the uncorrected posture leaves out changing
@@ -56,12 +57,16 @@ const STILL: IAutoMovieMotionHumanPosture = {
  *    spine (10, 1, 0): x stays 7, the root rises 5 cm to 0.95 m, the heading
  *    reads 32 and the spine (15, 1, 0), at every tenth of a second in the
  *    window.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names distinct forced marks and the root, yaw and spine deltas applied to a different input posture.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a correction on one posture and samples it against a different posture every tenth of a second. Also calls the marks helper with internal and excluded events.
+ * @evidence contracts/development/testing.md#independent-expectations The written corrections add 0.05 m to 0.9, 2 degrees to heading 30 and 5 degrees to spine flexion 10, preserving the x coordinate and other two spine axes. Literal times determine the sorted unique marks.
  */
 export function test_motions_compose_posture_correction_change(): void {
   // 1. The forced knots.
   TestValidator.equals(
     "the forced knots",
-    prepareHumanPostureCorrection.marks(WINDOW, [2.4, 3.2, 1]),
+    prepareHumanPostureCorrectionMarks(WINDOW, [2.4, 3.2, 1]),
     [1.5, 1.8, 2.4, 2.5],
   );
 

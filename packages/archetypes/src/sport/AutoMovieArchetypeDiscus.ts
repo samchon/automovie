@@ -1,14 +1,20 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, type IAutoMovieArchetypeBand } from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeDiscusData } from "./internal/AutoMovieArchetypeDiscusData";
 
 /** Canonical producer and authoring contract for Discus. */
 export namespace AutoMovieArchetypeDiscus {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's discus, 219 to 221 mm across and 2 kg.
+   * - `women`: the women's discus, 180 to 182 mm across and 1 kg.
+   */
   export type Kind = "men" | "women";
 
   /**
@@ -57,7 +63,12 @@ export namespace AutoMovieArchetypeDiscus {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      diameter: AutoMovieArchetypeDiscusData.band("m", 0.219, 0.221, "the men's 219 to 221 mm across"),
+      diameter: AutoMovieArchetypeDiscusData.band(
+        "m",
+        0.219,
+        0.221,
+        "the men's 219 to 221 mm across",
+      ),
       thickness: AutoMovieArchetypeDiscusData.band(
         "m",
         0.044,
@@ -72,7 +83,12 @@ export namespace AutoMovieArchetypeDiscus {
       ),
     },
     women: {
-      diameter: AutoMovieArchetypeDiscusData.band("m", 0.18, 0.182, "the women's 180 to 182 mm across"),
+      diameter: AutoMovieArchetypeDiscusData.band(
+        "m",
+        0.18,
+        0.182,
+        "the women's 180 to 182 mm across",
+      ),
       thickness: AutoMovieArchetypeDiscusData.band(
         "m",
         0.037,
@@ -91,10 +107,10 @@ export namespace AutoMovieArchetypeDiscus {
   /**
    * A competition discus, the men's or the women's.
    *
-   * It lies flat on the floor, its centre over the origin. `grip` is the disc as
-   * the throwing hand holds it, laid flat on its top with the fingertips over the
-   * rim, its thickness the aperture; `rim` is the edge the fingertips hook,
-   * toward `+Z`.
+   * It lies flat on the floor, its centre over the origin. `grip` is the disc
+   * as the throwing hand holds it, laid flat on its top with the fingertips
+   * over the rim, its thickness the aperture; `rim` is the edge the fingertips
+   * hook, toward `+Z`.
    *
    * @param params The category and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -105,7 +121,10 @@ export namespace AutoMovieArchetypeDiscus {
   export function create(
     params: AutoMovieArchetypeDiscus.IParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeDiscus.Affordance, AutoMovieArchetypeDiscus.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeDiscus.Affordance,
+    AutoMovieArchetypeDiscus.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension>(
         "discus",
@@ -113,20 +132,15 @@ export namespace AutoMovieArchetypeDiscus {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeDiscus.Kind = ArchetypeDraw.choice(
-      "discus",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeDiscus.KINDS,
-    );
-    const d: Record<AutoMovieArchetypeDiscus.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeDiscus.BANDS[kind],
-    );
+    const kind: AutoMovieArchetypeDiscus.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeDiscus.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeDiscus.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeDiscus.Affordance,
       AutoMovieArchetypeDiscus.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind}'s discus`,
       draw,

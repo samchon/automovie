@@ -1,0 +1,16 @@
+import type { IAutoMovieGeneratedMeasurementProxy } from "./IAutoMovieGeneratedMeasurementProxy";
+
+/**
+ * The `recipe: "humanoid-landmarks-v1"` variant of
+ * `IAutoMovieGeneratedMeasurementProxy`.
+ */
+export interface IAutoMovieGeneratedMeasurementProxyHumanoidLandmarksV1 {
+  /**
+   * Height/width envelope whose half diagonal supplies the population
+   * projection radius.
+   */
+  recipe: "humanoid-landmarks-v1";
+
+  /** Positive stature, shoulder width and hip width in production meters. */
+  parameters: IAutoMovieGeneratedMeasurementProxy.IHumanoidLandmarksV1Parameters;
+}

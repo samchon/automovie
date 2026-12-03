@@ -1,4 +1,12 @@
-import { AutoMovieEnginePhysicalJointChart, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalRecoverySupportGoals, AutoMovieEnginePhysicalStanceBalance, AutoMovieEnginePhysicalSwingReference, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalJointChart,
+  AutoMovieEnginePhysicalRecoverySupportGoals,
+  AutoMovieEnginePhysicalStanceBalance,
+  AutoMovieEnginePhysicalSwingReference,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalJoint,
@@ -45,16 +53,23 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    axis the ankle has, within 0.01 rad; the turn about the axis it lacks is
  *    the hip's (Kajita et al., Introduction to Humanoid Robotics, Section 2.5;
  *    TSID `ex_4_walking`).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes lift-off pose and velocity continuity, shared endpoint clearance and foot hang, and a stable repeated leg fit.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples two-link references from lift-off through fade, checks a pitched foot's planned versus observed hang, and repeats the fit on a stored fixture profile.
+ * @evidence contracts/development/testing.md#independent-expectations Declared share zero and one fix the endpoint joint references. The halfway velocity is their mean, and a level planned foot avoids the independently measured pitched-toe lift.
  */
 export async function test_engine_physics_physical_recovery_support(): Promise<void> {
   const failures: string[] = [];
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (!(Math.abs(actual - expected) <= PhysicalTolerance.ACCUMULATED))
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
+  }
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const about = (degrees: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, degrees);
+  function about(degrees: number): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      degrees,
+    );
+  }
 
   // 1. A thigh hinged 0.1 m beside the pelvis and a shin 0.4 m below it.
   const joints: IAutoMoviePhysicalJoint[] = [
@@ -75,19 +90,25 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
       axes: [],
     },
   ];
-  const chain = (
+  function chain(
     pelvis: IAutoMovieQuaternion,
     hip: number,
     knee: number,
-  ): Record<string, IAutoMovieRigidTransform> => {
-    const thigh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(pelvis, about(hip));
-    const shin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(thigh, about(knee));
+  ): Record<string, IAutoMovieRigidTransform> {
+    const thigh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      pelvis,
+      about(hip),
+    );
+    const shin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      thigh,
+      about(knee),
+    );
     return {
       pelvis: { position: { x: 0, y: 1, z: 0 }, rotation: pelvis },
       thigh: { position: { x: 0, y: 0, z: 0 }, rotation: thigh },
       shin: { position: { x: 0, y: 0, z: 0 }, rotation: shin },
     };
-  };
+  }
   const actual: Record<string, IAutoMovieRigidTransform> = chain(
     identity,
     20,
@@ -96,7 +117,9 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
   const fit: Record<string, IAutoMovieRigidTransform> = chain(identity, 5, 10);
   const base: IAutoMovieRigidTransform = {
     position: { x: 0.02, y: 0.98, z: 0.01 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 10),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      10,
+    ),
   };
   const angle = (
     parent: IAutoMovieQuaternion,
@@ -109,13 +132,17 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
     const sign: number = turn.w < 0 ? -1 : 1;
     return (2 * Math.atan2(sign * turn.x, sign * turn.w) * 180) / Math.PI;
   };
+  const readChain =
+    AutoMovieEnginePhysicalSwingReference.prepareCompute(joints);
   for (const [share, hip, knee] of [
     [0, 20, 40],
     [0.5, 12.5, 25],
     [1, 5, 10],
   ] as const) {
-    const out: Record<string, IAutoMovieRigidTransform> =
-      AutoMovieEnginePhysicalSwingReference.compute({ joints, base, actual, fit, share });
+    const placed = readChain({ base, actual, fit, share });
+    const out = Object.fromEntries(
+      joints.map((joint, i) => [joint.child, placed[i]!]),
+    );
     near(`hip at ${share}`, angle(base.rotation, out.thigh!.rotation), hip);
     near(
       `knee at ${share}`,
@@ -129,14 +156,24 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
       const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.add(
           parent.position,
-          AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+          AutoMovieEngineQuaternion.rotateVector(
+            parent.rotation,
+            joint.parentFrame.position,
+          ),
         ),
         AutoMovieEngineVector3.add(
           child.position,
-          AutoMovieEngineQuaternion.rotateVector(child.rotation, joint.childFrame.position),
+          AutoMovieEngineQuaternion.rotateVector(
+            child.rotation,
+            joint.childFrame.position,
+          ),
         ),
       );
-      near(`${joint.child} centre at ${share}`, AutoMovieEngineVector3.length(gap), 0);
+      near(
+        `${joint.child} centre at ${share}`,
+        AutoMovieEngineVector3.length(gap),
+        0,
+      );
     }
   }
 
@@ -183,40 +220,34 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
   };
   const path: { height: number; hang: number } = { height: 0.06, hang: 0.02 };
   for (const seconds of [0, 0.2, 0.4]) {
-    const goal: IAutoMovieVector3 = AutoMovieEnginePhysicalRecoverySupportGoals.compute(
-      body,
-      target,
-      body.balance!.pattern,
-      state,
-      seconds,
-      path,
-    ).foot!;
-    const sampled: IAutoMovieVector3 = AutoMovieEnginePhysics.samplePhysicalRecoveryGoal({
-      swing,
-      point: { x: 0, y: 0.05, z: 0 },
-      velocity: { x: 0, y: 0, z: 0 },
-      height: path.height,
-      seconds,
-    }).point;
+    const goal: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute(
+        body,
+        body.balance!.pattern,
+      )(target, state, seconds, path).foot!;
+    const sampled: IAutoMovieVector3 =
+      AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
+        swing,
+        height: path.height,
+      })({
+        point: { x: 0, y: 0.05, z: 0 },
+        velocity: { x: 0, y: 0, z: 0 },
+        time: seconds,
+      }).point;
     near(`goal height at ${seconds}`, goal.y, sampled.y + path.hang);
     near(`goal ahead at ${seconds}`, goal.z, sampled.z);
   }
-  const middle: IAutoMovieVector3 = AutoMovieEnginePhysicalRecoverySupportGoals.compute(
-    body,
-    target,
-    body.balance!.pattern,
-    state,
-    0.2,
-    path,
-  ).foot!;
+  const middle: IAutoMovieVector3 =
+    AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute(
+      body,
+      body.balance!.pattern,
+    )(target, state, 0.2, path).foot!;
   near("mid-swing height", middle.y, 0.05 + 0.06 + 0.02);
-  const policy: IAutoMovieVector3 = AutoMovieEnginePhysicalRecoverySupportGoals.compute(
-    body,
-    target,
-    body.balance!.pattern,
-    state,
-    0.2,
-  ).foot!;
+  const policy: IAutoMovieVector3 =
+    AutoMovieEnginePhysicalRecoverySupportGoals.prepareCompute(
+      body,
+      body.balance!.pattern,
+    )(target, state, 0.2).foot!;
   near("policy's mid-swing height", policy.y, 0.05 + 0.1);
 
   // 3. The reference rate from the joint's actual rate to the path's.
@@ -231,7 +262,7 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
     const rate: IAutoMovieVector3 = AutoMovieEnginePhysicalSwingReference.rate({
       actual: moving,
       path: planned,
-      elapsed,
+      time: elapsed,
     });
     for (const axis of ["x", "y", "z"] as const)
       near(
@@ -280,17 +311,19 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
     ),
     rotation: pitch,
   };
-  const hangAt = (
-    planned: (bone: string) => IAutoMovieRigidTransform | undefined,
-  ): number =>
-    AutoMovieEnginePhysicalSwingReference.hang({
+  function hangAt(
+    planned: (place: number) => IAutoMovieRigidTransform | undefined,
+  ): number {
+    return AutoMovieEnginePhysicalSwingReference.prepareHang({
       profile: box,
       carriers: ["foot"],
+    })({
       planned,
       endpoint: lifted,
       planted: (): IAutoMovieRigidTransform => plantedFoot,
       rest,
     });
+  }
   // Planned level and carried with the endpoint: the pitch leaves it unchanged.
   const level: number = hangAt(
     (): IAutoMovieRigidTransform => ({
@@ -335,10 +368,10 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
   const hip: IAutoMoviePhysicalJoint = human.profile.joints.find(
     (joint: IAutoMoviePhysicalJoint): boolean => joint.child === limb.chain[0],
   )!;
-  const standingPoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-    human.targets[limb.bone]!,
-    limb.localPoint,
-  );
+  const standingPoint: IAutoMovieVector3 =
+    AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+      human.targets[limb.bone]!,
+    );
   const swingGoal: IAutoMovieVector3 = {
     x: standingPoint.x,
     y: standingPoint.y + 0.08,
@@ -348,10 +381,10 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
   const ankleJoint: IAutoMoviePhysicalJoint = human.profile.joints.find(
     (joint: IAutoMoviePhysicalJoint): boolean => joint.child === limb.bone,
   )!;
-  const relativeAngle = (
+  function relativeAngle(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
     child: string,
-  ): number => {
+  ): number {
     const joint: IAutoMoviePhysicalJoint = human.profile.joints.find(
       (candidate: IAutoMoviePhysicalJoint): boolean =>
         candidate.child === child,
@@ -363,24 +396,28 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
           joint.parentFrame.rotation,
         ),
       ),
-      AutoMovieEngineQuaternion.multiply(poses[child]!.rotation, joint.childFrame.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        poses[child]!.rotation,
+        joint.childFrame.rotation,
+      ),
     );
     return (2 * Math.acos(Math.min(1, Math.abs(turn.w))) * 180) / Math.PI;
-  };
+  }
   let seed: Record<string, IAutoMovieRigidTransform> = { ...human.targets };
   let first: number[] | undefined;
   for (let frame: number = 0; frame < 10; frame++) {
-    const fitted = AutoMovieEnginePhysicalSwingReference.pose({
+    const fitted = AutoMovieEnginePhysicalSwingReference.preparePose({
       profile: human.profile,
       chain: limb.chain,
+      ...(limb.localPoint ? { localPoint: limb.localPoint } : {}),
+      iterations: 24,
+      tolerance: 0.001,
+    })({
       base: human.targets[hip.parent]!,
       seed,
       authored: human.targets,
       goal: swingGoal,
-      ...(limb.localPoint ? { localPoint: limb.localPoint } : {}),
       rotation: plannedFoot,
-      iterations: 24,
-      tolerance: 0.001,
     });
     seed = { ...seed, ...fitted.targets };
     const angles: number[] = limb.chain.map((bone: string): number =>
@@ -401,7 +438,10 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
     );
     const wanted: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(socket),
-      AutoMovieEngineQuaternion.multiply(plannedFoot, ankleJoint.childFrame.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        plannedFoot,
+        ankleJoint.childFrame.rotation,
+      ),
     );
     const held: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.inverse(socket),
@@ -421,14 +461,14 @@ export async function test_engine_physics_physical_recovery_support(): Promise<v
         ? (2 * Math.atan2(span, Math.abs(left.w)) * sign) / span
         : 2 * sign;
     // An axis the plan drives past its range stops at its limit.
-    const coordinate = (axis: "x" | "y" | "z"): number => {
+    function coordinate(axis: "x" | "y" | "z"): number {
       if (ankleJoint.order !== undefined)
-        return AutoMovieEnginePhysicalJointChart.angles(ankleJoint.order, held)[
-          ankleJoint.order.indexOf(axis)
-        ]!;
+        return AutoMovieEnginePhysicalJointChart.prepareAngles(
+          ankleJoint.order,
+        )(held)[ankleJoint.order.indexOf(axis)]!;
       const w: number = held.w < 0 ? -held.w : held.w;
       return 2 * Math.atan((held.w < 0 ? -held[axis] : held[axis]) / w);
-    };
+    }
     for (const axis of ankleJoint.axes) {
       const at: number = coordinate(axis.axis);
       const limited: boolean =

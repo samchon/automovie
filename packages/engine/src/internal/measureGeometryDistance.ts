@@ -1,13 +1,13 @@
 import {
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryDistance,
   IAutoMovieGeometryResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
  * Measure Euclidean distance in world metres between point, landmark or
@@ -15,35 +15,30 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
  */
 export function measureGeometryDistance(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "distance" }>,
+  request: IAutoMovieGeometryQueryDistance,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
 
   if (request.time !== undefined && request.time < 0)
     throw new Error(
-      `Distance sample time ${request.time} is invalid. Choose a finite non-negative shot time.`,
+      `Distance sample time ${request.time} is invalid. Choose a non-negative shot time.`,
     );
 
-  const options: { shot?: string; time?: number } = {
-    shot: request.shot,
-    time: request.time,
-  };
+  const t: number = request.time ?? 0;
 
-  const left: IAutoMovieVector3 = reader.selector(
+  const [left, right]: [IAutoMovieVector3, IAutoMovieVector3] = reader.prepareSelectorPair(
     request.from,
-    props.design.world,
-    options,
-  );
-
-  const right: IAutoMovieVector3 = reader.selector(
     request.to,
     props.design.world,
-    options,
-  );
+    request.shot,
+  )(t);
 
   return {
     kind: "distance",
-    meters: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(left, right)),
+    meters: AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(left, right),
+    ),
   };
 }

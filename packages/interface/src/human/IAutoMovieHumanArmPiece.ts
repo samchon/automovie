@@ -40,6 +40,9 @@ export interface IAutoMovieHumanArmPiece {
    * girth channel.
    */
   knots: [number, number][];
+
+  /** Recompute the girths at the same knots for a new wrist tape, mm. */
+  girthsAtWrist?: (wrist: number) => readonly number[];
 }
 
 /**

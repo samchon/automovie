@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/index";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 /*
  * Turn a pose solver's geometric failure at one sample into the ride's typed
@@ -6,8 +6,8 @@ import { AutoMovieArchetypeRefusal } from "../../core/index";
  *
  * The pose solver reports an unreachable foothold or an empty body-height
  * interval as a RangeError. A ride sampled by a consumer must instead refuse as
- * the ride contract states, with the course second at fault, so a timed route
- * or authored course can be corrected there.
+ * the ride contract states, with the trajectory second at fault, so a timed route
+ * or authored trajectory can be corrected there.
  * Parameter archetype: The archetype name.
  * Parameter seconds: The film second sampled.
  * Parameter error: The solver's error.
@@ -23,10 +23,10 @@ export function refuseQuadrupedReach(
   return new AutoMovieArchetypeRefusal({
     kind: "parameter",
     archetype,
-    axis: "course",
+    axis: "trajectory",
     value: seconds,
     feasible: null,
-    reason: `at ${seconds} s the limbs cannot reach the course's footholds: ${error.message}`,
+    reason: `at ${seconds} s the limbs cannot reach the trajectory's footholds: ${error.message}`,
     fix: "Widen the bend, lower the speed there or move the foothold within reach.",
   });
 }

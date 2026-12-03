@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanRopeSkip,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -25,20 +24,20 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function ropeSkipHop(
   params: Pick<
     IAutoMovieMotionHumanRopeSkip.IParams,
-    "flightSeconds" | "periodSeconds"
+    "flightDuration" | "period"
   >,
   start: number,
 ): ropeSkipHop.IHop {
-  const flight: number = HumanBound.within(
+  const flight: number = AutoMovieMotionHumanRefusal.Bound.within(
     "flightSeconds",
-    params.flightSeconds ?? 0.26,
+    params.flightDuration ?? 0.26,
     0.12,
     0.36,
     "s",
   );
-  const duration: number = HumanBound.above(
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "periodSeconds",
-    params.periodSeconds ?? 1 / 1.7,
+    params.period ?? 1 / 1.7,
     flight,
     "s",
   );
@@ -90,20 +89,23 @@ export function ropeSkipHop(
     under,
     landed,
     events: [
-      { name: "ropeOverhead", share: 0 },
-      { name: "takeoff", share: takeoff / duration },
-      { name: "ropeUnder", share: under / duration },
-      { name: "landed", share: landed / duration },
+      { name: "ropeOverhead", time: 0 },
+      { name: "takeoff", time: takeoff },
+      { name: "ropeUnder", time: under },
+      { name: "landed", time: landed },
     ],
-    lift: (seconds: number): number => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
-      if (t > takeoff && t < landed)
-        return (gravity * (t - takeoff) * (flight - (t - takeoff))) / 2;
+    lift: (t: number): number => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      if (takeoff <= clamped && clamped < landed)
+        return (
+          (gravity * (clamped - takeoff) * (flight - (clamped - takeoff))) / 2
+        );
       // The negative cubic has the launch speed at takeoff and none when
       // upright; read in reverse it is the matching landing absorption.
       const ground: number = Math.min(
         1,
-        (t <= takeoff ? takeoff - t : t - landed) / compression,
+        (clamped < takeoff ? takeoff - clamped : clamped - landed) /
+          compression,
       );
       return -launch * compression * ground * (1 - ground) ** 2;
     },
@@ -150,15 +152,15 @@ export namespace ropeSkipHop {
 
     /*
      * The root's rise above the stance at a second.
-     * Parameter seconds: Action seconds.
+     * Parameter t: Action seconds.
      * Returns: Metres; negative while the legs compress.
      */
-    lift(seconds: number): number;
+    lift(t: number): number;
   }
 }
 
 /*
- * Check that every phase sample occupies a distinct finite clock instant.
+ * Check that every phase sample occupies a distinct clock instant.
  */
 function ordered(times: readonly number[]): boolean {
   return times.every(

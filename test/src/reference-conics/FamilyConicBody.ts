@@ -14,7 +14,7 @@ import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineLoftRelief,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxis,
@@ -23,7 +23,7 @@ import {
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection as S,
-  AutoMovieHumanCourseRuns,
+  AutoMovieHumanPathRuns,
   AutoMovieHumanF1,
   AutoMovieHumanF1Landmarks,
   AutoMovieHumanF1Placement,
@@ -40,13 +40,12 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
-
+import nodePath from "node:path";
 import { admitHumanConicLeast } from "../../../packages/human/src/generation/internal/admitHumanConicLeast";
 
 /**
  * Whole-part conic families on the f1 reference: each part is cut along its
- * own jointed course, fitted on a sparse shared knot vector, stored as plain
+ * own jointed path, fitted on a sparse shared knot vector, stored as plain
  * numbers, regenerated from that stored text through the engine's view loft,
  * measured against the cuts and rendered beside the reference.
  */
@@ -149,12 +148,12 @@ export namespace FamilyConicBody {
   // `--kept-medians`: the same runs with both medians kept as medians, the layout `--trunk-lines` had before the medians were freed, to
   // compare the two on one target.
 
-  /** `--concha-course=<x,y,z>/<x,y,z>`, `--concha-domain=<from>,<to>`, `--concha-tip=<station>`: a trial course, domain and tip for the ear's hollow. */
+  /** `--concha-path=<x,y,z>/<x,y,z>`, `--concha-domain=<from>,<to>`, `--concha-tip=<station>`: a trial path, domain and tip for the ear's hollow. */
   const CONCHA_TRIAL: R.V[] | undefined = process.argv
     .find((argument: string): boolean =>
-      argument.startsWith("--concha-course="),
+      argument.startsWith("--concha-path="),
     )
-    ?.slice("--concha-course=".length)
+    ?.slice("--concha-path=".length)
     .split("/")
     .map((centre: string): R.V => centre.split(",").map(Number) as R.V);
   const CONCHA_DOMAIN: [number, number] = (process.argv
@@ -183,7 +182,7 @@ export namespace FamilyConicBody {
     ?.slice("--concha-box=".length)
     .split(",")
     .map(Number) ?? [-Infinity, Infinity, -Infinity, Infinity];
-  /** `--concha-depth=<half width>`: the trial cutter's sections are read from the skin's depth along its course (see `depthLoop`). */
+  /** `--concha-depth=<half width>`: the trial cutter's sections are read from the skin's depth along its path (see `depthLoop`). */
   const CONCHA_DEPTH: number | undefined = ((
     d: string | undefined,
   ): number | undefined => (d === undefined ? undefined : Number(d)))(
@@ -226,16 +225,16 @@ export namespace FamilyConicBody {
   const ARMPIT_MM: number = 151;
 
   /**
-   * Where the arm's course starts and where it turns down the arm, mm: `AutoMovieHumanF1Joints.armRoot` and `armTurn`.
+   * Where the arm's path starts and where it turns down the arm, mm: `AutoMovieHumanF1Joints.armRoot` and `armTurn`.
    *
-   * The course leaves the trunk square to the armscye's sagittal plane, so the arm's first sections lie in planes beside that plane and the
+   * The path leaves the trunk square to the armscye's sagittal plane, so the arm's first sections lie in planes beside that plane and the
    * trunk's port loop stands round a ring of the arm a few millimetres off it. It then turns round the shoulder to the elbow, its sections
    * fanning about the armpit as the leg's fan about the instep, so the shoulder's cap is lofted. The height is 35 mm above the armpit's
    * crease: the turn's tightest radius, 2 h / (1.875 angle) = 69 mm with h = 65 mm, must stay beyond the skin on the turn's inner side,
-   * which is that crease at first and the inner arm, about 57 mm off the course, further on. The turn begins about 10 mm inside the plane;
+   * which is that crease at first and the inner arm, about 57 mm off the path, further on. The turn begins about 10 mm inside the plane;
    * its angle rises as the quintic smoothstep, so the section 5 mm past the plane is still within 3 degrees of it.
    *
-   * With the course straight from the shoulder joint down the arm the first whole section was a slanted plane 40 mm below the joint. The
+   * With the path straight from the shoulder joint down the arm the first whole section was a slanted plane 40 mm below the joint. The
    * shoulder's cap above it belonged to no part: the port's band spanned up to 113 mm across it, and 20 of its 96 columns reached the arm's
    * ring against the arm's own direction under the armpit, where the band folded and slit.
    */
@@ -243,13 +242,13 @@ export namespace FamilyConicBody {
   const ARM_TURN: R.V = [-12, 1300, 203];
 
   /**
-   * The arm's course past the middle finger's first joint, mm: on toward the four fingers' mean first-segment direction by `reach`, turned
+   * The arm's path past the middle finger's first joint, mm: on toward the four fingers' mean first-segment direction by `reach`, turned
    * there over `half` on either side of the joint. The turn is 24 degrees (from the line from the wrist to the middle finger's first joint),
-   * so its radius is `2 half / 0.41`: a course folds where its turn's radius is smaller than the section it carries. At 12 mm, a radius of
-   * 59 mm, the hand's sections crossed at its ulnar edge from 581 to 588 mm (each phase's point advancing along the course between rings
+   * so its radius is `2 half / 0.41`: a path folds where its turn's radius is smaller than the section it carries. At 12 mm, a radius of
+   * 59 mm, the hand's sections crossed at its ulnar edge from 581 to 588 mm (each phase's point advancing along the path between rings
    * 1 mm apart, down to -0.21 mm at [155, 914, 462]: the edge stands about 69 mm inside the turn), a fold of 168 degrees and the ragged
    * patch beside the little finger; at 16 mm, 78 mm, the least advance is 0.09 mm. At 10 mm the thumb's merge held and at 14 mm it was
-   * lost on a wall refitted there; on the wall fitted at 12 mm the thumb merges at 16. On that course the hand is one loop round it to 596 mm, the little finger parts at 597, the index
+   * lost on a wall refitted there; on the wall fitted at 12 mm the thumb merges at 16. On that path the hand is one loop round it to 596 mm, the little finger parts at 597, the index
    * finger at 601 and the ring and middle fingers at 603 (every plane's loops 2 mm apart), so the hand's sections run to `end` and its end
    * is split there into the fingers. Its reliefs end at `relief`, before the turn: the net round the hand, the knuckles' cast and a hollow
    * window carried on to the end each drew a jagged band across the knuckles, which the wall alone draws smooth.
@@ -258,7 +257,7 @@ export namespace FamilyConicBody {
     { half: 16, reach: 40, end: 595, relief: 575 };
 
   /**
-   * The hand's own family (part `hand`): from `HAND_FROM` mm on the arm's course, the arm's end left open 3 mm before it and joined by
+   * The hand's own family (part `hand`): from `HAND_FROM` mm on the arm's path, the arm's end left open 3 mm before it and joined by
    * a band, on a knuckle turn of `HAND_KNUCKLE_HALF` mm a side (radius about 107 mm against the ulnar edge's 69 mm inside the turn).
    * Refitted from 470 mm on this turn the end fitted at 0.35 mm mean and 3.6 at most against 0.48 and 6.5 on the arm's 16 mm turn.
    */
@@ -291,9 +290,9 @@ export namespace FamilyConicBody {
   };
 
   /**
-   * The leg's course past the ball of the foot, mm, as the arm's past the knuckles (`KNUCKLE`): on toward the five toes' mean first-segment
+   * The leg's path past the ball of the foot, mm, as the arm's past the knuckles (`KNUCKLE`): on toward the five toes' mean first-segment
    * direction, a turn of 15 degrees from the line from the ankle to the ball of the foot, over `half` on either side (radius 79 mm, outside
-   * the forefoot's half thickness of about 20 mm). On that course the foot is one loop to 976 mm, the little toe parts at 977, the ring toe at
+   * the forefoot's half thickness of about 20 mm). On that path the foot is one loop to 976 mm, the little toe parts at 977, the ring toe at
    * 987, the big toe at 991 and the middle and index toes at 993 (every plane's loops 2 mm apart). Its reliefs end at `relief`, before the
    * turn.
    */
@@ -390,21 +389,21 @@ export namespace FamilyConicBody {
   );
 
   /**
-   * Where the breast's course starts and ends, mm: `AutoMovieHumanF1Joints.breastRoot` and `breastTip`. The course runs through the dome's
+   * Where the breast's path starts and ends, mm: `AutoMovieHumanF1Joints.breastRoot` and `breastTip`. The path runs through the dome's
    * top along the skin's normal there, from 30 mm behind the top to 8 mm past it. The top, [126.8, 1261.2, 70.4], is the skin's point
    * farthest along that normal within 60 mm of the foremost point, and the normal, [0.9801, 0.093, 0.1753], is the vector area of the skin
-   * within 12 mm of the top; the two agree with each other from the first pass on (`dometop`, a scratch probe). The course first tried ran
+   * within 12 mm of the top; the two agree with each other from the first pass on (`dometop`, a scratch probe). The path first tried ran
    * through the skin's foremost point along the vector area of the skin within 70 mm, [0.9793, 0.0502, 0.1961]: the dome's top lay 7.6 mm
-   * above and 10 mm lateral of that course, every section near the front stood off it by as much, and the cap, which shrinks a section
-   * toward the course, drew a rim where it started.
+   * above and 10 mm lateral of that path, every section near the front stood off it by as much, and the cap, which shrinks a section
+   * toward the path, drew a rim where it started.
    */
   const BREAST_ROOT: R.V = [97.4, 1258.41, 65.14];
   const BREAST_TIP: R.V = [134.64, 1261.94, 71.8];
 
   /**
-   * Radius of the cylinder about the breast's course inside which its sections read the skin, mm. From 11 mm along the course the skin
+   * Radius of the cylinder about the breast's path inside which its sections read the skin, mm. From 11 mm along the path the skin
    * there is one loop inside 58 mm at every phase, the upper slope's widest; the fold under the breast stands 48 to 52 mm out
-   * (`breastaxis`, a scratch survey of the skin's profile in half-planes about the course).
+   * (`breastaxis`, a scratch survey of the skin's profile in half-planes about the path).
    */
   const BREAST_RADIUS_MM: number = 62;
 
@@ -414,11 +413,11 @@ export namespace FamilyConicBody {
   }
 
   /**
-   * How far from the breast's course the trunk's sections leave the skin out, mm, at the clocks `2 pi j / 8` round it: 0 up, a quarter turn
+   * How far from the breast's path the trunk's sections leave the skin out, mm, at the clocks `2 pi j / 8` round it: 0 up, a quarter turn
    * to the side, a half turn down, three quarters toward the median line. The trunk's sections leave the breast out as they leave out the
    * arms and the nose, so that the trunk's skin round the port is its own: with the breast in them, the reliefs drew the fold as a soft
    * shelf. Under the breast, down and down inward, it is 1.5 mm inside the fold's foot, where the chest begins
-   * (`AutoMovieHumanF1.BREAST_CHEST_MM`; the skin's profile about the course, `breastaxis`: straight down the chest stands level 24 to
+   * (`AutoMovieHumanF1.BREAST_CHEST_MM`; the skin's profile about the path, `breastaxis`: straight down the chest stands level 24 to
    * 26 mm behind the top from 52 mm out, down and inward 21 mm behind it from 50 mm out), so the breast's underside is left out down to
    * the fold's foot and the band spans the fold. Elsewhere it is 1 mm inside
    * the breast's ring at its rail (56.5 mm up, 46.5 to the side, 49 inward, 42 down and to the side, read off the breast's fitted wall at
@@ -428,8 +427,8 @@ export namespace FamilyConicBody {
   const BREAST_CLIP_MM: number[] = [55.5, 51, 45.5, 41, 50.5, 48.5, 48, 52];
 
   /**
-   * How far a point stands inside the skin either breast leaves to the trunk, mm, positive inside: nearer either breast's course than
-   * `BREAST_CLIP_MM`, and in front of the course's root.
+   * How far a point stands inside the skin either breast leaves to the trunk, mm, positive inside: nearer either breast's path than
+   * `BREAST_CLIP_MM`, and in front of the path's root.
    */
   function breasts(p: R.V): number {
     return Math.max(
@@ -449,7 +448,7 @@ export namespace FamilyConicBody {
     AutoMovieEngineNaturalSpline.periodic(BREAST_CLIP_MM);
 
   /**
-   * The breast's last fitted section and the station its cap starts at, mm along its course; the top is 30 mm along it and the loop
+   * The breast's last fitted section and the station its cap starts at, mm along its path; the top is 30 mm along it and the loop
    * vanishes at 29.88 (`--breast=<to>,<cap>` for a trial). Within 2 mm of the top the sections are 16 to 22 mm across over a dome less than
    * a millimetre high, and fitted to 29.5 mm they missed by 4.1 mm there; to 28 mm the wall is 105 numbers at 0.12 mm, and the cap from
    * 26 mm, 3.9 mm long, continues the dome with no rim on `fold.front`.
@@ -463,7 +462,7 @@ export namespace FamilyConicBody {
     .map(Number);
 
   /**
-   * A +Z point's station along the breast's course from its root, its distance from that course, mm, and its clock about the course,
+   * A +Z point's station along the breast's path from its root, its distance from that path, mm, and its clock about the path,
    * radians: 0 up, a quarter turn to +Z.
    */
   function breastFrame(p: R.V): [number, number, number] {
@@ -506,23 +505,23 @@ export namespace FamilyConicBody {
   const SHOULDER_HALF_MM: number = 65;
 
 
-  /** How far proximal of the shoulder joint the arm's ISB course starts, mm, on the humerus's axis: past the armscye loop's most proximal point, 44 mm. */
+  /** How far proximal of the shoulder joint the arm's ISB path starts, mm, on the humerus's axis: past the armscye loop's most proximal point, 44 mm. */
   const ISB_PROXIMAL_MM: number = 60;
 
   /**
-   * The arm's first station on its ISB course, mm, 36 mm proximal of the shoulder joint: the first whose closed section (`IPart.around`)
-   * surrounds the course point by 10 mm or more (10.56 mm), read on the body's skin. At 20 mm and above it nothing lies on the arm's side.
+   * The arm's first station on its ISB path, mm, 36 mm proximal of the shoulder joint: the first whose closed section (`IPart.around`)
+   * surrounds the path point by 10 mm or more (10.56 mm), read on the body's skin. At 20 mm and above it nothing lies on the arm's side.
    */
   const ARM_FIRST_MM: number = 24;
 
-  /** Longest gap a part closed round its course bridges in the body's cut, mm: the neck's open seam, 175 mm across where the arm's planes pass it. */
+  /** Longest gap a part closed round its path bridges in the body's cut, mm: the neck's open seam, 175 mm across where the arm's planes pass it. */
   const NECK_BRIDGE_MM: number = 200;
 
   /** The least shoulder of a closure across an opening (`without`): the model's share bound (`AutoMovieHumanConicSection`'s `EDGE`). */
   const CLOSURE_LEAST: number = 0.03;
 
   /**
-   * The least circumferential part of the skin's unit direction at which a kept skin's end still advances round its course
+   * The least circumferential part of the skin's unit direction at which a kept skin's end still advances round its path
    * (`without`): the premise of `FamilyConicClosure.continued`, which refuses a part of 1e-9 or less; a hundredth, about half a
    * degree off the radius, keeps the continuation's rate of radius in phase under a hundred.
    */
@@ -544,8 +543,8 @@ export namespace FamilyConicBody {
   }
 
   /**
-   * The plate's course, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`).
-   * `--plate=stored` takes the stored plate's (`AutoMovieHumanF1.BODY.ear`): its course, its halves, its knots' span as the domain and its
+   * The plate's path, halves, fitted stations and thickness (`--plate=<json>`, `--plate-halves`, `--plate-domain`, `--plate-thickness`).
+   * `--plate=stored` takes the stored plate's (`AutoMovieHumanF1.BODY.ear`): its path, its halves, its knots' span as the domain and its
    * roll as stored (already turned for the lens layout), so a refit changes only what its other flags name.
    */
   const PLATE_STORED: boolean = process.argv.includes("--plate=stored");
@@ -589,7 +588,7 @@ export namespace FamilyConicBody {
   );
   /**
    * The plate read in the lens layout (`--plate-lens`, `AutoMovieHumanConicSection.lens`): its chart turned a further quarter turn, so the
-   * lens's length lies along `v`, its faces' extremes on the median line where the course crosses it. On four free extremes the face's
+   * lens's length lies along `v`, its faces' extremes on the median line where the path crosses it. On four free extremes the face's
    * extreme still wandered from end to end of the flat face between stations (bowed 1 mm), and the construction refused the chain there.
    */
   const PLATE_LENS: boolean = process.argv.includes("--plate-lens");
@@ -600,16 +599,16 @@ export namespace FamilyConicBody {
       ?.slice("--plate-rim=".length) ?? 3,
   );
   /**
-   * The helix's crus, the front limb rising out of the concha to the helix's top (`--crus=stored`): its course is the stored helix's
+   * The helix's crus, the front limb rising out of the concha to the helix's top (`--crus=stored`): its path is the stored helix's
    * first four centres (`AutoMovieHumanF1Joints.helix`, from inside the head under the crus to the top), its sections read along rays
-   * from that course on the auricle's skin. The plate cannot carry it: carried from the plate's top down the front limb, the plate's
-   * course would turn about 150 degrees at a radius near 6.5 mm while its sections reach 16 mm or more to either side, and planar
+   * from that path on the auricle's skin. The plate cannot carry it: carried from the plate's top down the front limb, the plate's
+   * path would turn about 150 degrees at a radius near 6.5 mm while its sections reach 16 mm or more to either side, and planar
    * sections cross inside any turn tighter than their half width. `--crus-domain=<from>,<to>`: its fitted stations, mm.
    */
-  // `--crus-sink=<mm>`: the course moved that far further into the limb along the ear frame's normal, from the crest's 1.8 mm toward the
-  // limb's middle, so the course stands inside the limb's skin and its sections are star-shaped about it.
+  // `--crus-sink=<mm>`: the path moved that far further into the limb along the ear frame's normal, from the crest's 1.8 mm toward the
+  // limb's middle, so the path stands inside the limb's skin and its sections are star-shaped about it.
   const CRUS_SINK: number = Number(process.argv.find((a: string): boolean => a.startsWith("--crus-sink="))?.slice("--crus-sink=".length) ?? 0);
-  // `--crus=<json>`: the course as world points, such as the limb's middles read by `FamilyConicJoints.ts --limb`.
+  // `--crus=<json>`: the path as world points, such as the limb's middles read by `FamilyConicJoints.ts --limb`.
   const CRUS_GIVEN: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--crus=[") )?.slice("--crus=".length);
   const CRUS: R.V[] = CRUS_GIVEN !== undefined
     ? (JSON.parse(CRUS_GIVEN) as R.V[])
@@ -629,7 +628,7 @@ export namespace FamilyConicBody {
 
   /**
    * The crus's clip: the skin the plate owns is cut away from the crus's sections, every point inside the plate's lens or within
-   * `CRUS_CLEAR_MM` outside its face (positive, cut away), so a section square to the crus's course holds the limb's own skin and not the
+   * `CRUS_CLEAR_MM` outside its face (positive, cut away), so a section square to the crus's path holds the limb's own skin and not the
    * plate's front or the concha's wall beside it. The head is already left out by the auricle's excursion. The plate's signed distance is
    * read off its own loft (`AutoMovieHumanF1.BODY.ear`) sampled every 0.5 mm of station and every degree, through a 2 mm grid, each
    * sample signed by its outward normal (the cross product of its neighbours along the station and the phase).
@@ -645,7 +644,7 @@ export namespace FamilyConicBody {
       if (loft.chain === null) throw new Error("crus clip: the plate does not loft");
       const chain = loft.chain;
       const grid: R.V[][] = stations.map((s: number): R.V[] => {
-        const at = AutoMovieEngineLoftChain.sampler(chain, s);
+        const at = AutoMovieEngineLoftPoint.sampler(chain, s);
         return Array.from({ length: 360 }, (_: unknown, j: number): R.V => at((2 * Math.PI * j) / 360) as R.V);
       });
       const points: R.V[] = [];
@@ -664,7 +663,7 @@ export namespace FamilyConicBody {
           normals.push([n[0] / length, n[1] / length, n[2] / length]);
         });
       });
-      // The normals' sign: outward, away from the lens's middle at the course.
+      // The normals' sign: outward, away from the lens's middle at the path.
       const centre: R.V = [0, 1, 2].map((k: number): number => points.reduce((sum: number, q: R.V): number => sum + q[k]!, 0) / points.length) as R.V;
       const outward: number = normals.reduce((sum: number, n: R.V, i: number): number => sum + n[0] * (points[i]![0] - centre[0]) + n[1] * (points[i]![1] - centre[1]) + n[2] * (points[i]![2] - centre[2]), 0) >= 0 ? 1 : -1;
       crusPlate = { points, normals: normals.map((n: R.V): R.V => [outward * n[0], outward * n[1], outward * n[2]]), cells };
@@ -715,7 +714,7 @@ export namespace FamilyConicBody {
     ?.slice("--plate-top=".length)
     .split(",")
     .map(Number);
-  // The fall is the smoothstep `3 x^2 - 2 x^3` of the share `x` between the two stations, so the floor's slope along the course does not
+  // The fall is the smoothstep `3 x^2 - 2 x^3` of the share `x` between the two stations, so the floor's slope along the path does not
   // jump at either end: a linear fall left a crease across the plate's face at each of its ends.
   function plateDeepest(s: number): number {
     function rise(from: number, to: number): number {
@@ -760,7 +759,7 @@ export namespace FamilyConicBody {
       ?.slice("--plate-roll=".length),
   );
 
-  /** The pinna's course (`--pinna=<json>`), through the root of each section, so its course point lies inside every section and its rays see the skin. */
+  /** The pinna's path (`--pinna=<json>`), through the root of each section, so its path point lies inside every section and its rays see the skin. */
   const PINNA: R.V[] = JSON.parse(
     process.argv
       .find((a: string): boolean => a.startsWith("--pinna="))
@@ -773,7 +772,7 @@ export namespace FamilyConicBody {
       ?.slice("--pinna-halves=".length) ?? "[4,4,4]",
   );
   /**
-   * The pinna's fitted stations (`--pinna-domain`), mm along its course, its least knot gap, its limb depth and its grooves
+   * The pinna's fitted stations (`--pinna-domain`), mm along its path, its least knot gap, its limb depth and its grooves
    * (`--pinna-grooves=<anchor indices>`, `FamilyConicSection.inflected`).
    *
    * Where a groove may stand, measured on the pinna's upper sections with `limb(1)` (anchors `+u, m, +v, m, -u, m, -v, m`): after a `u`
@@ -940,7 +939,7 @@ export namespace FamilyConicBody {
 
   /**
    * The net over the nose's sidewalls (`nose.side`), as `rows,columns,from,to,phase,reach,fade,fadePhase,top[,fadeIn[,held]]`: mirrored
-   * across the dorsum to `phase` rad either side and cast inward round the course, the skin above `top` mm (the box's chord under the
+   * across the dorsum to `phase` rad either side and cast inward round the path, the skin above `top` mm (the box's chord under the
    * dorsum) left unobserved, faded in over `fadeIn` mm and held at zero up to `held` mm past the rail curve; `--side-net=` overrides it.
    * It carries the supra-alar hollow, 1.4 to 1.5 mm under the hull from 114 to 120 mm forward. It starts at 3 mm, before the nose's first
    * section (rays are cast from 5.5 mm, `observe`), so it is whole where the band lands and the band takes the dented ring; zero at 5.5 mm,
@@ -984,14 +983,14 @@ export namespace FamilyConicBody {
    * (scratch probe over `FamilyConicExcursion.ts nose`, turning over 1.5 mm either side, as `FamilyConicSection.feature` reads it). From the
    * front's extreme round to the root, where the skin meets the excursion's closing cubic in a convex corner of 0.9 to 1.7 rad at every
    * level (the side extreme, `v` max, 17 to 20 mm out): the tip's convexity; from 1544 to 1550 mm the alar crease, concave by 0.3 to 0.97
-   * rad, 6 to 7 mm forward of the course and 8 to 11 out; the wing's crest, convex by 0.5 to 1.2 rad, 9 to 14 mm forward and 11 to 14 out;
+   * rad, 6 to 7 mm forward of the path and 8 to 11 out; the wing's crest, convex by 0.5 to 1.2 rad, 9 to 14 mm forward and 11 to 14 out;
    * then at every level a shallow concave turn of 0.06 to 0.25 rad 3 to 4 mm forward of the root, the alar-facial turn on the wing's levels
    * and the nasofacial one above them. So the half is the front, an inflection, the crease's floor, an inflection, the crest, an inflection
    * and the alar-facial turn, then the root's corner. Each window is a share of the stretch from the anchor placed before it to the root's
    * corner (`FamilyConicSection.feature`), read off those turnings: on the wing's levels the crease stands at about 0.55 of the front-to-root
    * arclength, the crest at 0.8 and the turn at 0.95. The trial before it (`--nose-root-groove`) put the turn after the side extreme, on the
    * closing cubic inside the face, and fitted at 2.24 mm. The alar rim, nearly level, crosses the level sections rather than running along
-   * them, so it is not a feature line of this course but the stations where the crease and the crest fade (`--feature-knots`).
+   * them, so it is not a feature line of this path but the stations where the crease and the crest fade (`--feature-knots`).
    */
   const NOSE_WING_LINES: boolean = process.argv.includes("--nose-wing");
   /**
@@ -1056,9 +1055,9 @@ export namespace FamilyConicBody {
 
   /**
    * A nostril's pit and its blended rim, mm: 10 inside, -10 outside. A level plane cuts the +Z pit at 1,552 mm in a loop from 117.6 to
-   * 127.7 mm forward and 3.0 to 11.1 mm across (`FamilyConicScan.ts nostril`), and the nostril's course leans 8 mm back over 20 mm up
+   * 127.7 mm forward and 3.0 to 11.1 mm across (`FamilyConicScan.ts nostril`), and the nostril's path leans 8 mm back over 20 mm up
    * from [127.1, 1540.4] (`AutoMovieHumanF1Joints.nostrilRoot`). The region is that loop's ellipse, wider all round by the rim's blend
-   * (`AutoMovieHumanF1.ts`, `NOSTRIL_RIM_MM`, 1.5 mm), carried along the course from 1,541 mm up: what the nostril's cut takes.
+   * (`AutoMovieHumanF1.ts`, `NOSTRIL_RIM_MM`, 1.5 mm), carried along the path from 1,541 mm up: what the nostril's cut takes.
    */
   function nostrilPit(p: R.V): number {
     const forward: number = 127.1 - (8 * (p[1] - 1540.4)) / 20 + 0.2;
@@ -1070,7 +1069,7 @@ export namespace FamilyConicBody {
   }
 
   /**
-   * The chin's cone, mm: about the trunk's course, from the throat's radius at the height the chin starts, widening by `slope` for each
+   * The chin's cone, mm: about the trunk's path, from the throat's radius at the height the chin starts, widening by `slope` for each
    * millimetre up, which brings it to the fold under the lower lip at 1,503 mm. On the median line the skin goes forward from 58 to 107 mm
    * within 4 mm of height there, read off `FamilyConicBody.ts trunk --casts`: a level section jumps by the chin's whole depth, and the skin
    * under the chin lies between two sections. What stands outside the cone is left out of the trunk's sections, whose front then grows by
@@ -1084,7 +1083,7 @@ export namespace FamilyConicBody {
 
   /**
    * A digit's pad: how far from the line of its last segment the pad's far point is looked for, mm, which keeps the search inside the digit
-   * and off its neighbours, and how far past that point the course runs on, mm.
+   * and off its neighbours, and how far past that point the path runs on, mm.
    */
   const PAD: { reach: number; past: number } = { reach: 6, past: 4 };
 
@@ -1198,17 +1197,17 @@ export namespace FamilyConicBody {
   const POCKET_INSET_MM: number = 1.5;
 
   /**
-   * How far a slit cutter's floor (`IPart.air`) bows down under its course point, mm, in the section's chart, so the bottom guide stands
+   * How far a slit cutter's floor (`IPart.air`) bows down under its path point, mm, in the section's chart, so the bottom guide stands
    * there at every station. The floor lies in the air under the band it cuts, so the bow changes nothing the cut leaves; flat, the vault's
    * bottom guide jumped between the floor's two ends and the engine refused the family.
    */
   const AIR_SAG_MM: number = 1.5;
 
   /**
-   * The armpit slit cutter's course, mm: low in the slit, about 4 mm over its floor and midway between its walls there, where each
-   * section's kernel is (the reference's planes x = const and the course's own planes, `sect` and `airsect`, scratch plots), from the
+   * The armpit slit cutter's path, mm: low in the slit, about 4 mm over its floor and midway between its walls there, where each
+   * section's kernel is (the reference's planes x = const and the path's own planes, `sect` and `airsect`, scratch plots), from the
    * anterior fold, where the arm's band stands 1,284 mm high against the fold's 1,305, to x -56, closing inside the slit. Run on out
-   * through the posterior fold to x -66, no fit or construction of it was cut (the doc's armpit record), so the course is the stored
+   * through the posterior fold to x -66, no fit or construction of it was cut (the doc's armpit record), so the path is the stored
    * cutter's (`FamilyConicAxillaSlit`).
    */
   const AXILLA: R.V[] = [
@@ -1218,7 +1217,7 @@ export namespace FamilyConicBody {
     [-56, 1283, 151.5],
   ];
 
-  /** The slit cutter's fitted stations, mm along its course (`--axilla-domain=<from>,<to>`): x 16 is station 0, the crease about 48, x -62 about 97. */
+  /** The slit cutter's fitted stations, mm along its path (`--axilla-domain=<from>,<to>`): x 16 is station 0, the crease about 48, x -62 about 97. */
   const AXILLA_DOMAIN: [number, number] = (
     process.argv
       .find((a: string): boolean => a.startsWith("--axilla-domain="))
@@ -1291,7 +1290,7 @@ export namespace FamilyConicBody {
   const AXILLA_MARGIN: number = 0;
 
   /**
-   * How much further the slit cutter is drawn in on its arm side (+v), mm, at a ray square to the course on that side. Its cut crossed the
+   * How much further the slit cutter is drawn in on its arm side (+v), mm, at a ray square to the path on that side. Its cut crossed the
    * arm band 0.0 to 0.3 mm from the band's seam with the arm at stations 25 to 35 and 0.5 to 1.0 mm at 55 to 75, on both sides (`isect`,
    * a scratch probe), and the twin's host rail, 0.25 mm off the cut, found no band there ("no rail at t 2.618"). The band leaves the arm at
    * a shallow angle, so the crossing moves along the band several times as far as the wall moves in. Drawn in 2.5 mm at the floor on both
@@ -1318,7 +1317,7 @@ export namespace FamilyConicBody {
   const VAULT_FLOOR_MM: number = 3;
 
   /**
-   * The vault cutter's course, mm: under the reference's vault in front of the crease (its apex at 1,300 mm at x 14, 1,297 at 10, 1,294 at 6
+   * The vault cutter's path, mm: under the reference's vault in front of the crease (its apex at 1,300 mm at x 14, 1,297 at 10, 1,294 at 6
    * and 1,290 at 2, z 145 to 151, `sect`, a scratch plot), 7 to 8 mm over the floor, ending at x -1, clear of the slit cutter's front tip.
    */
   const VAULT: R.V[] = [
@@ -1399,7 +1398,7 @@ export namespace FamilyConicBody {
   /** `--bare`: the wall alone, with no relief of any kind fitted on it. */
   const BARE: boolean = process.argv.includes("--bare");
 
-  /** How far a point stands outside the chin's cone, mm; negative inside it, behind the course or below its start. */
+  /** How far a point stands outside the chin's cone, mm; negative inside it, behind the path or below its start. */
   function chin(p: R.V): number {
     return CHINLESS || p[0] <= 0 || p[1] < CHIN.y
       ? -1
@@ -1407,7 +1406,7 @@ export namespace FamilyConicBody {
           Math.hypot(1, CHIN.slope);
   }
 
-  /** A relief for skin that faces along the course, where a section's plane only grazes it. */
+  /** A relief for skin that faces along the path, where a section's plane only grazes it. */
   interface ICast {
     /** The relief's name after the part's. */
     name: string;
@@ -1418,8 +1417,8 @@ export namespace FamilyConicBody {
     /** Phase range of the window, radians; absent, the window goes once round and its net closes on itself. */
     phases?: [number, number];
 
-    /** Unit direction of the height, or `course` for back along the part's course. */
-    axis: R.V | "course";
+    /** Unit direction of the height, or `path` for back along the part's path. */
+    axis: R.V | "path";
 
     /** With it, the direction turns with the phase as a relief's does: `axis` at the window's middle phase, `turn` a quarter turn on. */
     turn?: R.V;
@@ -1516,11 +1515,11 @@ export namespace FamilyConicBody {
     /** Chain name. */
     name: string;
 
-    /** Course centres, mm. */
+    /** Path centres, mm. */
     centres: R.V[];
 
     /** The same centres as the authored module writes them: an expression over `AutoMovieHumanF1Joints`, here abbreviated `J`. */
-    course: string;
+    path: string;
 
     /** Turn half lengths at the interior centres, mm. */
     halves: number[];
@@ -1528,12 +1527,12 @@ export namespace FamilyConicBody {
     /** Chart `u` seed. */
     up: R.V;
 
-    /** The chart's roll about the course (`AutoMovieHumanConicLoft.IFamily.roll`), read off `--kernels`' `principal` angles; absent, none. */
+    /** The chart's roll about the path (`AutoMovieHumanConicLoft.IFamily.roll`), read off `--kernels`' `principal` angles; absent, none. */
     roll?: K.IStored["roll"];
 
     /**
-     * Fit the sections to the skin itself instead of its hull (the tape): each section is read along rays from the course point, keeping
-     * the innermost or outermost crossing, so it is star-shaped about the course as the fit's one radius a phase needs, and its concavities
+     * Fit the sections to the skin itself instead of its hull (the tape): each section is read along rays from the path point, keeping
+     * the innermost or outermost crossing, so it is star-shaped about the path as the fit's one radius a phase needs, and its concavities
      * are the wall's own inward arcs between inflection anchors (`inflected`). Sections whose rays crossed the skin more than once are
      * reported by station (`family-body-star`). Absent, the hull.
      */
@@ -1550,10 +1549,10 @@ export namespace FamilyConicBody {
 
     /**
      * With `opening`, for a child whose field extends past its root rail (construction.md, Ports): across the opening each section closes
-     * round its course point instead of across the opening's chord, by two conic arcs through the kept skin's ends and a far point square
+     * round its path point instead of across the opening's chord, by two conic arcs through the kept skin's ends and a far point square
      * to the radius at the opening's middle direction, at this share of the kept skin's mean radius (raised by 0.05 up to 0.25 more until
-     * both arcs' corners lie ahead; where none does, across the chord as without it). Near its root a limb's course runs inside the parent, and the skin on its side of the root is an arc
-     * beside the course: closed across its chord, the section left the course point up to 24 mm outside (f1's arm on the ISB course).
+     * both arcs' corners lie ahead; where none does, across the chord as without it). Near its root a limb's path runs inside the parent, and the skin on its side of the root is an arc
+     * beside the path: closed across its chord, the section left the path point up to 24 mm outside (f1's arm on the ISB path).
      */
     around?: number;
 
@@ -1566,7 +1565,7 @@ export namespace FamilyConicBody {
      */
     plate?: { thickness: number; into: number; deepest: number | ((s: number) => number); rim?: number };
 
-    /** Fitted station interval, mm of course arclength; `auto` takes the longest run of single loops round the course whose area stays near the part's own. */
+    /** Fitted station interval, mm of path arclength; `auto` takes the longest run of single loops round the path whose area stays near the part's own. */
     domain: [number, number] | "auto";
 
     /** Where the part's reliefs end, mm: its hollow windows are cut there; absent, at its tip. */
@@ -1585,18 +1584,18 @@ export namespace FamilyConicBody {
     head?: boolean;
 
     /**
-     * How far apart two open ends of a plane's cut may stand and still be joined into the loop round the course, mm; absent, 3, or
-     * `NECK_BRIDGE_MM` for a part closed round its course. The head's wall reads its sections across the lid fissures, open rims of the
+     * How far apart two open ends of a plane's cut may stand and still be joined into the loop round the path, mm; absent, 3, or
+     * `NECK_BRIDGE_MM` for a part closed round its path. The head's wall reads its sections across the lid fissures, open rims of the
      * skin up to 11 mm high, which its clip leaves out with the eye's skin round them.
      */
     bridge?: number;
 
-    /** The part's loop need not wind round its course: of each plane's closed loops the clip leaves, the largest whose hull holds the course is taken, and the family is measured against that hull. */
+    /** The part's loop need not wind round its path: of each plane's closed loops the clip leaves, the largest whose hull holds the path is taken, and the family is measured against that hull. */
     loose?: boolean;
 
     /**
      * With `loose`: the part runs on past where its branches part. From station `from` each section is the curve that surrounds every loop lying
-     * wholly within `reach` of the course, mm, their common hull; before it the section is the loop round the course as for any part. It is the
+     * wholly within `reach` of the path, mm, their common hull; before it the section is the loop round the path as for any part. It is the
      * surrounding curve of one-to-many branching (Gabrielides, Ginnis and Kaklis, Smooth branching surface construction from cross sections,
      * 2007): the single contour is skinned to it and each branch joins through it.
      */
@@ -1621,7 +1620,7 @@ export namespace FamilyConicBody {
     unseen?: (p: R.V) => number;
 
     /**
-     * Part of `clip` whose boundary is a surface of revolution about the course, positive outside it: where it alone cuts a stretch out, the
+     * Part of `clip` whose boundary is a surface of revolution about the path, positive outside it: where it alone cuts a stretch out, the
      * loop closes along that surface's circle instead of the chord.
      */
     round?: (p: R.V) => number;
@@ -1654,7 +1653,7 @@ export namespace FamilyConicBody {
     /** Station where the cap starts when the wall is not followed to its last fitted section, mm; absent, the domain's end. */
     cap?: number;
 
-    /** The chart point the cap's sections gather about while it closes (`AutoMovieHumanConicLoft.ITip.centre`), mm; absent, the course. */
+    /** The chart point the cap's sections gather about while it closes (`AutoMovieHumanConicLoft.ITip.centre`), mm; absent, the path. */
     centre?: [number, number];
 
     /** Each coordinate of the cap takes its own outline's taper and bend (`AutoMovieHumanConicLoft.ITip.own`). */
@@ -1671,7 +1670,7 @@ export namespace FamilyConicBody {
     pockets?: number;
 
     /**
-     * Whether the family crosses the median plane along its course and is symmetric about it there (the face's lips, from corner to
+     * Whether the family crosses the median plane along its path and is symmetric about it there (the face's lips, from corner to
      * corner): its domain starts at the median's station, only that half is read and fitted, its fields even about the median
      * (`FamilyConicFit.fit` with `even`), and it is stored whole (`FamilyConicFit.mirror`), so both halves are one law.
      */
@@ -1699,10 +1698,10 @@ export namespace FamilyConicBody {
     fairMm?: number;
 
     /**
-     * For a cutter of a slit between two parts: each section is the air round the course point, read along rays to the nearest crossing of
+     * For a cutter of a slit between two parts: each section is the air round the path point, read along rays to the nearest crossing of
      * the plane's skin, capped below by a floor `floor` mm under a band of the figure (both `[x, value]` in planes x = const, joined
-     * linearly: the band's height, and the floor's depth under it, negative above it) and at `reach` mm from the course, and drawn in along
-     * its own normal from `inset[0]` mm at the floor to `inset[1]` mm at its top. The course must lie in each section's kernel; the section
+     * linearly: the band's height, and the floor's depth under it, negative above it) and at `reach` mm from the path, and drawn in along
+     * its own normal from `inset[0]` mm at the floor to `inset[1]` mm at its top. The path must lie in each section's kernel; the section
      * is then star-shaped about it, and `skin: "inner"` reads it.
      */
     air?: { band: [number, number][]; floor: [number, number][]; reach: number; inset: [number, number]; sag?: number; side?: number };
@@ -1715,9 +1714,9 @@ export namespace FamilyConicBody {
 
     /**
      * Relief nets that go once round the part over a run of its stations, fitted after its windows: each takes what the wall and the windows
-     * leave, outside the wall as well as inside it, cast toward the course all the way round. Its two directions are the chart's at the middle
-     * of the run, so the run should be one the course does not turn much along. With `window` it covers only those phases, still cast toward
-     * the course at every phase, and fades over its edges (`FamilyConicRelief.IWindow.fade`, `fadePhase`). Without `window`, `fade` alone
+     * leave, outside the wall as well as inside it, cast toward the path all the way round. Its two directions are the chart's at the middle
+     * of the run, so the run should be one the path does not turn much along. With `window` it covers only those phases, still cast toward
+     * the path at every phase, and fades over its edges (`FamilyConicRelief.IWindow.fade`, `fadePhase`). Without `window`, `fade` alone
      * hands its first and last stations over, mm. With `graze` a cast that meets the skin within that many degrees of running along it is
      * left unobserved (`FamilyConicRelief.IWindow.graze`, lofting.md: a height along a ray that runs along the skin measures where an edge-on
      * face begins, not how deep the skin lies).
@@ -1732,10 +1731,10 @@ export namespace FamilyConicBody {
     // With no argument the tool used to fit every part, an hour of work that a launcher which lost its arguments started twice.
     if (!process.argv.slice(2).some((argument: string): boolean => !argument.startsWith("--") || ["--divides", "--emit-joints", "--all"].includes(argument)))
       throw new Error("FamilyConicBody: name a part to fit (for instance `arm --to=376.55 --out=<directory>`), a reading (`--divides`, `--emit-joints`), or `--all` to fit every part; nothing was run");
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     // `--out=<directory>`: the run's receipt, families and frames go to that directory (a named round under the Human package's shots)
     // instead of a dated one under the test package's.
-    const out: string = process.argv.find((argument: string): boolean => argument.startsWith("--out="))?.slice("--out=".length) ?? path.join(root, "test/.shots/family-conic-body", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = process.argv.find((argument: string): boolean => argument.startsWith("--out="))?.slice("--out=".length) ?? nodePath.join(root, "test/.shots/family-conic-body", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     function log(event: string, detail: object): void {
       return void process.stdout.write(JSON.stringify({ event, ...detail, elapsedMs: Math.round(performance.now() - started) }) + "\n");
@@ -1746,7 +1745,7 @@ export namespace FamilyConicBody {
     // The armscye's landmark loop on the skin (`FamilyConicLoop`), which divides the shoulder's skin between the trunk and the arm.
     const armscye: FamilyConicLoop.ILoop = FamilyConicLoop.build(source);
     // Every surface two neighbouring parts divide the skin by, declared once (`FamilyConicDivide`): a part's clip is its side of each,
-    // so no two parts fit the same skin. The trunk's foot stands at 808 mm, its course's floor (780) plus its first station (28).
+    // so no two parts fit the same skin. The trunk's foot stands at 808 mm, its path's floor (780) plus its first station (28).
     const divides: FamilyConicDivide.ISurface[] = [];
     function divided(name: string): ((p: R.V) => number) {
       return FamilyConicDivide.outside(divides, name);
@@ -1758,10 +1757,10 @@ export namespace FamilyConicBody {
     const only: string[] = process.argv.slice(2).filter((argument: string): boolean => !argument.startsWith("--"));
     if (process.argv.includes("--emit-joints")) {
       const emitted: { text: string; world: Record<string, R.V> } = joints(source);
-      await fs.writeFile(path.join(root, "packages/human/src/generation/AutoMovieHumanF1Joints.ts"), emitted.text);
-      await fs.writeFile(path.join(out, "joints.world.json"), JSON.stringify({ points: emitted.world }));
+      await fs.writeFile(nodePath.join(root, "packages/human/src/generation/AutoMovieHumanF1Joints.ts"), emitted.text);
+      await fs.writeFile(nodePath.join(out, "joints.world.json"), JSON.stringify({ points: emitted.world }));
     }
-    // A digit's course runs through its joints and on past the last one by the length of its distal segment.
+    // A digit's path runs through its joints and on past the last one by the length of its distal segment.
     function beyond(a: R.V, b: R.V, length: number): R.V {
       const d: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       return [b[0] + ((b[0] - a[0]) * length) / d, b[1] + ((b[1] - a[1]) * length) / d, b[2] + ((b[2] - a[2]) * length) / d];
@@ -1769,21 +1768,21 @@ export namespace FamilyConicBody {
     const digit = (name: string, joints: string[], up: R.V): IPart => {
       const centres: R.V[] = joints.map(joint);
 
-      // Past its last joint the course aims at the pad's far point and runs on through it. Carried straight on along the last segment it
+      // Past its last joint the path aims at the pad's far point and runs on through it. Carried straight on along the last segment it
       // left the pad through its side before the pad ended, and the tip stood 2 to 4 mm short.
       const far: R.V = pad(source.body, centres.at(-2)!, centres.at(-1)!);
       centres.push(beyond(centres.at(-1)!, far, PAD.past));
       const keys: string[] = joints.map((j: string): string => "J." + j.replace("_0", "").replace("_r", ""));
       log("family-body-pad", { part: name, pad: far });
-      return { name, centres, course: "[" + [...keys, "J." + joints[0]!.replace("_01_r", "") + "End"].join(", ") + "]", halves: centres.slice(1, -1).map((): number => 5), up, domain: "auto", step: 2, gap: 6, tip: true, mirrored: true, layouts: LIMB, reliefs: [], clip: divided(name), opening: divided(name), around: 1 };
+      return { name, centres, path: "[" + [...keys, "J." + joints[0]!.replace("_01_r", "") + "End"].join(", ") + "]", halves: centres.slice(1, -1).map((): number => 5), up, domain: "auto", step: 2, gap: 6, tip: true, mirrored: true, layouts: LIMB, reliefs: [], clip: divided(name), opening: divided(name), around: 1 };
     };
     // A net over a digit's dome, cast back along the digit as the crown's is, did not mend the short tips: the dome is 3 to 4 mm long and
     // the casts of a toe land on its neighbours; the thumb's net came out at heights of -8 to 8 mm.
 
-    // The arm's course past the elbow is the line it was first fitted on, from the shoulder joint straight down. Its stations there are the
+    // The arm's path past the elbow is the line it was first fitted on, from the shoulder joint straight down. Its stations there are the
     // earlier ones moved by `shift`, and `up` is turned about the first segment so the chart there is the earlier chart: the hand end of that
     // earlier fit, which every finger was sewn on, can then be spliced in unchanged (`--splice=<directory>@<station>+<shift>`).
-    // Past the knuckles the course turns toward the fingers (`KNUCKLE`), so the hand's end faces them: the end is split into the fingers
+    // Past the knuckles the path turns toward the fingers (`KNUCKLE`), so the hand's end faces them: the end is split into the fingers
     // (`IAutoMovieConstructionSplit.outer`), and a band that leaves an end facing along the hand's own line turned 24 degrees as it left and
     // folded there.
     const fingers: [R.V, R.V][] = ["index", "middle", "ring", "pinky"].map((f: string): [R.V, R.V] => [joint(f + "_01_r"), joint(f + "_02_r")]);
@@ -1797,7 +1796,7 @@ export namespace FamilyConicBody {
       return [from[0] + (sum[0]! * length) / l, from[1] + (sum[1]! * length) / l, from[2] + (sum[2]! * length) / l];
     }
     const toes: [R.V, R.V][] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map((f: string): [R.V, R.V] => [joint(f + "_01_r"), joint(f + "_02_r")]);
-    // Within 15 mm of the thumb's course from 42 mm past its first joint: the face the thumb comes out of, where the hand's nets hold the
+    // Within 15 mm of the thumb's path from 42 mm past its first joint: the face the thumb comes out of, where the hand's nets hold the
     // wall so the thumb's merge finds its meeting. Read on the reference (`FamilyConicScan.ts thumbweb`): toward the index finger the thumb's
     // skin first stands free at 42 mm along (11.8 mm from the line, then the web's air; before that the ray runs through the hand's flesh
     // to 48 to 51 mm), and from there it lies at most 14.0 mm from the line in any of five directions, so 15 mm holds it with 1 mm to spare.
@@ -1828,15 +1827,15 @@ export namespace FamilyConicBody {
       const first: number = roll([1, 0, 0]);
       const candidates: R.V[] = [1, -1].map((sign: number): R.V => [round4(Math.cos(first)), round4(sign * Math.sin(first)), 0]);
       const up: R.V = Math.abs(roll(candidates[0]!)) < Math.abs(roll(candidates[1]!)) ? candidates[0]! : candidates[1]!;
-      log("family-body-arm-course", { shift, up, rollBefore: first, rollAfter: roll(up), runs: next, formerRuns: former });
+      log("family-body-arm-path", { shift, up, rollBefore: first, rollAfter: roll(up), runs: next, formerRuns: former });
       return { shift, up, plane: ARMPIT_MM - ARM_ROOT[2], turned: next[1]!.start };
     })();
     const handHalves: number[] = [SHOULDER_HALF_MM, 30, 10, HAND_KNUCKLE_HALF];
-    // The arm on the ISB humerus course (Wu et al., ISB recommendation on definitions of joint coordinate systems, Part II: shoulder,
+    // The arm on the ISB humerus path (Wu et al., ISB recommendation on definitions of joint coordinate systems, Part II: shoulder,
     // elbow, wrist and hand, J Biomech 38, 2005: the humerus's long axis from the glenohumeral rotation centre toward the elbow), its first
     // centre `ISB_PROXIMAL_MM` proximal of the shoulder joint on that axis, so the field reaches past the armscye's landmark loop, which
-    // spans 44 mm proximal to 76.5 mm distal of the joint along the axis. From the elbow on it is the arm's former course, so every
-    // station there is the current course's plus `delta`. Its `up` keeps the forearm's chart where the current course has it, so the wrist's
+    // spans 44 mm proximal to 76.5 mm distal of the joint along the axis. From the elbow on it is the arm's former path, so every
+    // station there is the current path's plus `delta`. Its `up` keeps the forearm's chart where the current path has it, so the wrist's
     // band meets the hand's ring at the same phases.
     const isbCentres: R.V[] = [toward(joint("upperarm_r"), [[joint("lowerarm_r"), joint("upperarm_r")]], ISB_PROXIMAL_MM), joint("lowerarm_r"), joint("hand_r"), joint("middle_01_r"), toward(joint("middle_01_r"), fingers, KNUCKLE.reach)];
     const isbHalves: number[] = [30, 10, KNUCKLE.half];
@@ -1870,10 +1869,10 @@ export namespace FamilyConicBody {
       log("family-body-arm-isb", { delta, up, rollAfter: roll(theta) });
       return { delta, up };
     })();
-    // The hand's and the leg's section planes at their courses' stations for the third metacarpal's head and the ball of the foot
-    // (`AutoMovieHumanCourseRuns.joints`: the middle of each turn), where the fingers and the toes part from them.
+    // The hand's and the leg's section planes at their paths' stations for the third metacarpal's head and the ball of the foot
+    // (`AutoMovieHumanPathRuns.joints`: the middle of each turn), where the fingers and the toes part from them.
     function sectionAt(centres: R.V[], halves: number[], up: R.V, index: number): FamilyConicDivide.IEnd {
-      const frame: IAutoMovieLoftSectionFrame = viewValue(AutoMovieEngineViewAxis.jointed(centres, halves, up)).at(AutoMovieHumanCourseRuns.joints(centres, halves)[index]!);
+      const frame: IAutoMovieLoftSectionFrame = viewValue(AutoMovieEngineViewAxis.jointed(centres, halves, up)).at(AutoMovieHumanPathRuns.joints(centres, halves)[index]!);
       return { point: [frame.origin[0], frame.origin[1], frame.origin[2]], normal: [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]] };
     }
     const legCentres: R.V[] = [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157], toward([133, 20, 157], toes, TOE_TURN.reach)];
@@ -1883,8 +1882,8 @@ export namespace FamilyConicBody {
       return { point: [frame.origin[0], frame.origin[1], frame.origin[2]], normal: [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]] };
     }
     divides.push(...FamilyConicDivide.build(source, armscye, 808, { hand: sectionAt(armCentres, handHalves, arm.up, 4), foot: sectionAt(legCentres, [40, 62, TOE_TURN.half], [1, 0, 0], 3), wrist: planeAt(armCentres, [SHOULDER_HALF_MM, 30, 10, 16], arm.up, AutoMovieHumanF1.ARM_TO_MM) }));
-    // The face's parts (`docs/techniques/face-one-shot.md`, The design, decided): the head's wall on the neck's and the head's course, the
-    // nose on its own course, the +Z eye on the canthal line and the lips on the muzzle line, each the head's skin clipped by the face's
+    // The face's parts (`docs/techniques/face-one-shot.md`, The design, decided): the head's wall on the neck's and the head's path, the
+    // nose on its own path, the +Z eye on the canthal line and the lips on the muzzle line, each the head's skin clipped by the face's
     // dividing surfaces (`FamilyConicHeadParts`), complementary by construction. The neck's base centre is the face instrument's.
     // The face's parts read the head's skin that sees the outside (`FamilyConicOuterSkin`): its largest piece, the eyeballs left out, past
     // the whole head; the mouth's lining, the nasal vestibules and the eye sockets drop out. Built once a run.
@@ -1941,7 +1940,7 @@ export namespace FamilyConicBody {
       );
       return built.map(
         (part: FamilyConicHeadParts.IPart): IPart => {
-          // A course that crosses the median plane (the lips', corner to corner) is symmetric about the station where it does: the family
+          // A path that crosses the median plane (the lips', corner to corner) is symmetric about the station where it does: the family
           // is fitted from there on and stored whole by reflection (`IPart.even`).
           const [z0, z1]: number[] = [part.centres[0][2], part.centres[1][2]];
           const median: number | null = part.domain[1] !== null && z0 * z1 < 0 ? (part.domain[1] * z0) / (z0 - z1) : null;
@@ -1950,12 +1949,12 @@ export namespace FamilyConicBody {
           // them (`test_human_conic_groove_tip`). The cap shrinks the whole section, from under the nose to the labiomental sulcus, so drawn
           // alone it is a blunt end: the design buries it in the cheek, and the mouth's corner seen is the lips' line ending in its groove
           // where the lips join the wall. Fitted to the corner itself, the lips' last 4 mm held the margins every grown family was refused
-          // on (its arc 2 at 40 and 44 mm) and the native path refused their corner section, its phase not advancing round the course.
+          // on (its arc 2 at 40 and 44 mm) and the native path refused their corner section, its phase not advancing round the path.
           const corner: number | null = median === null ? null : part.domain[1];
           return {
           name: "face." + part.name,
           centres: part.centres,
-          course: JSON.stringify(part.centres),
+          path: JSON.stringify(part.centres),
           halves: [],
           up: part.up,
           domain: part.domain[1] === null ? "auto" : [median ?? part.domain[0], corner === null ? part.domain[1] : corner - STEP_MM],
@@ -1978,7 +1977,7 @@ export namespace FamilyConicBody {
           // pulled the family's sections in across them: a straight run from the columella to the alae that stood 4.5 mm short of the
           // columella, and a shelf at the base.
           ...(part.name === "nose" ? { pockets: NOSTRIL_POCKET } : {}),
-          // A part on the wall's side keeps only its face; behind it each section closes round its course point across the wall it
+          // A part on the wall's side keeps only its face; behind it each section closes round its path point across the wall it
           // stands on (`opening` with `around`), a closure that is no observation (the joints' shared-loop join, step 2).
           ...(part.name === "head" ? { tip: true, bridge: FACE_FISSURE_BRIDGE_MM } : { opening: part.outside, around: FACE_AROUND }),
           reliefs: [],
@@ -1993,12 +1992,12 @@ export namespace FamilyConicBody {
         digit("finger.thumb", ["thumb_01_r", "thumb_02_r", "thumb_03_r"], [0, 1, 0]),
         ...["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"].map((toe: string): IPart => digit("toe." + toe.replace("toe", ""), [toe + "_01_r", toe + "_02_r"], [0, 1, 0])),
         // The arm runs on through the wrist to the knuckles, so the wrist is no seam.
-        // A course that leaves the wrist square to the row of knuckles, with the hand read on to the finger webs as the curve round all the
+        // A path that leaves the wrist square to the row of knuckles, with the hand read on to the finger webs as the curve round all the
         // fingers (`surround`), was fitted to 588 numbers at a mean of 0.34 mm, but the engine refused it as a face: between its stations a
-        // section's chain lost an arc. Until that is understood the hand keeps this course and closes at the webs.
+        // section's chain lost an arc. Until that is understood the hand keeps this path and closes at the webs.
         // It starts 2 mm past the armscye's plane and fans round the shoulder (`ARM_ROOT`); round that turn the cap's top sweeps about 2.5
         // times faster than the station, so its knots may stand 6 mm apart, as round the ankle.
-        { name: "arm", centres: isbCentres, course: "[J.toward(J.upperarm, [[J.lowerarm, J.upperarm]], " + ISB_PROXIMAL_MM + "), J.lowerarm, J.hand, J.middle1, J.handEnd]", halves: isbHalves, up: isb.up, domain: [ARM_FIRST_MM, KNUCKLE.end + isb.delta], gap: (s: number): number => (s < ISB_PROXIMAL_MM + 80 ? 6 : GAP_MM), tip: KNUCKLE.end + 15 + isb.delta, cap: 570.45 + isb.delta, covered: true, mirrored: true, layouts: ARM_FEATURES.length > 0 ? featureGrooves(ARM_FEATURES) : ARM_GROOVES.length === 0 ? LIMB : [{ layout: C.inflected(1, ARM_GROOVES), depth: 1 }], ...(process.argv.includes("--arm-skin") ? { skin: "outer" as const } : {}), reliefs: "auto", rounds: [
+        { name: "arm", centres: isbCentres, path: "[J.toward(J.upperarm, [[J.lowerarm, J.upperarm]], " + ISB_PROXIMAL_MM + "), J.lowerarm, J.hand, J.middle1, J.handEnd]", halves: isbHalves, up: isb.up, domain: [ARM_FIRST_MM, KNUCKLE.end + isb.delta], gap: (s: number): number => (s < ISB_PROXIMAL_MM + 80 ? 6 : GAP_MM), tip: KNUCKLE.end + 15 + isb.delta, cap: 570.45 + isb.delta, covered: true, mirrored: true, layouts: ARM_FEATURES.length > 0 ? featureGrooves(ARM_FEATURES) : ARM_GROOVES.length === 0 ? LIMB : [{ layout: C.inflected(1, ARM_GROOVES), depth: 1 }], ...(process.argv.includes("--arm-skin") ? { skin: "outer" as const } : {}), reliefs: "auto", rounds: [
           // The forearm and the hand: the wall of two conics a quarter left the ulna's head 2 to 4 mm inside the skin at the wrist, the web
           // between the thumb and the hand up to 11 mm full and stripes of 1 to 4 mm along the forearm (`FamilyConicDeviation.ts`), which
           // are not hollows under the tape but the wall's own misfit, on both sides of it. A net round each run takes them. Meeting in three
@@ -2011,10 +2010,10 @@ export namespace FamilyConicBody {
           // The palm on to the hand's end (`PALM`): past `KNUCKLE.relief` the wall alone is the tape across the palm's hollow.
           { name: "palm", stations: [PALM.stations[0] + isb.delta, PALM.stations[1] + isb.delta], rows: PALM.rows, columns: PALM.columns, reach: 14, hold: thumbHold, window: { phases: PALM.phases, fade: PALM.fade, fadePhase: PALM.fadePhase } },
         ], clip: divided("arm"), opening: divided("arm"), around: 1, reliefEnd: KNUCKLE.relief + isb.delta },
-        // The hand from the wrist on, its own family on the arm's course with a wider knuckle turn (`HAND_KNUCKLE_HALF`), continued from the
+        // The hand from the wrist on, its own family on the arm's path with a wider knuckle turn (`HAND_KNUCKLE_HALF`), continued from the
         // arm's open end by a band (`IAutoMovieConstructionContinuation.band`): on the arm's turn of 16 mm a side (radius 78 mm) the hand's
         // ulnar edge stands 69 mm inside the turn and its sections nearly cross there, a crease along the palm side of the little finger's root.
-        { name: "hand", centres: armCentres, course: "[J.armRoot, J.armTurn, J.lowerarm, J.hand, J.middle1, J.handEnd]", halves: handHalves, up: arm.up, domain: [HAND_FROM, KNUCKLE.end], gap: GAP_MM, tip: KNUCKLE.end + 15, cap: 570.45, covered: true, mirrored: true, layouts: HAND_FEATURES.length > 0 ? featureGrooves(HAND_FEATURES) : LIMB, ...(process.argv.includes("--hand-skin") ? { skin: "outer" as const } : {}), reliefs: "auto", rounds: [
+        { name: "hand", centres: armCentres, path: "[J.armRoot, J.armTurn, J.lowerarm, J.hand, J.middle1, J.handEnd]", halves: handHalves, up: arm.up, domain: [HAND_FROM, KNUCKLE.end], gap: GAP_MM, tip: KNUCKLE.end + 15, cap: 570.45, covered: true, mirrored: true, layouts: HAND_FEATURES.length > 0 ? featureGrooves(HAND_FEATURES) : LIMB, ...(process.argv.includes("--hand-skin") ? { skin: "outer" as const } : {}), reliefs: "auto", rounds: [
           { name: "hand", stations: [HAND_FROM + 4, KNUCKLE.relief], rows: 31, columns: 38, reach: 14, hold: thumbHold, fade: [15, 25] },
           // Casts that run along the skin are left unobserved (`graze`, 20 degrees as the chest's side): stored without it, the palm's net
           // alternated row by row over its 5 mm rows (+5.8, -9.0, +6.9 mm at rows 4 to 6) and drew four ridges across the palm
@@ -2027,40 +2026,40 @@ export namespace FamilyConicBody {
         // is no seam. The ankle's turn is long enough that its tightest radius, 2 h / (1.875 angle) = 46 mm, stays outside the instep. Round the
         // turn the heel sweeps about 2.7 times faster than the station. Knots 6 mm apart there stood in a cluster of nine from 776 to 856 mm,
         // and their cubics drew a level ring above the ankle; at least 12 mm apart the ring is gone and the wall is 693 numbers at the same mean.
-        // A course that leaves the ankle square to the row of toe joints, with the forefoot read as the curve round all the toes, was tried;
-        // its wall stalled above 3 mm, so the foot keeps this course and closes at the toe webs, and the toes are merged onto that cap.
+        // A path that leaves the ankle square to the row of toe joints, with the forefoot read as the curve round all the toes, was tried;
+        // its wall stalled above 3 mm, so the foot keeps this path and closes at the toe webs, and the toes are merged onto that cap.
         // The leg's end turns from the sole round the forefoot's lateral edge within one arc, the one after anchor 5 (from the sole's
         // lateral median to the lateral side extreme, about 230 to 245 degrees). On the refined limb(1) start of the foot end that arc's end
         // tangent meets its chord at 0.051 to 0.078 of the chord's length at every station from 880 to 975 mm, so the default margin of 0.1
         // refused all 762 readings (the start's margins under --seeds). A conic arc is admissible for any meeting strictly inside its
         // chord's ends; the margin guards the engine's spline between stations, and the armpit's vault was admitted on the native path at
         // 0.072. 0.04 holds the least measured meeting, 0.051, with the spread between stations.
-        { name: "leg", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157], toward([133, 20, 157], toes, TOE_TURN.reach)], course: "[J.thigh, J.calf, J.foot, J.footBall, J.footEnd]", halves: [40, 62, TOE_TURN.half], up: [1, 0, 0], domain: [104, TOE_TURN.end], gap: 12, tip: TOE_TURN.end + 15, covered: true, mirrored: true, layouts: LIMB, reliefs: "auto", reliefEnd: TOE_TURN.relief, margin: 0.04, clip: divided("leg"), opening: divided("leg"), around: 1, casts: [{ name: "sole", stations: [930, TOE_TURN.relief], axis: [0, 1, 0], rows: 16, columns: 35, reach: 6, facing: 0.8, nearest: true }] },
+        { name: "leg", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157], toward([133, 20, 157], toes, TOE_TURN.reach)], path: "[J.thigh, J.calf, J.foot, J.footBall, J.footEnd]", halves: [40, 62, TOE_TURN.half], up: [1, 0, 0], domain: [104, TOE_TURN.end], gap: 12, tip: TOE_TURN.end + 15, covered: true, mirrored: true, layouts: LIMB, reliefs: "auto", reliefEnd: TOE_TURN.relief, margin: 0.04, clip: divided("leg"), opening: divided("leg"), around: 1, casts: [{ name: "sole", stations: [930, TOE_TURN.relief], axis: [0, 1, 0], rows: 16, columns: 35, reach: 6, facing: 0.8, nearest: true }] },
 
-        // A stretch of the leg as a family of its own on the leg's course, fitted to its skin with grooves carried by inflection lines
+        // A stretch of the leg as a family of its own on the leg's path, fitted to its skin with grooves carried by inflection lines
         // (`FamilyConicSection.inflected`): `--segment=<from>,<to>`, `--segment-grooves=<anchors>`, `--segment-up=<x,y,z>` (the chart's seed,
         // turned so a hollow falls after a `u` extreme), `--segment-gap=<mm>`. A trial for the foot's end before its split and the heel.
-        ...(SEGMENT === undefined ? [] : [{ name: "segment", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157], toward([133, 20, 157], toes, TOE_TURN.reach)] as R.V[], course: "[J.thigh, J.calf, J.foot, J.footBall, J.footEnd]", halves: [40, 62, TOE_TURN.half], up: SEGMENT.up, domain: SEGMENT.domain, gap: SEGMENT.gap, mirrored: true, layouts: [{ layout: SEGMENT.features.length > 0 ? C.featured(C.limb(1), SEGMENT.features) : SEGMENT.grooves.length === 0 ? C.limb(1) : C.inflected(1, SEGMENT.grooves), depth: 1 }], reliefs: [] as IWindow[], skin: "inner" as const }]),
+        ...(SEGMENT === undefined ? [] : [{ name: "segment", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157], toward([133, 20, 157], toes, TOE_TURN.reach)] as R.V[], path: "[J.thigh, J.calf, J.foot, J.footBall, J.footEnd]", halves: [40, 62, TOE_TURN.half], up: SEGMENT.up, domain: SEGMENT.domain, gap: SEGMENT.gap, mirrored: true, layouts: [{ layout: SEGMENT.features.length > 0 ? C.featured(C.limb(1), SEGMENT.features) : SEGMENT.grooves.length === 0 ? C.limb(1) : C.inflected(1, SEGMENT.grooves), depth: 1 }], reliefs: [] as IWindow[], skin: "inner" as const }]),
         // The auricle as a conic family of its own skin: level sections straight up through the shell, each the excursion of the head's level
         // cut out of the head's line, closed across the root 4 mm inside the head (`FamilyConicExcursion.ts auricle`), read along rays from
-        // the course and fitted to that skin, its grooves (`--pinna-grooves`, anchor indices of the limb layout) carried by inflection lines.
-        { name: "pinna", centres: PINNA, course: "J.pinna", halves: PINNA_HALVES, up: [0, 0, 1], domain: [PINNA_DOMAIN[0]!, PINNA_DOMAIN[1]!], head: true, step: 1, gap: PINNA_GAP, tip: true, mirrored: true, excursion: "auricle", skin: process.argv.includes("--pinna-outer") ? "outer" : "inner", layouts: [{ layout: PINNA_GROOVES.length === 0 ? C.limb(PINNA_DEPTH) : C.inflected(PINNA_DEPTH, PINNA_GROOVES), depth: PINNA_DEPTH }], reliefs: [], pitch: EAR_PITCH },
+        // the path and fitted to that skin, its grooves (`--pinna-grooves`, anchor indices of the limb layout) carried by inflection lines.
+        { name: "pinna", centres: PINNA, path: "J.pinna", halves: PINNA_HALVES, up: [0, 0, 1], domain: [PINNA_DOMAIN[0]!, PINNA_DOMAIN[1]!], head: true, step: 1, gap: PINNA_GAP, tip: true, mirrored: true, excursion: "auricle", skin: process.argv.includes("--pinna-outer") ? "outer" : "inner", layouts: [{ layout: PINNA_GROOVES.length === 0 ? C.limb(PINNA_DEPTH) : C.inflected(PINNA_DEPTH, PINNA_GROOVES), depth: PINNA_DEPTH }], reliefs: [], pitch: EAR_PITCH },
 
         // The auricle's base plate: the sheet it is folded from, its cranial skin and that skin moved inside by its thickness, read from the
-        // same excursion as the pinna, on a course along the auricle's long axis through the plates' middles; the helix and the antihelix
+        // same excursion as the pinna, on a path along the auricle's long axis through the plates' middles; the helix and the antihelix
         // are tubes merged on it and the hollows are the spaces between them.
-        { name: "plate", centres: PLATE, course: "J.plate", halves: PLATE_HALVES, up: [0, 0, 1], ...(PLATE_ROLL === undefined ? {} : { roll: PLATE_ROLL }), domain: [PLATE_DOMAIN[0]!, PLATE_DOMAIN[1]!], head: true, step: 1, gap: PINNA_GAP, tip: true, foot: 3, mirrored: true, excursion: "auricle", plate: { thickness: PLATE_THICKNESS, into: 6, deepest: plateDeepest, rim: PLATE_RIM }, skin: "inner", layouts: [{ layout: PLATE_LENS ? C.lens(PLATE_DEPTH) : C.limb(PLATE_DEPTH), depth: PLATE_DEPTH }], reliefs: [], pitch: EAR_PITCH },
+        { name: "plate", centres: PLATE, path: "J.plate", halves: PLATE_HALVES, up: [0, 0, 1], ...(PLATE_ROLL === undefined ? {} : { roll: PLATE_ROLL }), domain: [PLATE_DOMAIN[0]!, PLATE_DOMAIN[1]!], head: true, step: 1, gap: PINNA_GAP, tip: true, foot: 3, mirrored: true, excursion: "auricle", plate: { thickness: PLATE_THICKNESS, into: 6, deepest: plateDeepest, rim: PLATE_RIM }, skin: "inner", layouts: [{ layout: PLATE_LENS ? C.lens(PLATE_DEPTH) : C.limb(PLATE_DEPTH), depth: PLATE_DEPTH }], reliefs: [], pitch: EAR_PITCH },
 
-        // The helix's crus (`--crus=stored`): its own lens along the front limb, read on the auricle's outer skin round its course.
-        ...(CRUS.length === 0 ? [] : [{ name: "crus", centres: CRUS, course: "J.crus", halves: CRUS.slice(1, -1).map((): number => 3), up: [0, 0, 1] as R.V, domain: [CRUS_DOMAIN[0]!, CRUS_DOMAIN[1]!] as [number, number], head: true, step: 1, gap: PINNA_GAP, tip: true, mirrored: true, excursion: "auricle", skin: "outer" as const, clip: crusClip, layouts: LIMB, reliefs: [] as IWindow[], pitch: EAR_PITCH }]),
+        // The helix's crus (`--crus=stored`): its own lens along the front limb, read on the auricle's outer skin round its path.
+        ...(CRUS.length === 0 ? [] : [{ name: "crus", centres: CRUS, path: "J.crus", halves: CRUS.slice(1, -1).map((): number => 3), up: [0, 0, 1] as R.V, domain: [CRUS_DOMAIN[0]!, CRUS_DOMAIN[1]!] as [number, number], head: true, step: 1, gap: PINNA_GAP, tip: true, mirrored: true, excursion: "auricle", skin: "outer" as const, clip: crusClip, layouts: LIMB, reliefs: [] as IWindow[], pitch: EAR_PITCH }]),
 
         // The nose's free end as a short loft straight forward out of the face, closed at its tip.
-        // Its course starts 5 mm behind the box's frontal plane, so its first section, half a millimetre into the box, lies on the wings.
-        // `--nose-vertical`: the nose cut out of the face's level sections as an excursion (`FamilyConicExcursion.ts nose`), on a course down
+        // Its path starts 5 mm behind the box's frontal plane, so its first section, half a millimetre into the box, lies on the wings.
+        // `--nose-vertical`: the nose cut out of the face's level sections as an excursion (`FamilyConicExcursion.ts nose`), on a path down
         // the median plane 11 mm in front of x 100, which every level section but the nostrils' is star-shaped about (scratch kernel probe),
         // fitted to its skin as a half with the supra-alar crease as a groove after the tip's extreme, and closed under the columella.
-        ...(NOSE_VERTICAL ? [{ name: "nose", centres: [[111, 1590, 0], [111, 1536, 0]] as R.V[], course: "[J.noseTop, J.noseBottom]", halves: [], up: [1, 0, 0] as R.V, domain: [8.5, 47.5] as [number, number], head: true, step: 1, gap: 3, tip: 50, covered: true, mirrored: false, excursion: "nose", skin: "outer" as const, margin: NOSE_MARGIN, layouts: [{ layout: NOSE_WING_LINES ? NOSE_WING : NOSE_FEATURES ? C.featured(C.bilateral(NOSE_DEPTH), [{ after: 0, anchors: [{ kind: "f", feature: "inflection", window: [0.15, 0.55] }, { kind: "f", feature: "concave", window: [0.3, 0.75] }, { kind: "f", feature: "inflection", window: [0.5, 0.9] }] }, ...(process.argv.includes("--nose-root-groove") ? [{ after: 2, anchors: [{ kind: "f" as const, feature: "inflection" as const, window: [0.1, 0.45] as [number, number] }, { kind: "f" as const, feature: "concave" as const, window: [0.25, 0.65] as [number, number] }, { kind: "f" as const, feature: "inflection" as const, window: [0.45, 0.85] as [number, number] }] }] : [])]) : C.inflected(NOSE_DEPTH, NOSE_GROOVES ?? [0], C.bilateral(NOSE_DEPTH)), depth: NOSE_DEPTH }], reliefs: [] as IWindow[] }] : []),
-        { name: "nose", centres: [[108, 1556, 0], [140, 1556, 0]], course: "[J.noseRoot, J.noseTip]", halves: [], up: [0, 1, 0], domain: [5.5, 24], head: true, loose: true, step: 1, gap: 3, tip: 28, mirrored: false, layouts: NOSE_GROOVES === undefined ? LIMB : [{ layout: C.inflected(NOSE_DEPTH, NOSE_GROOVES, process.argv.includes("--nose-half") ? C.bilateral(NOSE_DEPTH) : C.limb(NOSE_DEPTH)), depth: NOSE_DEPTH }], ...(NOSE_GROOVES === undefined ? {} : { skin: "outer" as const }), clip: (p: R.V): number => (NOSE_GROOVES === undefined ? -nose(p) : Math.max(-nose(p), nostrilPit(p))), reliefs: [], casts: NOSE_GROOVES !== undefined ? [] : [
+        ...(NOSE_VERTICAL ? [{ name: "nose", centres: [[111, 1590, 0], [111, 1536, 0]] as R.V[], path: "[J.noseTop, J.noseBottom]", halves: [], up: [1, 0, 0] as R.V, domain: [8.5, 47.5] as [number, number], head: true, step: 1, gap: 3, tip: 50, covered: true, mirrored: false, excursion: "nose", skin: "outer" as const, margin: NOSE_MARGIN, layouts: [{ layout: NOSE_WING_LINES ? NOSE_WING : NOSE_FEATURES ? C.featured(C.bilateral(NOSE_DEPTH), [{ after: 0, anchors: [{ kind: "f", feature: "inflection", window: [0.15, 0.55] }, { kind: "f", feature: "concave", window: [0.3, 0.75] }, { kind: "f", feature: "inflection", window: [0.5, 0.9] }] }, ...(process.argv.includes("--nose-root-groove") ? [{ after: 2, anchors: [{ kind: "f" as const, feature: "inflection" as const, window: [0.1, 0.45] as [number, number] }, { kind: "f" as const, feature: "concave" as const, window: [0.25, 0.65] as [number, number] }, { kind: "f" as const, feature: "inflection" as const, window: [0.45, 0.85] as [number, number] }] }] : [])]) : C.inflected(NOSE_DEPTH, NOSE_GROOVES ?? [0], C.bilateral(NOSE_DEPTH)), depth: NOSE_DEPTH }], reliefs: [] as IWindow[] }] : []),
+        { name: "nose", centres: [[108, 1556, 0], [140, 1556, 0]], path: "[J.noseRoot, J.noseTip]", halves: [], up: [0, 1, 0], domain: [5.5, 24], head: true, loose: true, step: 1, gap: 3, tip: 28, mirrored: false, layouts: NOSE_GROOVES === undefined ? LIMB : [{ layout: C.inflected(NOSE_DEPTH, NOSE_GROOVES, process.argv.includes("--nose-half") ? C.bilateral(NOSE_DEPTH) : C.limb(NOSE_DEPTH)), depth: NOSE_DEPTH }], ...(NOSE_GROOVES === undefined ? {} : { skin: "outer" as const }), clip: (p: R.V): number => (NOSE_GROOVES === undefined ? -nose(p) : Math.max(-nose(p), nostrilPit(p))), reliefs: [], casts: NOSE_GROOVES !== undefined ? [] : [
           // The floor behind the lobule. The sections close it along the box's floor, so between each wing's outer rim and the columella
           // the hull is one flat chord at 1,543 mm, 1 to 3 mm below the reference's wing round each nostril (rays going up from below, the
           // first downward-facing skin each meets). Cast straight up from the band's rail behind the nostrils (station 8.5) to the lobule,
@@ -2077,31 +2076,31 @@ export namespace FamilyConicBody {
           ...[{ name: "side", stations: [SIDE_NET[2]!, SIDE_NET[3]!] as [number, number], phases: [-SIDE_NET[4]!, SIDE_NET[4]!] as [number, number], axis: [0, -1, 0] as R.V, turn: [0, 0, 1] as R.V, skin: (p: R.V): number => Math.max(-nose(p), p[1] - SIDE_NET[8]!), rows: SIDE_NET[0]!, columns: SIDE_NET[1]!, reach: SIDE_NET[5]!, mirror: true, fade: [SIDE_NET[9] ?? 0, SIDE_NET[6]!] as [number, number], fadePhase: [SIDE_NET[7]!, SIDE_NET[7]!] as [number, number], observe: Math.max(5.5, SIDE_NET[2]!), ...(SIDE_NET[10] === undefined ? {} : { held: (s: number, phi: number): boolean => s < 5.5 + NOSE_RAIL(phi) + SIDE_NET[10]! }) }],
         ] },
         // The breast as a loft of its own through its dome's top (`BREAST_ROOT`), attached at a port on the chest that the trunk's sections
-        // leave out (`breasts`), so the fold under it is the band's short side. Its sections read the skin inside a cylinder about the course
+        // leave out (`breasts`), so the fold under it is the band's short side. Its sections read the skin inside a cylinder about the path
         // (`BREAST_RADIUS_MM`). They start 19 mm behind the top: straight down the chest stands 24 to 26 mm behind it, down and inward 21 mm,
         // so the first plane cuts the breast's underside clear of the chest at every phase.
-        { name: "breast", centres: [BREAST_ROOT, BREAST_TIP], course: "[J.breastRoot, J.breastTip]", halves: [], up: [0, 1, 0], domain: [11, BREAST_TO], loose: true, step: 1, gap: 3, tip: true, cap: BREAST_CAP, mirrored: true, layouts: LIMB, clip: breast, round: breast, reliefs: [] },
+        { name: "breast", centres: [BREAST_ROOT, BREAST_TIP], path: "[J.breastRoot, J.breastTip]", halves: [], up: [0, 1, 0], domain: [11, BREAST_TO], loose: true, step: 1, gap: 3, tip: true, cap: BREAST_CAP, mirrored: true, layouts: LIMB, clip: breast, round: breast, reliefs: [] },
         // The ear's hollow as a loft of its own. The auricle is a thin shell: a sagittal plane cuts it in one loop shaped like a C, and what
         // the C stands round, the concha and the scapha, is the pocket between that loop and its hull, open to the front
         // (`FamilyConicScan.ts concha`: 435 mm2 at 78 mm out, 33 at 94). The loft runs out through those pockets.
-        { name: "concha", centres: CONCHA_TRIAL ?? [[-0.7, 1580, 99.5], [15, 1580, 77.5]], course: CONCHA_TRIAL === undefined ? "[J.conchaRoot, J.conchaTip]" : JSON.stringify(CONCHA_TRIAL).replaceAll(",", ", "), halves: [], up: CONCHA_UP, domain: CONCHA_DOMAIN, head: !process.argv.includes("--concha-body"), loose: true, step: 0.5, gap: 3, tip: CONCHA_TIP, lead: CONCHA_LEAD, pocket: 5, mirrored: true, layouts: [LIMB[0]!], clip: (p: R.V): number => -Math.min(ear(p) + 77 - Math.min(77, CONCHA_FLOOR), Math.abs(p[2]) - CONCHA_FLOOR, p[0] - CONCHA_BOX[0], CONCHA_BOX[1] - p[0], p[1] - CONCHA_BOX[2], CONCHA_BOX[3] - p[1]), reliefs: [] },
+        { name: "concha", centres: CONCHA_TRIAL ?? [[-0.7, 1580, 99.5], [15, 1580, 77.5]], path: CONCHA_TRIAL === undefined ? "[J.conchaRoot, J.conchaTip]" : JSON.stringify(CONCHA_TRIAL).replaceAll(",", ", "), halves: [], up: CONCHA_UP, domain: CONCHA_DOMAIN, head: !process.argv.includes("--concha-body"), loose: true, step: 0.5, gap: 3, tip: CONCHA_TIP, lead: CONCHA_LEAD, pocket: 5, mirrored: true, layouts: [LIMB[0]!], clip: (p: R.V): number => -Math.min(ear(p) + 77 - Math.min(77, CONCHA_FLOOR), Math.abs(p[2]) - CONCHA_FLOOR, p[0] - CONCHA_BOX[0], CONCHA_BOX[1] - p[0], p[1] - CONCHA_BOX[2], CONCHA_BOX[3] - p[1]), reliefs: [] },
         // A nostril as a hollow of its own: level planes cut one closed loop of it from 1,551 to 1,555 mm, 10 by 8 mm at its mouth
         // (`FamilyConicScan.ts nostril`). Its loft runs straight up through that loop, closes where the loop vanishes and is carried 8 mm
         // down out of the nose, to be cut from the head (`diff`).
-        { name: "nostril", centres: [[127.1, 1540.4, 7.7], [119.1, 1560.4, 7.7]], course: "[J.nostrilRoot, J.nostrilTip]", halves: [], up: [1, 0, 0], domain: [9, 13], head: true, loose: true, step: 0.5, gap: 1.5, tip: 16, lead: 9, mirrored: true, layouts: LIMB, clip: (p: R.V): number => -Math.min(p[0] - 114, 130 - p[0], p[2] - 1, 13 - p[2]), reliefs: [] },
+        { name: "nostril", centres: [[127.1, 1540.4, 7.7], [119.1, 1560.4, 7.7]], path: "[J.nostrilRoot, J.nostrilTip]", halves: [], up: [1, 0, 0], domain: [9, 13], head: true, loose: true, step: 0.5, gap: 1.5, tip: 16, lead: 9, mirrored: true, layouts: LIMB, clip: (p: R.V): number => -Math.min(p[0] - 114, 130 - p[0], p[2] - 1, 13 - p[2]), reliefs: [] },
         // The armpit's slit as a cutter of its own (G11, G12). The slit between the trunk's side and the arm's inner side is not star-shaped
-        // about the trunk's course (the conic audit: y 1,280 mm, 92 to 105 degrees, a gap of 6.6 mm), and the arm's band closes it 12 to 17 mm
-        // under its apex. Each section is the air round a course laid low in the slit, in its kernel (`air`): capped under the generated band
+        // about the trunk's path (the conic audit: y 1,280 mm, 92 to 105 degrees, a gap of 6.6 mm), and the arm's band closes it 12 to 17 mm
+        // under its apex. Each section is the air round a path laid low in the slit, in its kernel (`air`): capped under the generated band
         // (`AXILLA_FLOOR`) and drawn in from the walls (`AXILLA_INSET`); its arm-side reach is 12 mm, short of the band's ring end. Its
         // arm-side flank is concave under the apex: a groove after the apex (`inflected(1, [0])`; on the 8-conic layout a groove seeds only
-        // after a `u` extreme). Both ends close inside the slit, as the stored cutter's (`FamilyConicAxillaSlit`): refitted on the same course and insets whenever the band it is capped under moves (`AXILLA_BAND`).
-        { name: "axilla", centres: AXILLA, course: "J.axilla", halves: [8, 5], up: [0, 1, 0], domain: AXILLA_DOMAIN, step: 1, gap: 4, first: AXILLA_DOMAIN[0] - AXILLA_CAPS_MM[0], tip: AXILLA_DOMAIN[1] + AXILLA_CAPS_MM[1], mirrored: true, skin: "inner", margin: AXILLA_MARGIN, construct: { knots: [25, 34, 43, 52, 61, 70, 78], corner: CONSTRUCT_CORNER_MM, apex: CONSTRUCT_APEX_MM }, air: { band: AXILLA_BAND, floor: AXILLA_FLOOR, reach: 12, inset: AXILLA_INSET, sag: 0, side: AXILLA_ARM_SIDE_MM }, layouts: AXILLA_LAYOUTS[process.argv.find((a: string): boolean => a.startsWith("--axilla-layout="))?.slice("--axilla-layout=".length) ?? "groove"]!, reliefs: [] },
+        // after a `u` extreme). Both ends close inside the slit, as the stored cutter's (`FamilyConicAxillaSlit`): refitted on the same path and insets whenever the band it is capped under moves (`AXILLA_BAND`).
+        { name: "axilla", centres: AXILLA, path: "J.axilla", halves: [8, 5], up: [0, 1, 0], domain: AXILLA_DOMAIN, step: 1, gap: 4, first: AXILLA_DOMAIN[0] - AXILLA_CAPS_MM[0], tip: AXILLA_DOMAIN[1] + AXILLA_CAPS_MM[1], mirrored: true, skin: "inner", margin: AXILLA_MARGIN, construct: { knots: [25, 34, 43, 52, 61, 70, 78], corner: CONSTRUCT_CORNER_MM, apex: CONSTRUCT_APEX_MM }, air: { band: AXILLA_BAND, floor: AXILLA_FLOOR, reach: 12, inset: AXILLA_INSET, sag: 0, side: AXILLA_ARM_SIDE_MM }, layouts: AXILLA_LAYOUTS[process.argv.find((a: string): boolean => a.startsWith("--axilla-layout="))?.slice("--axilla-layout=".length) ?? "groove"]!, reliefs: [] },
         // The vault in front of the armpit as a cutter of its own (G11): the arm's band crosses it flat, 12 to 16 mm under the reference's
         // vault, its columns running aslant to the vault's planes. Every section of the vault is convex, so the plain 8-conic limb carries it
         // (0.56 mm on the same sections, where the slit's groove stalled at 1.67 mm). Its sections are the vault's air, read as the slit's
         // are, with a reach of 20 mm, since the vault is up to 28 mm wide. Both ends close: its back tip at x about 0, clear of the slit
         // cutter's front tip at x -1.9.
-        { name: "vault", centres: VAULT, course: "J.vault", halves: [], up: [0, 1, 0], domain: [2, 18], step: 1, gap: 4, first: -1, tip: 20, mirrored: true, skin: "inner", construct: { knots: [2, 10, 18], corner: CONSTRUCT_CORNER_MM, apex: CONSTRUCT_APEX_MM }, air: { band: AXILLA_BAND, floor: [[0, VAULT_FLOOR_MM]], reach: 20, inset: VAULT_INSET }, layouts: [{ layout: C.limb(1), depth: 1 }], reliefs: [] },
+        { name: "vault", centres: VAULT, path: "J.vault", halves: [], up: [0, 1, 0], domain: [2, 18], step: 1, gap: 4, first: -1, tip: 20, mirrored: true, skin: "inner", construct: { knots: [2, 10, 18], corner: CONSTRUCT_CORNER_MM, apex: CONSTRUCT_APEX_MM }, air: { band: AXILLA_BAND, floor: [[0, VAULT_FLOOR_MM]], reach: 20, inset: VAULT_INSET }, layouts: [{ layout: C.limb(1), depth: 1 }], reliefs: [] },
         // The nostrils open downward, and a frontal section shows only the nose's outline round them. A net over the nose's underside, cast
         // straight up, reads the first skin a ray from below meets, and found them: 3 to 5 mm deep and more, from 124 to 128 mm forward
         // (`--casts`). That is where a band 2 mm in landed: with the dimples in it the rail's ring was no longer star-shaped and the port
@@ -2128,7 +2127,7 @@ export namespace FamilyConicBody {
         // without the nose stored -0.20, 0.03 and 1.17 there, out of the model's bounds, and the curvature match then held both arcs either side
         // of the front median at 0.09 to 0.14, near-chords that turned within 0.26 mm and drew an upright slash down each cheek (`head.front`
         // px 288..300 x 440..525). Laid as the natural cubic through 740, 814 to 912, they stand at 0.48 to 0.49 and the turn's radius at 9 mm.
-        { name: "trunk", centres: [[0, 780, 0], [0, 1705, 0]], course: "[J.axisFloor, J.axisCrown]", halves: [], up: [1, 0, 0], domain: [28, 912], whole: true, step: 2, gap: (s: number): number => (s >= 692 && s <= 732 ? Number(process.argv.find((argument: string): boolean => argument.startsWith("--jaw="))?.slice(6) ?? 3) : s > 740 ? FACE_GAP_MM : 12), tip: true, cap: 906, centre: [16, 0], own: true, mirrored: false, layouts: TRUNK_LINES ? TRUNK_LINED : BILATERAL, ...(TRUNK_LINES ? { skin: "outer" as const, folded: "hull" as const, hullFrom: CHIN.y - 780 } : {}), opening: trunkDivided, round: chin, kept: breasts, unseen: nose, clip: (p: R.V): number => Math.max(ear(p), noseCut(p), chin(p), breasts(p), trunkDivided(p)), reliefs: [
+        { name: "trunk", centres: [[0, 780, 0], [0, 1705, 0]], path: "[J.axisFloor, J.axisCrown]", halves: [], up: [1, 0, 0], domain: [28, 912], whole: true, step: 2, gap: (s: number): number => (s >= 692 && s <= 732 ? Number(process.argv.find((argument: string): boolean => argument.startsWith("--jaw="))?.slice(6) ?? 3) : s > 740 ? FACE_GAP_MM : 12), tip: true, cap: 906, centre: [16, 0], own: true, mirrored: false, layouts: TRUNK_LINES ? TRUNK_LINED : BILATERAL, ...(TRUNK_LINES ? { skin: "outer" as const, folded: "hull" as const, hullFrom: CHIN.y - 780 } : {}), opening: trunkDivided, round: chin, kept: breasts, unseen: nose, clip: (p: R.V): number => Math.max(ear(p), noseCut(p), chin(p), breasts(p), trunkDivided(p)), reliefs: [
           // Every window's cast turns with the phase (`turn`), so it is square to the wall across its whole width. On fixed axes the windows
           // had to stop at 1.0 to 1.2 rad: farther round a height slid a point along the wall instead of moving it in or out, which folded
           // the skin at the sides of the head and the shoulders.
@@ -2243,15 +2242,15 @@ export namespace FamilyConicBody {
           // It rests on the wall where it sees no skin (`rest`): the skin that faces forward or outward on the shoulder's front is not this
           // net's, and carried across it by fairness alone the net stood a bump there (`ICast.rest`).
           { name: "shoulder", stations: [596, 664], phases: [0.95, 1.95], axis: [0, -1, 0], rows: 17, columns: 27, reach: 8, facing: 0.8, twin: true, nearest: true, fade: [12, 12], fadePhase: [0.2, 0.2], rest: true },
-          // No net over the crown. The conic cap stood 3 to 4 mm under the skull and a coarse net cast along the course lifted it; the cap
+          // No net over the crown. The conic cap stood 3 to 4 mm under the skull and a coarse net cast along the path lifted it; the cap
           // that bends as the wall does is full enough, and meshed in rings the net drew rings round the pole.
         ] },
       ] satisfies IPart[]
     ).filter((part: IPart, i: number, all: IPart[]): boolean => (only.length === 0 || only.includes(part.name)) && all.findIndex((other: IPart): boolean => other.name === part.name) === i);
-    // `--head=<heightMm>,<degrees>,<halfMm>`: a trial of the trunk's course turning backward at that height by that angle, to read (with
+    // `--head=<heightMm>,<degrees>,<halfMm>`: a trial of the trunk's path turning backward at that height by that angle, to read (with
     // `--observe`) how its tilted planes cut the jaw and the skin under it. Turned at 1,430 mm by 30, 45 and 60 degrees, a plane takes
     // in the chin and the throat together and the tape bridges them: hollows of 46 to 81 mm against 4 mm on level planes, and no loop
-    // round the course above the mouth. Level planes are the head's; only the 25 mm under the jaw change fast along them.
+    // round the path above the mouth. Level planes are the head's; only the 25 mm under the jaw change fast along them.
     // `--frames-of=<directory>`: rendering only. For each named part whose fitted family stands in the directory (`<part>.family.json`),
     // the part alone from six sides: its kept skin in clay and its free closure (where its face stands on a neighbour's side of a
     // dividing surface, `IPart.clip` positive) in a darker shade, beside the reference's skin cut to the same box, a frame with both, the
@@ -2261,7 +2260,7 @@ export namespace FamilyConicBody {
     if (framesOf !== undefined) {
       NodeCanvasRaster.initialize();
       for (const part of parts) {
-        const file: string = path.join(framesOf, part.name + ".family.json");
+        const file: string = nodePath.join(framesOf, part.name + ".family.json");
         const definition: K.IStored | null = await fs.readFile(file, "utf8").then((text: string): K.IStored | null => JSON.parse(text) as K.IStored).catch((): null => null);
         if (definition === null) continue;
         // A part closed in a tip at a declared station (`IPart.tip`, the lips' corners) is drawn with its cap, the stored family's last
@@ -2280,7 +2279,7 @@ export namespace FamilyConicBody {
         // in columns 2.8 degrees wide, 4 mm on the face's wall: drawn finer, a band that is only that faceting vanishes and a surface
         // ripple stays.
         const P: number = Number(process.argv.find((a: string): boolean => a.startsWith("--frames-phases="))?.slice(16) ?? 128);
-        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: P }, (_: unknown, j: number): R.V => AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / P) as R.V));
+        const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: P }, (_: unknown, j: number): R.V => AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / P) as R.V));
         // `--frames-ripple`: how far each drawn ring's point stands off the middle of its neighbours' at the same phase (the second
         // difference along the stations, mm), against the same on the stored family read straight along its rays (`Q.radius`): a band of
         // light and dark rings is a ripple of the drawn surface, and the two readings tell a ripple of the family's own sections from one
@@ -2369,7 +2368,7 @@ export namespace FamilyConicBody {
         for (const view of ["front", "back", "left", "right", "high-oblique", "low-oblique"]) {
           const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
           for (const [stage, shown, lines] of stages)
-            await fs.writeFile(path.join(framesOf, `${part.name}.own.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name} alone, ${stage}; closure blue | ${view}`).png);
+            await fs.writeFile(nodePath.join(framesOf, `${part.name}.own.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name} alone, ${stage}; closure blue | ${view}`).png);
         }
         // `--frames-close=<name>:<x,y,z>:<radius>[;...]`: close frames on the reference's skin within the radius of a point, mm (the nasal
         // root at nasion, a mouth's corner at cheilion), from the front, the side and below, by the same stages.
@@ -2384,7 +2383,7 @@ export namespace FamilyConicBody {
           for (const view of ["front", "left", "low-oblique"]) {
             const camera: N.Camera = NodeCanvasCamera.fit(view, near, 900, 900);
             for (const [stage, shown, lines] of stages)
-              await fs.writeFile(path.join(framesOf, `${part.name}.${name}.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name}, ${name} close, ${stage} | ${view}`).png);
+              await fs.writeFile(nodePath.join(framesOf, `${part.name}.${name}.${view}.${stage}.png`), NodeCanvasRaster.render(camera, shown, lines, "depth", `f1 | ${part.name}, ${name} close, ${stage} | ${view}`).png);
           }
         }
         log("family-body-frames", { part: part.name, stations: [first, last], closureShare: Math.round((1000 * free) / all) / 1000, box: [low.map(Math.round), high.map(Math.round)] });
@@ -2436,11 +2435,11 @@ export namespace FamilyConicBody {
       // end's host ring stands within a child's rail of the children's outline only where the valleys are within the rails (half the
       // gap at which a pair first stands apart), so the heads' plane is read here against both.
       function valleys(label: string, centres: R.V[], halves: number[], up: R.V, index: number, digits: readonly string[]): void {
-        const course: IAutoMovieViewAxis.IAxis = viewValue(AutoMovieEngineViewAxis.jointed(centres, halves, up));
-        const station: number = AutoMovieHumanCourseRuns.joints(centres, halves)[index]!;
-        lines.push("", `${label}: the heads' plane stands at station ${station.toFixed(2)} mm of its parent's course; valleys left / right of each pair's line, mm`);
+        const path: IAutoMovieViewAxis.IAxis = viewValue(AutoMovieEngineViewAxis.jointed(centres, halves, up));
+        const station: number = AutoMovieHumanPathRuns.joints(centres, halves)[index]!;
+        lines.push("", `${label}: the heads' plane stands at station ${station.toFixed(2)} mm of its parent's path; valleys left / right of each pair's line, mm`);
         for (const d of [-8, -4, 0, 4, 8, 12, 16, 20]) {
-          const frame: IAutoMovieLoftSectionFrame = course.at(station + d);
+          const frame: IAutoMovieLoftSectionFrame = path.at(station + d);
           const normal: R.V = [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]];
           const pierced: ([number, number] | null)[] = digits.map((name: string): [number, number] | null => {
             const [first, second]: R.V[] = [joint(name + "_01_r"), joint(name + "_02_r")];
@@ -2492,7 +2491,7 @@ export namespace FamilyConicBody {
     for (const part of parts) {
       const axis: IAutoMovieViewAxis.IAxis = K.axis(part);
 
-      // Observe: exact native cuts on the course's own planes, fitting sections every STEP_MM and withheld sections midway.
+      // Observe: exact native cuts on the path's own planes, fitting sections every STEP_MM and withheld sections midway.
       const rows: F.IRow[] = [];
       const skipped: number[] = [];
       // Why a skipped station has no section, where the cut knows.
@@ -2515,9 +2514,9 @@ export namespace FamilyConicBody {
       // face 1.5 mm inside it and its walk was lost on that face at the cutter's front end.
       const airFrom: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--air-skin="))?.slice(11);
       const generated: { positions: Float64Array; indices: Uint32Array } | null = part.air === undefined || airFrom === undefined ? null : await (async () => {
-        const pb: Buffer = await fs.readFile(path.join(airFrom, "mesh.positions.bin"));
-        const ib: Buffer = await fs.readFile(path.join(airFrom, "mesh.indices.bin"));
-        const owners: { owners: string[]; triangle: number[] } = JSON.parse(await fs.readFile(path.join(airFrom, "mesh.owners.json"), "utf8"));
+        const pb: Buffer = await fs.readFile(nodePath.join(airFrom, "mesh.positions.bin"));
+        const ib: Buffer = await fs.readFile(nodePath.join(airFrom, "mesh.indices.bin"));
+        const owners: { owners: string[]; triangle: number[] } = JSON.parse(await fs.readFile(nodePath.join(airFrom, "mesh.owners.json"), "utf8"));
         const metres: Float64Array = new Float64Array(pb.buffer, pb.byteOffset, pb.length / 8);
         const all: Uint32Array = new Uint32Array(ib.buffer, ib.byteOffset, ib.length / 4);
         const offset: number = skin.positions.length / 3;
@@ -2526,12 +2525,12 @@ export namespace FamilyConicBody {
         return { positions: Float64Array.from([...Array.from(skin.positions), ...Array.from(metres, (x: number): number => x * 1000)]), indices: Uint32Array.from(kept) };
       })();
 
-      // `--concha-depth=<half width>`: a hollow read from the depth of the skin along the course instead of from plane cuts. Over the square
-      // of that half width round the course's first centre, in the plane square to the course, the first skin met along the course is
-      // sampled every quarter millimetre (the least station over each point); a section at station `s` is the region round the course
-      // where that skin lies past `s`, walked out ray by ray from the course. A dip whose sides open toward skin barely higher than its
+      // `--concha-depth=<half width>`: a hollow read from the depth of the skin along the path instead of from plane cuts. Over the square
+      // of that half width round the path's first centre, in the plane square to the path, the first skin met along the path is
+      // sampled every quarter millimetre (the least station over each point); a section at station `s` is the region round the path
+      // where that skin lies past `s`, walked out ray by ray from the path. A dip whose sides open toward skin barely higher than its
       // floor, as the concha does toward the cheek and a valley between two fingers toward their backs, has no loop of its own in any
-      // plane cut. The course must be straight.
+      // plane cut. The path must be straight.
       let depthGrid: { n: number; w: Float64Array; o: R.V; u: R.V; v: R.V; t: R.V; half: number } | null = null;
       function depthAt(a: number, b: number): number {
         if (depthGrid === null) {
@@ -2571,7 +2570,7 @@ export namespace FamilyConicBody {
         return i < 0 || j < 0 || i >= g.n || j >= g.n ? -Infinity : g.w[i * g.n + j]!;
       }
       function depthLoop(s: number): C.P[] | null {
-        // Every frame's chart axes are the first frame's on a straight course; a section's point (a, b) is the grid's (a, b).
+        // Every frame's chart axes are the first frame's on a straight path; a section's point (a, b) is the grid's (a, b).
         if (!(depthAt(0, 0) > s)) return null;
         const loop: C.P[] = [];
         for (let k: number = 0; k < 96; ++k) {
@@ -2593,7 +2592,7 @@ export namespace FamilyConicBody {
         return loop.map((p: C.P): boolean => flags[Math.round(((Math.atan2(p[1], p[0]) + 2 * Math.PI) / (2 * Math.PI)) * flags.length) % flags.length]!);
       }
 
-      // The air round the course point in the frame's plane (`IPart.air`): the skin's crossings with the plane near the course, read along
+      // The air round the path point in the frame's plane (`IPart.air`): the skin's crossings with the plane near the path, read along
       // 360 rays to the nearest, the floor and the reach, then drawn in along the polygon's normal. A plane's cut through the body mesh
       // alone is open where it meets the head mesh, so the rays read the crossing segments, not closed loops.
       function air(frame: IAutoMovieLoftSectionFrame, spec: NonNullable<IPart["air"]>): C.P[] | null {
@@ -2643,7 +2642,7 @@ export namespace FamilyConicBody {
         // The floor, a level line in the world, is a line of constant `u` in the chart, since `v` runs across the level: a flat bottom whose
         // lowest point the fit may put at either end, and the vault's bottom guide jumped between them from station to station, which the
         // engine's spline through its stations read as a chain running back past a turn. The floor is bowed in the chart instead, its
-        // lowest point under the course point: `u0 - AIR_SAG (1 - (v / W)^2)`, `W` the floor's half width read on the level line.
+        // lowest point under the path point: `u0 - AIR_SAG (1 - (v / W)^2)`, `W` the floor's half width read on the level line.
         const u0: number = (floor - o[1]!) / frame.u[1];
         const directions: C.P[] = Array.from({ length: rays }, (_: unknown, j: number): C.P => [Math.cos((2 * Math.PI * j) / rays), Math.sin((2 * Math.PI * j) / rays)]);
         const level: number[] = directions.map((dir: C.P): number => (dir[0] < 0 ? Math.min(wall(dir), u0 / dir[0]) : wall(dir)));
@@ -2678,21 +2677,21 @@ export namespace FamilyConicBody {
         return X.star(drawn, rays, "inner")?.points ?? null;
       }
 
-      // A plane's loop for the part: the one round the course, or for a `loose` part the largest closed loop the clip leaves whose hull holds the course.
+      // A plane's loop for the part: the one round the path, or for a `loose` part the largest closed loop the clip leaves whose hull holds the path.
       // The clipped skin piece behind the last section a surrounding part read: the largest of the pieces whose hull it is.
       let piece: C.P[] | null = null;
-      // A part cut out of its host as an excursion of the reference head's sections (`IPart.excursion`), in the course's own planes and chart.
+      // A part cut out of its host as an excursion of the reference head's sections (`IPart.excursion`), in the path's own planes and chart.
       let excursion: ((y: number) => X.ISection | null) | null = null;
       // The skin's two ends of the last guided excursion cut (`X.ISection.ends`): its invented closure lies behind both.
       let ends: [C.P, C.P] | null = null;
-      // Each section's closure across its part's opening (`IPart.opening`), by station: one conic, an S of two, two round the course
+      // Each section's closure across its part's opening (`IPart.opening`), by station: one conic, an S of two, two round the path
       // (`IPart.around`), or the chord where none is admissible.
       const closures: { s: number; kind: Closure; detail?: string; span?: [number, number]; rho?: { side: number; most: number; used: number } }[] = [];
       // Each side's closure shoulder smoothed along the stations (set before the sections are read): the largest contained at each station,
       // fitted by least squares on natural cubic splines with knots every `GAP_MM`, as the fields are projected onto their knots.
       let closureCap: ((side: number, s: number) => number | undefined) | undefined;
       // The part's whole sections by station, read in the first pass over its stations, and the tube a buried section continues: the
-      // radius about the course of the whole section nearest its station (`FamilyConicClosure.continued`). Before that pass there is
+      // radius about the path of the whole section nearest its station (`FamilyConicClosure.continued`). Before that pass there is
       // none, and the pass's own closures, which only its count of whole sections is read from, fall to their chords.
       const wholes: Map<number, C.P[]> = new Map();
       let tubed: boolean = false;
@@ -2709,7 +2708,7 @@ export namespace FamilyConicBody {
         if (part.excursion !== undefined) {
           const entry: X.IPart | undefined = X.PARTS.find((p: X.IPart): boolean => p.name === part.excursion);
           if (entry === undefined) throw new Error("No excursion " + part.excursion);
-          // The excursion is cut in the course's own chart, whose `u` stands out of the head as its box and its host line beside the box
+          // The excursion is cut in the path's own chart, whose `u` stands out of the head as its box and its host line beside the box
           // assume, and only then turned into the part's rolled chart (`IPart.roll`): cut in the rolled chart the box lay along the wrong
           // axis and most sections came out as other pieces or none.
           const plain: IAutoMovieViewAxis.IAxis = part.roll === undefined ? axis : K.axis({ centres: part.centres, halves: part.halves, up: part.up });
@@ -2736,11 +2735,11 @@ export namespace FamilyConicBody {
         }
         if (part.name === "concha" && CONCHA_DEPTH !== undefined) return depthLoop(s);
         if (part.loose !== true || (part.surround !== undefined && s < part.surround.from)) {
-          // A part closed round its course (`IPart.around`) reads its skin across the body's open seam at the neck, where the head's mesh
+          // A part closed round its path (`IPart.around`) reads its skin across the body's open seam at the neck, where the head's mesh
           // takes over: there the body's cut is one open chain whose ends stand 17 to 175 mm apart across the neck (f1's arm planes 16 to
           // 46 mm above the shoulder joint), and that chord lies on the parent's side, which the clip drops.
           const whole: C.P[] | null = R.cut(skin, frame, part.bridge ?? (part.around === undefined ? 3 : NECK_BRIDGE_MM)).loop;
-          if (whole === null) missed.set(s, "no loop round the course");
+          if (whole === null) missed.set(s, "no loop round the path");
           if (whole === null || part.clip === undefined) return whole;
           const recorded: number = closures.length;
           const clipped: C.P[] | null = without(whole, frame, part.clip, part.round, part.opening, (kind: Closure, detail?: string, span?: [number, number], rho?: { side: number; most: number; used: number }): void => void closures.push({ s, kind, ...(detail === undefined ? {} : { detail }), ...(span === undefined ? {} : { span }), ...(rho === undefined ? {} : { rho }) }), (side: number): number | undefined => closureCap?.(side, s), part.around, tubeAt(s));
@@ -2756,7 +2755,7 @@ export namespace FamilyConicBody {
           .map((loop: C.P[]): C.P[] | null => (part.clip === undefined ? loop : without(loop, frame, part.clip)))
           .filter((loop: C.P[] | null): loop is C.P[] => loop !== null && loop.length >= 3);
 
-        // A part that surrounds its branches reads the curve round every loop within its reach of the course: the hull of them all.
+        // A part that surrounds its branches reads the curve round every loop within its reach of the path: the hull of them all.
         if (part.surround !== undefined) {
           const pieces: C.P[][] = clipped.filter((loop: C.P[]): boolean => loop.every((p: C.P): boolean => Math.hypot(p[0], p[1]) < part.surround!.reach));
           piece = pieces.length === 0 ? null : pieces.reduce((a: C.P[], b: C.P[]): C.P[] => (Math.abs(R.area(b)) > Math.abs(R.area(a)) ? b : a));
@@ -2821,21 +2820,21 @@ export namespace FamilyConicBody {
 
       // `--from=<station>`: fit only from that station on, for the far end of a wall whose head is another fit's.
       const from: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--from="))?.slice(7);
-      // `--from=kept`: from the first station, one fitting step past it, at which the part's own course point lies on the part's side of
+      // `--from=kept`: from the first station, one fitting step past it, at which the part's own path point lies on the part's side of
       // every surface that divides it from a neighbour (`IPart.clip`): where a part that starts inside its neighbour first has skin of its
-      // own round its course.
+      // own round its path.
       function kept(): number {
         if (part.clip === undefined) throw new Error("--from=kept: " + part.name + " declares no clip");
         for (let s: number = 0; s <= whole[1]; s += 0.5) {
           const o: readonly number[] = axis.at(s).origin;
           if (part.clip([o[0]!, o[1]!, o[2]!]) <= 0) return s + (part.step ?? STEP_MM);
         }
-        throw new Error("--from=kept: the course of " + part.name + " never reaches its own side");
+        throw new Error("--from=kept: the path of " + part.name + " never reaches its own side");
       }
       const domain: [number, number] = [from === undefined ? whole[0] : from === "kept" ? kept() : Number(from), to === undefined ? whole[1] : Number(to)];
       log("family-body-domain", { part: part.name, domain });
 
-      // The tip: the last station, searched a quarter millimetre at a time past the domain, whose plane still cuts a loop round the course, and half a step on.
+      // The tip: the last station, searched a quarter millimetre at a time past the domain, whose plane still cuts a loop round the path, and half a step on.
       let tip: number | null = null;
       if (part.tip !== undefined) {
         if (typeof part.tip === "number") tip = part.tip;
@@ -2847,17 +2846,17 @@ export namespace FamilyConicBody {
         log("family-body-tip", { part: part.name, tip, pastDomainMm: tip - domain[1] });
         if (process.argv.includes("--tips")) continue;
       }
-      // A family fitted to its skin (`IPart.skin`): every section must be star-shaped about the course point, since the fit reads one radius
-      // a phase. The skin is read along rays from the course, the innermost or outermost crossing kept, and each section whose rays crossed
+      // A family fitted to its skin (`IPart.skin`): every section must be star-shaped about the path point, since the fit reads one radius
+      // a phase. The skin is read along rays from the path, the innermost or outermost crossing kept, and each section whose rays crossed
       // its skin more than once, or missed it, is reported by station.
       const star: { s: number; folds: number }[] = [];
       const dumped: { s: number; loop: C.P[] | null }[] = [];
       // `--plain=<directory> --skin-range=<from>-<to>`: outside that station range the sections fitted are another stored wall's own, read
-      // round its course every quarter degree, so a layout with feature lines refitted to the skin over a range keeps that wall elsewhere,
-      // its features at no depth there. The trunk's median and off-axis lines live where its sections are star-shaped about the course,
+      // round its path every quarter degree, so a layout with feature lines refitted to the skin over a range keeps that wall elsewhere,
+      // its features at no depth there. The trunk's median and off-axis lines live where its sections are star-shaped about the path,
       // 810 to 1,270 mm high (stations 30 to 490); above that, under the arms, the chin and the face, the sections fold.
       const plain: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--plain="))?.slice(8);
-      const plainWall: K.IStored | null = plain === undefined ? null : (JSON.parse(await fs.readFile(path.join(plain, part.name + ".family.json"), "utf8")) as K.IStored);
+      const plainWall: K.IStored | null = plain === undefined ? null : (JSON.parse(await fs.readFile(nodePath.join(plain, part.name + ".family.json"), "utf8")) as K.IStored);
       const plainRead: ((s: number) => number[]) | null = plainWall === null ? null : K.reader(plainWall);
       const skinRange: number[] = process.argv.find((argument: string): boolean => argument.startsWith("--skin-range="))?.slice(13).split("-").map(Number) ?? [-Infinity, Infinity];
       function own(s: number): C.P[] {
@@ -2877,7 +2876,7 @@ export namespace FamilyConicBody {
         log("family-body-tube", { part: part.name, wholeSections: wholes.size, from: wholes.size === 0 ? null : Math.min(...wholes.keys()), to: wholes.size === 0 ? null : Math.max(...wholes.keys()) });
         const smoothed: Map<number, { from: number; to: number; at: (s: number) => number }> = new Map();
         for (const [side, raw] of bySide) {
-          // A closure round the course (`IPart.around`, side 0, or 2 and -2 where a section has two) is smoothed under its lower envelope over `GAP_MM` either side: smoothed as
+          // A closure round the path (`IPart.around`, side 0, or 2 and -2 where a section has two) is smoothed under its lower envelope over `GAP_MM` either side: smoothed as
           // read, a station whose fullest shoulder fell to 0.04 between neighbours at 0.5 kept its own (the smaller is used) and its closed
           // section's area dipped by 1,200 mm2 (f1's arm at 100 mm).
           const points: { s: number; most: number }[] = Math.abs(side) === 1 ? raw : raw.map((p) => ({ s: p.s, most: Math.min(...raw.filter((q): boolean => Math.abs(q.s - p.s) <= GAP_MM).map((q): number => q.most)) }));
@@ -2941,7 +2940,7 @@ export namespace FamilyConicBody {
         }
         // `--draw-sections=<directory>@<s>,<s>...`: those stations' sections in the part's chart, one frame each
         // (`<part>.section.<s>.png`): the cut loop (grey), the reading the fit takes (black) with each folded ray's reading in red, and a
-        // 5 mm tick from the course point along +u (orange), to see what a skin reading keeps where its rays cross the skin more than once.
+        // 5 mm tick from the path point along +u (orange), to see what a skin reading keeps where its rays cross the skin more than once.
         const drawSections: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--draw-sections="))?.slice("--draw-sections=".length);
         if (drawSections !== undefined && cutLoop !== null && starred !== null) {
           const [directory, list]: string[] = drawSections.split("@");
@@ -2971,11 +2970,11 @@ export namespace FamilyConicBody {
                 }), closed: true, colour: "2f62c8" });
             }
             const camera: N.Camera = NodeCanvasCamera.fit("front", [...cutLoop, ...starred.points].map(metre), 900, 900);
-            await fs.writeFile(path.join(directory!, `${part.name}.section.${s}.png`), NodeCanvasRaster.render(camera, [], curves, "xray", `f1 | ${part.name} section at ${s} mm in its chart; loop grey, reading black, folded rays red, +u orange; ${starred.folds} of ${SKIN_RAYS} rays folded`).png);
+            await fs.writeFile(nodePath.join(directory!, `${part.name}.section.${s}.png`), NodeCanvasRaster.render(camera, [], curves, "xray", `f1 | ${part.name} section at ${s} mm in its chart; loop grey, reading black, folded rays red, +u orange; ${starred.folds} of ${SKIN_RAYS} rays folded`).png);
           }
         }
         // `--kernels`: each section's kernel point (the centre of its largest inscribed circle) in the world, and how many of 720 rays from
-        // it and from the course point cross the section more than once, to lay a course through the kernels before fitting the skin.
+        // it and from the path point cross the section more than once, to lay a path through the kernels before fitting the skin.
         if (process.argv.includes("--kernels") && cutLoop !== null) {
           const core: { point: C.P; clearance: number } = X.kernel(cutLoop);
           const world: number[] = [0, 1, 2].map((k: number): number => frame.origin[k]! + core.point[0] * frame.u[k]! + core.point[1] * frame.v[k]!);
@@ -3002,7 +3001,7 @@ export namespace FamilyConicBody {
             xy! += p[0] * p[1];
           }
           const principal: number = 0.5 * Math.atan2(2 * xy!, xx! - yy!);
-          log("family-body-kernel", { part: part.name, s, kernel: world.map(round), clearanceMm: round(core.clearance), foldsFromKernel: X.star(shifted, SKIN_RAYS, "inner")?.folds ?? -1, centroid: centroid.map(round), centroidInChart: centre.map(round), principal: round(principal), foldsFromCentroid: X.star(around, SKIN_RAYS, "inner")?.folds ?? -1, foldsFromCourse: X.star(cutLoop, SKIN_RAYS, "inner")?.folds ?? -1 });
+          log("family-body-kernel", { part: part.name, s, kernel: world.map(round), clearanceMm: round(core.clearance), foldsFromKernel: X.star(shifted, SKIN_RAYS, "inner")?.folds ?? -1, centroid: centroid.map(round), centroidInChart: centre.map(round), principal: round(principal), foldsFromCentroid: X.star(around, SKIN_RAYS, "inner")?.folds ?? -1, foldsFromPath: X.star(cutLoop, SKIN_RAYS, "inner")?.folds ?? -1 });
         }
         // `--dump-sections=<file>`: every station's section in its chart, as the fit would read it, to draw.
         if (process.argv.some((a: string): boolean => a.startsWith("--dump-sections="))) dumped.push({ s, loop: cutLoop });
@@ -3059,7 +3058,7 @@ export namespace FamilyConicBody {
           loops.push(loop);
         } else {
           // The family is the tape wall: it reads the section's convex hull. How far the skin lies inside that hull is measured apart, as relief.
-          // A loose part is measured against that hull as well: its loop need not be star-shaped about the course.
+          // A loose part is measured against that hull as well: its loop need not be star-shaped about the path.
           // A loose part's section is closed by its clip's straight chords, and a hull edge carries no vertex between its ends, so a wall
           // fitted to the vertices alone bulged past a long chord unseen: the nose's, closed at the top of its box, stood 10 mm above it.
           // Along a loose part's hull every edge carries a point at least every millimetre. So does a part's closed across an opening
@@ -3087,7 +3086,7 @@ export namespace FamilyConicBody {
             const r: number = within(phi) ? C.radius(wall, phi) : Q.radius(targetSection, phi);
             return [r * Math.cos(phi), r * Math.sin(phi)];
           });
-          // A part closed round its course (`IPart.around`): its closure is invented, not skin, so its points are no observations; the wall
+          // A part closed round its path (`IPart.around`): its closure is invented, not skin, so its points are no observations; the wall
           // across them is held only to stay on the parent's side of the opening (`F.IRow.side`). Its extremes may still be read on the
           // closure for the start: with none read there (`F.IRow.opening`), the closure's 274 to 303 degrees left the first sections' seeds
           // with phases that did not advance round the turn, refused at every station from 24 to 103 mm. Fitted as
@@ -3101,7 +3100,7 @@ export namespace FamilyConicBody {
           // A loose part's wall is its section's hull, and so was its skin, which left the hollow search nothing to find. Where hollow
           // windows are asked for (`reliefs: "auto"`), the skin is the clipped loop itself, or for a part that surrounds its pieces the
           // largest piece, and a hollow's depth is read in the section's plane along the tape's inward normal, the distance to the hull:
-          // a C-shaped section's hollows open along the C, not toward its course.
+          // a C-shaped section's hollows open along the C, not toward its path.
           const own: C.P[] = part.loose === true && part.reliefs === "auto" ? (piece ?? loop) : loop;
           skins.push(part.loose === true && (part.surround === undefined || s >= part.surround.from) && part.reliefs !== "auto" ? wall : own);
           loops.push(loop);
@@ -3147,7 +3146,7 @@ export namespace FamilyConicBody {
       if (dump !== undefined) await fs.writeFile(dump, JSON.stringify(dumped));
       if (part.skin !== undefined) log("family-body-star", { part: part.name, sections: star.length, refused: star.filter((r): boolean => r.folds !== 0).map((r): string => r.s.toFixed(1) + (r.folds < 0 ? ":outside" : ":" + r.folds)) });
       if (part.opening !== undefined) log("family-body-opening", { part: part.name, sections: new Set(closures.map((c): number => c.s)).size, from: closures[0]?.s ?? null, to: closures.at(-1)?.s ?? null, conic: closures.filter((c): boolean => c.kind === "conic").length, s: closures.filter((c): boolean => c.kind === "s").length, around: closures.filter((c): boolean => c.kind === "around").length, chord: closures.filter((c): boolean => c.kind === "chord").map((c): number => c.s), short: closures.filter((c): boolean => c.kind === "short").map((c): number => c.s), outside: closures.filter((c): boolean => c.kind === "outside").map((c): string => `${c.s} ${c.detail ?? ""}`), shoulders: closures.filter((c): boolean => c.rho !== undefined).map((c): string => `${c.s}${c.rho!.side > 0 ? "+" : "-"}:${c.rho!.most.toFixed(2)}/${c.rho!.used.toFixed(2)}`) });
-      // A part closed round its course (`IPart.around`): every fitted section's closure, how far inside its hull the course point stands
+      // A part closed round its path (`IPart.around`): every fitted section's closure, how far inside its hull the path point stands
       // (the tape wall reads radii round it), how many of its points step back in polar angle about it, and whether its own seed is a conic
       // chain the fit admits.
       if (part.around !== undefined) {
@@ -3183,7 +3182,7 @@ export namespace FamilyConicBody {
         // `--draw-closed=<directory>`: every refused fitting section drawn in its chart, one frame a station (`<part>.closed.<s>.png`):
         // the closed loop as cut (grey), the points the fit reads (the tape wall's, black where they are skin and blue where they are the
         // invented closure), the refused seed's anchors with their tangents (green ticks, 3 mm) and each arc under the margin as its
-        // chord (red); a 5 mm tick from the course point along the chart's +u (orange). And by arc under the margin: its ends' phases,
+        // chord (red); a 5 mm tick from the path point along the chart's +u (orange). And by arc under the margin: its ends' phases,
         // its chord, its meeting, how many of the fit's points lie between its ends and how many of those are closure - so a refusal
         // is read as the closure's, the skin's, or a hull edge's between them.
         const drawClosed: string | undefined = process.argv.find((a: string): boolean => a.startsWith("--draw-closed="))?.slice("--draw-closed=".length);
@@ -3226,7 +3225,7 @@ export namespace FamilyConicBody {
               { id: "u", points: [metre([0, 0]), metre([5, 0])], closed: false, colour: "e08a1c" },
             ];
             const camera: N.Camera = NodeCanvasCamera.fit("front", [...whole, ...row.points].map(metre), 900, 900);
-            await fs.writeFile(path.join(drawClosed, `${part.name}.closed.${row.s}.png`), NodeCanvasRaster.render(camera, [], curves, "xray", `f1 | ${part.name} section at ${row.s} mm in its chart; skin black, closure blue, seed green, arcs under the margin red, +u orange`).png);
+            await fs.writeFile(nodePath.join(drawClosed, `${part.name}.closed.${row.s}.png`), NodeCanvasRaster.render(camera, [], curves, "xray", `f1 | ${part.name} section at ${row.s} mm in its chart; skin black, closure blue, seed green, arcs under the margin red, +u orange`).png);
           }
         }
         for (const row of rows) {
@@ -3271,7 +3270,7 @@ export namespace FamilyConicBody {
         const refusals: string[] = train.map((row: F.IRow): string | null => C.chain(C.seed(row.points, layout), layout).fault).filter((x: string | null): x is string => x !== null);
         log("family-body-diagnose-seeds", { part: part.name, refused: refusals.length, of: train.length, first: refusals[0] ?? null });
         const seedDir: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--seed="))?.slice(7);
-        const wall: K.IStored | null = seedDir === undefined ? null : (JSON.parse(await fs.readFile(path.join(seedDir, part.name + ".family.json"), "utf8")) as K.IStored);
+        const wall: K.IStored | null = seedDir === undefined ? null : (JSON.parse(await fs.readFile(nodePath.join(seedDir, part.name + ".family.json"), "utf8")) as K.IStored);
         let knots: number[] = wall === null ? [domain[0], (domain[0] + domain[1]) / 2, domain[1]] : [domain[0], ...wall.knots.filter((k: number): boolean => k > domain[0] + 1 && k < domain[1] - 1), domain[1]];
         for (const times of process.argv.includes("--diagnose-alone") ? [] : [1, 2, 4]) {
           const result: F.IResult = F.fit(rows, knots, layout, 4);
@@ -3282,14 +3281,14 @@ export namespace FamilyConicBody {
         }
         continue;
       }
-      // `--observe`: the sections alone, every fourth one's extents in its chart and how near its hull comes to the course, and no fit.
+      // `--observe`: the sections alone, every fourth one's extents in its chart and how near its hull comes to the path, and no fit.
       if (process.argv.includes("--observe")) {
         log("family-body-sections", { part: part.name, rows: rows.filter((_: F.IRow, i: number): boolean => i % 4 === 0).map((row: F.IRow): string => row.s.toFixed(0) + " u " + Math.min(...row.points.map((p: C.P): number => p[0])).toFixed(0) + ".." + Math.max(...row.points.map((p: C.P): number => p[0])).toFixed(0) + " v " + Math.min(...row.points.map((p: C.P): number => p[1])).toFixed(0) + ".." + Math.max(...row.points.map((p: C.P): number => p[1])).toFixed(0) + " near " + Math.min(...Array.from({ length: 72 }, (_: unknown, j: number): number => C.radius(row.points, (Math.PI * j) / 36))).toFixed(0)) });
         continue;
       }
 
       // `--decompose=<directory>`: where the stored wall of an earlier run misses, by source (`FamilyConicFit.decompose`), in bands of
-      // `DECOMPOSE_BAND_MM` along the course, and no fit: its own miss; each section fitted alone (the layout's capacity); those fits carried
+      // `DECOMPOSE_BAND_MM` along the path, and no fit: its own miss; each section fitted alone (the layout's capacity); those fits carried
       // on 1, 2 and 4 times its knots (the knots' capacity), with how many stations are then inadmissible; the constraints active at it; and
       // its miss at invented points against skin points, with the invented points' share of the weight.
       // `--dump=<file>`: the observed sections as JSON, each with its station, its frame (origin, `u`, `v`), its points in that chart and
@@ -3302,7 +3301,7 @@ export namespace FamilyConicBody {
       }
       const decomposeFrom: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--decompose="))?.slice(12);
       if (decomposeFrom !== undefined) {
-        const wall: K.IStored = JSON.parse(await fs.readFile(path.join(decomposeFrom, part.name + ".family.json"), "utf8")) as K.IStored;
+        const wall: K.IStored = JSON.parse(await fs.readFile(nodePath.join(decomposeFrom, part.name + ".family.json"), "utf8")) as K.IStored;
         const margin: number = part.margin ?? F.ADMISSIBLE_MARGIN;
         const d: F.IDecomposition = F.decompose(rows, wall, wall.layout, margin, invented);
         const bands: Map<number, F.IDecomposition["rows"]> = new Map();
@@ -3366,7 +3365,7 @@ export namespace FamilyConicBody {
         const wall: K.IStored = await storedWall(reuse, part.name);
         carried ={ reliefs: [...(wall.reliefs ?? [])], tips: wall.tips };
 
-        // `--splice=<directory>@<station>`: from that station on, the knots and values of another stored wall of the same part, course and
+        // `--splice=<directory>@<station>`: from that station on, the knots and values of another stored wall of the same part, path and
         // layout replace this one's. A limb refitted for one end keeps the other end of the fit its neighbours were sewn on.
         const splice: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--splice="))?.slice(9);
         if (splice !== undefined) {
@@ -3447,7 +3446,7 @@ export namespace FamilyConicBody {
             log("family-body-window-splice", { part: part.name, window: [from, to], replaced: inside.map((k: number): number => tail.knots[k]!), knots: wall.knots.length });
           } else {
 
-          // `+<shift>`: the other wall was fitted on a course whose stations past the splice are this one's less the shift.
+          // `+<shift>`: the other wall was fitted on a path whose stations past the splice are this one's less the shift.
           const shift: number = Number(moved ?? 0);
           tail.knots = tail.knots.map((k: number): number => round(k + shift));
           tail.reliefs = (tail.reliefs ?? []).map((relief: IAutoMovieLoftRelief): IAutoMovieLoftRelief => ({ ...relief, stations: { start: round(relief.stations.start + shift), end: round(relief.stations.end + shift) } }));
@@ -3511,7 +3510,7 @@ export namespace FamilyConicBody {
         const graft: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--graft="))?.slice(8);
         if (graft !== undefined) {
           const colon: number = graft.lastIndexOf(":");
-          const donor: K.IStored = JSON.parse(await fs.readFile(path.join(graft.slice(0, colon), part.name + ".family.json"), "utf8")) as K.IStored;
+          const donor: K.IStored = JSON.parse(await fs.readFile(nodePath.join(graft.slice(0, colon), part.name + ".family.json"), "utf8")) as K.IStored;
           const fields: number[] = graft.slice(colon + 1).split(",").map(Number);
           wall.values = wall.values.map((field: number[], f: number): number[] =>
             !fields.includes(f) ? field : field.map((x: number, k: number): number => {
@@ -3539,7 +3538,7 @@ export namespace FamilyConicBody {
       const deepen: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--deepen="))?.slice(9);
       let deeper: number = 0;
       if (deepen !== undefined) {
-        const wall: K.IStored = JSON.parse(await fs.readFile(path.join(deepen, part.name + ".family.json"), "utf8")) as K.IStored;
+        const wall: K.IStored = JSON.parse(await fs.readFile(nodePath.join(deepen, part.name + ".family.json"), "utf8")) as K.IStored;
         deeper = Math.round(Math.log2(wall.layout.anchors.length / 4)) + 1;
         best = { layout: wall.layout, knots: wall.knots, values: wall.values, rows: [], training: { maximumMm: NaN, meanMm: NaN }, heldout: { maximumMm: NaN, meanMm: NaN }, fault: null, milliseconds: 0 } as unknown as F.IResult;
       }
@@ -3621,8 +3620,8 @@ export namespace FamilyConicBody {
       // stayed at 58 mm with every growth round refused; a wall refitted over changed sections starts near the wall it replaces.
       const seed: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--seed="))?.slice(7);
       // `--seed-tail=<directory>@<at>+<shift>`: the start is another stored wall from `at` on, its stations this one's less the shift (the
-      // course past `at` is that wall's course moved along by the shift), and before `at` each fitting section's own seed at knots every
-      // `GAP_MM` on the same layout, so the fit starts at that wall's layout. The arm on its ISB course is the stored arm's from the elbow
+      // path past `at` is that wall's path moved along by the shift), and before `at` each fitting section's own seed at knots every
+      // `GAP_MM` on the same layout, so the fit starts at that wall's layout. The arm on its ISB path is the stored arm's from the elbow
       // turn's end on: fitted from three knots, its window's free far end ran a shoulder to 5e-5 and every step that would move it was
       // refused (11.8 mm at 11 knots), where the stored wall is real, admitted field.
       const seedTail: string | undefined = process.argv.find((argument: string): boolean => argument.startsWith("--seed-tail="))?.slice("--seed-tail=".length);
@@ -3796,9 +3795,9 @@ export namespace FamilyConicBody {
       if (raise !== undefined) {
         const held: C.ILayout = best.layout;
         const arcs: number = held.mirror ? held.anchors.length - 1 : held.anchors.length;
-        const least: IAutoMovieHumanConicSection.Least | undefined =
+        const least: IAutoMovieHumanConicSection.ILeast | undefined =
           admitHumanConicLeast(held.least);
-        const raised: IAutoMovieHumanConicSection.Least = least?.type === "perArc"
+        const raised: IAutoMovieHumanConicSection.ILeast = least?.type === "perArc"
           ? {
               type: "perArc",
               shoulders: Array.from({ length: arcs }, (_, arc): number =>
@@ -3867,13 +3866,13 @@ export namespace FamilyConicBody {
       const stood: { knots: number[]; values: number[][] } = wholeOf(best.knots, best.values);
       const led: { knots: number[]; values: number[][] } = part.lead === undefined ? stood : { knots: [...[3, 2, 1].map((k: number): number => stood.knots[0]! - (part.lead! * k) / 3), ...stood.knots], values: stood.values.map((field: number[]): number[] => [field[0]!, field[0]!, field[0]!, ...field]) };
       const stored: string = JSON.stringify({ name: part.name, centres: part.centres.map((c: R.V): number[] => c.map(round)), halves: part.halves, up: part.up, ...(part.roll === undefined ? {} : { roll: part.roll }), layout: best.layout, knots: led.knots.map(round), values: led.values.map((field: number[], f: number): number[] => field.map((x: number): number => F.storedOf(x, C.units(best!.layout)[f]!))) });
-      await fs.writeFile(path.join(out, part.name + ".family.json"), stored);
+      await fs.writeFile(nodePath.join(out, part.name + ".family.json"), stored);
       const definition: K.IStored = JSON.parse(stored) as K.IStored;
 
       // Reliefs: fitted on the stored wall, so they also absorb what the wall leaves inside their windows.
       {
         const read: (s: number) => number[] = K.reader(definition);
-        const course: IAutoMovieViewAxis.IAxis = K.axis(definition);
+        const path: IAutoMovieViewAxis.IAxis = K.axis(definition);
         // A window the hollow search places ends at the part's tip at the latest: a relief must vanish at the pole.
         // It hands its edges over as an authored window may (`fade`): the search widens it by 30 mm and 0.45 rad past its hollow, and asked
         // for the whole height from its first free row it drew its outline on the ankle as level wrinkles.
@@ -3884,14 +3883,14 @@ export namespace FamilyConicBody {
           return (coarse === 1 || window.stations[1] > below ? window : { ...window, rows: Math.max(7, Math.round(window.rows * coarse)), columns: Math.max(7, Math.round(window.columns * coarse)) });
         }
         // `--bare`: the wall alone, no relief of any kind, for a wall that is spliced and given its reliefs in a later run (`--wall`).
-        const windows: IWindow[] = BARE ? [] : part.reliefs === "auto" ?hollowWindows(part.name, rows, skins, course, part.loose === true).map((window: H.IWindow): IWindow => ({ ...window, stations: [part.name === "auricle" ? Math.max(window.stations[0], domain[0]) : window.stations[0], Math.min(window.stations[1], part.reliefEnd ?? tip ?? Infinity)], fade: [50, 50], fadePhase: [0.6, 0.6] })) : part.reliefs.map(scaled);
+        const windows: IWindow[] = BARE ? [] : part.reliefs === "auto" ?hollowWindows(part.name, rows, skins, path, part.loose === true).map((window: H.IWindow): IWindow => ({ ...window, stations: [part.name === "auricle" ? Math.max(window.stations[0], domain[0]) : window.stations[0], Math.min(window.stations[1], part.reliefEnd ?? tip ?? Infinity)], fade: [50, 50], fadePhase: [0.6, 0.6] })) : part.reliefs.map(scaled);
 
         // Phases from 0 to a whole turn have their middle at pi, where the inward radial direction is +u, and a quarter turn on it is +v. A
-        // net over a window of phases with middle `c` casts toward the course as well: `cos(t - c) A + sin(t - c) T` is the inward radial
+        // net over a window of phases with middle `c` casts toward the path as well: `cos(t - c) A + sin(t - c) T` is the inward radial
         // direction `-(cos t u + sin t v)` at every phase `t` for `A = -(cos c u + sin c v)` and `T = sin c u - cos c v` (at `c = pi`, `u`
         // and `v`).
         const rounds: IWindow[] = (BARE ? [] : part.rounds ?? []).map((net): IWindow => {
-          const frame: IAutoMovieLoftSectionFrame = course.at((net.stations[0] + net.stations[1]) / 2);
+          const frame: IAutoMovieLoftSectionFrame = path.at((net.stations[0] + net.stations[1]) / 2);
           const phases: [number, number] = net.window?.phases ?? [0, 2 * Math.PI];
           const c: number = (phases[0] + phases[1]) / 2;
           const axis: R.V = net.window === undefined ? [frame.u[0], frame.u[1], frame.u[2]] : ([0, 1, 2].map((k: number): number => -(Math.cos(c) * frame.u[k]! + Math.sin(c) * frame.v[k]!)) as R.V);
@@ -3911,7 +3910,7 @@ export namespace FamilyConicBody {
           const earlier: IAutoMovieLoftRelief[] = [...(definition.reliefs ?? [])];
           const fitted: H.IResult = H.fit(window, rows.map((row: F.IRow, i: number): H.IRow => {
             const section: IAutoMovieViewChain.ISection = C.chain(read(row.s), definition.layout);
-            const frame: IAutoMovieLoftSectionFrame = course.at(row.s);
+            const frame: IAutoMovieLoftSectionFrame = path.at(row.s);
             function inChart(axis: readonly number[]): C.P {
               return [axis[0]! * frame.u[0] + axis[1]! * frame.u[1] + axis[2]! * frame.u[2], axis[0]! * frame.v[0] + axis[1]! * frame.v[1] + axis[2]! * frame.v[2]];
             }
@@ -3949,8 +3948,8 @@ export namespace FamilyConicBody {
             // A window that leaves grazing casts unobserved (`graze`) reads the skin's rise along the station from the uncut reference sections
             // 1 mm either side, along the in-plane normal where the cast lands.
             const slope = window.graze === undefined ? undefined : ((): ((p: C.P, normal: C.P) => number | null) => {
-              const below: C.P[] | null = R.cut(skin, course.at(row.s - 1)).loop;
-              const above: C.P[] | null = R.cut(skin, course.at(row.s + 1)).loop;
+              const below: C.P[] | null = R.cut(skin, path.at(row.s - 1)).loop;
+              const above: C.P[] | null = R.cut(skin, path.at(row.s + 1)).loop;
               return (p: C.P, normal: C.P): number | null => {
                 const a: number | null = below === null ? null : H.cast(below, p, normal);
                 const b: number | null = above === null ? null : H.cast(above, p, normal);
@@ -4022,7 +4021,7 @@ export namespace FamilyConicBody {
           // A net round the part's runs (`IPart.rounds`) is fitted again below even where it spans less than a turn (the palm's), so a stored
           // one is not carried as a hollow as well.
           // Not named `round`: a block's function declaration is hoisted through the bundle's function scope and shadowed the module's
-          // `round` everywhere above it, so the arm's course read `round` before it was set.
+          // `round` everywhere above it, so the arm's path read `round` before it was set.
           function roundsPart(relief: IAutoMovieLoftRelief): boolean {
             return rounds.some((window: IWindow): boolean => window.name === relief.name);
           }
@@ -4040,7 +4039,7 @@ export namespace FamilyConicBody {
 
         // The nets round the part come last, over whichever reliefs the wall has kept.
         fitAll(rounds.filter((window: IWindow): boolean => touching(window.stations) && (refitted === null || refitted.includes(window.name)) && !(spliced !== null && spliced.window === undefined && !process.argv.includes("--refit") && (definition.reliefs ?? []).some((relief: IAutoMovieLoftRelief): boolean => relief.name === window.name))), false);
-        await fs.writeFile(path.join(out, part.name + ".family.json"), JSON.stringify(definition));
+        await fs.writeFile(nodePath.join(out, part.name + ".family.json"), JSON.stringify(definition));
       }
       // `--against=<directory>[+<shift>]`: how far the part's skin, reliefs on and caps off, moved from another stored wall's (`stored` for
       // the Human package's), read at the same phases every 2 mm where both have fields, that wall's stations being this one's less the
@@ -4072,9 +4071,9 @@ export namespace FamilyConicBody {
           // girth (`AutoMovieHumanConicLoft.part`), so a point at the same phase on each is not the same point of the skin.
           for (const s of at) {
             let most: number = 0;
-            const ring: number[][] = Array.from({ length: 2048 }, (_: unknown, j: number): number[] => AutoMovieEngineLoftChain.point(theirs, s - shift, (2 * Math.PI * j) / 2048));
+            const ring: number[][] = Array.from({ length: 2048 }, (_: unknown, j: number): number[] => AutoMovieEngineLoftPoint.point(theirs, s - shift, (2 * Math.PI * j) / 2048));
             for (let j: number = 0; j < 128; ++j) {
-              const p: number[] = AutoMovieEngineLoftChain.point(mine, s, (2 * Math.PI * j) / 128);
+              const p: number[] = AutoMovieEngineLoftPoint.point(mine, s, (2 * Math.PI * j) / 128);
               most = Math.max(most, Math.min(...ring.map((q: number[]): number => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!))));
             }
             const key: number = Math.floor(s / 20) * 20;
@@ -4082,21 +4081,21 @@ export namespace FamilyConicBody {
           }
           return [...stretches.entries()].map(([from, most]: [number, number]): string => `${from}..${from + 20}: ${most.toFixed(3)}`);
         }
-        // How far the two courses' points and charts stand apart at the shared stations: a shift that is not the courses' own leaves a
-        // whole ring moved along the course, which reads above as skin moved wherever the part tapers.
-        const courses = at.filter((_: number, i: number): boolean => i % 20 === 0).map((s: number): string => {
+        // How far the two paths' points and charts stand apart at the shared stations: a shift that is not the paths' own leaves a
+        // whole ring moved along the path, which reads above as skin moved wherever the part tapers.
+        const paths = at.filter((_: number, i: number): boolean => i % 20 === 0).map((s: number): string => {
           const [a, b] = [K.axis(definition).at(s), K.axis(other).at(s - shift)];
           const gap: number = Math.hypot(a.origin[0]! - b.origin[0]!, a.origin[1]! - b.origin[1]!, a.origin[2]! - b.origin[2]!);
           function angle(p: readonly number[], q: readonly number[]): number {
             return (Math.acos(Math.max(-1, Math.min(1, (p[0]! * q[0]! + p[1]! * q[1]! + p[2]! * q[2]!) / (Math.hypot(p[0]!, p[1]!, p[2]!) * Math.hypot(q[0]!, q[1]!, q[2]!))))) * 180) / Math.PI;
           }
-          // The plane's normal, the course's tangent: u x v.
+          // The plane's normal, the path's tangent: u x v.
           function normal(f: IAutoMovieLoftSectionFrame): number[] {
             return [f.u[1]! * f.v[2]! - f.u[2]! * f.v[1]!, f.u[2]! * f.v[0]! - f.u[0]! * f.v[2]!, f.u[0]! * f.v[1]! - f.u[1]! * f.v[0]!];
           }
           return `${s}: ${gap.toFixed(3)} mm, u ${angle(a.u, b.u).toFixed(3)} v ${angle(a.v, b.v).toFixed(3)} tangent ${angle(normal(a), normal(b)).toFixed(3)} deg`;
         });
-        log("family-body-against", { part: part.name, against, shift, movedMmByStretch: moved(false), wallMovedMmByStretch: moved(true), courses });
+        log("family-body-against", { part: part.name, against, shift, movedMmByStretch: moved(false), wallMovedMmByStretch: moved(true), paths });
       }
       const stations: number[] = rows.map((row: F.IRow): number => row.s);
       const lofted: number = performance.now();
@@ -4118,7 +4117,7 @@ export namespace FamilyConicBody {
         // The regenerated section as a dense chart polyline; every observed skin vertex is measured to it.
         const frame: IAutoMovieLoftSectionFrame = stage.at(row.s);
         const ring: C.P[] = Array.from({ length: 512 }, (_: unknown, j: number): C.P => {
-          const p: R.V = AutoMovieEngineLoftChain.point(chain, row.s, (2 * Math.PI * j) / 512) as R.V;
+          const p: R.V = AutoMovieEngineLoftPoint.point(chain, row.s, (2 * Math.PI * j) / 512) as R.V;
           const d: R.V = [p[0] - frame.origin[0], p[1] - frame.origin[1], p[2] - frame.origin[2]];
           return [d[0] * frame.u[0] + d[1] * frame.u[1] + d[2] * frame.u[2], d[0] * frame.v[0] + d[1] * frame.v[1] + d[2] * frame.v[2]];
         });
@@ -4153,7 +4152,7 @@ export namespace FamilyConicBody {
       receipt.push({ part: part.name, domainMm: domain, sections: rows.length, skipped, trail, engine });
 
       // Display grid: every observed station by 128 phases, mirrored when the part has a twin.
-      const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
+      const rings: R.V[][] = stations.map((s: number): R.V[] => Array.from({ length: 128 }, (_: unknown, j: number): R.V => AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / 128) as R.V));
       for (const sign of part.mirrored ? [1, -1] : [1]) {
         const positions: number[] = [];
         const indices: number[] = [];
@@ -4169,7 +4168,7 @@ export namespace FamilyConicBody {
         for (const m of definition.knots.map((k: number): number => stations.reduce((a: number, b: number): number => (Math.abs(b - k) < Math.abs(a - k) ? b : a))))
           curves.push({ id: part.name + ".knot." + m + "." + sign, points: rings[stations.indexOf(m)]!.map((p: R.V): N.Point => [p[0] / 1000, p[1] / 1000, (sign * p[2]) / 1000]), closed: true, colour: "b84b29" });
       }
-      await fs.writeFile(path.join(out, "receipt.json"), JSON.stringify({ schema: "f1-family-conic-body-v1", targetMm: TARGET_MM, parts: receipt, milliseconds: performance.now() - started }, null, 2));
+      await fs.writeFile(nodePath.join(out, "receipt.json"), JSON.stringify({ schema: "f1-family-conic-body-v1", targetMm: TARGET_MM, parts: receipt, milliseconds: performance.now() - started }, null, 2));
 
       // The authored module: the same definition as TypeScript, written beside the receipt and, with --emit, into the Human package.
       // A window splice keeps the stored wall's ends: recomputed from the cut, the trunk's crown cap moved up to 4 mm at 908 to 912 mm.
@@ -4178,9 +4177,9 @@ export namespace FamilyConicBody {
       else if (tip !== null && part.even === true) definition.tips = [{ from: 2 * domain[0] - domain[1], tip: 2 * domain[0] - tip }, { from: domain[1], tip }];
       else if (tip !== null) definition.tips = [part.first !== undefined ? { from: domain[0], tip: part.first } : part.foot !== undefined ? { from: domain[0], tip: domain[0] - part.foot } : null, { from: part.cap ?? domain[1], tip, ...(part.covered === true ? { covered: true } : {}), ...(part.centre === undefined ? {} : { centre: part.centre }), ...(part.own === true ? { own: true } : {}) }];
 
-      // Cast reliefs: skin that faces along the course, which no section sees. From points of the finished surface, by station and phase,
+      // Cast reliefs: skin that faces along the path, which no section sees. From points of the finished surface, by station and phase,
       // a ray runs along the relief's axis, and its distance to the reference triangle it meets is the height there. The ear's outer face
-      // lies under its closed end and is cast back along the course on one net that closes on itself round the tip.
+      // lies under its closed end and is cast back along the path on one net that closes on itself round the tip.
       // A window splice (`--splice=<directory>@<from>..<to>`) carries the stored casts whose stations miss the window, as its other reliefs.
       // `--refit-reliefs`: only the named casts are fitted again; the others are carried as stored.
       const recast: string[] | null = carried === null ? null : (process.argv.find((argument: string): boolean => argument.startsWith("--refit-reliefs="))?.slice("--refit-reliefs=".length).split(",") ?? null);
@@ -4191,7 +4190,7 @@ export namespace FamilyConicBody {
         const first: R.V = part.centres[0]!;
         const last: R.V = part.centres.at(-1)!;
         const span: number = Math.hypot(last[0] - first[0], last[1] - first[1], last[2] - first[2]);
-        const axis: R.V = face.axis === "course" ? [(first[0] - last[0]) / span, (first[1] - last[1]) / span, (first[2] - last[2]) / span] : face.axis;
+        const axis: R.V = face.axis === "path" ? [(first[0] - last[0]) / span, (first[1] - last[1]) / span, (first[2] - last[2]) / span] : face.axis;
         const window: H.IWindow = { name: part.name + "." + face.name, stations: face.stations === "cap" ? [(part.cap ?? domain[1]) + 0.5, tip!] : face.stations, phases: face.phases ?? [0, 2 * Math.PI], axis, rows: face.rows, columns: face.columns, mirror: face.mirror === true, ...(face.phases === undefined ? { periodic: true } : {}), ...(face.turn === undefined ? {} : { turn: face.turn }), ...(face.fade === undefined ? {} : { fade: face.fade }), ...(face.fadePhase === undefined ? {} : { fadePhase: face.fadePhase }) };
         const middle: number = (window.phases[0] + window.phases[1]) / 2;
         function toward(phi: number): R.V {
@@ -4206,7 +4205,7 @@ export namespace FamilyConicBody {
             const s: number = window.stations[0] + ((window.stations[1] - window.stations[0]) * i) / along;
             const phi: number = window.phases[0] + ((window.phases[1] - window.phases[0]) * j) / about;
             if (face.observe !== undefined && s < face.observe) continue;
-            bases.push({ s, phi, p: AutoMovieEngineLoftChain.point(capped.chain, s, phi) as R.V, heldout: i % 2 === 1 });
+            bases.push({ s, phi, p: AutoMovieEngineLoftPoint.point(capped.chain, s, phi) as R.V, heldout: i % 2 === 1 });
           }
 
         // The reference triangles a ray can meet: the part's own skin within the reach of the points' box.
@@ -4298,7 +4297,7 @@ export namespace FamilyConicBody {
             const phi: number = window.phases[0] + ((window.phases[1] - window.phases[0]) * j) / about;
             if (face.observe !== undefined && s < face.observe) return "".padStart(15);
             const hit: H.IObserved | undefined = observed.find((o: H.IObserved): boolean => Math.abs(o.s - s) < 1e-9 && Math.abs(o.phi - phi) < 1e-9);
-            const p: R.V = AutoMovieEngineLoftChain.point(capped.chain!, s, phi) as R.V;
+            const p: R.V = AutoMovieEngineLoftPoint.point(capped.chain!, s, phi) as R.V;
             return (hit === undefined ? "." : hit.target.toFixed(1)).padStart(6) + ("@" + p[0].toFixed(0) + "," + p[1].toFixed(0)).padStart(9);
           }
           for (let i: number = 2; i < along; i += 4) process.stdout.write((window.stations[0] + ((window.stations[1] - window.stations[0]) * i) / along).toFixed(1).padStart(7) + Array.from({ length: 11 }, (_: unknown, k: number): string => cell(i, Math.round((about * (k + 0.5)) / 11))).join("") + "\n");
@@ -4314,25 +4313,25 @@ export namespace FamilyConicBody {
           definition.reliefs.push({ ...relief, name: relief.name + ".twin", phases: { start: -relief.phases.end, end: -relief.phases.start }, axis: flip(relief.axis), ...(relief.turn === undefined ? {} : { turn: flip(relief.turn).map((x: number): number => -x || 0) as [number, number, number] }), heights: relief.heights.map((_: number, i: number): number => relief.heights[i - (i % relief.columns) + (relief.columns - 1 - (i % relief.columns))]!) });
         }
         log("family-body-face", { part: part.name, relief: window.name, triangles: triangles.length, observed: observed.length, scalars: faced.scalars, deepestMm: round(faced.deepestMm), trainMaxMm: round(faced.trainMaxMm), heldMaxMm: round(faced.heldMaxMm) });
-        await fs.writeFile(path.join(out, part.name + ".family.json"), JSON.stringify(definition));
+        await fs.writeFile(nodePath.join(out, part.name + ".family.json"), JSON.stringify(definition));
       }
       // `--refit-reliefs`: the reliefs and casts in their stored order, so a refitted cast stands where it stood.
       if (recast !== null && carried !== null) {
         const order: Map<string, number> = new Map(carried.reliefs.map((relief: IAutoMovieLoftRelief, i: number): [string, number] => [relief.name, i]));
         definition.reliefs = [...(definition.reliefs ?? [])].sort((a: IAutoMovieLoftRelief, b: IAutoMovieLoftRelief): number => (order.get(a.name) ?? Infinity) - (order.get(b.name) ?? Infinity));
-        await fs.writeFile(path.join(out, part.name + ".family.json"), JSON.stringify(definition));
+        await fs.writeFile(nodePath.join(out, part.name + ".family.json"), JSON.stringify(definition));
       }
       // A limb layout has 4 times 2^depth anchors round the section, a bilateral one 2 times 2^depth arcs over its half.
       const anchors: number = definition.layout.anchors.length;
       const moduleText: string = emit({ ...part, domain }, definition, Math.round(Math.log2(definition.layout.mirror ? (anchors - 1) / 2 : anchors / 4)), engine, rows.length);
-      await fs.writeFile(path.join(out, moduleName(part.name) + ".ts"), moduleText);
-      await fs.writeFile(path.join(out, moduleName(part.name) + ".placing.json"), JSON.stringify(placing(definition)));
+      await fs.writeFile(nodePath.join(out, moduleName(part.name) + ".ts"), moduleText);
+      await fs.writeFile(nodePath.join(out, moduleName(part.name) + ".placing.json"), JSON.stringify(placing(definition)));
 
       // The construction's own path must admit the family too; a refused one is written beside the receipt but not into the package.
       const refused: string[] = K.refusals(definition);
       log("family-body-native", { part: part.name, admitted: refused.length === 0, refusals: refused.map((text: string): string => text.slice(0, 300)) });
       // The figure cuts no armpit slit: its fit stays here and in `FamilyConicAxillaSlit` for the armscye's observers.
-      if (process.argv.includes("--emit") && refused.length === 0 && part.name !== "axilla") await fs.writeFile(path.join(root, "packages/human/src/generation/f1", moduleName(part.name) + ".ts"), moduleText);
+      if (process.argv.includes("--emit") && refused.length === 0 && part.name !== "axilla") await fs.writeFile(nodePath.join(root, "packages/human/src/generation/f1", moduleName(part.name) + ".ts"), moduleText);
     }
 
     // Same cameras for the reference and the regenerated parts, framed on the reference.
@@ -4350,11 +4349,11 @@ export namespace FamilyConicBody {
       for (const [stage, shown, lines] of [["reference", [reference], []], ["family-clay", meshes, []], ["family-knots", meshes, curves]] as [string, N.Mesh[], N.Curve[]][]) {
         const file: string = "body." + (band === undefined ? "" : "band" + band.join("-") + ".") + view + "." + stage + ".png";
         const png: Buffer = NodeCanvasRaster.render(camera, shown, lines, "depth", "f1 | " + stage + " | " + view).png;
-        await fs.writeFile(path.join(out, file), png);
+        await fs.writeFile(nodePath.join(out, file), png);
         frames.push({ file, sha256: createHash("sha256").update(png).digest("hex") });
       }
     }
-    await fs.writeFile(path.join(out, "receipt.json"), JSON.stringify({ schema: "f1-family-conic-body-v1", targetMm: TARGET_MM, parts: receipt, frames, milliseconds: performance.now() - started }, null, 2));
+    await fs.writeFile(nodePath.join(out, "receipt.json"), JSON.stringify({ schema: "f1-family-conic-body-v1", targetMm: TARGET_MM, parts: receipt, frames, milliseconds: performance.now() - started }, null, 2));
     log("family-body-complete", { out });
   }
 
@@ -4392,12 +4391,12 @@ export namespace FamilyConicBody {
     name: string,
     rows: readonly F.IRow[],
     skins: readonly C.P[][],
-    course: IAutoMovieViewAxis.IAxis,
+    path: IAutoMovieViewAxis.IAxis,
     normal: boolean = false,
   ): H.IWindow[] {
     const deep: { s: number; phases: number[] }[] = rows.map(
       (row: F.IRow, i: number): { s: number; phases: number[] } => {
-        // Depth below the tape hull, not below the fitted wall: the wall's own misfit is not a hollow. Toward the course, or for a loose
+        // Depth below the tape hull, not below the fitted wall: the wall's own misfit is not a hollow. Toward the path, or for a loose
         // part (`normal`) in the section's plane along the hull's inward normal.
         return {
           s: row.s,
@@ -4456,7 +4455,7 @@ export namespace FamilyConicBody {
         if (run.length >= 2) {
           const centre: number = (cluster[0] + cluster[1]) / 2;
           // Widened by 0.45 rad on either side, but never to a whole turn: a window whose edges overlapped round the part drew a slit
-          // along the overlap (the leg's over the instep, after its foot was refitted on the turned course), so 0.4 rad stays between them.
+          // along the overlap (the leg's over the instep, after its foot was refitted on the turned path), so 0.4 rad stays between them.
           const pad: number = Math.max(
             0,
             Math.min(0.45, (2 * Math.PI - 0.4 - (cluster[1] - cluster[0])) / 2),
@@ -4464,7 +4463,7 @@ export namespace FamilyConicBody {
           const from: number = cluster[0] - pad;
           const to: number = cluster[1] + pad;
           const stations: [number, number] = [run[0]! - 30, run.at(-1)! + 30];
-          const frame: IAutoMovieLoftSectionFrame = course.at(
+          const frame: IAutoMovieLoftSectionFrame = path.at(
             (stations[0] + stations[1]) / 2,
           );
           const axis: [number, number, number] = [0, 1, 2].map(
@@ -4506,7 +4505,7 @@ export namespace FamilyConicBody {
     return windows;
   }
 
-  /** Reference joints the families' courses run through, by the name the datum module gives each. */
+  /** Reference joints the families' paths run through, by the name the datum module gives each. */
   const JOINTS: readonly [string, string][] = [
     ["upperarm", "upperarm_r"],
     ["lowerarm", "lowerarm_r"],
@@ -4531,10 +4530,10 @@ export namespace FamilyConicBody {
   ];
 
   /**
-   * The datum module, every joint centre the authored courses use, once, by name, and the world values read for it. The module holds no
+   * The datum module, every joint centre the authored paths use, once, by name, and the world values read for it. The module holds no
    * coordinate: each datum reads the re-based table (`AutoMovieHumanF1Placing.POINTS`) by its own name, and the values written below
    * go to `FamilyConicRebase.ts --tables --world=<out>/joints.world.json`, which enters them in their segments' frames and builds the
-   * course ends from them.
+   * path ends from them.
    */
   function joints(source: R.ISource): {
     text: string;
@@ -4544,14 +4543,14 @@ export namespace FamilyConicBody {
       'import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";',
       "",
       "/**",
-      " * f1's joint centres on the +Z side in its reference pose: the datums every authored course of the figure runs through.",
+      " * f1's joint centres on the +Z side in its reference pose: the datums every authored path of the figure runs through.",
       " *",
       " * Frame: millimetres, forward +X, up +Y, +Z the stored side. Each value is stored in the frame of the segment it belongs to",
       " * (`AutoMovieHumanF1Placing.POINTS`) and read here through the chain at the reference pose (`AutoMovieHumanF1Placement.point`), so this",
       " * module holds no coordinate. The joint centres are the reference rig's bind joint centres, read once offline by",
       " * `test/src/reference-conics/FamilyConicBody.ts --emit-joints` and re-based by `FamilyConicRebase.ts --tables`. A family names its",
-      " * course by these datums and holds no joint coordinate of its own, so a law that places the joints from a person's measurements",
-      " * replaces the table and every course follows.",
+      " * path by these datums and holds no joint coordinate of its own, so a law that places the joints from a person's measurements",
+      " * replaces the table and every path follows.",
       " */",
       "export namespace AutoMovieHumanF1Joints {",
       "  /** A point in the figure's frame, mm. */",
@@ -4588,7 +4587,7 @@ export namespace FamilyConicBody {
               : digit + " finger") +
           "'s pad: the skin's farthest point along its last segment, within " +
           PAD.reach +
-          " mm of that segment's line. Its course aims at it. */",
+          " mm of that segment's line. Its path aims at it. */",
         "  export const " +
           digit +
           "Pad: V3 = " +
@@ -4609,7 +4608,7 @@ export namespace FamilyConicBody {
       "  /** Top of the trunk's axis, above the crown. */",
       "  export const axisCrown: V3 = [0, 1705, 0];",
       "",
-      "  /** Where the leg's course ends past the ankle, in the ball of the foot. */",
+      "  /** Where the leg's path ends past the ankle, in the ball of the foot. */",
       "  export const footBall: V3 = [133, 20, 157];",
       "",
       "  /**",
@@ -4623,20 +4622,20 @@ export namespace FamilyConicBody {
         "];",
       "",
       "  /**",
-      "   * Where the arm's course starts, inside the trunk beside the armscye's plane, 35 mm above the armpit's crease and midway between the",
-      "   * shoulder's fore and aft edges. The course leaves it straight to the side, so the arm's first sections lie beside that plane.",
+      "   * Where the arm's path starts, inside the trunk beside the armscye's plane, 35 mm above the armpit's crease and midway between the",
+      "   * shoulder's fore and aft edges. The path leaves it straight to the side, so the arm's first sections lie beside that plane.",
       "   */",
       "  export const armRoot: V3 = " +
         JSON.stringify(ARM_ROOT).replaceAll(",", ", ") +
         ";",
       "",
-      "  /** The corner the arm's course turns at, round the shoulder, from straight to the side to the line down to the elbow. */",
+      "  /** The corner the arm's path turns at, round the shoulder, from straight to the side to the line down to the elbow. */",
       "  export const armTurn: V3 = " +
         JSON.stringify(ARM_TURN).replaceAll(",", ", ") +
         ";",
       "",
       "  /**",
-      "   * The helix's course, along the rim's crest from the front limb over the top and down the back to the lobule. Each inner centre is the",
+      "   * The helix's path, along the rim's crest from the front limb over the top and down the back to the lobule. Each inner centre is the",
       "   * crest read by `FamilyConicScan.ts helix` at 70, 90, 110, 130, 160, 200, 240 and 270 degrees round the ear's middle, sunk 1.8 mm toward",
       "   * the head; the two ends lie inside the ear's plate, in front under the front limb and in the lobule.",
       "   *",
@@ -4647,7 +4646,7 @@ export namespace FamilyConicBody {
       "   * within 0.3 mm all over the top and the lip is gone.",
       "   *",
       "   * On the plate (`plate`) the front limb and the top stood 1.3 to 5.7 mm outside the plate's face (a scratch probe, the signed distance from",
-      "   * the course to the plate every millimetre), so the tube hung free over the top with a gap under it and its front end was a capped tube",
+      "   * the path to the plate every millimetre), so the tube hung free over the top with a gap under it and its front end was a capped tube",
       "   * in the air. The two top centres are moved 1.2 mm toward the plate's nearest point, so the tube crosses the plate along the top; the",
       "   * front limb is sunk 2 mm and carried on down the helix's crus into the head, its first centre [16, 1578, 72] under the crus's skin,",
       "   * so its front end is buried in the head. Its lower limb from 1,570 to 1,555 mm stands 1 mm farther out, clear of the antihelix (below).",
@@ -4655,42 +4654,42 @@ export namespace FamilyConicBody {
       "  export const helix: V3[] = [[16, 1578, 72], [17, 1586, 77], [15.61, 1596.61, 82.01], [6.56, 1598.26, 88.17], [-1.09, 1593.75, 93.0], [-3.8, 1584.8, 94.6], [-3.8, 1575.9, 92.6], [-0.8, 1569.2, 91.9], [2.3, 1563.8, 90.2], [7, 1555.5, 86.3], [13, 1551, 81]];",
       "",
       "  /**",
-      "   * The ear's plate's course, along the auricle's long axis from below the lobule to above the helix's top, through the middle of the plate's",
+      "   * The ear's plate's path, along the auricle's long axis from below the lobule to above the helix's top, through the middle of the plate's",
       "   * lens at each station: the lens is the auricle's cranial skin and the floor of its hollows, read off the reference's sections square",
-      "   * to the course (`FamilyConicBody.ts plate --kernels`, which also gives each lens's centroid in its chart). Laid through those centroids",
-      "   * where it can be, with the turn at 1,566 mm 2 mm farther back than they stand, since there the lens is 4 mm thin and the course fell",
+      "   * to the path (`FamilyConicBody.ts plate --kernels`, which also gives each lens's centroid in its chart). Laid through those centroids",
+      "   * where it can be, with the turn at 1,566 mm 2 mm farther back than they stand, since there the lens is 4 mm thin and the path fell",
       "   * on its floor, and its last leg aimed 5 mm behind the top lenses' centroids: on the leg through them (to [13, 1600, 80.5]) the planes",
       "   * leaned 30 degrees forward and three of them cut the helix's front limb with the plate, a lens three times as long. The last centre",
-      "   * stands under the helix's top (its course 88.6 mm out at 1,599.3 mm), so the plate's top cap closes into the tube: ended at",
+      "   * stands under the helix's top (its path 88.6 mm out at 1,599.3 mm), so the plate's top cap closes into the tube: ended at",
       "   * [8, 1602, 80.5] the cap closed 8 mm inside the tube's line and its square end showed under the helix's arch (`ear.left`). Every",
-      "   * section holds the course.",
+      "   * section holds the path.",
       "   */",
       "  export const plate: V3[] = [[22.5, 1538, 69.8], [16, 1550, 72], [-1, 1566, 77.5], [1.5, 1580, 79.5], [7.5, 1605, 87]];",
       "",
       "  /**",
-      "   * The antihelix's course, along its crest from its lower end at the antitragus up its body and on along its superior crus to the",
+      "   * The antihelix's path, along its crest from its lower end at the antitragus up its body and on along its superior crus to the",
       "   * helix's top. Each centre is a crest read by `FamilyConicScan.ts helix 79 7 ridges` (side distance over the auricle's least-squares plane",
       "   * `z = 26.36 - 0.651 x + 0.041 y`, from the concha's middle [13, 1568] and the fossa's [9, 1587]), sunk 2.2 mm, the tube's radius, along",
       "   * that plane's normal `(0.545, -0.034, 0.838)` toward the head, so the tube's top stands on the crest. The upper end stops 3 mm short",
       "   * of the crest's last reading, sunk 1.5 mm more, inside the plate and more than 2.5 mm clear of the helix's tube and blend: carried into",
       "   * the helix's tube, the antihelix's merge curve crossed the helix's blend and no rail stood beside it, so the two tubes' blends must not",
-      "   * meet. The lower two are sunk 2 and 1.5 mm more: measured against the plate (a scratch probe, the signed distance from the course to",
-      "   * the plate's surface every millimetre), the course runs 0 to 1.2 mm outside the plate's face along the body and 0.1 mm inside it at its",
-      "   * lower end, where the merge's walk was lost; sunk, the end stands 2 mm inside. Measured along both whole courses (a scratch probe), the",
+      "   * meet. The lower two are sunk 2 and 1.5 mm more: measured against the plate (a scratch probe, the signed distance from the path to",
+      "   * the plate's surface every millimetre), the path runs 0 to 1.2 mm outside the plate's face along the body and 0.1 mm inside it at its",
+      "   * lower end, where the merge's walk was lost; sunk, the end stands 2 mm inside. Measured along both whole paths (a scratch probe), the",
       "   * antihelix's body overlapped the helix's lower limb by up to 0.7 mm at 1,563 to 1,570 mm and stood within 2.5 mm of it from 1,561 to",
       "   * 1,577 mm, so their blends met: the lower four centres stand 2 mm farther in along the plate and the helix's lower limb 1 mm farther",
       "   * out, the antihelix 1.5 mm and the helix's limb 2 mm round there, and the two tubes stay at least 2.95 mm apart everywhere.",
       "   */",
       "  export const antihelix: V3[] = [[6.2, 1559.8, 76.9], [6.3, 1562.6, 80.2], [4.6, 1568.1, 85.8], [3.4, 1574.6, 86.8], [3.2, 1582.1, 87.7], [4.8, 1588.1, 85.0], [4.6, 1590.0, 83.4]];",
       "",
-      "  /** Where the nose's course starts, inside the face 5 mm behind the frontal plane through the alar grooves. */",
+      "  /** Where the nose's path starts, inside the face 5 mm behind the frontal plane through the alar grooves. */",
       "  export const noseRoot: V3 = [108, 1556, 0];",
       "",
-      "  /** Where the nose's course ends, straight forward past its tip. */",
+      "  /** Where the nose's path ends, straight forward past its tip. */",
       "  export const noseTip: V3 = [140, 1556, 0];",
       "",
       "  /**",
-      "   * Where the course of the concha's bowl starts, over the bowl's deepest point, 6 mm deeper than read off the leaf: the cutter stood",
+      "   * Where the path of the concha's bowl starts, over the bowl's deepest point, 6 mm deeper than read off the leaf: the cutter stood",
       "   * 6 mm shallower than the reference's floor and closed in a rounded cap at 71 mm (EA2), and its walls met the head only inside that cap,",
       "   * where no seed is sought (a scratch probe along its four quarter lines).",
       "   */",
@@ -4700,75 +4699,75 @@ export namespace FamilyConicBody {
       "  export const conchaTip: V3 = [16.5, 1563, 54];",
       "",
       "  /**",
-      "   * Where the breast's course starts, inside the chest 30 mm behind the dome's top along the skin's normal there: the top is the skin's",
+      "   * Where the breast's path starts, inside the chest 30 mm behind the dome's top along the skin's normal there: the top is the skin's",
       "   * point farthest along that normal, and the normal the vector area of the skin within 12 mm of the top.",
       "   */",
       "  export const breastRoot: V3 = " +
         JSON.stringify(BREAST_ROOT).replaceAll(",", ", ") +
         ";",
       "",
-      "  /** Where the breast's course ends, along the same normal 8 mm past the top. */",
+      "  /** Where the breast's path ends, along the same normal 8 mm past the top. */",
       "  export const breastTip: V3 = " +
         JSON.stringify(BREAST_TIP).replaceAll(",", ", ") +
         ";",
       "",
-      "  /** Where a nostril's course starts, below the nose under the middle of the nostril's mouth. */",
+      "  /** Where a nostril's path starts, below the nose under the middle of the nostril's mouth. */",
       "  export const nostrilRoot: V3 = [127.1, 1540.4, 7.7];",
       "",
-      "  /** Where a nostril's course ends, straight up inside the nose. */",
+      "  /** Where a nostril's path ends, straight up inside the nose. */",
       "  export const nostrilTip: V3 = [119.1, 1560.4, 7.7];",
       "",
       "  /**",
-      "   * Where the arm's and the hand's courses end: 40 mm past the middle finger's first joint along the mean direction of the four fingers'",
+      "   * Where the arm's and the hand's paths end: 40 mm past the middle finger's first joint along the mean direction of the four fingers'",
       "   * first segments (`toward(middle1, [[index1, index2], [middle1, middle2], [ring1, ring2], [pinky1, pinky2]], 40)` at the reference",
       "   * pose), a point of the hand, about which the palm's sections past the knuckles are read.",
       "   */",
       '  export const handEnd: V3 = AutoMovieHumanF1Placement.point("handEnd");',
       "",
       "  /**",
-      "   * Where the leg's course ends: 40 mm past the ball of the foot along the mean direction of the five toes' first segments",
+      "   * Where the leg's path ends: 40 mm past the ball of the foot along the mean direction of the five toes' first segments",
       "   * (`toward(footBall, [[bigtoe1, bigtoe2], ..., [littletoe1, littletoe2]], 40)` at the reference pose), a point of the foot.",
       "   */",
       '  export const footEnd: V3 = AutoMovieHumanF1Placement.point("footEnd");',
       "",
-      "  /** Where the index finger's course ends: 4 mm past its pad's far point on the line from its last joint (`beyond(index3, indexPad, 4)`), a point of its distal phalanx. */",
+      "  /** Where the index finger's path ends: 4 mm past its pad's far point on the line from its last joint (`beyond(index3, indexPad, 4)`), a point of its distal phalanx. */",
       '  export const indexEnd: V3 = AutoMovieHumanF1Placement.point("indexEnd");',
       "",
-      "  /** Where the middle finger's course ends: `beyond(middle3, middlePad, 4)`, a point of its distal phalanx. */",
+      "  /** Where the middle finger's path ends: `beyond(middle3, middlePad, 4)`, a point of its distal phalanx. */",
       '  export const middleEnd: V3 = AutoMovieHumanF1Placement.point("middleEnd");',
       "",
-      "  /** Where the ring finger's course ends: `beyond(ring3, ringPad, 4)`, a point of its distal phalanx. */",
+      "  /** Where the ring finger's path ends: `beyond(ring3, ringPad, 4)`, a point of its distal phalanx. */",
       '  export const ringEnd: V3 = AutoMovieHumanF1Placement.point("ringEnd");',
       "",
-      "  /** Where the pinky finger's course ends: `beyond(pinky3, pinkyPad, 4)`, a point of its distal phalanx. */",
+      "  /** Where the pinky finger's path ends: `beyond(pinky3, pinkyPad, 4)`, a point of its distal phalanx. */",
       '  export const pinkyEnd: V3 = AutoMovieHumanF1Placement.point("pinkyEnd");',
       "",
-      "  /** Where the thumb's course ends: `beyond(thumb3, thumbPad, 4)`, a point of its distal phalanx. */",
+      "  /** Where the thumb's path ends: `beyond(thumb3, thumbPad, 4)`, a point of its distal phalanx. */",
       '  export const thumbEnd: V3 = AutoMovieHumanF1Placement.point("thumbEnd");',
       "",
-      "  /** Where the big toe's course ends: `beyond(bigtoe2, bigtoePad, 4)`, a point of its distal segment. */",
+      "  /** Where the big toe's path ends: `beyond(bigtoe2, bigtoePad, 4)`, a point of its distal segment. */",
       '  export const bigtoeEnd: V3 = AutoMovieHumanF1Placement.point("bigtoeEnd");',
       "",
-      "  /** Where the index toe's course ends: `beyond(indextoe2, indextoePad, 4)`, a point of its distal segment. */",
+      "  /** Where the index toe's path ends: `beyond(indextoe2, indextoePad, 4)`, a point of its distal segment. */",
       '  export const indextoeEnd: V3 = AutoMovieHumanF1Placement.point("indextoeEnd");',
       "",
-      "  /** Where the middle toe's course ends: `beyond(middletoe2, middletoePad, 4)`, a point of its distal segment. */",
+      "  /** Where the middle toe's path ends: `beyond(middletoe2, middletoePad, 4)`, a point of its distal segment. */",
       '  export const middletoeEnd: V3 = AutoMovieHumanF1Placement.point("middletoeEnd");',
       "",
-      "  /** Where the ring toe's course ends: `beyond(ringtoe2, ringtoePad, 4)`, a point of its distal segment. */",
+      "  /** Where the ring toe's path ends: `beyond(ringtoe2, ringtoePad, 4)`, a point of its distal segment. */",
       '  export const ringtoeEnd: V3 = AutoMovieHumanF1Placement.point("ringtoeEnd");',
       "",
-      "  /** Where the little toe's course ends: `beyond(littletoe2, littletoePad, 4)`, a point of its distal segment. */",
+      "  /** Where the little toe's path ends: `beyond(littletoe2, littletoePad, 4)`, a point of its distal segment. */",
       '  export const littletoeEnd: V3 = AutoMovieHumanF1Placement.point("littletoeEnd");',
       "",
       "  /**",
-      "   * The course of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as",
+      "   * The path of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as",
       "   * `test/src/reference-conics/FamilyConicBody.ts` laid it (`AXILLA`); points of the thorax, on whose side the slit was read. The figure",
       "   * cuts no slit; the armscye's observers read the reference's slit along it (`FamilyConicAxillaSlit`).",
       "   */",
       '  export const axilla: V3[] = AutoMovieHumanF1Placement.points("axilla");',
       "",
-      "  /** The course of the vault cutter (`AutoMovieHumanF1Vault`, a constructed form outside the body), as `FamilyConicBody.ts` laid it (`VAULT`); points of the thorax. */",
+      "  /** The path of the vault cutter (`AutoMovieHumanF1Vault`, a constructed form outside the body), as `FamilyConicBody.ts` laid it (`VAULT`); points of the thorax. */",
       '  export const vault: V3[] = AutoMovieHumanF1Placement.points("vault");',
       "",
       "  /**",
@@ -4779,13 +4778,13 @@ export namespace FamilyConicBody {
       "   */",
       '  export const breastFan: V3 = AutoMovieHumanF1Placement.point("breastFan");',
       "",
-      "  /** The point `length` millimetres past `b` on the line from `a` through `b`: where a digit's course ends beyond its last joint. */",
+      "  /** The point `length` millimetres past `b` on the line from `a` through `b`: where a digit's path ends beyond its last joint. */",
       "  export function beyond(a: V3, b: V3, length: number): V3 {",
       "    const d: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);",
       "    return [b[0] + ((b[0] - a[0]) * length) / d, b[1] + ((b[1] - a[1]) * length) / d, b[2] + ((b[2] - a[2]) * length) / d];",
       "  }",
       "",
-      "  /** The point `length` millimetres past `from` along the mean of the unit directions of `segments`: where a limb's course runs on past its knuckles toward its digits. */",
+      "  /** The point `length` millimetres past `from` along the mean of the unit directions of `segments`: where a limb's path runs on past its knuckles toward its digits. */",
       "  export function toward(from: V3, segments: [V3, V3][], length: number): V3 {",
       "    const sum: number[] = [0, 0, 0];",
       "    for (const [a, b] of segments) {",
@@ -4843,8 +4842,8 @@ export namespace FamilyConicBody {
   }
 
   /**
-   * The station interval a part can be fitted on: the longest run of stations, 1 mm apart along the course, whose cut is one
-   * loop round the course with an area at most twice the median of the course's outer half. Where the part runs into its
+   * The station interval a part can be fitted on: the longest run of stations, 1 mm apart along the path, whose cut is one
+   * loop round the path with an area at most twice the median of the path's outer half. Where the part runs into its
    * parent the loop takes the parent in and its area jumps, which ends the run.
    */
   function span(
@@ -4942,8 +4941,8 @@ export namespace FamilyConicBody {
         : [
             'import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";',
           ]),
-      // The joints are imported only when the course names them; a course written as numbers leaves the import unused.
-      ...(part.course.includes("J.")
+      // The joints are imported only when the path names them; a path written as numbers leaves the import unused.
+      ...(part.path.includes("J.")
         ? ['import { AutoMovieHumanF1Joints } from "../AutoMovieHumanF1Joints";']
         : []),
       // The placing fields read the re-based table (`AutoMovieHumanF1Placing`), which `FamilyConicRebase.ts --tables` writes; their world
@@ -4959,9 +4958,9 @@ export namespace FamilyConicBody {
           : "") +
         ".",
       " *",
-      " * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The course runs",
+      " * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs",
       " * through `centres` with a turn of half length `halves` at each joint; stations are arclength from the first centre and each",
-      " * section lies in the plane normal to the course, charted by `u` (carried from `up` by the course's rotations) and `v`.",
+      " * section lies in the plane normal to the path, charted by `u` (carried from `up` by the path's rotations) and `v`.",
       " *",
       " * Every row of `values` is one section field of `AutoMovieHumanConicSection` at the shared `knots`, a natural cubic between",
       " * them: the section is a chain of conics through its four extremes" +
@@ -4976,8 +4975,8 @@ export namespace FamilyConicBody {
       (part.skin === undefined
         ? " * (the path of a taut tape)."
         : part.air !== undefined
-          ? " * read along rays from the course: the air round the course point, capped under the band it cuts and drawn in from the walls."
-          : " * read along rays from the course, so it is star-shaped about it.") +
+          ? " * read along rays from the path: the air round the path point, capped under the band it cuts and drawn in from the walls."
+          : " * read along rays from the path, so it is star-shaped about it.") +
         (family.layout.mirror
           ? " Its front and back extremes stand on the median line and its +v half is reflected in it."
           : ""),
@@ -4988,7 +4987,7 @@ export namespace FamilyConicBody {
           : part.whole === true
             ? "body and head"
             : "body") +
-        " cut by this course's own planes over stations " +
+        " cut by this path's own planes over stations " +
         part.domain[0] +
         " to " +
         part.domain[1] +
@@ -5017,7 +5016,7 @@ export namespace FamilyConicBody {
       "export const " + name + ": AutoMovieHumanConicLoft.IFamily = {",
       "  name: " + JSON.stringify(family.name) + ",",
       "  centres: " +
-        part.course.replaceAll("J.", "AutoMovieHumanF1Joints.") +
+        part.path.replaceAll("J.", "AutoMovieHumanF1Joints.") +
         ",",
       "  halves: " + JSON.stringify(family.halves).replaceAll(",", ", ") + ",",
       "  up: AutoMovieHumanF1Placement.direction(" +
@@ -5026,7 +5025,7 @@ export namespace FamilyConicBody {
       ...(family.roll === undefined
         ? []
         : [
-            "  // The chart's roll about the course, radians at its own knots (`AutoMovieHumanConicLoft.IFamily.roll`).",
+            "  // The chart's roll about the path, radians at its own knots (`AutoMovieHumanConicLoft.IFamily.roll`).",
             "  roll: { knots: " +
               JSON.stringify(family.roll.knots).replaceAll(",", ", ") +
               ", values: " +
@@ -5286,7 +5285,7 @@ export namespace FamilyConicBody {
    * `--splice`, `--seed`, `--seed-tail`, `--target-wall` and `--against`.
    */
   async function storedWall(directory: string, name: string): Promise<K.IStored> {
-    if (directory !== "stored") return JSON.parse(await fs.readFile(path.join(directory, name + ".family.json"), "utf8")) as K.IStored;
+    if (directory !== "stored") return JSON.parse(await fs.readFile(nodePath.join(directory, name + ".family.json"), "utf8")) as K.IStored;
     const family: K.IStored | undefined = AutoMovieHumanF1.FAMILIES.map((member: IAutoMovieHumanF1.IMember): K.IStored => member.family).find((candidate: K.IStored): boolean => candidate.name === name);
     if (family === undefined) throw new Error("no stored family " + name);
     return JSON.parse(JSON.stringify(family)) as K.IStored;
@@ -5459,16 +5458,16 @@ export namespace FamilyConicBody {
       const side: number = Math.sign(e1[1] + e2[1]) || 1;
 
       const t1: C.P = unit(step(k, -1), e1), t2: C.P = unit(e2, step((k + 1) % out.length, 1));
-      // Round the course (`IPart.around`): two arcs through a far point M at the opening's middle direction from the course point, its
+      // Round the path (`IPart.around`): two arcs through a far point M at the opening's middle direction from the path point, its
       // tangent square to the radius there, at a share of the kept skin's mean radius.
-      // Round the course (`IPart.around`): the buried arc is the part's own tube continued (`FamilyConicClosure.continued`), the
+      // Round the path (`IPart.around`): the buried arc is the part's own tube continued (`FamilyConicClosure.continued`), the
       // radius of its nearest whole section at each phase of the opening, brought to the kept skin's radius and direction at both
       // ends. A far point scaled to the kept skin's mean radius, which this replaces, knew neither the part's own section nor its
       // neighbour: it turned corners at parting planes (f1's toes, its middle finger), swung out through the host's skin where the
       // kept skin's ends diverge (the arm's root, a horn in front of the chest), and each rule added to it moved the refusal to
       // another arc. Where the continuation's premises fail the opening is named in the report and closed across its chord below.
       if (around !== undefined && tube !== undefined) {
-        // A ray's kept skin ends where it stops advancing round its course. At a web's floor, and where two digits are pressed on each
+        // A ray's kept skin ends where it stops advancing round its path. At a web's floor, and where two digits are pressed on each
         // other, the skin before the parting plane turns back toward the neighbour and runs into the groove between them: that
         // stretch is the web's, which a composed end reads as the valley of the two walls' union and gives to its bands, and no
         // child's round. So each end of the kept skin is taken back to its last point that still advances (the skin's direction
@@ -5490,11 +5489,11 @@ export namespace FamilyConicBody {
         }
         report?.("outside", `continued: ${made}`, span);
       }
-      // Round the course with no tube to continue (`IPart.around` on a part that is never whole, the face's eye, lips and nose, whose
-      // kept skin is a front arc on the wall): the dropped stretch runs round the course point the loop's own way, from the exit's phase
+      // Round the path with no tube to continue (`IPart.around` on a part that is never whole, the face's eye, lips and nose, whose
+      // kept skin is a front arc on the wall): the dropped stretch runs round the path point the loop's own way, from the exit's phase
       // to the entry's, and the closure is the polar cubic Hermite of the radius over that sweep with the kept skin's radius and its
-      // slope at both ends, so it meets the skin with its tangent and keeps the course inside. It is buried in the wall and observes
-      // nothing. Closed across the chord or by the conic instead, every section of these parts left its course point outside.
+      // slope at both ends, so it meets the skin with its tangent and keeps the path inside. It is buried in the wall and observes
+      // nothing. Closed across the chord or by the conic instead, every section of these parts left its path point outside.
       if (around !== undefined && tube === undefined) {
         const CLOSURE_LEAN: number = Math.PI / 4;
         const a: number = Math.atan2(e1[1], e1[0]);
@@ -5502,7 +5501,7 @@ export namespace FamilyConicBody {
         const [r1, r2]: number[] = [Math.hypot(e1[0], e1[1]), Math.hypot(e2[0], e2[1])];
         // dr/dphi of the skin at an end: its tangent's radial over its circumferential part, times the radius, the skin's lean off the
         // circle held within `CLOSURE_LEAN` either way. The Hermite's end terms grow with the sweep: where the eye's lids leave their
-        // kept arc almost straight out from the course, the unheld slope swung the closure 95 mm behind a kept skin 15 mm out.
+        // kept arc almost straight out from the path, the unheld slope swung the closure 95 mm behind a kept skin 15 mm out.
         function slope(at: C.P, along: C.P): number {
           const radial: number = (along[0] * at[0] + along[1] * at[1]) / Math.hypot(at[0], at[1]);
           const turn: number = (along[1] * at[0] - along[0] * at[1]) / Math.hypot(at[0], at[1]);
@@ -5518,7 +5517,7 @@ export namespace FamilyConicBody {
           const r: number = Math.max(CLOSURE_LEAST, h00 * r1 + h10 * sweep * m1 + h01 * r2 + h11 * sweep * m2);
           made.push([r * Math.cos(a + sweep * t), r * Math.sin(a + sweep * t)]);
         }
-        report?.("around", `polar round the course over ${((sweep * 180) / Math.PI).toFixed(0)} degrees`);
+        report?.("around", `polar round the path over ${((sweep * 180) / Math.PI).toFixed(0)} degrees`);
         return made;
       }
       const plain = meet(e1, t1, e2, [-t2[0], -t2[1]]);
@@ -5547,7 +5546,7 @@ export namespace FamilyConicBody {
       report?.(contained(twin.points) ? "s" : "outside", contained(twin.points) ? undefined : `s: ${leaves(twin.points)}`, [Math.atan2(e1[1], e1[0]), Math.atan2(e2[1], e2[0])], { side, most: twin.most, used: twin.used });
       return twin.points;
     }
-    // Where the stretch left out was cut away by `round`, a surface of revolution about the course, the loop closes along that surface's
+    // Where the stretch left out was cut away by `round`, a surface of revolution about the path, the loop closes along that surface's
     // circle instead of the chord: the circle is the wall there, and a chord across it leaves the hull a corner where the chord meets the
     // skin. One point every 2 degrees, its radius running from the exit's to the entry's.
     const closed: C.P[] = [];

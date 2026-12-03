@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanDining,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanDining } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * Open a refrigerator's fresh-food door by its handle, let go and look at one
@@ -19,30 +19,38 @@ import { HumanBound } from "../../law/internal/HumanBound";
  * nonfinite.
  */
 export function inspectRefrigerator<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(
   chain: Chain,
   scene: IAutoMovieMotionHumanDining.IInspectRefrigerator,
 ): Chain {
-  const swing: number = HumanBound.above("swing", scene.swing, 0, "deg");
+  const swing: number = AutoMovieMotionHumanRefusal.Bound.above("swing", scene.swing, 0, "deg");
   return chain
-    .act("operate", {
-      ...(scene.hand === undefined ? {} : { hand: scene.hand }),
-      kind: {
-        kind: "hinge",
-        at: {
-          kind: "prop",
-          subject: scene.refrigerator,
-          point: "fridgeHandle",
+    .play({
+      name: "operate",
+      template: AutoMovieMotionHumanAffordance.operate,
+      params: {
+        ...(scene.hand === undefined ? {} : { hand: scene.hand }),
+        kind: {
+          kind: "hinge",
+          at: {
+            kind: "prop",
+            subject: scene.refrigerator,
+            point: "fridgeHandle",
+          },
+          swing,
         },
-        swing,
       },
     })
-    .act("look", {
-      target: {
-        kind: "prop",
-        subject: scene.refrigerator,
-        point: `shelf${scene.shelf}`,
+    .play({
+      name: "look",
+      template: AutoMovieMotionHumanEveryday.look,
+      params: {
+        target: {
+          kind: "prop",
+          subject: scene.refrigerator,
+          point: `shelf${scene.shelf}`,
+        },
       },
     });
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 import fs from "node:fs";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicFit as F } from "./FamilyConicFit";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
@@ -68,7 +68,7 @@ export namespace FamilyConicRelief {
 
     /**
      * Least angle between a cast and the skin's tangent plane, degrees, for the cast to be observed; absent, any. The angle is judged on the
-     * skin's 3D normal (`IRow.slope`), since a section's chart sees only its in-plane part: where the skin faces along the course, a cast in
+     * skin's 3D normal (`IRow.slope`), since a section's chart sees only its in-plane part: where the skin faces along the path, a cast in
      * the section plane runs along it and measures where an edge-on face begins, not how deep the skin lies, and the net builds a cliff there
      * (lofting.md, Composition before lofting: "Leave unobserved an observation whose cast meets the skin at a grazing angle"). Over the
      * shoulder's up-facing slope `trunk.chest.side`'s casts met the skin 4 to 13 degrees from its plane with heights of 8 to 23 mm and drew
@@ -78,10 +78,10 @@ export namespace FamilyConicRelief {
 
     /**
      * Least angle between the section plane and the skin where a cast lands, degrees, for the cast to be observed; absent, any. It is read
-     * from the skin's rise along the station (`IRow.slope`): the angle is that between the skin's 3D normal and the course. Where the skin
-     * faces along the course the plane cuts it at a shallow angle, the cut moves far within a millimetre of station, and the section's loop
+     * from the skin's rise along the station (`IRow.slope`): the angle is that between the skin's 3D normal and the path. Where the skin
+     * faces along the path the plane cuts it at a shallow angle, the cut moves far within a millimetre of station, and the section's loop
      * there is not a sampling of the skin a cast in it can see (lofting.md, Composition before lofting: "A relief's cast must see the skin it
-     * carries"). Such skin is a cast's along the course, such as the shoulder's straight down.
+     * carries"). Such skin is a cast's along the path, such as the shoulder's straight down.
      */
     plane?: number;
 
@@ -542,7 +542,7 @@ export namespace FamilyConicRelief {
           ].join("\t"),
         );
       fs.writeFileSync(
-        path.join(dumpDir!, window.name + ".samples.tsv"),
+        nodePath.join(dumpDir!, window.name + ".samples.tsv"),
         lines.join("\n") + "\n",
       );
     }

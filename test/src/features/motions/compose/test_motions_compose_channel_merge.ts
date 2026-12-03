@@ -3,9 +3,9 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import {
-  motionHumanChannel
-} from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
+import { humanChannelCovers } from "../../../../../packages/motions/src/compose/internal/humanChannelCovers";
+import { humanChannelClaims } from "../../../../../packages/motions/src/compose/internal/humanChannelClaims";
+import { prepareHumanChannelMerge } from "../../../../../packages/motions/src/compose/internal/prepareHumanChannelMerge";
 import { TestValidator } from "@nestia/e2e";
 
 /** A goal at a height, planted or not. */
@@ -81,14 +81,14 @@ const WAVE: IAutoMovieMotionHumanPosture = {
  *    fingers.
  * 6. A prepared merge copies its claims and retains their ownership across reverse
  *    input order, including a previously unobserved owned joint.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes unilateral and bilateral overlay ownership, cleared owned values, a single digit, and prepared reads after claim changes.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the direct and prepared channel merge owners on distinct base and overlay postures and checks field identities across a reversed sample order.
+ * @evidence contracts/development/testing.md#independent-expectations Authored references identify which source owns each joint or limb. The absent wave forearm clears that owned slot, while the base's planted foot, root and unclaimed arm keep their original values.
  */
 export function test_motions_compose_channel_merge(): void {
   // 1. A one-hand wave.
-  const waved: IAutoMovieMotionHumanPosture = motionHumanChannel.merge(
-    WALK,
-    WAVE,
-    ["rightArm", "rightHand"],
-  );
+  const waved: IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(["rightArm", "rightHand"])(WALK, WAVE);
   TestValidator.predicate(
     "the wave takes the right arm and keeps the walk's support",
     waved.joints.rightUpperArm === WAVE.joints.rightUpperArm &&
@@ -113,7 +113,7 @@ export function test_motions_compose_channel_merge(): void {
 
   // 3. A two-hand clap.
   const clapped: IAutoMovieMotionHumanPosture =
-    motionHumanChannel.merge(WALK, WAVE, ["leftArm", "rightArm"]);
+    prepareHumanChannelMerge(["leftArm", "rightArm"])(WALK, WAVE);
   TestValidator.predicate(
     "the clap takes both arms and keeps the legs",
     clapped.joints.leftUpperArm === WAVE.joints.leftUpperArm &&
@@ -127,7 +127,7 @@ export function test_motions_compose_channel_merge(): void {
 
   // 4. One digit.
   const pointed: IAutoMovieMotionHumanPosture =
-    motionHumanChannel.merge(WALK, WAVE, ["rightIndex"]);
+    prepareHumanChannelMerge(["rightIndex"])(WALK, WAVE);
   TestValidator.predicate(
     "a digit claim takes the digit alone",
     pointed.joints.rightIndexProximal === WAVE.joints.rightIndexProximal &&
@@ -138,19 +138,19 @@ export function test_motions_compose_channel_merge(): void {
   // 5. Coverage.
   TestValidator.predicate(
     "trunk turn and hand coverage",
-    motionHumanChannel.covers(["trunkTurn"], "spine") &&
-      !motionHumanChannel.covers(["trunkTurn"], "leftShoulder") &&
-      motionHumanChannel.covers(["leftHand"], "leftThumbDistal") &&
-      !motionHumanChannel.covers(["leftHand"], "leftLowerArm") &&
-      motionHumanChannel.claims(["rightHand"], "rightIndex"),
+    humanChannelCovers(["trunkTurn"], "spine") &&
+      !humanChannelCovers(["trunkTurn"], "leftShoulder") &&
+      humanChannelCovers(["leftHand"], "leftThumbDistal") &&
+      !humanChannelCovers(["leftHand"], "leftLowerArm") &&
+      humanChannelClaims(["rightHand"], "rightIndex"),
   );
 
   const claims: AutoMovieMotionHumanChannelClaim[] = [
     "rightIndex",
     "trunkTurn",
   ];
-  const prepared: ReturnType<typeof motionHumanChannel.prepareMerge> =
-    motionHumanChannel.prepareMerge(claims);
+  const prepared: ReturnType<typeof prepareHumanChannelMerge> =
+    prepareHumanChannelMerge(claims);
   claims.push("leftLeg");
   const first: IAutoMovieMotionHumanPosture = prepared(WALK, WAVE);
   const second: IAutoMovieMotionHumanPosture = prepared(WAVE, WALK);

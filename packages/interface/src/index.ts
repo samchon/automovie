@@ -1,11 +1,13 @@
 export type * from "./analysis";
 export type * from "./architecture";
 export type * from "./authoring";
+export type * from "./buildup";
 export type * from "./cinematics";
 export type * from "./color";
 export type * from "./construction";
 export type * from "./core";
 export type * from "./drawing";
+export type * from "./entity";
 export type * from "./environment";
 export type * from "./expression";
 export type * from "./fluid";

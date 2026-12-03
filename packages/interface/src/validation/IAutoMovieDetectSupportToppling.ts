@@ -15,7 +15,7 @@ export namespace IAutoMovieDetectSupportToppling {
    * input arrays are unchanged. This static sampled geometry does not prove
    * dynamic instability or create motion.
    */
-  export type IProps = {
+  export interface IProps {
     /** Scene node id attached to the event; omission produces a null actor. */
     node?: string | undefined;
 
@@ -48,5 +48,5 @@ export namespace IAutoMovieDetectSupportToppling {
      * performed from it.
      */
     path?: string | undefined;
-  };
+  }
 }

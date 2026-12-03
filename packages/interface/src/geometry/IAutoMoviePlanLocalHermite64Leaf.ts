@@ -2,12 +2,18 @@ import type { IAutoMovieLocalHermiteField64 } from "./IAutoMovieLocalHermiteFiel
 
 /**
  * Retained adaptive restriction of one physical Hermite interval. Inherited
- * u0/u1 refer to normalized course phase; the inherited grid contains
+ * u0/u1 refer to normalized path phase; the inherited grid contains
  * restricted millimetre Bernstein coefficients, with rows along station and
  * columns along u.
  */
 export type IAutoMoviePlanLocalHermite64Leaf =
-  IAutoMovieLocalHermiteField64.Cell & {
+  IAutoMovieLocalHermiteField64.ICell &
+    IAutoMoviePlanLocalHermite64Leaf.IRestriction;
+
+/** Named supplemental values of the prepared record. */
+export namespace IAutoMoviePlanLocalHermite64Leaf {
+  /** Longitudinal bounds and bound measurement of one restricted cell. */
+  export interface IRestriction {
     /**
      * Lower normalized longitudinal coordinate in [0,1]; physical station is
      * stations[j] + t0*(stations[j+1]-stations[j]).
@@ -33,4 +39,5 @@ export type IAutoMoviePlanLocalHermite64Leaf =
      * distinguish their regions.
      */
     patch: string;
-  };
+  }
+}

@@ -1,9 +1,10 @@
 import {
-  AutoMovieEngineAnalysisMaxSamples,
   AutoMovieEngineAnalysis,
+  AutoMovieEngineAnalysisMaxSamples,
 } from "@automovie/engine";
 import type {
   IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisRun,
   IAutoMovieAnalysisSample,
   IAutoMovieAnalysisWarning,
   IAutoMovieValidation,
@@ -12,14 +13,24 @@ import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation, namedFacts } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_run_contract.
+/**
+ * Execute the next ordered assertions of test_analysis_run_contract.
  *
  * Scenarios:
- * 1. a field may only be drawn for a metric that produced a value.
- * 2. a warning must say something about something.
  *
- * A sample must name a measured metric, have a distinct id; a warning requires nonblank code/detail and a null or nonblank subject. These authored schema requirements determine the exact type/range paths. The sample-limit case is relative to the published bound and does not independently pin its numeric value.
- * Two valid samples contrast with gapped/unknown metric keys, duplicate ids and one sample beyond the bound. Complete warnings with null/named subjects contrast with each blank field. This part returns the warning sink and metric-builder closure; later parts own builder target semantics and summary results.
+ * 1. A field may only be drawn for a metric that produced a value.
+ * 2. A warning must say something about something.
+ * 3. A sealed archive keeps its digest.
+ *
+ * A sample must name a measured metric, have a distinct id; a warning requires
+ * nonblank code/detail and a null or nonblank subject. These authored schema
+ * requirements determine the exact type/range paths. The sample-limit case is
+ * relative to the published bound and does not independently pin its numeric
+ * value. Two valid samples contrast with gapped/unknown metric keys, duplicate
+ * ids and one sample beyond the bound. Complete warnings with null/named
+ * subjects contrast with each blank field. This part returns the warning sink
+ * and metric-builder closure; later parts own builder target semantics and
+ * summary results.
  */
 export function assertAnalysisRunContractPart4(
   measured: (
@@ -38,8 +49,12 @@ export function assertAnalysisRunContractPart4(
   warnings: IAutoMovieAnalysisWarning[];
   build: (
     value: number | null,
-    targets: Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]["targets"],
-    extra?: Partial<Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]>,
+    targets: Parameters<
+      typeof AutoMovieEngineAnalysis.analysisMetric
+    >[0]["targets"],
+    extra?: Partial<
+      Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]
+    >,
   ) => IAutoMovieAnalysisMetric;
 } {
   TestValidator.equals(
@@ -192,16 +207,16 @@ export function assertAnalysisRunContractPart4(
   );
 
   const warnings: IAutoMovieAnalysisWarning[] = [];
-  const build: (
+  function build(
     value: number | null,
-    targets: Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]["targets"],
-    extra?: Partial<Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]>,
-  ) => IAutoMovieAnalysisMetric = (
-    value: number | null,
-    targets: Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]["targets"],
-    extra: Partial<Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]> = {},
-  ): IAutoMovieAnalysisMetric =>
-    AutoMovieEngineAnalysis.analysisMetric({
+    targets: Parameters<
+      typeof AutoMovieEngineAnalysis.analysisMetric
+    >[0]["targets"],
+    extra: Partial<
+      Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]
+    > = {},
+  ): IAutoMovieAnalysisMetric {
+    return AutoMovieEngineAnalysis.analysisMetric({
       key: "room.reverberationTime",
       unit: "s",
       value,
@@ -209,5 +224,43 @@ export function assertAnalysisRunContractPart4(
       warnings,
       ...extra,
     });
+  }
+
+  const archiveMetric: IAutoMovieAnalysisMetric = {
+    key: "room.workplane",
+    unit: "lux",
+    value: 250,
+    target: null,
+    comparison: null,
+    status: "untargeted",
+    gap: null,
+  };
+  const archiveOutcome: Extract<
+    IAutoMovieAnalysisRun["outcome"],
+    { success: true }
+  > = {
+    success: true,
+    metrics: [archiveMetric],
+    samples: [],
+    warnings: [],
+  };
+  const sealInput: Parameters<
+    typeof AutoMovieEngineAnalysis.sealAnalysisRun
+  >[0] = {
+    id: "run",
+    domain: "daylight",
+    subject: "room",
+    inputRevision: "r1",
+    solver: { id: "toy", version: "1", model: "fixed" },
+    settings: "fixture",
+    outcome: archiveOutcome,
+  };
+  const archive: IAutoMovieAnalysisRun =
+    AutoMovieEngineAnalysis.sealAnalysisRun(sealInput);
+  TestValidator.equals(
+    "sealed archive digest",
+    archive.digest,
+    "sha256:6d9d8af88e95e5027e8628aaf70f01b114fdc4019df8cf30bda3c53f00c686a1",
+  );
   return { warnings, build };
 }

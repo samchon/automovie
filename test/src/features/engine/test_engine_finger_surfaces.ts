@@ -1,4 +1,8 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -8,16 +12,12 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanHand
-} from "../../../../packages/motions/src/posture/internal/HumanHand";
-import {
-  poseBones
-} from "../../../../packages/motions/src/posture/internal/poseBones";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionHandShape } from "../internal/motionHandShape";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
 /**
@@ -33,36 +33,38 @@ const DIGITS: readonly { name: string; bone: string; before: string }[] = [
 ];
 
 /** A region's world frame under a hand shape. */
-const placed = (
+function placed(
   body: IAutoMovieMotionHumanBody,
   pose: IAutoMoviePose,
   region: AutoMovieHumanoidRegion,
-): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } => {
+): { point: IAutoMovieVector3; normal: IAutoMovieVector3 } {
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[region];
-  const bone: IAutoMovieResolvedBone = poseBones(body, pose).get(frame.bone)!;
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+  const bone: IAutoMovieResolvedBone =
+    body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[frame.bone]]!;
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     frame,
-    bone,
-  );
-};
+  )(bone);
+}
 
 /** A pose holding one hand shape. */
-const shaped = (
+function shaped(
   body: IAutoMovieMotionHumanBody,
   form: IAutoMovieMotionHumanHand.Shape,
-): IAutoMoviePose => ({
-  skeleton: body.skeleton.id,
-  root: null,
-  joints: Object.entries(HumanHand.shape("right", form)).map(
-    ([bone, a]): IAutoMovieJointPose => ({
-      bone: bone as AutoMovieHumanoidBone,
-      flexion: a![0],
-      abduction: a![1],
-      twist: a![2],
-    }),
-  ),
-});
+): IAutoMoviePose {
+  return {
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: Object.entries(motionHandShape(body, "right", form)).map(
+      ([bone, a]): IAutoMovieJointPose => ({
+        bone: bone as AutoMovieHumanoidBone,
+        flexion: a![0],
+        abduction: a![1],
+        twist: a![2],
+      }),
+    ),
+  };
+}
 
 /**
  * The tip and the pad of every digit are surfaces of the body (#3443).
@@ -83,11 +85,19 @@ const shaped = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Resolves generated bodies' surfaces and places them by forward kinematics under hand shapes.
  * @evidence contracts/development/testing.md#independent-expectations Anatomy: a tip ends its digit, a pad faces the palm, fingers lie in order across the hand, a curled pad faces into its finger's curl, the body is mirror-symmetric.
- * @evidence contracts/development/testing.md#distinguishing-cases Four bodies, ten digits, two sides and two shapes.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit test; no host.
- * @evidence contracts/development/common.md#meaningful-documentation States the three scenarios.
+ * @evidence contracts/development/common.md#meaningful-documentation The distal joint and tip have positive separation along each finger. A flat hand checks tip order, and reflected left-right geometry checks paired placement.
  */
 export function test_engine_finger_surfaces(): void {
+  TestValidator.equals(
+    "the left thumb includes its metacarpal and no intermediate phalanx",
+    AutoMovieEngineKinematics.humanoidDigitBones("leftThumb"),
+    ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal"],
+  );
+  TestValidator.equals(
+    "the right index follows its three phalanges in joint order",
+    AutoMovieEngineKinematics.humanoidDigitBones("rightIndex"),
+    ["rightIndexProximal", "rightIndexIntermediate", "rightIndexDistal"],
+  );
   const complaints: string[] = [];
   for (const name of motionHumanBody.EXTREMES) {
     const body: IAutoMovieMotionHumanBody = motionHumanBody(name);
@@ -95,16 +105,12 @@ export function test_engine_finger_surfaces(): void {
     const fist: IAutoMoviePose = shaped(body, "fist");
     const palm: { point: IAutoMovieVector3; normal: IAutoMovieVector3 } =
       placed(body, flat, "palmRight");
-    const bones = poseBones(body, flat);
+    const bones = body.poseResolution.resolveMap(flat);
 
     // 1. Tips at the ends, pads on the palm's side.
     for (const d of DIGITS) {
-      const distal: IAutoMovieVector3 = bones.get(
-        `right${d.bone}Distal` as AutoMovieHumanoidBone,
-      )!.worldPosition;
-      const before: IAutoMovieVector3 = bones.get(
-        `right${d.bone}${d.before}` as AutoMovieHumanoidBone,
-      )!.worldPosition;
+      const distal: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`right${d.bone}Distal` as AutoMovieHumanoidBone]]!.worldPosition;
+      const before: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`right${d.bone}${d.before}` as AutoMovieHumanoidBone]]!.worldPosition;
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(distal, before),
       );
@@ -150,8 +156,8 @@ export function test_engine_finger_surfaces(): void {
       complaints.push(
         `${name}: the flat tips do not lie in order across the hand (${across.map((z) => z.toFixed(3)).join(", ")})`,
       );
-    const joints: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, fist);
+    const joints: IAutoMovieResolvedBones =
+      body.poseResolution.resolveMap(fist);
     for (const d of DIGITS.slice(1)) {
       const pad = placed(
         body,
@@ -165,7 +171,7 @@ export function test_engine_finger_surfaces(): void {
       // a + (|ac|^2 (ab x ac) x ab + |ab|^2 ac x (ab x ac)) / (2 |ab x ac|^2).
       const [a, b, c] = (["Proximal", "Intermediate", "Distal"] as const).map(
         (s: string): IAutoMovieVector3 =>
-          joints.get(`right${d.bone}${s}` as AutoMovieHumanoidBone)!
+          joints[AutoMovieEngineBoneIndex[`right${d.bone}${s}` as AutoMovieHumanoidBone]]!
             .worldPosition,
       ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
       const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
@@ -175,13 +181,26 @@ export function test_engine_finger_surfaces(): void {
         a,
         AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(n, ab), AutoMovieEngineVector3.dot(ac, ac)),
-            AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(ac, n), AutoMovieEngineVector3.dot(ab, ab)),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.cross(n, ab),
+              AutoMovieEngineVector3.dot(ac, ac),
+            ),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.cross(ac, n),
+              AutoMovieEngineVector3.dot(ab, ab),
+            ),
           ),
           1 / (2 * AutoMovieEngineVector3.dot(n, n)),
         ),
       );
-      if (!(AutoMovieEngineVector3.dot(pad.normal, AutoMovieEngineVector3.subtract(centre, pad.point)) > 0))
+      if (
+        !(
+          AutoMovieEngineVector3.dot(
+            pad.normal,
+            AutoMovieEngineVector3.subtract(centre, pad.point),
+          ) > 0
+        )
+      )
         complaints.push(
           `${name} ${d.name}: the curled pad does not face into the fist`,
         );

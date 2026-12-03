@@ -1,5 +1,5 @@
 /**
- * What the solve of the trunk moves: the landmarks the courses own and the half
+ * What the solve of the trunk moves: the landmarks the paths own and the half
  * widths the tapes own. Saved, it replays a solved trunk without solving
  * again.
  */

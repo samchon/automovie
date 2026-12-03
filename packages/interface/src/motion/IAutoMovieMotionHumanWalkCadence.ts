@@ -20,7 +20,10 @@
 export namespace IAutoMovieMotionHumanWalkCadence {
   /** A walk's cadence: the beat track it keeps step to. */
   export interface ICadence {
-    /** The cue track's name (`AutoMovieMotionHumanCue.beats`), each `beat` a step. */
+    /**
+     * The cue track's name (`AutoMovieMotionHumanCue.beats`), each `beat` a
+     * step.
+     */
     cue: string;
 
     /**
@@ -42,10 +45,13 @@ export namespace IAutoMovieMotionHumanWalkCadence {
    * walkCadence.strikes. The plan's heel strikes, seconds of the plan, in
    * order, with the foot of each.
    */
-  export type IStrikesStrikes = readonly {
+  export type IStrikesStrikes = readonly IStrikesItem[];
+
+  /** One element of `IStrikesStrikes`. */
+  export interface IStrikesItem {
     /** Heel-strike instant in action-local seconds, in chronological order. */
-    seconds: number;
+    time: number;
     /** Foot making this heel strike. */
     side: "left" | "right";
-  }[];
+  }
 }

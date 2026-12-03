@@ -1,4 +1,4 @@
-import type { AuthoredLayer } from "../../AuthoredLayer";
+import type { AuthoredLayer } from "../AuthoredLayer";
 import { isCanonLayer } from "../isCanonLayer";
 
 /*

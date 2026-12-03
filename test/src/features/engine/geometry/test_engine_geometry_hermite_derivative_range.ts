@@ -1,4 +1,8 @@
-import { AutoMovieEngineViewHermite as Hermite, AutoMovieEngineNaturalSpline as Natural, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineViewHermite as Hermite,
+  AutoMovieEngineNaturalSpline as Natural,
+} from "@automovie/engine";
 import type {
   IAutoMovieNaturalCubicSpline,
   IAutoMovieResult,
@@ -40,9 +44,9 @@ interface ICase {
 }
 
 /**
- * `viewHermiteDerivativeRange` bounds the derivative of a prepared
- * Hermite curve from its actual coefficients and tells positive, negative and
- * mixed speed apart.
+ * `viewHermiteDerivativeRange` bounds the derivative of a prepared Hermite
+ * curve from its actual coefficients and tells positive, negative and mixed
+ * speed apart.
  *
  * Scenarios, each a span with a closed-form derivative:
  *
@@ -62,6 +66,10 @@ interface ICase {
  *    size; the range contains the stated extrema, and for a constant derivative
  *    its width is at most 65536 epsilon of its size; bounding leaves the
  *    prepared curve unchanged.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the constant, positive, negative and mixed derivative enclosures, encoded width and input ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries the Hermite derivative-range owner on scalar source spans and checks actual bounds, sampled derivatives and source preservation.
+ * @evidence contracts/development/testing.md#independent-expectations Differentiating the closed polynomials gives extrema and sample values. The equal-height quintic has derivative −7/8 at its midpoint, distinguishing mixed speed from positive endpoint derivatives alone.
  */
 export function test_engine_geometry_hermite_derivative_range(): void {
   const epsilon: number = 65536 * Number.EPSILON;
@@ -184,13 +192,13 @@ export function test_engine_geometry_hermite_derivative_range(): void {
         jet: { first: entry.first[k]!, second: entry.second[k]! },
       }),
     );
-    const preparation: IAutoMovieResult<IAutoMovieViewHermite.ICurve> =
+    const resultOfPreparation: IAutoMovieResult<IAutoMovieViewHermite.ICurve> =
       Hermite.create(spline, knots, undefined);
-    if (!preparation.success)
+    if (!resultOfPreparation.success)
       throw new Error(
-        `${entry.name}: preparation refused: ${preparation.reason}`,
+        `${entry.name}: preparation refused: ${resultOfPreparation.reason}`,
       );
-    const prepared: IAutoMovieViewHermite.ICurve = preparation.value;
+    const prepared: IAutoMovieViewHermite.ICurve = resultOfPreparation.value;
     const before: string = JSON.stringify(prepared);
     for (const [at, expected] of entry.probes)
       TestValidator.predicate(
@@ -201,16 +209,16 @@ export function test_engine_geometry_hermite_derivative_range(): void {
           epsilon * Math.max(1, Math.abs(expected)),
         ),
       );
-    const result: readonly [number, number] | string =
+    const result: IAutoMovieResult<readonly [number, number]> =
       AutoMovieEngineConstruction.viewHermiteDerivativeRange(prepared);
     TestValidator.equals(
       `${entry.name} leaves the curve`,
       JSON.stringify(prepared),
       before,
     );
-    if (typeof result === "string")
-      throw new Error(`${entry.name}: range unavailable: ${result}`);
-    const [lower, upper] = result;
+    if (!result.success)
+      throw new Error(`${entry.name}: range unavailable: ${result.reason}`);
+    const [lower, upper]: readonly [number, number] = result.value;
     TestValidator.predicate(`${entry.name} ordered`, lower <= upper);
     TestValidator.predicate(
       `${entry.name} holds the minimum`,

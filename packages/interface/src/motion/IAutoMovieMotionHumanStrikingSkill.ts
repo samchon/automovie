@@ -29,6 +29,6 @@ export namespace IAutoMovieMotionHumanStrikingSkill {
     depth: number;
 
     /** How long the drop lasts after the strike's contact, seconds. */
-    seconds: number;
+    duration: number;
   }
 }

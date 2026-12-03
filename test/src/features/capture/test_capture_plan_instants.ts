@@ -6,7 +6,10 @@ import type {
   IAutoMovieCaptureRecord,
   IAutoMovieCaptureSubject,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -28,34 +31,39 @@ const SUBJECT: IAutoMovieCaptureSubject = {
 };
 
 /**
- * A cell drawn at an instant the subject names carries the instant's label, in its caption after the second and in its record row, and a cell at any other second carries none.
+ * A cell drawn at an instant the subject names carries the instant's label, in
+ * its caption after the second and in its record row, and a cell at any other
+ * second carries none.
  *
  * Scenarios:
  *
- * 1. Seconds 0.62022, 1 and 2 through `front` and `film` plan six cells: those at 0.62022 are labelled `heel strike` and captioned `0.620s heel strike front` and `… film`, those at 2 are labelled `arrive` and captioned `f60 2.000s arrive front`, and those at 1 are labelled null and captioned `f30 1.000s front`.
- * 2. A second written the same to the millisecond as a named instant, 0.6202, takes its label; one a millisecond away, 0.621, does not.
+ * 1. Seconds 0.62022, 1 and 2 through `front` and `film` plan six cells: those at
+ *    0.62022 are labelled `heel strike` and captioned `0.620s heel strike
+ *    front` and `… film`, those at 2 are labelled `arrive` and captioned `f60
+ *    2.000s arrive front`, and those at 1 are labelled null and captioned `f30
+ *    1.000s front`.
+ * 2. A second written the same to the millisecond as a named instant, 0.6202,
+ *    takes its label; one a millisecond away, 0.621, does not.
  * 3. A subject that names no instant labels no cell.
  * 4. A capture run records each row's label as its cell's.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Plans through the public reader and planner and runs the capture against an in-memory storage, reading the cells' labels and captions and the record's rows; a planner that ignored the instants, matched them at another resolution, or a run that dropped the label from the record fails.
  * @evidence contracts/development/testing.md#independent-expectations Captions follow the documented form: frame when the second lies on one, the second to the millisecond, the label, then the varying view; the millisecond match is the resolution cells are named at, so 0.6202 and 0.62022 write alike and 0.621 does not.
- * @evidence contracts/development/testing.md#distinguishing-cases Named and unnamed seconds, a match and a near miss at the resolution, a subject without instants, and the plan against the record. Caption forms without instants are owned by `test_capture_plan_cells`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_plan_instants`; storage is in memory and nothing is drawn by a browser.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each naming the input and the behavior it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Named and unnamed seconds exercise caption labels, millisecond ties and near misses, and propagation into the saved row.
  */
 export async function test_capture_plan_instants(): Promise<void> {
-  const plan: (
-    text: string,
-    subject?: IAutoMovieCaptureSubject,
-  ) => IAutoMovieCapturePlan = (
+  function plan(
     text: string,
     subject: IAutoMovieCaptureSubject = SUBJECT,
-  ): IAutoMovieCapturePlan =>
-    AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+  ): IAutoMovieCapturePlan {
+    return AutoMovieRenderCapture.plan({
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject,
       cuts: [],
     });
+  }
 
   // 1. Labels and captions.
   const six: IAutoMovieCapturePlan = plan(

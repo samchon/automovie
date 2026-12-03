@@ -23,15 +23,22 @@ const K_HALF: number = 1.8540746773013719;
  *    flat, by sn(K) = 1 and sn(0) = 0.
  * 4. The ratio cannot reach the chord of the most bent parameter `HIGHEST`: that
  *    ratio itself is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers straight and bent pinned rods, the parameter inverse, tangent landmarks and the fully bent refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the chord, slope, curvature and inverse functions with explicit parameters and a two-metre length. The inverse also reads the actual chord at one half.
+ * @evidence contracts/development/testing.md#independent-expectations The straight case gives ratio one and zero slope and curvature. The fixed value of K(1/2), the end sine value of one and the midpoint value of zero give independent bent curvature and slope references. The inverse round trip checks consistency.
  */
 export function test_engine_math_pinned_elastica(): void {
+  const parameter = AutoMovieEngineMath.preparePinnedElasticaParameter();
+  const straightSlope = AutoMovieEngineMath.preparePinnedElasticaSlope(0);
+  const bentSlope = AutoMovieEngineMath.preparePinnedElasticaSlope(0.5);
   TestValidator.predicate(
     "the straight rod",
     nclose(AutoMovieEngineMath.pinnedElasticaChord(0), 1, 1e-12) &&
-      AutoMovieEngineMath.pinnedElasticaSlope(0, 0.25) === 0 &&
+      straightSlope(0.25) === 0 &&
       AutoMovieEngineMath.pinnedElasticaCurvature(0, 2) === 0 &&
-      AutoMovieEngineMath.pinnedElasticaParameter(1) === 0 &&
-      AutoMovieEngineMath.pinnedElasticaParameter(1.5) === 0,
+      parameter(1) === 0 &&
+      parameter(1.5) === 0,
   );
   TestValidator.predicate(
     "the curvature at m = 1/2 over a 2 m rod is 4 sqrt(1/2) K(1/2) / 2",
@@ -43,18 +50,22 @@ export function test_engine_math_pinned_elastica(): void {
   );
   TestValidator.predicate(
     "the inverse recovers the parameter",
-    nclose(AutoMovieEngineMath.pinnedElasticaParameter(AutoMovieEngineMath.pinnedElasticaChord(0.5)), 0.5, 1e-9),
+    nclose(parameter(AutoMovieEngineMath.pinnedElasticaChord(0.5)), 0.5, 1e-9),
   );
   TestValidator.predicate(
     "the end is steep and the middle flat",
-    nclose(AutoMovieEngineMath.pinnedElasticaSlope(0.5, 0), Math.PI / 2, 1e-9) &&
-      nclose(AutoMovieEngineMath.pinnedElasticaSlope(0.5, 0.5), 0, 1e-12),
+    nclose(bentSlope(0), Math.PI / 2, 1e-9) &&
+      nclose(bentSlope(0.5), 0, 1e-12),
   );
   TestValidator.predicate(
     "a ratio past the fully bent limit is refused",
     throwsError(
       (): number =>
-        AutoMovieEngineMath.pinnedElasticaParameter(AutoMovieEngineMath.pinnedElasticaChord(AutoMovieEngineMath.PINNED_ELASTICA_HIGHEST)),
+        parameter(
+          AutoMovieEngineMath.pinnedElasticaChord(
+            AutoMovieEngineMath.PINNED_ELASTICA_HIGHEST,
+          ),
+        ),
       "shortens to",
     ),
   );

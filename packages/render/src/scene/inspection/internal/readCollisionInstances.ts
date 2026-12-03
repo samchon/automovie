@@ -1,18 +1,18 @@
 import type {
-  IAutoMovieSceneCollision as Collision,
-  IAutoMoviePreparePhysicalGeometry as Geometry,
+  IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 import type { IAutoMovieRenderFormationCycle } from "../../IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../IAutoMovieRenderFormationCycleTake";
 import { formationCyclePosition } from "../../internal/formationCyclePosition";
 import { isFormationCycleMaterial } from "../../internal/isFormationCycleMaterial";
+import { readFormationCycleMatrix } from "../../internal/readFormationCycleMatrix";
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
 import { sampleFormationCycleMatrix } from "../../internal/sampleFormationCycleMatrix";
-import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
-import { isFloat32Point } from "../isFloat32Point";
 import type { readCollisionMesh } from "./readCollisionMesh";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readDisplayedBox } from "./readDisplayedBox";
@@ -27,62 +27,54 @@ import { readDisplayedBox } from "./readDisplayedBox";
  * zero-scale instance draws nothing and is skipped.
  * Parameter mesh: The drawn batch.
  * Parameter identity: Path prefix for instances without a generator record.
- * Parameter budget: Posed vertices the frame may still spend; charged when a
- * surface is read.
+ * Parameter budget: Parts and posed vertices the frame may still spend.
  * Parameter add: Receives each part, its lazy surface and any unsupported reason.
+ * Returns: Whether the part allowance prevented reading an eligible instance.
  */
 export function readCollisionInstances(
   mesh: THREE.InstancedMesh,
   identity: string,
-  budget: { posedVertices: number; parts?: number },
+  budget: IReadCollisionInstancesBudget,
   add: readCollisionMesh.IAdd,
-): void {
+): boolean {
   const source: AutoMovieRenderCollisionSource.IInstances | undefined =
     AutoMovieRenderCollisionSource.instances(mesh);
   const cycle: IAutoMovieRenderFormationCycle | undefined =
     mesh.userData.automovieFormationCycle;
   const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
-  const admitted: boolean = admits(mesh, cycle !== undefined);
-  const topology: readCollisionTopology.ITopology | null =
-    readCollisionTopology(mesh.geometry);
-  const local: THREE.Box3 | null =
-    topology === null
-      ? null
-      : cycle === undefined || take === undefined
-        ? topology.bounds
-        : cycleBounds(mesh.geometry, topology, cycle, take);
+  let admitted: boolean | undefined;
+  let localBox: THREE.Box3 | null | undefined;
+  let surface: IInstanceSurface | undefined;
   const instance: THREE.Matrix4 = new THREE.Matrix4();
   for (let index: number = 0; index < mesh.count; ++index) {
-    if (budget.parts !== undefined && budget.parts <= 0) return;
+    mesh.getMatrixAt(index, instance);
+    // A zero-scale instance is a withdrawn member that rasterizes nothing.
+    if (instance.determinant() === 0) continue;
+    if (budget.parts !== undefined && budget.parts <= 0) return true;
     const slot: number = source?.slots[index] ?? index;
     const id: string =
       source === undefined
         ? `${identity}/instance/${index}`
         : `${source.id}/slot/${slot}`;
-    const owner: Omit<Collision.IPart, "geometry"> = {
+    const owner: Omit<IAutoMovieSceneCollision.IPart, "geometry"> = {
       id,
       ...(source?.group === undefined ? {} : { group: source.group }),
       ...(source?.group === undefined || source.region === undefined
         ? {}
         : { region: source.region }),
     };
-    mesh.getMatrixAt(index, instance);
-    // A zero-scale instance is a withdrawn member that rasterizes nothing.
-    if (instance.determinant() === 0) continue;
     const placement: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
       mesh.matrixWorld,
       instance,
     );
-    if (!admitted) {
+    if (!(admitted ??= admits(mesh, cycle !== undefined))) {
       add({ ...owner, geometry: null }, undefined, "custom-appearance");
       continue;
     }
     if (cycle === undefined) {
-      const box: Geometry.ICollider | null = readDisplayedBox(
-        mesh,
-        id,
-        placement,
-      );
+      if (localBox === undefined) localBox = readDisplayedBox(mesh.geometry);
+      const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
+        localBox === null ? null : readDisplayedBox.place(id, localBox, placement);
       if (box !== null) {
         add({
           ...owner,
@@ -91,10 +83,20 @@ export function readCollisionInstances(
         continue;
       }
     }
+    if (surface === undefined) {
+      const topology: readCollisionTopology.ITopology | null =
+        readCollisionTopology(mesh.geometry);
+      const local: THREE.Box3 | null =
+        topology === null
+          ? null
+          : cycle === undefined || take === undefined
+            ? topology.bounds
+            : cycleBounds(mesh.geometry, topology, cycle, take);
+      surface = { topology, local };
+    }
+    const { topology, local }: IInstanceSurface = surface;
     const bounds: IAutoMovieSubjectBox | null =
-      local === null
-        ? null
-        : readCollisionTopology.worldBox(local, placement);
+      local === null ? null : readCollisionTopology.worldBox(local, placement);
     if (topology === null || bounds === null) {
       add({ ...owner, geometry: null }, undefined, "no-displayed-geometry");
       continue;
@@ -128,6 +130,12 @@ export function readCollisionInstances(
       },
     );
   }
+  return false;
+}
+
+interface IInstanceSurface {
+  readonly topology: readCollisionTopology.ITopology | null;
+  readonly local: THREE.Box3 | null;
 }
 
 /*
@@ -227,44 +235,20 @@ function cycleBounds(
     for (const [part, box] of rest)
       for (let sample: number = 0; sample < cycle.samples; ++sample)
         result.union(
-          box.clone().applyMatrix4(exactSample(take, cycle, part, sample)),
+          box.clone().applyMatrix4(
+            readFormationCycleMatrix({
+              matrices: take.matrices,
+              part,
+              samples: cycle.samples,
+              sample,
+            }),
+          ),
         );
-    if (
-      !isFloat32Point(result.min) ||
-      !isFloat32Point(result.max)
-    )
-      result = null;
   }
   return result;
 }
 
-/*
- * One stored rest-to-posed matrix, read exactly as the table holds it.
- */
-function exactSample(
-  take: IAutoMovieRenderFormationCycleTake,
-  cycle: IAutoMovieRenderFormationCycle,
-  part: number,
-  sample: number,
-): THREE.Matrix4 {
-  const read = (row: number, column: number): number =>
-    take.matrices[((part * 3 + row) * cycle.samples + sample) * 4 + column]!;
-  return new THREE.Matrix4().set(
-    read(0, 0),
-    read(0, 1),
-    read(0, 2),
-    read(0, 3),
-    read(1, 0),
-    read(1, 1),
-    read(1, 2),
-    read(1, 3),
-    read(2, 0),
-    read(2, 1),
-    read(2, 2),
-    read(2, 3),
-    0,
-    0,
-    0,
-    1,
-  );
+interface IReadCollisionInstancesBudget {
+  posedVertices: number;
+  parts?: number;
 }

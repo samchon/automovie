@@ -25,74 +25,78 @@ import { TestValidator } from "@nestia/e2e";
  * 2. Two bodies give each body's marks under its own id, body by body.
  * 3. A frame that lacks a segment the profile names is refused naming the body and
  *    the bone.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains how a cached frame becomes body-owned point and bone marks and what a missing segment diagnoses.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds marks from a three-segment chain, repeats with two bodies and removes an expected frame segment.
+ * @evidence contracts/development/testing.md#independent-expectations Three segment origins and two explicit parent edges fix positions, paths and counts. The missing segment refusal identifies its body and bone.
  */
 export function test_engine_physics_mark_skeleton(): void {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const rest: IAutoMovieRigidTransform = { position: zero, rotation: identity };
-  const profile = (bones: string[]): IAutoMoviePhysicalProfile => ({
-    id: bones.join("-"),
-    mass: bones.length,
-    centerOfMass: zero,
-    materials: [],
-    provenance: "test chain",
-    segments: bones.map(
-      (bone: string): IAutoMoviePhysicalSegment => ({
-        bone,
-        neutral: rest,
-        mass: 1,
-        centerOfMass: zero,
-        inertia: { x: 1, y: 1, z: 1 },
-        inertiaRotation: identity,
-        shapes: [],
-      }),
-    ),
-    joints: bones.slice(1).map(
-      (child: string, i: number): IAutoMoviePhysicalJoint => ({
-        id: child,
-        parent: bones[i]!,
-        child,
-        parentFrame: rest,
-        childFrame: rest,
-        axes: [],
-      }),
-    ),
-  });
-  const frame = (
+  function profile(bones: string[]): IAutoMoviePhysicalProfile {
+    return {
+      id: bones.join("-"),
+      mass: bones.length,
+      centerOfMass: zero,
+      materials: [],
+      provenance: "test chain",
+      segments: bones.map(
+        (bone: string): IAutoMoviePhysicalSegment => ({
+          bone,
+          neutral: rest,
+          mass: 1,
+          centerOfMass: zero,
+          inertia: { x: 1, y: 1, z: 1 },
+          inertiaRotation: identity,
+          shapes: [],
+        }),
+      ),
+      joints: bones.slice(1).map(
+        (child: string, i: number): IAutoMoviePhysicalJoint => ({
+          id: child,
+          parent: bones[i]!,
+          child,
+          parentFrame: rest,
+          childFrame: rest,
+          axes: [],
+        }),
+      ),
+    };
+  }
+  function frame(
     bodies: Record<string, Record<string, [number, number, number]>>,
-  ): IAutoMoviePhysicalFrame => ({
-    seconds: 0,
-    bodies: Object.fromEntries(
-      Object.entries(bodies).map(([id, segments]) => [
-        id,
-        Object.fromEntries(
-          Object.entries(segments).map(
-            ([bone, [x, y, z]]): [string, IAutoMoviePhysicalSegmentState] => [
-              bone,
-              {
-                position: { x, y, z },
-                rotation: identity,
-                velocity: zero,
-                angularVelocity: zero,
-              },
-            ],
+  ): IAutoMoviePhysicalFrame {
+    return {
+      time: 0,
+      bodies: Object.fromEntries(
+        Object.entries(bodies).map(([id, segments]) => [
+          id,
+          Object.fromEntries(
+            Object.entries(segments).map(
+              ([bone, [x, y, z]]): [string, IAutoMoviePhysicalSegmentState] => [
+                bone,
+                {
+                  position: { x, y, z },
+                  rotation: identity,
+                  velocity: zero,
+                  angularVelocity: zero,
+                },
+              ],
+            ),
           ),
-        ),
-      ]),
-    ),
-  });
-  const shape = (mark: IAutoMovieMark): unknown[] => [
-    mark.path,
-    mark.kind,
-    mark.shape,
-    mark.anchor,
-  ];
+        ]),
+      ),
+    };
+  }
+  function shape(mark: IAutoMovieMark): unknown[] {
+    return [mark.path, mark.kind, mark.shape, mark.anchor];
+  }
 
   // 1. A two-bone chain.
-  const chain: IAutoMovieMark[] = AutoMovieEnginePhysicalSkeleton.mark({
-    bodies: [{ id: "arm", profile: profile(["root", "mid", "tip"]) }],
-    frame: frame({ arm: { root: [0, 1, 0], mid: [0, 2, 0], tip: [1, 2, 0] } }),
-  });
+  const chain: IAutoMovieMark[] = AutoMovieEnginePhysicalSkeleton.prepareMark([
+    { id: "arm", profile: profile(["root", "mid", "tip"]) },
+  ])(frame({ arm: { root: [0, 1, 0], mid: [0, 2, 0], tip: [1, 2, 0] } }));
   TestValidator.equals("two bones and three joints", chain.map(shape), [
     [
       "arm/mid/bone",
@@ -114,16 +118,15 @@ export function test_engine_physics_mark_skeleton(): void {
   // 2. Two bodies.
   TestValidator.equals(
     "each body's marks under its own id",
-    AutoMovieEnginePhysicalSkeleton.mark({
-      bodies: [
-        { id: "a", profile: profile(["p", "q"]) },
-        { id: "b", profile: profile(["p", "q"]) },
-      ],
-      frame: frame({
+    AutoMovieEnginePhysicalSkeleton.prepareMark([
+      { id: "a", profile: profile(["p", "q"]) },
+      { id: "b", profile: profile(["p", "q"]) },
+    ])(
+      frame({
         a: { p: [0, 0, 0], q: [1, 0, 0] },
         b: { p: [5, 0, 0], q: [6, 0, 0] },
       }),
-    }).map((mark: IAutoMovieMark): string => mark.path),
+    ).map((mark: IAutoMovieMark): string => mark.path),
     [
       "a/q/bone",
       "a/p/joint",
@@ -136,10 +139,9 @@ export function test_engine_physics_mark_skeleton(): void {
 
   // 3. A missing segment.
   try {
-    AutoMovieEnginePhysicalSkeleton.mark({
-      bodies: [{ id: "arm", profile: profile(["root", "mid"]) }],
-      frame: frame({ arm: { root: [0, 0, 0] } }),
-    });
+    AutoMovieEnginePhysicalSkeleton.prepareMark([
+      { id: "arm", profile: profile(["root", "mid"]) },
+    ])(frame({ arm: { root: [0, 0, 0] } }));
     TestValidator.predicate("a missing segment is refused", false);
   } catch (error) {
     TestValidator.predicate(

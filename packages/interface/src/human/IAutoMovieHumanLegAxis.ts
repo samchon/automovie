@@ -69,6 +69,13 @@ export namespace IAutoMovieHumanLegAxis {
 
     /** Origins at whole millimetres of station, from `s0 - PAD`. */
     origins: AutoMovieVector3Tuple[];
+
+    /** Carry a vector from the straight frame to a station. */
+    rotate: (
+      s: number,
+      vector: AutoMovieVector3Tuple,
+      twisted?: boolean,
+    ) => AutoMovieVector3Tuple;
   }
 
   /**

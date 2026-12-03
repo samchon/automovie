@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanDance,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanDance } from "@automovie/interface";
 
-import { shiftStandingWeight } from "../../everyday/internal/shiftStandingWeight";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -20,23 +18,17 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When the count is not a whole number of one or more.
  */
 export function composeHumanSlowDanceSway<
-  Chain extends IAutoMovieMotionHumanChainCore,
+  Chain extends AutoMovieMotionHumanChainCore,
 >(chain: Chain, params: IAutoMovieMotionHumanDance.ISlowDanceSway): Chain {
-  if (!(params.count >= 1))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "count",
-      value: params.count,
-      reason: "a sway is repeated a whole number of times, one or more",
-      fix: "give a positive whole count",
-    });
+  const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", params.count);
+  const half: number = params.beat / 2;
   let out: Chain = chain;
-  for (let i: number = 0; i < params.count; ++i)
+  for (let i: number = 0; i < count; ++i)
     for (const sign of [1, -1])
-      out = out.registered(shiftStandingWeight.name, {
-        by: sign * params.by,
-        duration: params.beat / 2,
-        returnSeconds: params.beat / 2,
+      out = out.play({
+        name: "shiftStandingWeight",
+        template: AutoMovieMotionHumanEveryday.shiftStandingWeight,
+        params: { by: sign * params.by, duration: half, returnDuration: half },
       });
   return out;
 }

@@ -6,7 +6,8 @@
   "main": "src/index.ts",
   "imports": {
     "#scenario-selection/parseScenarioSelection": "./src/parseScenarioSelection.ts",
-    "#scenario-selection/selectScenarioNames": "./src/selectScenarioNames.ts"
+    "#scenario-selection/selectScenarioNames": "./src/selectScenarioNames.ts",
+    "#scenario-selection/skipVanishedEntries": "./src/skipVanishedEntries.ts"
   },
   "scripts": {
     "build": "ttsc --noEmit",
@@ -55,19 +56,23 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@napi-rs/canvas": "1.0.1",
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@ttsc/unplugin": "catalog:samchon",
     "@types/jsdom": "^21.1.7",
+    "@types/mdast": "4.0.4",
     "@types/node": "catalog:utils",
-    "@napi-rs/canvas": "1.0.1",
     "@types/pngjs": "catalog:media",
     "@types/three": "catalog:three",
     "@wrtnlabs/evidence": "catalog:samchon",
     "chalk": "catalog:utils",
     "devalue": "6.0.2",
     "esbuild": "catalog:vite",
+    "github-slugger": "2.0.0",
     "jsdom": "26.1.0",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-to-string": "4.0.0",
     "mp4box": "catalog:media",
     "playwright": "catalog:media",
     "ttsc": "catalog:samchon",

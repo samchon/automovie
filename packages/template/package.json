@@ -6,7 +6,7 @@
   "scripts": {
     "prepare": "ttsx --no-plugins build/prepare.ts",
     "build": "rimraf lib && pnpm run prepare && ttsc",
-    "prepack": "node ../../scripts/copy-package-notices.mjs",
+    "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
   },
   "keywords": [

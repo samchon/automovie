@@ -11,7 +11,7 @@
  * locked. Each foot turns out 7° from the heading, the mean adult foot
  * progression angle (Perry and Burnfield, Gait Analysis, 2nd ed.). Arms hang
  * relaxed (`relaxed`): 12° of elbow flexion, the hand in its position of rest
- * (`HumanHand.shape`, relaxed), and the least shoulder abduction that hangs the
+ * (relaxed), and the least shoulder abduction that hangs the
  * hand beside the thigh, its digits clear of the body. Postural sway moves the
  * root on two seeded smooth signals below 1 Hz, side to side and front to back
  * in the body's frame, with an RMS of 3 mm for an elite and 4.8 mm for a
@@ -55,8 +55,8 @@ export namespace IAutoMovieMotionHumanStand {
   }
 
   /** The on object of {@link IParams}. */
-  export type IParamsOn = {
+  export interface IParamsOn {
     /** Scene subject id of the prop used as the standing support. */
     prop: string;
-  };
+  }
 }

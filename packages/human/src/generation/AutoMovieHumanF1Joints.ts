@@ -6,14 +6,14 @@ import type {
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 
 /**
- * f1's joint centres on the +Z side in its reference pose: the datums every authored course of the figure runs through.
+ * f1's joint centres on the +Z side in its reference pose: the datums every authored path of the figure runs through.
  *
  * Frame: millimetres, forward +X, up +Y, +Z the stored side. Each value is stored in the frame of the segment it belongs to
  * (`AutoMovieHumanF1Placing.POINTS`) and read here through the chain at the reference pose (`AutoMovieHumanF1Placement.point`), so this
  * module holds no coordinate. The joint centres are the reference rig's bind joint centres, read once offline by
  * `test/src/reference-conics/FamilyConicBody.ts --emit-joints` and re-based by `FamilyConicRebase.ts --tables`. A family names its
- * course by these datums and holds no joint coordinate of its own, so a law that places the joints from a person's measurements
- * replaces the table and every course follows.
+ * path by these datums and holds no joint coordinate of its own, so a law that places the joints from a person's measurements
+ * replaces the table and every path follows.
  */
 export namespace AutoMovieHumanF1Joints {
   /** Reference joint `upperarm_r`. */
@@ -140,43 +140,43 @@ export namespace AutoMovieHumanF1Joints {
   export const littletoe2: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("littletoe2");
 
-  /** The far point of the index finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the index finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const indexPad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("indexPad");
 
-  /** The far point of the middle finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the middle finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const middlePad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("middlePad");
 
-  /** The far point of the ring finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the ring finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const ringPad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("ringPad");
 
-  /** The far point of the pinky finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the pinky finger's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const pinkyPad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("pinkyPad");
 
-  /** The far point of the thumb's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the thumb's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const thumbPad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("thumbPad");
 
-  /** The far point of the big toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the big toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const bigtoePad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("bigtoePad");
 
-  /** The far point of the index toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the index toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const indextoePad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("indextoePad");
 
-  /** The far point of the middle toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the middle toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const middletoePad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("middletoePad");
 
-  /** The far point of the ring toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the ring toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const ringtoePad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("ringtoePad");
 
-  /** The far point of the little toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its course aims at it. */
+  /** The far point of the little toe's pad: the skin's farthest point along its last segment, within 6 mm of that segment's line. Its path aims at it. */
   export const littletoePad: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("littletoePad");
 
@@ -188,7 +188,7 @@ export namespace AutoMovieHumanF1Joints {
   export const axisCrown: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("axisCrown");
 
-  /** Where the leg's course ends past the ankle, in the ball of the foot. */
+  /** Where the leg's path ends past the ankle, in the ball of the foot. */
   export const footBall: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("footBall");
 
@@ -200,13 +200,13 @@ export namespace AutoMovieHumanF1Joints {
     AutoMovieHumanF1Placement.point("armpit");
 
   /**
-   * Where the arm's course starts, inside the trunk beside the armscye's plane, 35 mm above the armpit's crease and midway between the
-   * shoulder's fore and aft edges. The course leaves it straight to the side, so the arm's first sections lie beside that plane.
+   * Where the arm's path starts, inside the trunk beside the armscye's plane, 35 mm above the armpit's crease and midway between the
+   * shoulder's fore and aft edges. The path leaves it straight to the side, so the arm's first sections lie beside that plane.
    */
   export const armRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("armRoot");
 
-  /** The corner the arm's course turns at, round the shoulder, from straight to the side to the line down to the elbow. */
+  /** The corner the arm's path turns at, round the shoulder, from straight to the side to the line down to the elbow. */
   export const armTurn: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("armTurn");
 
@@ -217,11 +217,11 @@ export namespace AutoMovieHumanF1Joints {
   export const plate: AutoMovieVector3Tuple[] =
     AutoMovieHumanF1Placement.points("plate");
 
-  /** Where the nose's course starts, inside the face 5 mm behind the frontal plane through the alar grooves. */
+  /** Where the nose's path starts, inside the face 5 mm behind the frontal plane through the alar grooves. */
   export const noseRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("noseRoot");
 
-  /** Where the nose's course ends, straight forward past its tip. */
+  /** Where the nose's path ends, straight forward past its tip. */
   export const noseTip: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("noseTip");
 
@@ -230,26 +230,26 @@ export namespace AutoMovieHumanF1Joints {
     AutoMovieHumanF1Placement.point("conchaRoot");
 
   /**
-   * Where the breast's course starts, inside the chest 30 mm behind the dome's top along the skin's normal there: the top is the skin's
+   * Where the breast's path starts, inside the chest 30 mm behind the dome's top along the skin's normal there: the top is the skin's
    * point farthest along that normal, and the normal the vector area of the skin within 12 mm of the top.
    */
   export const breastRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("breastRoot");
 
-  /** Where the breast's course ends, along the same normal 8 mm past the top. */
+  /** Where the breast's path ends, along the same normal 8 mm past the top. */
   export const breastTip: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("breastTip");
 
-  /** Where a nostril's course starts, below the nose under the middle of the nostril's mouth. */
+  /** Where a nostril's path starts, below the nose under the middle of the nostril's mouth. */
   export const nostrilRoot: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("nostrilRoot");
 
-  /** Where a nostril's course ends, straight up inside the nose. */
+  /** Where a nostril's path ends, straight up inside the nose. */
   export const nostrilTip: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("nostrilTip");
 
   /**
-   * Where the arm's and the hand's courses end: 40 mm past the middle finger's first joint along the mean direction of the four fingers'
+   * Where the arm's and the hand's paths end: 40 mm past the middle finger's first joint along the mean direction of the four fingers'
    * first segments (`toward(middle1, [[index1, index2], [middle1, middle2], [ring1, ring2], [pinky1, pinky2]], 40)` at the reference
    * pose), a point of the hand, about which the palm's sections past the knuckles are read.
    */
@@ -257,61 +257,61 @@ export namespace AutoMovieHumanF1Joints {
     AutoMovieHumanF1Placement.point("handEnd");
 
   /**
-   * Where the leg's course ends: 40 mm past the ball of the foot along the mean direction of the five toes' first segments
+   * Where the leg's path ends: 40 mm past the ball of the foot along the mean direction of the five toes' first segments
    * (`toward(footBall, [[bigtoe1, bigtoe2], ..., [littletoe1, littletoe2]], 40)` at the reference pose), a point of the foot.
    */
   export const footEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("footEnd");
 
-  /** Where the index finger's course ends: 4 mm past its pad's far point on the line from its last joint (`beyond(index3, indexPad, 4)`), a point of its distal phalanx. */
+  /** Where the index finger's path ends: 4 mm past its pad's far point on the line from its last joint (`beyond(index3, indexPad, 4)`), a point of its distal phalanx. */
   export const indexEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("indexEnd");
 
-  /** Where the middle finger's course ends: `beyond(middle3, middlePad, 4)`, a point of its distal phalanx. */
+  /** Where the middle finger's path ends: `beyond(middle3, middlePad, 4)`, a point of its distal phalanx. */
   export const middleEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("middleEnd");
 
-  /** Where the ring finger's course ends: `beyond(ring3, ringPad, 4)`, a point of its distal phalanx. */
+  /** Where the ring finger's path ends: `beyond(ring3, ringPad, 4)`, a point of its distal phalanx. */
   export const ringEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("ringEnd");
 
-  /** Where the pinky finger's course ends: `beyond(pinky3, pinkyPad, 4)`, a point of its distal phalanx. */
+  /** Where the pinky finger's path ends: `beyond(pinky3, pinkyPad, 4)`, a point of its distal phalanx. */
   export const pinkyEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("pinkyEnd");
 
-  /** Where the thumb's course ends: `beyond(thumb3, thumbPad, 4)`, a point of its distal phalanx. */
+  /** Where the thumb's path ends: `beyond(thumb3, thumbPad, 4)`, a point of its distal phalanx. */
   export const thumbEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("thumbEnd");
 
-  /** Where the big toe's course ends: `beyond(bigtoe2, bigtoePad, 4)`, a point of its distal segment. */
+  /** Where the big toe's path ends: `beyond(bigtoe2, bigtoePad, 4)`, a point of its distal segment. */
   export const bigtoeEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("bigtoeEnd");
 
-  /** Where the index toe's course ends: `beyond(indextoe2, indextoePad, 4)`, a point of its distal segment. */
+  /** Where the index toe's path ends: `beyond(indextoe2, indextoePad, 4)`, a point of its distal segment. */
   export const indextoeEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("indextoeEnd");
 
-  /** Where the middle toe's course ends: `beyond(middletoe2, middletoePad, 4)`, a point of its distal segment. */
+  /** Where the middle toe's path ends: `beyond(middletoe2, middletoePad, 4)`, a point of its distal segment. */
   export const middletoeEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("middletoeEnd");
 
-  /** Where the ring toe's course ends: `beyond(ringtoe2, ringtoePad, 4)`, a point of its distal segment. */
+  /** Where the ring toe's path ends: `beyond(ringtoe2, ringtoePad, 4)`, a point of its distal segment. */
   export const ringtoeEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("ringtoeEnd");
 
-  /** Where the little toe's course ends: `beyond(littletoe2, littletoePad, 4)`, a point of its distal segment. */
+  /** Where the little toe's path ends: `beyond(littletoe2, littletoePad, 4)`, a point of its distal segment. */
   export const littletoeEnd: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("littletoeEnd");
 
   /**
-   * The course of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as
+   * The path of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as
    * `test/src/reference-conics/FamilyConicBody.ts` laid it (`AXILLA`); points of the thorax, on whose side the slit was read. The figure
    * cuts no slit; the armscye's observers read the reference's slit along it (`FamilyConicAxillaSlit`).
    */
   export const axilla: AutoMovieVector3Tuple[] =
     AutoMovieHumanF1Placement.points("axilla");
 
-  /** The course of the vault cutter (`AutoMovieHumanF1Vault`, a constructed form outside the body), as `FamilyConicBody.ts` laid it (`VAULT`); points of the thorax. */
+  /** The path of the vault cutter (`AutoMovieHumanF1Vault`, a constructed form outside the body), as `FamilyConicBody.ts` laid it (`VAULT`); points of the thorax. */
   export const vault: AutoMovieVector3Tuple[] =
     AutoMovieHumanF1Placement.points("vault");
 
@@ -324,7 +324,7 @@ export namespace AutoMovieHumanF1Joints {
   export const breastFan: AutoMovieVector3Tuple =
     AutoMovieHumanF1Placement.point("breastFan");
 
-  /** The point `length` millimetres past `b` on the line from `a` through `b`: where a digit's course ends beyond its last joint. */
+  /** The point `length` millimetres past `b` on the line from `a` through `b`: where a digit's path ends beyond its last joint. */
   export function beyond(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
@@ -338,7 +338,7 @@ export namespace AutoMovieHumanF1Joints {
     ];
   }
 
-  /** The point `length` millimetres past `from` along the mean of the unit directions of `segments`: where a limb's course runs on past its knuckles toward its digits. */
+  /** The point `length` millimetres past `from` along the mean of the unit directions of `segments`: where a limb's path runs on past its knuckles toward its digits. */
   export function toward(
     from: AutoMovieVector3Tuple,
     segments: IAutoMovieHumanF1Joints.TowardSegments,

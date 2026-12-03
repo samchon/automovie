@@ -18,9 +18,12 @@ export function HumanGaitRegulated(
     return { cadence: HumanGait.MARCH.cadence, step: HumanGait.MARCH.step };
   const row: IAutoMovieMotionHumanDrillRegulation =
     HUMAN_DRILL_CADENCES[params.regulation];
-  const names: string[] = Object.keys(row.times);
+  const times: [string, number][] = Object.entries(row.times);
+  const names: string[] = times.map(([name]: [string, number]): string => name);
   const time: string = params.time ?? names[0] ?? "";
-  const cadence: number | undefined = row.times[time];
+  const cadence: number | undefined = times.find(
+    ([name]: [string, number]): boolean => name === time,
+  )?.[1];
   if (cadence === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

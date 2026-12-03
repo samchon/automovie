@@ -4,8 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
+import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * Prepare the two feet drawn beneath a seated body before rising. Each foot has
@@ -19,56 +18,53 @@ export function prepareRiseFeet(
   props: IPrepareRiseFeetProps,
 ): (
   root: IAutoMovieVector3,
-  seconds: number,
+  t: number,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
-  const straight: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof AutoMovieEngineVector3.prepareLerp>
-  > = {
-    left: AutoMovieEngineVector3.prepareLerp(props.feet.left, props.drawn.left),
-    right: AutoMovieEngineVector3.prepareLerp(props.feet.right, props.drawn.right),
-  };
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   /*
-   * Read one original foot swing together with its planted endpoint rule.
+   * Prepare one original foot swing together with its planted endpoint rule.
    */
-  function footAt(side: AutoMovieHumanSide, t: number): IFootAtResult {
+  function prepareFoot(side: AutoMovieHumanSide): (t: number) => IFootAtResult {
     const swing: readonly [number, number] | undefined = props.swings[side];
-    if (swing === undefined || t <= swing[0])
-      return { ankle: props.feet[side], planted: true };
-    if (t >= swing[1]) return { ankle: props.drawn[side], planted: true };
-    const u: number = (t - swing[0]) / props.draw;
-    const line: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = straight[side];
-    const ankle: IAutoMovieVector3 = line(AutoMovieEngineMotionSampling.minimumJerkShare(u));
+    const entry: IAutoMovieVector3 = props.feet[side];
+    const drawn: IAutoMovieVector3 = props.drawn[side];
+    const line: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(entry, drawn);
+    return (t: number): IFootAtResult => {
+      if (swing === undefined || t <= swing[0])
+        return { ankle: entry, planted: true };
+      if (t >= swing[1]) return { ankle: drawn, planted: true };
+      const u: number = (t - swing[0]) / props.draw;
+      const ankle: IAutoMovieVector3 = line(share(u));
 
-    // This interpolation vector belongs only to this foot read.
-    ankle.y = ankle.y + props.lift * Math.sin(Math.PI * u);
-    return { ankle, planted: false };
+      // This interpolation vector belongs only to this foot read.
+      ankle.y = ankle.y + props.lift * Math.sin(Math.PI * u);
+      return { ankle, planted: false };
+    };
   }
+  const leftFoot: (t: number) => IFootAtResult = prepareFoot("left");
+  const rightFoot: (t: number) => IFootAtResult = prepareFoot("right");
   return (
     root: IAutoMovieVector3,
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture["limbs"] => {
-    const placed: Record<AutoMovieHumanSide, ReturnType<typeof footAt>> = {
-      left: footAt("left", seconds),
-      right: footAt("right", seconds),
-    };
+    const left: IFootAtResult = leftFoot(t);
+    const right: IFootAtResult = rightFoot(t);
     const legs: IAutoMovieMotionHumanPosture["limbs"] = props.legged(root, {
-      left: placed.left.ankle,
-      right: placed.right.ankle,
+      left: left.ankle,
+      right: right.ankle,
     });
-    for (const side of ["left", "right"] as const) {
-      const limb: PrepareRiseFeetLimb = `${side}Leg`;
-      if (!placed[side].planted)
-        legs[limb] = { ...legs[limb]!, planted: false };
-    }
-    return legs;
+    return {
+      ...legs,
+      ...(left.planted ? {} : { leftLeg: { ...legs.leftLeg!, planted: false } }),
+      ...(right.planted
+        ? {}
+        : { rightLeg: { ...legs.rightLeg!, planted: false } }),
+    };
   };
 }
-
-/*
- * The alternatives of `PrepareRiseFeetLimb`'s site.
- */
-type PrepareRiseFeetLimb = "leftLeg" | "rightLeg";
 
 /*
  * The record of `IFootAtResult`'s site.
@@ -107,5 +103,5 @@ type IPrepareRiseFeetProps = {
   /*
    * Fixed-yaw standing geometry with current-root knee goals.
    */
-  legged: ReturnType<typeof stand.prepareLegs>;
+  legged: ReturnType<ReturnType<typeof prepareStandingLegs>>;
 };

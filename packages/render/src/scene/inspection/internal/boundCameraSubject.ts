@@ -1,7 +1,6 @@
 import { Box3, Mesh } from "three";
 
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import { isFloat32Point } from "../isFloat32Point";
 
 /*
  * Enclose the current world geometry of a required subject's admitted meshes.
@@ -12,12 +11,10 @@ import { isFloat32Point } from "../isFloat32Point";
  * the mesh's local frame, so the same world transform applies to both.
  * Parameter meshes: Meshes from listCameraSubjectMeshes, with current
  * world matrices.
- * Returns: A finite world box in metres, or undefined when the list is empty or
- * any contribution is empty or non-finite.
+ * Returns: A world box in metres, or undefined when the list is empty or any
+ * contribution is empty.
  */
-export function boundCameraSubject(
-  meshes: readonly Mesh[],
-): Box3 | undefined {
+export function boundCameraSubject(meshes: readonly Mesh[]): Box3 | undefined {
   const combined: Box3 = new Box3();
   const world: Box3 = new Box3();
   for (const mesh of meshes) {
@@ -25,24 +22,15 @@ export function boundCameraSubject(
       mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)
+    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(
+      mesh,
+    )
       ? mesh.boundingBox
       : mesh.geometry.boundingBox;
-    if (local === null || !isFiniteBox(local)) return undefined;
+    // An empty or inverted box has no drawn extent; a flat one still frames.
+    if (local === null || local.isEmpty()) return undefined;
     world.copy(local).applyMatrix4(mesh.matrixWorld);
-    if (!isFiniteBox(world)) return undefined;
     combined.union(world);
   }
-  return isFiniteBox(combined) ? combined : undefined;
-}
-
-/*
- * Rejects empty, inverted and non-finite bounds, while allowing flat bounds.
- */
-function isFiniteBox(box: Box3): boolean {
-  return (
-    !box.isEmpty() &&
-    isFloat32Point(box.min) &&
-    isFloat32Point(box.max)
-  );
+  return combined.isEmpty() ? undefined : combined;
 }

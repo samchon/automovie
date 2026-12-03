@@ -1,0 +1,62 @@
+import {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotion,
+  IAutoMoviePose,
+  IAutoMovieTransform,
+  type AutoMovieEasing,
+  type IAutoMovieExpression,
+  type IAutoMovieJointPose,
+  type IAutoMovieKeyframe,
+} from "@automovie/interface";
+
+export function seedRestArticulation(
+  motion: IAutoMovieMotion,
+  restPose: IAutoMoviePose,
+): IAutoMovieMotion {
+  return {
+    ...motion,
+    keyframes: motion.keyframes.map(
+      (
+        keyframe: IAutoMovieKeyframe,
+      ): {
+        pose: {
+          joints: IAutoMovieJointPose[];
+          skeleton: string;
+          root: IAutoMovieTransform | null;
+        };
+        time: number;
+        expression: IAutoMovieExpression | null;
+        easing: AutoMovieEasing;
+        bezier: [number, number, number, number] | null;
+      } => {
+        const driven: AutoMovieHumanoidBone[] = keyframe.pose.joints.map(
+            (joint: IAutoMovieJointPose): AutoMovieHumanoidBone => joint.bone,
+          );
+        return {
+          ...keyframe,
+          pose: {
+            ...keyframe.pose,
+            joints: [
+              ...keyframe.pose.joints,
+              ...restPose.joints
+                .filter(
+                  (joint: IAutoMovieJointPose): boolean =>
+                    driven.includes(joint.bone) === false,
+                )
+                .map(
+                  (
+                    joint: IAutoMovieJointPose,
+                  ): {
+                    bone: AutoMovieHumanoidBone;
+                    flexion: number | null;
+                    abduction: number | null;
+                    twist: number | null;
+                  } => ({ ...joint }),
+                ),
+            ],
+          },
+        };
+      },
+    ),
+  };
+}

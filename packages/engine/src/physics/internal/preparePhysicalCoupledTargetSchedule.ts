@@ -3,13 +3,13 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
+import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
-import type { IPhysicalCoupledTargetGroup } from "./IPhysicalCoupledTargetGroup";
-import type { IPhysicalCoupledTargetSchedule } from "./IPhysicalCoupledTargetSchedule";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { physicalContactTargetBones } from "./physicalContactTargetBones";
+import { preparePhysicalContactTargetBones } from "./physicalContactTargetBones";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
+import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 
 /*
  * Admit explicit coupled groups on top of the already admitted individual
@@ -17,9 +17,9 @@ import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDepend
  */
 export function preparePhysicalCoupledTargetSchedule(
   input: IAutoMoviePhysicalSimulationInput.IInput,
-): IPhysicalCoupledTargetSchedule | undefined {
+): IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule | undefined {
   const end: number = Math.round(input.duration * input.rate);
-  let steps: Map<number, Map<string, Body[]>> | undefined;
+  const steps: (IDeclaredGroup[] | undefined)[] = [];
   for (const body of input.bodies)
     for (const [step, target] of body.targets.entries()) {
       const label: string | undefined = target.coupledGroup;
@@ -43,54 +43,52 @@ export function preparePhysicalCoupledTargetSchedule(
           reason: "membership",
           detail: "An inactive native target cannot request a coupled fit.",
         });
-      steps ??= new Map();
-      let groups: Map<string, Body[]> | undefined = steps.get(step);
-      if (groups === undefined) steps.set(step, (groups = new Map()));
-      let members: Body[] | undefined = groups.get(label);
-      if (members === undefined) groups.set(label, (members = []));
-      members.push(body);
+      // The authored label resolves once to the step's group.
+      const groups: IDeclaredGroup[] = steps[step] ?? [];
+      const declared: IDeclaredGroup | undefined = groups.find(
+        (group: IDeclaredGroup): boolean => group.label === label,
+      );
+      steps[step] =
+        declared === undefined
+          ? [...groups, { label, bodies: [body] }]
+          : groups.map((group: IDeclaredGroup): IDeclaredGroup =>
+              group === declared
+                ? { label, bodies: [...group.bodies, body] }
+                : group,
+            );
     }
-  if (steps === undefined) return undefined;
+  if (steps.length === 0) return undefined;
 
-  const profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>> =
-    Object.fromEntries(
-      input.bodies.map((body: Body): [string, IAutoMoviePhysicalProfile] => [
-        body.id,
-        body.profile,
-      ]),
-    );
-  return new Map(
-    [...steps.entries()]
-      .sort(
-        (
-          [a]: [number, Map<string, Body[]>],
-          [b]: [number, Map<string, Body[]>],
-        ): number => a - b,
-      )
-      .map(
-        ([step, groups]: [number, Map<string, Body[]>]): [
-          number,
-          IPhysicalCoupledTargetGroup[],
-        ] => [
-          step,
-          [...groups.entries()]
-            .sort(([a]: [string, Body[]], [b]: [string, Body[]]): number =>
-              ordinal(a, b),
-            )
-            .map(
-              ([group, bodies]: [
-                string,
-                Body[],
-              ]): IPhysicalCoupledTargetGroup =>
-                admitGroup(step, group, bodies, profiles),
-            ),
-        ],
-      ),
+
+  return steps.map(
+    (
+      groups: IDeclaredGroup[] | undefined,
+      step: number,
+    ): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup[] | undefined =>
+      groups
+        ?.sort((a: IDeclaredGroup, b: IDeclaredGroup): number =>
+          AutoMovieEngineText.compareCodeUnits(a.label, b.label),
+        )
+        .map(
+          ({
+            label,
+            bodies,
+          }: IDeclaredGroup): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
+            admitGroup(step, label, bodies),
+        ),
   );
 }
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
+
+/*
+ * A step's group as its members declare it, in the bodies' order.
+ */
+interface IDeclaredGroup {
+  label: string;
+  bodies: Body[];
+}
 
 /*
  * Establish the group's fixed identities and count its movable coordinates.
@@ -99,16 +97,21 @@ function admitGroup(
   step: number,
   group: string,
   bodies: Body[],
-  profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
-): IPhysicalCoupledTargetGroup {
-  bodies.sort((a: Body, b: Body): number => ordinal(a.id, b.id));
-  const result: IPhysicalCoupledTargetGroup = {
+): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup {
+  bodies.sort((a: Body, b: Body): number =>
+    AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+  );
+  const result: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup = {
     step,
     group,
     bodies,
     members: bodies.map((body: Body): string => body.id),
   };
-  if (bodies.length < 2 || new Set(result.members).size !== bodies.length)
+  if (bodies.length < 2 ||
+    result.members.some(
+      (member: string, index: number): boolean =>
+        result.members.indexOf(member) !== index,
+    ))
     throw new AutoMovieEnginePhysicalCoupledTargetError({
       step,
       group,
@@ -118,8 +121,6 @@ function admitGroup(
       detail: "A coupled fit requires at least two distinct active bodies.",
     });
 
-  let relationships: number = 0;
-  let coordinates: number = 0;
   const members: Parameters<typeof physicalCoupledTargetDependencies>[0] =
     bodies.map(
       (
@@ -136,23 +137,30 @@ function admitGroup(
             reason: "membership",
             detail: body.id + ": " + refusal,
           });
-        const plan: Parameters<typeof physicalContactTargetBones>[0] = {
+        const bindings = target.bindings ?? [];
+        return {
           body: body.id,
-          profiles,
-          bindings: target.bindings ?? [],
-          pointBounds: target.pointBounds,
-          selfAvoidance: body.selfAvoidance,
+          profile: body.profile,
+          bones: preparePhysicalContactTargetBones(body.profile, body.selfAvoidance)({
+            bindings,
+            pointBounds: target.pointBounds,
+          }),
+          plan: { bindings },
         };
-        relationships += plan.bindings.length + (plan.pointBounds?.length ?? 0);
-        const bones: string[] = physicalContactTargetBones(plan);
-        const selected: Set<string> = new Set(bones);
-        for (const joint of body.profile.joints)
-          if (selected.has(joint.child))
-            for (const axis of joint.axes)
-              if (axis.maximum > axis.minimum) coordinates++;
-        return { body: body.id, bones, plan };
       },
     );
+  let relationships: number = 0;
+  let coordinates: number = 0;
+  for (const [index, body] of bodies.entries()) {
+    const target: Target = body.targets[step]!;
+    const { bones } = members[index]!;
+    relationships +=
+      (target.bindings?.length ?? 0) + (target.pointBounds?.length ?? 0);
+    for (const joint of body.profile.joints)
+      if (bones.includes(joint.child))
+        for (const axis of joint.axes)
+          if (axis.maximum > axis.minimum) coordinates++;
+  }
   if (
     relationships > PHYSICAL_COUPLED_RELATIONSHIP_LIMIT ||
     coordinates > PHYSICAL_TARGET_LIMITS.coordinates
@@ -188,15 +196,12 @@ function unsupportedMember(body: Body, target: Target): string | undefined {
   if (body.releaseOnContact !== undefined)
     return "a coupled member cannot declare a contact-triggered release.";
   if (body.mode.kind === "kinematic") return undefined;
-  const children: Set<string> = new Set(
-    body.profile.joints.map(
-      (joint: IAutoMoviePhysicalProfile["joints"][number]): string =>
-        joint.child,
-    ),
+  const children: string[] = body.profile.joints.map(
+    (joint: IAutoMoviePhysicalProfile["joints"][number]): string => joint.child,
   );
   const root: string | undefined = body.profile.segments.find(
     (segment: IAutoMoviePhysicalProfile["segments"][number]): boolean =>
-      !children.has(segment.bone),
+      !children.includes(segment.bone),
   )?.bone;
   const nativeRoot: boolean =
     target.dynamicSegments === undefined ||
@@ -205,8 +210,4 @@ function unsupportedMember(body: Body, target: Target): string | undefined {
     (body.balance !== undefined || body.supportTracking !== undefined)
     ? "a coupled member with a native root cannot take balance or support-tracking goals."
     : undefined;
-}
-
-function ordinal(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

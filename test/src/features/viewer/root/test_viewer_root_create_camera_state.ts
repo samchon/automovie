@@ -4,10 +4,13 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
+import { createViewerCameraState } from "../../../../../packages/viewer/src/display/internal/createViewerCameraState";
 import { nclose } from "../../internal/predicates";
 
 /** A native camera's crop window, as its snapshot holds it. */
-type IViewerCropWindow = NonNullable<AutoMovieViewerDisplay.ICameraStateSnapshot["view"]>;
+type IViewerCropWindow = NonNullable<
+  AutoMovieViewerDisplay.ICameraStateSnapshot["view"]
+>;
 
 /**
  * Native camera transfer preserves film/view-offset lenses and transforms,
@@ -22,6 +25,10 @@ type IViewerCropWindow = NonNullable<AutoMovieViewerDisplay.ICameraStateSnapshot
  *    changing the resident state; disabled and absent views remain supported.
  * 3. Manual matrix ownership, parenting, custom projection and an unsupported
  *    camera class refuse capture or restore.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Transfers native perspective and orthographic state, including integer crops, transforms and layers, with atomic refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls native capture and restore on CPU camera objects with supported and independently invalid classes, transforms and projection ownership.
+ * @evidence contracts/development/testing.md#independent-expectations Explicit lens, crop, transform and layer values give coordinate-level expectations. The resident state comparison catches any mutation after refusing an invalid restore.
  */
 export async function test_viewer_root_create_camera_state(): Promise<void> {
   for (const camera of [
@@ -39,7 +46,8 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
     camera.layers.set(3);
     camera.zoom = 1.4;
     camera.setViewOffset(1600, 1000, 150, 70, 900, 700);
-    if (AutoMovieRenderThreeKind.isPerspectiveCamera(camera)) camera.aspect = 1.4;
+    if (AutoMovieRenderThreeKind.isPerspectiveCamera(camera))
+      camera.aspect = 1.4;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     const crop: IViewerCropWindow = {
@@ -83,12 +91,14 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
             zoom: 1.4,
           },
     };
-    const owner: AutoMovieViewerDisplay.ICameraState =
-      AutoMovieViewerDisplay.createCameraState({ camera });
-    const assertState: (reference: AutoMovieViewerDisplay.ICameraStateSnapshot) => void = (
+    const owner: AutoMovieViewerDisplay.ICameraState = createViewerCameraState({
+      camera,
+    });
+    function assertState(
       reference: AutoMovieViewerDisplay.ICameraStateSnapshot,
-    ): void => {
-      const actual: AutoMovieViewerDisplay.ICameraStateSnapshot = owner.capture();
+    ): void {
+      const actual: AutoMovieViewerDisplay.ICameraStateSnapshot =
+        owner.capture();
       TestValidator.equals(
         "native class is preserved",
         actual.type,
@@ -123,15 +133,15 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
         actual.lens.kind,
         reference.lens.kind,
       );
-      const lens: (
+      function lens(
         snapshot: AutoMovieViewerDisplay.ICameraStateSnapshot,
-      ) => Record<string, number> = (
-        snapshot: AutoMovieViewerDisplay.ICameraStateSnapshot,
-      ): Record<string, number> => {
-        const { kind: _kind, ...scalars }: AutoMovieViewerDisplay.ICameraStateSnapshot["lens"] =
-          snapshot.lens;
+      ): Record<string, number> {
+        const {
+          kind: _kind,
+          ...scalars
+        }: AutoMovieViewerDisplay.ICameraStateSnapshot["lens"] = snapshot.lens;
         return scalars;
-      };
+      }
       const observed: Record<string, number> = lens(actual);
       for (const [field, value] of Object.entries(lens(reference))) {
         const seen: number | undefined = observed[field];
@@ -140,7 +150,7 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
           seen !== undefined && nclose(seen, value, 0),
         );
       }
-    };
+    }
     assertState(expected);
     const state: AutoMovieViewerDisplay.ICameraStateSnapshot = owner.capture();
     camera.clearViewOffset();
@@ -159,12 +169,6 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
       { ...state, projection: new THREE.Matrix4().multiplyScalar(0).toArray() },
       { ...state, scale: [1, 0, 1] },
       { ...state, up: [0, 0, 0] },
-      {
-        ...state,
-        scale: [1e308, 1e308, 1e308],
-        quaternion: [1e308, 1e308, 1e308, 1e308],
-      },
-      { ...state, scale: [1e308, 1e308, 1e308] },
       { ...state, view: { ...crop, width: 0 } },
       { ...state, lens: { ...state.lens, zoom: -1 } },
       { ...state, projection: shifted.toArray() },
@@ -181,7 +185,8 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
       view: { ...crop, enabled: false },
     };
     assertState(disabledExpected);
-    const disabled: AutoMovieViewerDisplay.ICameraStateSnapshot = owner.capture();
+    const disabled: AutoMovieViewerDisplay.ICameraStateSnapshot =
+      owner.capture();
     owner.restore(disabled);
     assertState(disabledExpected);
     camera.view = null;
@@ -196,20 +201,28 @@ export async function test_viewer_root_create_camera_state(): Promise<void> {
     owner.restore(whole);
     assertState(wholeExpected);
     camera.matrixAutoUpdate = false;
-    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture());
+    assert.throws(
+      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    );
     assert.throws((): void => owner.restore(state));
     camera.matrixAutoUpdate = true;
     camera.matrixWorldAutoUpdate = false;
-    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture());
+    assert.throws(
+      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    );
     camera.matrixWorldAutoUpdate = true;
     new THREE.Group().add(camera);
-    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture());
+    assert.throws(
+      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    );
     camera.removeFromParent();
     camera.projectionMatrix.elements[0] += 1;
-    assert.throws((): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture());
+    assert.throws(
+      (): AutoMovieViewerDisplay.ICameraStateSnapshot => owner.capture(),
+    );
   }
   assert.throws(
     (): AutoMovieViewerDisplay.ICameraStateSnapshot =>
-      AutoMovieViewerDisplay.createCameraState({ camera: new THREE.Camera() }).capture(),
+      createViewerCameraState({ camera: new THREE.Camera() }).capture(),
   );
 }

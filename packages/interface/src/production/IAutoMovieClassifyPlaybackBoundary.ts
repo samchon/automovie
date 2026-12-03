@@ -1,4 +1,6 @@
 import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
+import type { IAutoMovieClassifyPlaybackBoundaryAvailable } from "./IAutoMovieClassifyPlaybackBoundaryAvailable";
+import type { IAutoMovieClassifyPlaybackBoundaryUnavailable } from "./IAutoMovieClassifyPlaybackBoundaryUnavailable";
 import type { IAutoMoviePlaybackTimeline } from "./IAutoMoviePlaybackTimeline";
 
 /**
@@ -28,13 +30,16 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
      * separates every earlier instant of that shot from the instant itself and
      * every later one.
      */
-    readonly discontinuities?: readonly {
-      /** Id of the shot whose take breaks. */
-      readonly shot: string;
+    readonly discontinuities?: readonly IDiscontinuity[];
+  }
 
-      /** Shot-local second at which the new state begins. */
-      readonly seconds: number;
-    }[];
+  /** One deliberate break in an authored take. */
+  export interface IDiscontinuity {
+    /** Id of the shot whose take breaks. */
+    readonly shot: string;
+
+    /** Shot-local second at which the new state begins. */
+    readonly seconds: number;
   }
 
   /** One instant on the live shot's clock. */
@@ -61,14 +66,15 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    * reversed, or either lies outside `[0, runtime)`.
    */
   export type IResult =
-    | {
-        readonly boundary: "continuous" | "cut" | "discontinuity";
+    | IAutoMovieClassifyPlaybackBoundaryAvailable
+    | IAutoMovieClassifyPlaybackBoundaryUnavailable;
 
-        /** Live shot clock at `before`. */
-        readonly before: IEndpoint;
+  /** The live shot clocks at the two instants. */
+  export interface IEndpoints {
+    /** Live shot clock at `before`. */
+    readonly before: IEndpoint;
 
-        /** Live shot clock at `after`. */
-        readonly after: IEndpoint;
-      }
-    | { readonly boundary: "unavailable" };
+    /** Live shot clock at `after`. */
+    readonly after: IEndpoint;
+  }
 }

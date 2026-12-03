@@ -15,12 +15,12 @@ export namespace IAutoMovieCompareRenderTarget {
    * and every differing field is named so the drift is actionable instead of
    * mysterious.
    */
-  export type IProps = {
+  export interface IProps {
     /** The report being re-used as evidence. */
     report: IAutoMovieRenderReport;
     /** The target a consumer is about to render with. */
     current: IAutoMovieRenderTarget;
-  };
+  }
 
   /**
    * Decide whether a report is still evidence about the target in front of you.
@@ -33,10 +33,10 @@ export namespace IAutoMovieCompareRenderTarget {
    * and every differing field is named so the drift is actionable instead of
    * mysterious.
    */
-  export type IResult = {
+  export interface IResult {
     /** Whether the report still describes the current target. */
     fresh: boolean;
     /** Every differing field, ascending; empty when fresh. */
     drift: IAutoMovieRenderTargetDrift[];
-  };
+  }
 }

@@ -14,7 +14,7 @@ export namespace IAutoMovieProductionFrameIntervalToGridTicks {
    * duration on its own clock is not a delivered interval. Every error of the
    * boundary map passes through.
    */
-  export type IProps = {
+  export interface IProps {
     /** Inclusive first film frame, a nonnegative safe integer. */
     startFrame: number;
     /**
@@ -34,14 +34,14 @@ export namespace IAutoMovieProductionFrameIntervalToGridTicks {
      * floor or ceiling.
      */
     rounding: "nearest" | "floor" | "ceiling";
-  };
+  }
 
   /**
    * New caller-owned destination interval with safe integer endpoints and end >
    * start. Both endpoints are rounded independently from their absolute film
    * boundaries with the same rule, preserving adjacency.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Inclusive destination tick, a nonnegative safe integer owned by the
      * returned interval.
@@ -52,5 +52,5 @@ export namespace IAutoMovieProductionFrameIntervalToGridTicks {
      * The duration in ticks is end - start.
      */
     end: number;
-  };
+  }
 }

@@ -1,13 +1,11 @@
 import type { AutoMovieAnalysisDomain } from "./AutoMovieAnalysisDomain";
 
 /**
- * One place a required answer is missing, at whatever granularity it is missing
- * at.
+ * One place a required answer is missing, at whatever granularity it is
+ * missing.
  *
- * A whole run may be unsupported, skipped or stale, one metric inside a solved
- * run may have no value, or a required domain may have no run at all. All of
- * them are the same fact to a reader deciding whether the design has been
- * checked, so they share one row shape and one ordered list.
+ * A run may be unsupported, skipped or stale, a metric may have no value, or a
+ * domain may have no run; all share one row shape and one ordered list.
  */
 export interface IAutoMovieAnalysisGap {
   /** Run this gap came from, or null when no run answered for the domain. */

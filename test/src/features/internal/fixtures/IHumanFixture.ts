@@ -1,5 +1,6 @@
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieHumanBodyAnthropometry,
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePhysicalProfile,
   IAutoMovieSkeleton,
@@ -34,6 +35,12 @@ export interface IHumanFixture {
    * `AutoMovieHumanCanonicalBody.prepare(...).profile`.
    */
   profile: IAutoMoviePhysicalProfile;
+
+  /**
+   * The measures the generator resolved that the rig cannot give, metres:
+   * `AutoMovieHumanCanonicalBody.prepare(...).anthropometry`.
+   */
+  anthropometry: IAutoMovieHumanBodyAnthropometry;
 
   /**
    * The anthropometric measure of the rig and profile, metres and kilograms:

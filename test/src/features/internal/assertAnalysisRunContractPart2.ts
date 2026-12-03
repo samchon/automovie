@@ -9,13 +9,22 @@ import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation, namedFacts } from "./predicates";
 
-/** Execute the next ordered assertions of test_analysis_run_contract.
+/**
+ * Execute the next ordered assertions of test_analysis_run_contract.
  *
  * Scenarios:
- * 1. every identity field of a run has a refusing twin.
  *
- * Nonblank subject, revision and solver version/model fields and SHA-256 spelling supply the literal refusal paths. A solved result requires a metric population and unique keys. Authored malformed records are deliberately resealed by the fixture so a digest mismatch cannot explain a contents failure.
- * Each identity field has its own changed twin; missing refusal reason/remedy, empty solved metrics, duplicate keys and blank metric keys/units are located faults beside the fully stated not-run result. The returned gap and absent-metric factory are inputs for Part3, which owns their value/status/target consistency.
+ * 1. Every identity field of a run has a refusing twin.
+ *
+ * Nonblank subject, revision and solver version/model fields and SHA-256
+ * spelling supply the literal refusal paths. A solved result requires a metric
+ * population and unique keys. Authored malformed records are deliberately
+ * resealed by the fixture so a digest mismatch cannot explain a contents
+ * failure. Each identity field has its own changed twin; missing refusal
+ * reason/remedy, empty solved metrics, duplicate keys and blank metric
+ * keys/units are located faults beside the fully stated not-run result. The
+ * returned gap and absent-metric factory are inputs for Part3, which owns their
+ * value/status/target consistency.
  */
 export function assertAnalysisRunContractPart2(
   measured: (
@@ -87,7 +96,8 @@ export function assertAnalysisRunContractPart2(
           hasViolation(
             check({
               outcome: {
-                status: "unsupported",
+                success: false,
+                type: "unsupported",
                 reason: " ",
                 remedy: "bind one",
               },
@@ -101,7 +111,12 @@ export function assertAnalysisRunContractPart2(
         (): boolean =>
           hasViolation(
             check({
-              outcome: { status: "not-run", reason: "no input", remedy: "" },
+              outcome: {
+                success: false,
+                type: "not-run",
+                reason: "no input",
+                remedy: "",
+              },
             }),
             "type",
             "$input.outcome.remedy",
@@ -112,7 +127,8 @@ export function assertAnalysisRunContractPart2(
         (): boolean =>
           check({
             outcome: {
-              status: "not-run",
+              success: false,
+              type: "not-run",
               reason: "no exterior boundary condition",
               remedy: "declare the outdoor air temperature",
             },
@@ -171,11 +187,10 @@ export function assertAnalysisRunContractPart2(
     reason: "no solver",
     remedy: "bind one",
   };
-  const absent: (
-    overrides?: Partial<IAutoMovieAnalysisMetric>,
-  ) => IAutoMovieAnalysisMetric = (
+  function absent(
     overrides: Partial<IAutoMovieAnalysisMetric> = {},
-  ): IAutoMovieAnalysisMetric =>
-    measured({ value: null, status: "not-run", gap, ...overrides });
+  ): IAutoMovieAnalysisMetric {
+    return measured({ value: null, status: "not-run", gap, ...overrides });
+  }
   return { gap, absent };
 }

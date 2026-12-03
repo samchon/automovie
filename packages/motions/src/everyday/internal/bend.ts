@@ -12,12 +12,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { bendLower } from "./bendLower";
-import { bendLowerSolve } from "./bendLowerSolve";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import { prepareBendLowerSolve } from "./bendLowerSolve";
+import type { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
 
 /*
@@ -29,9 +29,9 @@ import { planBendStrategy } from "./planBendStrategy";
  * from that goal: the strategy sets how far the hips drop, to the height the
  * body's own leg keeps at the strategy's knee flexion (a stoop's knees as
  * straight as a planted leg holds them, a semi-squat's 90 degrees, a squat's
- * 135, Washmuth, McAfee and Bickel 2022; `bendLower.hipShare`), and the trunk
+ * 135, Washmuth, McAfee and Bickel 2022; `bendLowerHipShare`), and the trunk
  * then inclines forward just enough to bring the shoulder within the arm's
- * reach of the target (`bendLower.REACH`, where freely reaching people lean in,
+ * reach of the target (`BEND_LOWER_REACH`, where freely reaching people lean in,
  * of the arm's length plus the palm's offset), found by bisection. A stoop
  * carries its measured hip retreat from Kim and Yoo (2018). An explicitly
  * balanced bend may add a shift. The inclination is shared by the lumbopelvic
@@ -74,7 +74,7 @@ export namespace bend {
         window: { start: 0, end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     bend: [
@@ -127,51 +127,57 @@ export namespace bend {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBend.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    const target: IAutoMovieVector3 = context.aim(
+    const target: IAutoMovieVector3 = context.prepareAim(
       context.params.target,
-      context.start,
-    ).point;
+    )(context.offset).point;
     const requested: IAutoMovieMotionHumanBend.Strategy =
       context.params.strategy ?? "auto";
     if (context.params.target.kind !== "self")
       return planBendStrategy(context, requested, target);
     // A surface on the moving body can be occluded by the lowered thigh
     // even when the shoulder lies within reach. Admit the complete arm
-    // course before committing to one of the law's lowering strategies.
+    // trajectory before committing to one of the law's lowering strategies.
     const nominal: AutoMovieBendStrategy = choose(
       context.body,
       target,
       requested,
     );
-    const candidates: ReadonlySet<AutoMovieBendStrategy> =
-      new Set<AutoMovieBendStrategy>(
-        requested === "auto"
-          ? [nominal, "stoop", "semiSquat", "squat"]
-          : [nominal],
-      );
+    const lowering: readonly AutoMovieBendStrategy[] = [
+      "stoop",
+      "semiSquat",
+      "squat",
+    ];
+    const candidates: readonly AutoMovieBendStrategy[] =
+      requested === "auto"
+        ? [
+            nominal,
+            ...lowering.filter(
+              (one: AutoMovieBendStrategy): boolean => one !== nominal,
+            ),
+          ]
+        : [nominal];
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const elbow: number =
-      ((stand.relaxed(context.body)[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) /
-      180;
+      ((context.body.relaxed[`${side}LowerArm`]?.[0] ?? 0) * Math.PI) / 180;
     const upper: number = context.body.measure.upperArm;
     const lower: number = context.body.measure.forearm;
     // Voluntary trunk recruitment begins before anatomical extension runs
-    // out. If that preferred course is obstructed, a relaxed elbow still
+    // out. If that preferred trajectory is obstructed, a relaxed elbow still
     // reaches the law-of-cosines span without locking the hinge.
     const available: number = Math.sqrt(
       upper * upper + lower * lower + 2 * upper * lower * Math.cos(elbow),
     );
-    const comfortable: number = bendLower.REACH * (upper + lower);
+    const comfortable: number = BEND_LOWER_REACH * (upper + lower);
 
     // The law's candidates in its order of preference, the trunk unaligned
     // first, each strategy at the comfortable reach and then at the relaxed
-    // elbow's span; the first whose whole arm course admits is the stance
-    // (`AutoMovieMotionHumanTouchStance.choose`).
+    // elbow's span; the first whose whole arm trajectory admits is the stance
+    // (`chooseHumanTouchStance`).
     const lowerings: bend.ICandidate[] = [false, true].flatMap(
       (alignTrunk: boolean): bend.ICandidate[] =>
         [...candidates].flatMap(
           (strategy: AutoMovieBendStrategy): bend.ICandidate[] =>
-            [...new Set([comfortable, Math.max(comfortable, available)])].map(
+            [...[comfortable, Math.max(comfortable, available)]].map(
               (reach: number): bend.ICandidate => ({
                 alignTrunk,
                 strategy,
@@ -180,7 +186,7 @@ export namespace bend {
             ),
         ),
     );
-    return AutoMovieMotionHumanTouchStance.choose<
+    return chooseHumanTouchStance<
       bend.ICandidate,
       IAutoMovieMotionHumanActionPlan
     >({
@@ -233,53 +239,73 @@ export namespace bend {
    * When the strategy, and for `auto` the squat after
    * it, cannot reach the target.
    */
-  export function lowering(
+  export function prepareLowering(
     body: IAutoMovieMotionHumanBody,
-    upright: IAutoMovieMotionHumanPosture,
-    target: IAutoMovieVector3,
     side: AutoMovieHumanSide,
     strategy: IAutoMovieMotionHumanBend.Strategy,
+  ): (
+    upright: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
     reach?: number,
     balance?: IAutoMovieMotionHumanBalance,
-    wristAt?: AutoMovieBendWrist,
-    lateralTilt: number = 0,
+    wristAt?: BendLowerWristAt,
+    lateralTilt?: number,
     instant?: bendLowerSolve.IInstant,
-  ): IAutoMovieMotionHumanBendLower.ISolved {
-    const chosen: Exclude<IAutoMovieMotionHumanBend.Strategy, "auto"> = choose(
-      body,
-      target,
-      strategy,
-    );
-    const solve: (
-      candidate: typeof chosen,
-    ) => IAutoMovieMotionHumanBendLower.ISolved = (
-      candidate: typeof chosen,
-    ): IAutoMovieMotionHumanBendLower.ISolved => {
-      return bendLowerSolve(
-        body,
-        upright,
-        target,
-        side,
-        candidate,
-        reach,
-        balance,
-        wristAt,
-        lateralTilt,
-        instant,
-      );
+  ) => IAutoMovieMotionHumanBendLower.ISolved {
+    // The solves of the strategies the requested one can choose: all three for
+    // `auto`, which stoops or semi-squats and then squats, else the one.
+    const solves: Record<
+      Exclude<IAutoMovieMotionHumanBend.Strategy, "auto">,
+      ReturnType<typeof prepareBendLowerSolve> | undefined
+    > = {
+      stoop:
+        strategy === "auto" || strategy === "stoop"
+          ? prepareBendLowerSolve(body, side, "stoop")
+          : undefined,
+      semiSquat:
+        strategy === "auto" || strategy === "semiSquat"
+          ? prepareBendLowerSolve(body, side, "semiSquat")
+          : undefined,
+      squat:
+        strategy === "auto" || strategy === "squat"
+          ? prepareBendLowerSolve(body, side, "squat")
+          : undefined,
     };
-    // An `auto` semi-squat that cannot reach declares the squat after it
-    // (`AutoMovieMotionHumanTouchStance.choose`).
-    return AutoMovieMotionHumanTouchStance.choose<
-      typeof chosen,
-      IAutoMovieMotionHumanBendLower.ISolved
-    >({
-      candidates:
-        strategy === "auto" && chosen === "semiSquat"
-          ? ["semiSquat", "squat"]
-          : [chosen],
-      reach: solve,
-    });
+    return (
+      upright: IAutoMovieMotionHumanPosture,
+      target: IAutoMovieVector3,
+      reach?: number,
+      balance?: IAutoMovieMotionHumanBalance,
+      wristAt?: BendLowerWristAt,
+      lateralTilt: number = 0,
+      instant?: bendLowerSolve.IInstant,
+    ): IAutoMovieMotionHumanBendLower.ISolved => {
+      const chosen: Exclude<IAutoMovieMotionHumanBend.Strategy, "auto"> =
+        choose(body, target, strategy);
+      // An `auto` semi-squat that cannot reach declares the squat after it
+      // (`chooseHumanTouchStance`).
+      return chooseHumanTouchStance<
+        typeof chosen,
+        IAutoMovieMotionHumanBendLower.ISolved
+      >({
+        candidates:
+          strategy === "auto" && chosen === "semiSquat"
+            ? ["semiSquat", "squat"]
+            : [chosen],
+        reach: (
+          candidate: typeof chosen,
+        ): IAutoMovieMotionHumanBendLower.ISolved =>
+          solves[candidate]!(
+            upright,
+            target,
+            reach,
+            balance,
+            wristAt,
+            lateralTilt,
+            instant,
+          ),
+      });
+    };
   }
 
   /*
@@ -291,7 +317,7 @@ export namespace bend {
    * Returns: A concrete strategy.
    */
   export function choose(
-    body: { measure: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank"> },
+    body: IChooseBody,
     target: IAutoMovieVector3,
     strategy: IAutoMovieMotionHumanBend.Strategy,
   ): Exclude<IAutoMovieMotionHumanBend.Strategy, "auto"> {
@@ -300,12 +326,12 @@ export namespace bend {
       ? "semiSquat"
       : "stoop";
   }
-}
 
-/*
- * The offset-corrected wrist point for a strategy.
- */
-type AutoMovieBendWrist = bendLower.WristAt;
+  /** The `body` argument of `choose`. */
+  export interface IChooseBody {
+    measure: Pick<IAutoMovieBodyMeasure, "ankleHeight" | "shank">;
+  }
+}
 
 /*
  * One physical lowering strategy selected by the automatic planner.

@@ -11,14 +11,23 @@ import { sealedAnalysisRun } from "./analysisFixtures";
 import { namedFacts, throwsError } from "./predicates";
 import { sameProductData } from "./sameProductData";
 
-/** Execute the next ordered assertions of test_analysis_run_contract.
+/**
+ * Execute the next ordered assertions of test_analysis_run_contract.
  *
  * Scenarios:
- * 1. the metric builder judges only what it can compare.
- * 2. the builder and the target table refuse what has no honest reading.
  *
- * Hand-authored complete metric records follow ordinary <= and >= comparisons: 0.8 meets an upper bound of 1 and a lower bound of 0.5, while 1.2/0.4 miss those bounds. Wrong units remove the target with a warning rather than convert it. Builder failures follow value/gap consistency and nonblank unique target keys and units; this is not solver accuracy or hash certification.
- * Untargeted, both passing/failing directions, wrong unit, unrelated key and absent value compare full returned records with authored fixtures. Value-plus-gap, absence-without-gap and malformed/duplicate target tables must throw; later parts own report folding.
+ * 1. The metric builder judges only what it can compare.
+ * 2. The builder and the target table refuse what has no honest reading.
+ *
+ * Hand-authored complete metric records follow ordinary <= and >= comparisons:
+ * 0.8 meets an upper bound of 1 and a lower bound of 0.5, while 1.2/0.4 miss
+ * those bounds. Wrong units remove the target with a warning rather than
+ * convert it. Builder failures follow value/gap consistency and nonblank unique
+ * target keys and units; this is not solver accuracy or hash certification.
+ * Untargeted, both passing/failing directions, wrong unit, unrelated key and
+ * absent value compare full returned records with authored fixtures.
+ * Value-plus-gap, absence-without-gap and malformed/duplicate target tables
+ * must throw; later parts own report folding.
  */
 export function assertAnalysisRunContractPart5(
   measured: (
@@ -31,8 +40,12 @@ export function assertAnalysisRunContractPart5(
   warnings: IAutoMovieAnalysisWarning[],
   build: (
     value: number | null,
-    targets: Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]["targets"],
-    extra?: Partial<Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]>,
+    targets: Parameters<
+      typeof AutoMovieEngineAnalysis.analysisMetric
+    >[0]["targets"],
+    extra?: Partial<
+      Parameters<typeof AutoMovieEngineAnalysis.analysisMetric>[0]
+    >,
   ) => IAutoMovieAnalysisMetric,
 ): {
   run: (
@@ -199,16 +212,15 @@ export function assertAnalysisRunContractPart5(
     },
   );
 
-  const run: (
+  function run(
     id: string,
     overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">>,
-  ) => IAutoMovieAnalysisRun = (
-    id: string,
-    overrides: Partial<Omit<IAutoMovieAnalysisRun, "digest">>,
-  ): IAutoMovieAnalysisRun => sealedAnalysisRun(draft({ id, ...overrides }));
+  ): IAutoMovieAnalysisRun {
+    return sealedAnalysisRun(draft({ id, ...overrides }));
+  }
   const clean: IAutoMovieAnalysisRun = run("clean", {
     outcome: {
-      status: "solved",
+      success: true,
       metrics: [
         measured({ status: "meets", target: 1, comparison: "at-most" }),
       ],
@@ -216,10 +228,11 @@ export function assertAnalysisRunContractPart5(
       warnings: [],
     },
   });
-  const report: IAutoMovieAnalysisReport = AutoMovieEngineAnalysis.summarizeAnalysis({
-    runs: [clean],
-    revision: "r7",
-    required: ["acoustic"],
-  });
+  const report: IAutoMovieAnalysisReport =
+    AutoMovieEngineAnalysis.summarizeAnalysis({
+      runs: [clean],
+      revision: "r7",
+      required: ["acoustic"],
+    });
   return { run, clean, report };
 }

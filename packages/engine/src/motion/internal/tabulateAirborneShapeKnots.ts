@@ -1,49 +1,48 @@
-
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
  * Sample increasing knot seconds and their posed mass parts over a flight.
- * Parameter grid: Finite flight endpoints and an already validated uniform interval
+ * Parameter grid: Flight endpoints and an already validated uniform interval
  * count. The turn in radians is a shortest-arc bound on the sampled frames.
  * Infinity disables refinement.
  * Parameter maxKnots: Maximum count representable by the caller's packed table.
  * Parameter read: Pure pose evaluation at a second inside the span.
  * Returns: Fresh parallel arrays of knot seconds and poses. Every accepted pair
  * meets the turn bound when at least four uniform intervals were requested.
- * If the grid cannot advance in representable seconds, a
- * measured turn is nonfinite, or the table cannot hold the required knots.
+ * If the grid cannot advance in representable seconds or the table cannot
+ * hold the required knots.
  */
 export function tabulateAirborneShapeKnots(
   grid: IGrid,
   maxKnots: number,
   read: (
-    seconds: number,
+    t: number,
     uniformIndex?: number,
   ) => AutoMovieEngineKinematics.IPosedBody,
 ): IKnots {
-  const times: number[] = [grid.from];
-  const knots: AutoMovieEngineKinematics.IPosedBody[] = [read(grid.from, 0)];
-  const spacing: number = (grid.to - grid.from) / grid.intervals;
+  const times: number[] = [grid.start];
+  const knots: AutoMovieEngineKinematics.IPosedBody[] = [read(grid.start, 0)];
+  const spacing: number = (grid.end - grid.start) / grid.intervals;
   const refine: boolean = grid.intervals >= 4;
   const pending: IKnot[] = [];
   for (let k: number = 1; k <= grid.intervals; ++k) {
     const end: number =
-      k === grid.intervals ? grid.to : grid.from + k * spacing;
-    if (!(end > times[times.length - 1]! && end <= grid.to))
+      k === grid.intervals ? grid.end : grid.start + k * spacing;
+    if (end <= times[times.length - 1]! || end > grid.end)
       throw new Error(
         "A tabulated shape history needs distinct uniform knot times",
       );
-    pending.push([end, read(end, k)]);
+    pending.push({ time: end, pose: read(end, k) });
     while (pending.length !== 0) {
       const right: IKnot = pending.pop()!;
       const left: number = times[times.length - 1]!;
       const angle: number = refine
-        ? maximumTurn(knots[knots.length - 1]!, right[1])
+        ? maximumTurn(knots[knots.length - 1]!, right.pose)
         : 0;
       if (angle <= grid.turn) {
-        times.push(right[0]);
-        knots.push(right[1]);
+        times.push(right.time);
+        knots.push(right.pose);
         continue;
       }
       const available: number =
@@ -56,13 +55,13 @@ export function tabulateAirborneShapeKnots(
 
       // A constant-speed turn needs exactly this many pieces. Divide that
       // minimum between the children, then measure each actual child turn.
-      const fraction: number = Math.floor(required / 2) / required;
-      const middle: number = left + (right[0] - left) * fraction;
-      if (!(middle > left && middle < right[0]))
+      const ratio: number = Math.floor(required / 2) / required;
+      const middle: number = left + (right.time - left) * ratio;
+      if (middle <= left || middle >= right.time)
         throw new Error(
-          `A tabulated shape history cannot resolve a ${angle} radian turn between ${left} and ${right[0]} seconds (limit ${grid.turn})`,
+          `A tabulated shape history cannot resolve a ${angle} radian turn between ${left} and ${right.time} seconds (limit ${grid.turn})`,
         );
-      pending.push(right, [middle, read(middle)]);
+      pending.push(right, { time: middle, pose: read(middle) });
     }
   }
   return { times, knots };
@@ -72,8 +71,8 @@ export function tabulateAirborneShapeKnots(
  * Uniform starting grid and the measured endpoint angle bound in radians.
  */
 interface IGrid {
-  readonly from: number;
-  readonly to: number;
+  readonly start: number;
+  readonly end: number;
   readonly intervals: number;
   readonly turn: number;
 }
@@ -81,7 +80,7 @@ interface IGrid {
 /*
  * Parallel owned arrays of increasing seconds and sampled poses.
  */
-interface IKnots {
+export interface IKnots {
   times: number[];
   knots: AutoMovieEngineKinematics.IPosedBody[];
 }
@@ -89,7 +88,10 @@ interface IKnots {
 /*
  * A posed shape at one representable second.
  */
-type IKnot = readonly [seconds: number, pose: AutoMovieEngineKinematics.IPosedBody];
+interface IKnot {
+  readonly time: number;
+  readonly pose: AutoMovieEngineKinematics.IPosedBody;
+}
 
 /*
  * Greatest shortest-arc angle in radians among matching principal frames.

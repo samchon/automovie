@@ -35,31 +35,43 @@ export namespace AutoMovieHumanEyelidSurface {
     slopes: readonly AutoMovieVector3Tuple[],
     emit: IAutoMovieHumanEyelidSurface.LoopEmit,
   ): IAutoMovieHumanConstructionPath[] {
-    const E: typeof AutoMovieHumanEyelid = AutoMovieHumanEyelid;
     const rows: Map<number, number[]> = new Map();
     const forward: AutoMovieVector3Tuple = lid.globe.forward;
+    const readProfile: AutoMovieHumanEyelidProfile.IProfile =
+      AutoMovieHumanEyelidProfile.prepareProfile(lid.globe);
     ring.forEach((u: number, i: number): void => {
       const p: AutoMovieVector3Tuple = mesh.positions.slice(
         3 * u,
         3 * u + 3,
       ) as AutoMovieVector3Tuple;
       const sample: IAutoMovieHumanEyelid.ISample = { ...lid.samples[i]! };
-      const delta: AutoMovieVector3Tuple = E.sub(p, sample.contact);
-      const across: AutoMovieVector3Tuple = E.sub(
+      const delta: AutoMovieVector3Tuple = AutoMovieHumanEyelid.sub(
+        p,
+        sample.contact,
+      );
+      const across: AutoMovieVector3Tuple = AutoMovieHumanEyelid.sub(
         delta,
-        E.scale(forward, E.dot(delta, forward)),
+        AutoMovieHumanEyelid.scale(
+          forward,
+          AutoMovieHumanEyelid.dot(delta, forward),
+        ),
       );
       const band: number = Math.hypot(...across);
-      sample.outward = E.normalize(across);
+      sample.outward = AutoMovieHumanEyelid.normalize(across);
       const slope: AutoMovieVector3Tuple = slopes[i]!;
-      const planar: number = E.dot(slope, sample.outward);
+      const planar: number = AutoMovieHumanEyelid.dot(slope, sample.outward);
       // The profile divides by the band beyond the anterior edge's offset.
-      if (band === E.rule.offset)
+      if (band === AutoMovieHumanEyelid.rule.offset)
         throw new Error(`Lid band leaves no anterior surface ${lid.name}`);
       const profile: AutoMovieVector3Tuple[] =
-        AutoMovieHumanEyelidProfile.generate(sample, lid.globe, band, {
-          x: E.dot(p, forward) - E.dot(lid.globe.centre, forward),
-          k: Math.abs(planar) > 1e-6 ? E.dot(slope, forward) / planar : 0,
+        readProfile(sample, band, {
+          x:
+            AutoMovieHumanEyelid.dot(p, forward) -
+            AutoMovieHumanEyelid.dot(lid.globe.centre, forward),
+          k:
+            Math.abs(planar) > 1e-6
+              ? AutoMovieHumanEyelid.dot(slope, forward) / planar
+              : 0,
         });
       const column: number[] = [u];
       for (const point of profile) {

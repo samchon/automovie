@@ -10,14 +10,14 @@ export namespace IAutoMoviePhysicalBalanceBracing {
    * remaining effort: withdrawal additionally requires the declared measured
    * COM-height recovery limit. The provider owns that limit and its meaning.
    */
-  export type IInput = {
+  export interface IInput {
     /** Actual balance prediction and contact hull. */ assessment: IAutoMoviePhysicalBalance.IResult;
     /** Actual world COM, metres. */ center: IAutoMovieVector3;
     /** World floor height, metres. */ floor: number;
     /** Positive COM height below which standing recovery is withdrawn. */ minimumCenterHeight: number;
     /** Maximum horizontal root-target adjustment, metres. */ maximumRootShift: number;
     /** Sustained loss/landing failure has exhausted the recovery time budget. */ exhausted: boolean;
-  };
+  }
 
   /**
    * Capture-point feedback toward the actual support hull under an explicit
@@ -26,7 +26,7 @@ export namespace IAutoMoviePhysicalBalanceBracing {
    * remaining effort: withdrawal additionally requires the declared measured
    * COM-height recovery limit. The provider owns that limit and its meaning.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Zero only when exhausted and actual COM height is below the recovery
      * limit; otherwise one.
@@ -38,5 +38,5 @@ export namespace IAutoMoviePhysicalBalanceBracing {
      * correction exists.
      */
     shift: IAutoMovieVector3;
-  };
+  }
 }

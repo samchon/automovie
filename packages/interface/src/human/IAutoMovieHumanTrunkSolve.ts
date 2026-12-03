@@ -24,7 +24,7 @@ export namespace IAutoMovieHumanTrunkSolve {
    * @param lo Lower end of the interval.
    * @param hi Upper end of the interval.
    * @param f Function whose root is wanted, in the unit of its argument's
-   *   course.
+   *   path.
    * @param sign 1 when the function rises over the interval, -1 when it falls.
    * @returns The argument at which the function crosses zero, or an end of the
    *   interval when it does not.

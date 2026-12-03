@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieAffordance,
@@ -11,12 +15,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { jump } from "../../actions/internal/jump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { AthleticsRunUp } from "./AthleticsRunUp";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { planJump } from "../../compose/airborne/jump";
+import { JUMP_PHYSICAL } from "../../compose/airborne/jump";
+import { JUMP_INTERRUPTS } from "../../compose/airborne/jump";
 
 /*
  * A long jump out of a run: the run is cut at the take-off foot's footfall on
@@ -49,13 +53,13 @@ export namespace horizontalJump {
   /*
    * A take-off, a flight and a landing, judged as the jump's is.
    */
-  export const physical: boolean = jump.physical;
+  export const physical: boolean = JUMP_PHYSICAL;
 
   /*
    * Cancel table: the jump's, once landed and settled.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    jump.interrupts;
+    JUMP_INTERRUPTS;
 
   /*
    * What may be cut into a long jump: a run, at the take-off foot's footfall
@@ -94,7 +98,7 @@ export namespace horizontalJump {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanHorizontalJump.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
-    HumanBound.above("distance", p.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
     const approach: AthleticsRunUp.IApproach | undefined = AthleticsRunUp(
       context,
       0,
@@ -114,10 +118,8 @@ export namespace horizontalJump {
     // The board's far edge along the runway is the take-off line; the
     // runway runs along the pit's +Z.
     const read: IAutoMovieMotionHumanPropReader = context.prop(p.pit);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
-    const surface: (id: Surface) => IAutoMovieAffordance = (
-      id: Surface,
-    ): IAutoMovieAffordance => {
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
+    function surface(id: Surface): IAutoMovieAffordance {
       const found: IAutoMovieAffordance | undefined = (
         read.prop.affordances ?? []
       ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -130,34 +132,38 @@ export namespace horizontalJump {
           fix: "name a jump pit with a board and a sand surface, as AutoMovieArchetypeJumpPit.create builds",
         });
       return found;
-    };
+    }
     const board: IAutoMovieAffordance = surface("board");
     const sand: IAutoMovieAffordance = surface("sand");
-    const world: (local: IAutoMovieVector3) => IAutoMovieVector3 = (
-      local: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function world(local: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         placed.position,
         AutoMovieEngineQuaternion.rotateVector(placed.rotation, local),
       );
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(placed.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    }
+    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      placed.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const line: IAutoMovieVector3 = world({
       ...board.frame.translation,
       z: board.frame.translation.z + (board.depth ?? 0) / 2,
     });
 
     // A toe past the line is a foul.
-    const toe: IAutoMovieVector3 = HumanFoot.point(
+    const toe: IAutoMovieVector3 = prepareHumanFootPoint(
       body,
       approach.foot,
       "toe",
-      context.entry.feet[approach.foot],
+    )()(context.entry.feet[approach.foot]);
+    const over: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(toe, line),
+      along,
     );
-    const over: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(toe, line), along);
     if (over > 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -170,17 +176,23 @@ export namespace horizontalJump {
 
     // The heels land at the distance from the line; the jump's landing
     // place is the ankles' midpoint, the heel's offset ahead of the heels.
-    const heel: number = -HumanFoot.point(body, "left", "heel", {
+    const heel: number = -prepareHumanFootPoint(body, "left", "heel")()({
       ankle: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     }).z;
     const ahead: IAutoMovieVector3 = approach.heading;
     const reach: number =
       (p.distance -
-        AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(approach.ankle, line), along)) /
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(approach.ankle, line),
+          along,
+        )) /
       AutoMovieEngineVector3.dot(ahead, along);
     const to: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.add(approach.ankle, AutoMovieEngineVector3.scale(ahead, reach + heel)),
+      ...AutoMovieEngineVector3.add(
+        approach.ankle,
+        AutoMovieEngineVector3.scale(ahead, reach + heel),
+      ),
       y: world(sand.frame.translation).y,
     };
 
@@ -204,7 +216,7 @@ export namespace horizontalJump {
         reason: `the distance needs ${needed.toFixed(2)} m/s across the floor at the take-off, more than the ${approach.speed.toFixed(2)} m/s the run brings`,
         fix: "run faster, or jump shorter",
       });
-    return jump.plan(
+    return planJump(
       {
         ...context,
         params: { to, apex: (travel * tan) / 4, on: p.pit },

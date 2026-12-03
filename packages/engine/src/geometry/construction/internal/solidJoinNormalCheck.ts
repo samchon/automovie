@@ -33,13 +33,6 @@ export function solidJoinNormalCheck(
   keep: IAutoMovieSolidRail.Keep,
   mode: IAutoMovieSolidRail.Mode,
 ): IFailure | null {
-  const {
-    sub,
-    cross,
-    dot,
-    norm,
-  }: Pick<typeof AutoMovieEngineSolidVector, "sub" | "cross" | "dot" | "norm"> =
-    AutoMovieEngineSolidVector;
   const step: number = period / (16 * curve.points.length);
   for (const c of columns) {
     const before: IAutoMovieSolidJoin.IColumn | null = column(
@@ -53,71 +46,70 @@ export function solidJoinNormalCheck(
         contract: "rails",
         detail: `no rail beside t ${c.rail.curve.t}`,
       };
-    let previous: Vec3 | null = null;
-    let previousAlong: Vec3 | null = null;
-    let previousFirst: Vec3 | null = null;
+    let previous: AutoMovieVector3Tuple | null = null;
+    let previousAlong: AutoMovieVector3Tuple | null = null;
+    let previousFirst: AutoMovieVector3Tuple | null = null;
     for (let k: number = 0; k <= shares; k++) {
       const w: number = k / shares;
-      const along: Vec3 = sub(
+      const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         AutoMovieEngineSolidBlend.jet(after.start, after.end, w).point,
         AutoMovieEngineSolidBlend.jet(before.start, before.end, w).point,
       );
-      const first: Vec3 = AutoMovieEngineSolidBlend.jet(c.start, c.end, w).first;
-      const n: Vec3 = cross(along, first);
+      const first: AutoMovieVector3Tuple = AutoMovieEngineSolidBlend.jet(
+        c.start,
+        c.end,
+        w,
+      ).first;
+      const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(along, first);
       if (previous !== null) {
-        const alignment: number = dot(previous, n);
-        if (!(alignment > 0)) {
+        const alignment: number = AutoMovieEngineSolidVector.dot(previous, n);
+        if (alignment <= 0) {
           /*
            * Encode only this failed observation's three already evaluated
            * components.
            */
-          const vector: (value: Readonly<Vec3>) => number[] = (
-            value: Readonly<Vec3>,
-          ): number[] => [...value];
+          function vector(value: Readonly<AutoMovieVector3Tuple>): number[] {
+            return [...value];
+          }
 
           /*
            * Identify actual kept-rail addresses without reevaluating either
            * surface.
            */
-          const rail: (value: IAutoMovieSolidRail.IRail) => object = (
-            value: IAutoMovieSolidRail.IRail,
-          ): object => ({
-            contact: {
-              t: value.curve.t,
-              part: [value.curve.s, value.curve.phi],
-              hostFace: value.curve.face,
-              host: [value.curve.y, value.curve.theta],
-              point: vector(value.curve.point),
-            },
-            part: {
-              address: [value.s, value.phi],
-              point: vector(value.partPoint),
-              across: value.partAcross.slice(),
-              side: value.sigma,
-            },
-            host: {
-              face: value.hostFace,
-              address: value.host.slice(),
-              point: vector(value.hostPoint),
-              across: value.across.slice(),
-            },
-          });
+          function rail(value: IAutoMovieSolidRail.IRail): object {
+            return {
+              contact: {
+                t: value.curve.t,
+                part: [value.curve.s, value.curve.phi],
+                hostFace: value.curve.face,
+                host: [value.curve.y, value.curve.theta],
+                point: vector(value.curve.point),
+              },
+              part: {
+                address: [value.s, value.phi],
+                point: vector(value.partPoint),
+                across: value.partAcross.slice(),
+                side: value.sigma,
+              },
+              host: {
+                face: value.hostFace,
+                address: value.host.slice(),
+                point: vector(value.hostPoint),
+                across: value.across.slice(),
+              },
+            };
+          }
 
           /*
            * A normal with its exact operands and norm.
            */
-          const observation: (
+          function observation(
             share: number,
-            alongVector: Vec3,
-            firstVector: Vec3,
-            normal: Vec3,
-          ) => object = (
-            share: number,
-            alongVector: Vec3,
-            firstVector: Vec3,
-            normal: Vec3,
-          ): object => {
-            const length: number = norm(normal);
+            alongVector: AutoMovieVector3Tuple,
+            firstVector: AutoMovieVector3Tuple,
+            normal: AutoMovieVector3Tuple,
+          ): object {
+            const length: number = AutoMovieEngineSolidVector.norm(normal);
             return {
               share,
               along: vector(alongVector),
@@ -125,7 +117,7 @@ export function solidJoinNormalCheck(
               normal: vector(normal),
               norm: length,
             };
-          };
+          }
           const classification: "negative-dot" | "zero-dot" =
             alignment < 0 ? "negative-dot" : "zero-dot";
           const reason: string =
@@ -171,11 +163,6 @@ export function solidJoinNormalCheck(
   }
   return null;
 }
-
-/*
- * World vectors retain the source reader's millimetre units.
- */
-type Vec3 = AutoMovieVector3Tuple;
 
 /*
  * Only the original neighbouring-rail or sampled-normal premise can fail here.

@@ -38,6 +38,10 @@ export function test_recovery_internal_measure_epipolar_errors(): void {
     [null],
   );
   TestValidator.error("unpaired points", (): unknown =>
-    AutoMovieRecoveryCameraGeometry.measureEpipolarErrors([0, 0, 0, 0, 0, -1, 0, 1, 0], [], [[0, 0]]),
+    AutoMovieRecoveryCameraGeometry.measureEpipolarErrors(
+      [0, 0, 0, 0, 0, -1, 0, 1, 0],
+      [],
+      [[0, 0]],
+    ),
   );
 }

@@ -2,25 +2,23 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import type { IScene } from "./structures/IScene";
 
 /**
- * What a card and a page say about a scene, read from its record: who and
- * what is in it, and which actions it composes.
+ * What a card and a page say about a scene, read from its record: who and what
+ * is in it, and which actions it composes.
  */
 export namespace SceneFacts {
   /**
-   * Every distinct action name a scene composes, overlays and mutual
-   * actions included, in the order they first appear.
+   * Every distinct action name a scene composes, overlays and mutual actions
+   * included, in the order they first appear.
    *
    * @param scene The scene.
    * @returns The names; empty for a planned scene.
    */
   export function actions(scene: IScene): string[] {
     const names: Set<string> = new Set();
-    const visit: (action: IPlaygroundComposition.IAction) => void = (
-      action: IPlaygroundComposition.IAction,
-    ): void => {
+    function visit(action: IPlaygroundComposition.IAction): void {
       names.add(action.name);
       action.over?.forEach(visit);
-    };
+    }
     for (const performer of scene.composition?.performers ?? [])
       performer.actions.forEach(visit);
     for (const mutual of scene.composition?.mutuals ?? [])
@@ -29,13 +27,14 @@ export namespace SceneFacts {
   }
 
   /**
-   * The ways a scene composes its actions beyond one action after another,
-   * as its page lists them: performed over another action, cut early,
-   * timed to another person's instant, done together, seated, riding, and
-   * holding or using a placed object.
+   * The ways a scene composes its actions beyond one action after another, as
+   * its page lists them: performed over another action, cut early, timed to
+   * another person's instant, done together, seated, riding, and holding or
+   * using a placed object.
    *
    * @param scene The scene.
-   * @returns The features in that order, each a short phrase; empty for a planned scene or a plain sequence.
+   * @returns The features in that order, each a short phrase; empty for a
+   *   planned scene or a plain sequence.
    */
   export function features(scene: IScene): string[] {
     const found: Set<string> = new Set();
@@ -45,17 +44,16 @@ export namespace SceneFacts {
       ),
     );
     // A parameter that names a placed object, as a prop, a seat or a point.
-    const names: (value: unknown) => boolean = (value: unknown): boolean =>
-      typeof value === "string"
+    function names(value: unknown): boolean {
+      return typeof value === "string"
         ? objects.has(value)
         : Array.isArray(value)
           ? value.some(names)
           : typeof value === "object" && value !== null
             ? Object.values(value).some(names)
             : false;
-    const visit: (action: IPlaygroundComposition.IAction) => void = (
-      action: IPlaygroundComposition.IAction,
-    ): void => {
+    }
+    function visit(action: IPlaygroundComposition.IAction): void {
       if (action.over !== undefined && action.over.length !== 0)
         found.add("performed over another action");
       if (action.until !== undefined) found.add("cut early and redirected");
@@ -66,7 +64,7 @@ export namespace SceneFacts {
       if (action.name === "ride") found.add("riding");
       if (names(action.params)) found.add("with a placed object");
       action.over?.forEach(visit);
-    };
+    }
     for (const performer of scene.composition?.performers ?? [])
       performer.actions.forEach(visit);
     if ((scene.composition?.mutuals.length ?? 0) !== 0)
@@ -91,11 +89,9 @@ export namespace SceneFacts {
    * @returns Such as "3 people · 15.2 s".
    */
   export function counts(scene: IScene, seconds?: number): string {
-    const plural: (n: number, one: string, many: string) => string = (
-      n: number,
-      one: string,
-      many: string,
-    ): string => `${n} ${n === 1 ? one : many}`;
+    function plural(n: number, one: string, many: string): string {
+      return `${n} ${n === 1 ? one : many}`;
+    }
     if (scene.composition === null) return scene.planned?.cast ?? "";
     const people: string = plural(scene.cast.length, "person", "people");
     return seconds === undefined
@@ -104,8 +100,8 @@ export namespace SceneFacts {
   }
 
   /**
-   * Whether a scene matches a search: every word is in its title, its
-   * summary, its roles or its actions.
+   * Whether a scene matches a search: every word is in its title, its summary,
+   * its roles or its actions.
    *
    * @param scene The scene.
    * @param query The words typed.

@@ -13,20 +13,19 @@ import type { TrueTypeByteReader } from "./TrueTypeByteReader";
  * is ASCII, because Mac Roman differs from Latin-1 above 0x7F and a guessed
  * decoding would misstate a licence. Records are only described here; no rights
  * are judged.
- * Parameter reader: Bounds-checked reader over the font bytes.
- * Parameter offset: Byte offset of the `name` table.
+ * Parameter reader: Bounds-checked reader over the `name` table.
  * Returns: The three names, each `null` when no usable record carries it.
  * A record or its string lies outside the bytes.
  */
 export function readTrueTypeNames(
   reader: TrueTypeByteReader,
-  offset: number,
 ): IAutoMovieFont["names"] {
-  const count: number = reader.u16(offset + 2, "name header");
-  const strings: number = offset + reader.u16(offset + 4, "name header");
-  const best: Map<number, { rank: number; text: string }> = new Map();
+  const count: number = reader.u16(2, "name header");
+  const strings: number = reader.u16(4, "name header");
+  reader.require(6, count * 12, "name records");
+  const best: Map<number, IReadTrueTypeNamesBestEntry> = new Map();
   for (let index: number = 0; index < count; ++index) {
-    const record: number = offset + 6 + index * 12;
+    const record: number = 6 + index * 12;
     const platform: number = reader.u16(record, "name record");
     const encoding: number = reader.u16(record + 2, "name record");
     const language: number = reader.u16(record + 4, "name record");
@@ -53,7 +52,7 @@ export function readTrueTypeNames(
         text = String.fromCharCode(...codes);
     } else continue;
     if (text === null) continue;
-    const previous: { rank: number; text: string } | undefined = best.get(id);
+    const previous: IReadTrueTypeNamesPrevious | undefined = best.get(id);
     if (previous === undefined || rank < previous.rank)
       best.set(id, { rank, text });
   }
@@ -72,4 +71,14 @@ function utf16(reader: TrueTypeByteReader, at: number, length: number): string {
   for (let unit: number = 0; unit + 1 < length; unit += 2)
     units.push(reader.u16(at + unit, "name string"));
   return String.fromCharCode(...units);
+}
+
+interface IReadTrueTypeNamesBestEntry {
+  rank: number;
+  text: string;
+}
+
+interface IReadTrueTypeNamesPrevious {
+  rank: number;
+  text: string;
 }

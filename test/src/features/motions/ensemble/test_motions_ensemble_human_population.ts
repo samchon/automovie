@@ -6,58 +6,43 @@ import type {
   IAutoMovieMotionHumanPopulation,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanEnsemble,
-  AutoMovieMotionHumanRefusal,
-} from "@automovie/motions";
-
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-
-const { HumanPopulation } = AutoMovieMotionHumanEnsemble;
+import { HumanPopulation } from "../../../../../packages/motions/src/ensemble/internal/HumanPopulation";
 
 /** A take's placed action. */
-type ISegment = AutoMovieMotionHumanEnsemble.HumanPopulation.ISegment;
+type ISegment = HumanPopulation.ISegment;
 
 /** A take's performance. */
-type IPerformance = AutoMovieMotionHumanEnsemble.HumanPopulation.IPerformance;
+type IPerformance = HumanPopulation.IPerformance;
 
 /** Rounding of a quarter turn taken out, metres and quaternion units. */
 const ROUNDING: number = 1e-12;
 
 /**
- * `HumanPopulation.cycle` and `standing` turn a performed template's displayed
- * poses into a population take moved to the slot origin facing +Z.
- *
- * - `standing` holds the pose at the active stand's `settled` event at every
- *   phase, its root at the origin above the stand's floor with its heading
- *   taken out, for the stand's placed length and no stride; it refuses a
- *   fractional phase count, no active stand, a successor at the settled instant
- *   and a stand on anything but ground.
- * - `cycle` reads the poses over the stride from the first heel strike at or
- *   after `from` to the next strike of the same foot, each moved back by its
- *   share of the stride along the travel and turned to face +Z; it refuses a
- *   window that holds no whole stride.
- *
- * The template's body and entry come from a typed action context; its feet are
- * lifted, so the stand's floor is 0. Its displayed pose is a stub that walks +X
- * at 1 m/s facing +X, its root 0.9 m up.
+ * Check normalized standing and cycling templates sampled from a performed
+ * track.
  *
  * Scenarios:
  *
- * 1. A stand placed over 1 to 3 s and settled a quarter in holds the pose at 1.5 s
- *    over three phases: the root at (0, 0.9, 0) facing +Z, period 2, no
- *    stride.
- * 2. A settled event at a short final stand's end still holds; no phase, a second
- *    outside every action, a walk, a stand on a prop and a stand followed at
- *    its settled instant are refused.
- * 3. A walk with heel strikes at 0.2 (left), 0.7 (right) and 1.2 s (left) from 0.1
- *    s gives a 1 s, 1 m cycle whose four poses all stand at (0, 0.9, 0) facing
- *    +Z; from 0.8 s no stride is whole.
+ * 1. Hold the placed stand's settled pose at every phase. Normalize its heading
+ *    and horizontal position, keep its 0.9 m root height, and report a
+ *    two-second period with no stride.
+ * 2. Admit settled at the terminal stand endpoint. Refuse invalid phase count, a
+ *    missing active stand, walking, prop support and a successor occupying the
+ *    settled instant.
+ * 3. Use left heel strikes at 0.2 and 1.2 s for a one-second, one-metre cycle.
+ *    Remove progression from each sampled pose and refuse a window without a
+ *    whole stride.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases specify which settled endpoint and repeated foot strike qualify and how normalized poses read.
+ * @evidence contracts/development/testing.md#behavioral-verification The public templates consume a typed schedule with deterministic displayed poses and explicit phase and support controls.
+ * @evidence contracts/development/testing.md#independent-expectations The event times and the prescribed one-metre-per-second +X route give the stride, period and normalized root analytically.
  */
 export async function test_motions_ensemble_human_population(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -70,9 +55,9 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       right: { ...context.entry.feet.right, planted: false },
     },
   };
-  const east = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
+  const east = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const asked: number[] = [];
-  const pose = (_subject: string, seconds: number): IAutoMoviePose => {
+  function pose(seconds: number): IAutoMoviePose {
     asked.push(seconds);
     return {
       skeleton: body.skeleton.id,
@@ -83,42 +68,46 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       },
       joints: [],
     };
-  };
-  const segment = (
-    props: Partial<ISegment> & Pick<ISegment, "start" | "end">,
-    events: ISegment["plan"]["events"],
-    duration: number,
+  }
+  function segment(
+    props: Partial<ISegment> & Pick<ISegment, "offset" | "end">,
+    events: ISegment["motion"]["events"],
+    end: number,
     support: "ground" | "prop" = "ground",
-  ): ISegment => ({
-    index: 0,
-    name: "stand",
-    entryTime: props.start,
-    ...props,
-    plan: {
-      events,
-      duration,
-      contacts: [
-        {
-          part: "leftFoot",
-          kind: "plant",
-          from: 0,
-          to: 1,
-          support:
-            support === "ground"
-              ? { kind: "ground" }
-              : { kind: "prop", subject: "box" },
-        },
-      ],
-    },
-    context: { body, entry },
-  });
-  const performance = (segments: readonly ISegment[]): IPerformance => ({
-    segments: () => segments,
-    pose,
-  });
-  const settled = [{ name: "settled", share: 0.25 }];
+  ): ISegment {
+    return {
+      index: 0,
+      name: "stand",
+      entryTime: props.offset,
+      ...props,
+      motion: {
+        events,
+        end,
+        contacts: [
+          {
+            part: "leftFoot",
+            kind: "plant",
+            start: 0,
+            end: 1,
+            support:
+              support === "ground"
+                ? { kind: "ground" }
+                : { kind: "prop", subject: "box" },
+          },
+        ],
+      },
+      context: { body, entry },
+    };
+  }
+  function performance(segments: readonly ISegment[]): IPerformance {
+    return {
+      segments: () => segments,
+      pose: () => pose,
+    };
+  }
+  const settled = [{ name: "settled", time: 0.5 }];
   const stand: IPerformance = performance([
-    segment({ start: 1, end: 3 }, settled, 2),
+    segment({ offset: 1, end: 3 }, settled, 2),
   ]);
   const held: IAutoMovieMotionHumanPopulation.ICycle = HumanPopulation.standing(
     stand,
@@ -130,7 +119,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     "a held stand",
     asked.at(-1) === 1.5 &&
       held.gait === "stand" &&
-      held.periodSeconds === 2 &&
+      held.period === 2 &&
       held.strideMeters === 0 &&
       held.poses.length === 3 &&
       held.poses.every(
@@ -143,46 +132,46 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
     "settled at a short final stand's end",
     HumanPopulation.standing(
       performance([
-        segment({ start: 0, end: 0.25 }, [{ name: "settled", share: 1 }], 0.25),
+        segment({ offset: 0, end: 0.25 }, [{ name: "settled", time: 0.25 }], 0.25),
       ]),
       "t",
       0,
       1,
-    ).periodSeconds,
+    ).period,
     0.25,
   );
-  const refused = (
+  function refused(
     of: IPerformance,
     from: number,
     samples: number,
     take: "standing" | "cycle" = "standing",
-  ): string | undefined => {
+  ): string | undefined {
     try {
       HumanPopulation[take](of, "t", from, samples);
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
     }
     return undefined;
-  };
+  }
   TestValidator.equals(
     "standing refusals",
     [
       refused(stand, 1.2, 0),
       refused(stand, 3.5, 3),
       refused(
-        performance([segment({ start: 1, end: 3, name: "walk" }, settled, 2)]),
+        performance([segment({ offset: 1, end: 3, name: "walk" }, settled, 2)]),
         1.2,
         3,
       ),
       refused(
-        performance([segment({ start: 1, end: 3 }, settled, 2, "prop")]),
+        performance([segment({ offset: 1, end: 3 }, settled, 2, "prop")]),
         1.2,
         3,
       ),
       refused(
         performance([
-          segment({ start: 1, end: 3 }, settled, 2),
-          segment({ start: 1.5, end: 3, index: 1 }, settled, 1.5),
+          segment({ offset: 1, end: 3 }, settled, 2),
+          segment({ offset: 1.5, end: 3, index: 1 }, settled, 1.5),
         ]),
         1.2,
         3,
@@ -192,11 +181,11 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   );
   const walk: IPerformance = performance([
     segment(
-      { start: 0, end: 2, name: "walk" },
+      { offset: 0, end: 2, name: "walk" },
       [
-        { name: "leftHeelStrike1", share: 0.1 },
-        { name: "rightHeelStrike1", share: 0.35 },
-        { name: "leftHeelStrike2", share: 0.6 },
+        { name: "leftHeelStrike1", time: 0.2 },
+        { name: "rightHeelStrike1", time: 0.7 },
+        { name: "leftHeelStrike2", time: 1.2 },
       ],
       2,
     ),
@@ -210,7 +199,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   TestValidator.predicate(
     "a walk cycle",
     cycle.gait === "walk" &&
-      Math.abs(cycle.periodSeconds - 1) < ROUNDING &&
+      Math.abs(cycle.period - 1) < ROUNDING &&
       Math.abs(cycle.strideMeters! - 1) < ROUNDING &&
       cycle.poses.length === 4 &&
       cycle.poses.every(

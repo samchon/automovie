@@ -5,7 +5,7 @@ import type { IAutoMovieChainFitScore } from "./IAutoMovieChainFitScore";
 /**
  * A chain fit with the seed that continues it: the fitted pose, and the branch
  * and swivel of its hinged candidate when that candidate is the answer
- * (`fitSeededChainToTarget`).
+ * (`prepareFitSeededChainToTarget`).
  */
 export interface IAutoMovieSeededChainFit {
   /**
@@ -23,7 +23,7 @@ export interface IAutoMovieSeededChainFit {
 
   /**
    * What the answer scored, when it is a hinged candidate fitted with a strain
-   * (`fitChainToTarget`'s `strain`): its overshoot in degrees, 0 when it is
+   * (`prepareFitChainToTarget`'s `strain`): its overshoot in degrees, 0 when it is
    * legal; the hand's rotation error in degrees, the least over the legal
    * swivels to within the joints' tolerance; and the secondary score of the
    * swivel chosen among those. With a positive overshoot no swivel is legal and

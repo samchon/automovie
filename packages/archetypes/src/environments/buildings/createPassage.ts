@@ -4,7 +4,6 @@ import {
   AutoMovieEngineTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -39,12 +38,12 @@ export function createPassage(
 ): IAutoMovieEnvironmentModule {
   const recipe: AutoMovieArchetypeEnvironment.IPassageProps =
     structuredClone(props);
+  const fromEndpoint: IEndpoint = admitEndpoint(recipe.from);
+  const toEndpoint: IEndpoint = admitEndpoint(recipe.to);
   const depth: number = recipe.thickness ?? 0.18;
   const color: string = recipe.color ?? "#aaa398";
   if (recipe.width <= 0 || depth <= 0)
-    throw new Error(
-      "passage width and thickness must be finite positive metres",
-    );
+    throw new Error("passage width and thickness must be positive metres");
   if (
     recipe.kind === "stairs" &&
     (recipe.steps < 2 || recipe.steps > AutoMovieArchetypeStairs.STEPS)
@@ -57,24 +56,22 @@ export function createPassage(
     recipe.maximumSlope !== undefined &&
     recipe.maximumSlope <= 0
   )
-    throw new Error(
-      "ramp maximumSlope must be a finite positive rise/run ratio",
-    );
+    throw new Error("ramp maximumSlope must be a positive rise/run ratio");
   if (recipe.clearHeight !== undefined && recipe.clearHeight <= 0)
-    throw new Error("passage clearHeight must be finite positive metres");
+    throw new Error("passage clearHeight must be positive metres");
 
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const from: IAutoMovieTransform = landing(
       context,
-      recipe.from,
+      fromEndpoint,
       recipe.width,
       recipe.clearHeight,
     );
     const to: IAutoMovieTransform = landing(
       context,
-      recipe.to,
+      toEndpoint,
       recipe.width,
       recipe.clearHeight,
     );
@@ -82,17 +79,18 @@ export function createPassage(
       recipe.kind === "stairs" && from.translation.y > to.translation.y;
     const begin: IAutoMovieVector3 = (reversed ? to : from).translation;
     const end: IAutoMovieVector3 = (reversed ? from : to).translation;
-    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, begin);
+    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      end,
+      begin,
+    );
     const run: number = Math.hypot(difference.x, difference.z);
     const rise: number = difference.y;
-    const endpoints: string = `passage "${context.id}" between "${landingName(recipe.from)}" and "${landingName(recipe.to)}"`;
+    const endpoints: string = `passage "${context.id}" between "${landingName(fromEndpoint)}" and "${landingName(toEndpoint)}"`;
     if (run <= 1e-9)
-      throw new Error(
-        `${endpoints} requires horizontally separated finite landings`,
-      );
+      throw new Error(`${endpoints} requires horizontally separated landings`);
     for (const [endpoint, landingFrame] of [
-      [recipe.from, from],
-      [recipe.to, to],
+      [fromEndpoint, from],
+      [toEndpoint, to],
     ] as const) {
       if (typeof endpoint === "string") continue;
       const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -103,7 +101,7 @@ export function createPassage(
         (difference.x * normal.x + difference.z * normal.z) /
           (run * Math.hypot(normal.x, normal.z)),
       );
-      if (!(alignment >= 1 - 1e-9))
+      if (alignment < 1 - 1e-9)
         throw new Error(
           `passage "${context.id}" must approach opening "${endpoint.opening}" perpendicular to its clear section`,
         );
@@ -125,10 +123,13 @@ export function createPassage(
         `${endpoints} requires different landing heights; choose a level passage for equal heights`,
       );
 
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      AutoMovieEngineVector3.create(0, 1, 0),
-      Math.atan2(difference.x, difference.z) / AutoMovieEngineQuaternion.DEG2RAD,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(
+        AutoMovieEngineVector3.create(0, 1, 0),
+      )(
+        Math.atan2(difference.x, difference.z) /
+          AutoMovieEngineQuaternion.DEG2RAD,
+      );
     const pose: IAutoMovieTransform = {
       ...AutoMovieEngineTransform.identity(),
       translation: begin,
@@ -149,10 +150,18 @@ export function createPassage(
       };
       const id: string = `${context.id}/${flat ? `step${index + 1}` : "deck"}`;
       const top: IAutoMovieVector3[] = [
-        AutoMovieEngineVector3.create(-recipe.width / 2, leg.fromHeight, leg.from),
+        AutoMovieEngineVector3.create(
+          -recipe.width / 2,
+          leg.fromHeight,
+          leg.from,
+        ),
         AutoMovieEngineVector3.create(-recipe.width / 2, leg.toHeight, leg.to),
         AutoMovieEngineVector3.create(recipe.width / 2, leg.toHeight, leg.to),
-        AutoMovieEngineVector3.create(recipe.width / 2, leg.fromHeight, leg.from),
+        AutoMovieEngineVector3.create(
+          recipe.width / 2,
+          leg.fromHeight,
+          leg.from,
+        ),
       ];
       models.push(
         buildingModel(
@@ -205,12 +214,23 @@ export function createPassage(
   };
 }
 
+type IEndpoint = string | AutoMovieArchetypeEnvironment.IPassageOpeningEndpoint;
+
+/*
+ * Normalize a tagged plain anchor to the saved bare path, the single form the
+ * landing resolver reads for that mode.
+ */
+function admitEndpoint(
+  input: AutoMovieArchetypeEnvironment.IPassageEndpoint,
+): IEndpoint {
+  if (typeof input === "string") return input;
+  return input.type === "anchor" ? input.anchor : input;
+}
+
 /*
  * Read the declared endpoint's exact anchor path for diagnostics.
  */
-function landingName(
-  endpoint: AutoMovieArchetypeEnvironment.IPassageEndpoint,
-): string {
+function landingName(endpoint: IEndpoint): string {
   return typeof endpoint === "string" ? endpoint : endpoint.opening;
 }
 
@@ -220,7 +240,7 @@ function landingName(
  */
 function landing(
   context: IAutoMovieEnvironmentModule.IContext,
-  endpoint: AutoMovieArchetypeEnvironment.IPassageEndpoint,
+  endpoint: IEndpoint,
   width: number,
   height: number | undefined,
 ): IAutoMovieTransform {
@@ -244,7 +264,10 @@ function landing(
     );
   return {
     ...left,
-    translation: AutoMovieEngineVector3.add(left.translation, AutoMovieEngineVector3.scale(span, 0.5)),
+    translation: AutoMovieEngineVector3.add(
+      left.translation,
+      AutoMovieEngineVector3.scale(span, 0.5),
+    ),
   };
 }
 

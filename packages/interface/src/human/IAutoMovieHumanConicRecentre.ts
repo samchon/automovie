@@ -2,18 +2,18 @@ import type { IAutoMovieHumanConicSection } from "./IAutoMovieHumanConicSection"
 
 /**
  * Conic section origins and fields used to relocate sections within their
- * course planes.
+ * path planes.
  */
 export namespace IAutoMovieHumanConicRecentre {
   /**
-   * An origin line as its shift from the base course at each knot, in the
+   * An origin line as its shift from the base path at each knot, in the
    * section chart, mm.
    */
   export interface ILine {
-    /** The new origin's `u` at each knot, mm from the base course point. */
+    /** The new origin's `u` at each knot, mm from the base path point. */
     u: readonly number[];
 
-    /** The new origin's `v` at each knot, mm from the base course point. */
+    /** The new origin's `v` at each knot, mm from the base path point. */
     v: readonly number[];
   }
 

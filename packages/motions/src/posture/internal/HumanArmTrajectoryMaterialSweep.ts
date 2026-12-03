@@ -1,18 +1,25 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmGeometry as G } from "./HumanArmGeometry";
-import { HumanArmRefine } from "./HumanArmRefine";
-import { HumanArmShapeBox } from "./HumanArmShapeBox";
-import { HumanArmShapes as S } from "./HumanArmShapes";
+import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
+import { preparePlaceHumanArm } from "./placeHumanArm";
+import type { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
+import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
 /*
  * Find an interior hand-material violation on a free transport beside the
@@ -20,28 +27,28 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * chord in the moving obstacle frame selects a possible encounter second. The
  * reconstructed clinical curve and the body's actual posed digit at that second
  * must also violate the material allowance before the pair gets a row.
- * Parameter c: The original course's setup, samples and authored body reader.
+ * Parameter c: The original trajectory's setup, samples and authored body reader.
  * Parameter a: The moving arm in the canonical problem.
  * Parameter k: The first waypoint of the free interval.
  * Parameter n: Its last waypoint, the next one read.
- * Parameter from: The arm placed at that waypoint.
- * Parameter to: The arm placed at its last waypoint.
- * Parameter contacts: The existing corner-pair readings for this arm.
- * Parameter coordinates: The clinical waypoints used by playback's quintic.
- * Returns: Confirmed encounters with their relative-chord correction rows.
+ * Returns: The reader of the confirmed encounters with their relative-chord
+ * correction rows, at the arm placed at that waypoint and at its last waypoint,
+ * the existing corner-pair readings for this arm and a lazy reader of this
+ * candidate's whole-arm quintic.
  */
-export function HumanArmTrajectoryMaterialSweep(
-  c: M.IContext,
+export function prepareHumanArmTrajectoryMaterialSweep(
+  c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
   n: number,
+): (
   from: IAutoMovieMotionHumanArmGeometry.IPlaced,
   to: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  contacts: M.IEvaluation["pairs"][number],
-  coordinates: readonly (readonly number[])[],
-): HumanArmTrajectorySweep.ISwept[] {
+  contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
+  readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
+) => HumanArmTrajectorySweep.ISwept[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  const material: M.IMaterial | undefined = c.material;
+  const material: HumanArmTrajectoryModel.IMaterial | undefined = c.material;
   const support: number = material?.parts[a] ?? -1;
   if (
     material === undefined ||
@@ -49,133 +56,241 @@ export function HumanArmTrajectoryMaterialSweep(
     c.sites[a]![k] !== undefined ||
     c.sites[a]![n] !== undefined
   )
-    return [];
-  const active: Map<number, P.IPair> = new Map();
-  for (const j of [k, n])
-    for (const [key, pair] of contacts[j]?.deepest ?? []) {
-      if (
-        frame.shapes[pair.shape]!.part !== support ||
-        pair.short < -P.CUT ||
-        frame.owners[pair.probe - G.SURFACE] !== "hand"
-      )
-        continue;
-      if (
-        frame.resting.has(frame.shapes[pair.shape]!.part) &&
-        c.frames[a]![n]!.resting.has(frame.shapes[pair.shape]!.part)
-      )
-        continue;
-      active.set(key, pair);
-    }
-  if (active.size === 0) return [];
-  const encounters: IEncounter[] = [];
-  for (const [key, pair] of active) {
-    const part: number = frame.segments[pair.probe - G.SURFACE]!;
-    const shape = frame.shapes[pair.shape]!;
-    const first: number = contacts[k]?.deepest.get(key)?.short ?? Infinity;
-    const last: number = contacts[n]?.deepest.get(key)?.short ?? Infinity;
-    if (first > T.SKIN + T.TOLERANCE || last > T.SKIN + T.TOLERANCE) continue;
-    let worst: number = T.TOLERANCE;
-    let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
-    const gap: ReturnType<typeof S.prepareGap> = S.prepareGap(
-      frame,
-      pair.shape,
+    return (): HumanArmTrajectorySweep.ISwept[] => [];
+  const start: number = c.times[k]!;
+  const end: number = c.times[n]!;
+  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
+    c.setups[a]!,
+  );
+  const resting: boolean =
+    frame.resting.some((part: number): boolean => part === support) &&
+    c.frames[a]![n]!.resting.some((part: number): boolean => part === support);
+
+  // The support's own shapes as a chord reads them, at their places in the
+  // frame; none for any other shape, or where the support is a declared rest
+  // at both ends.
+  const obstacles: readonly (IObstacle | undefined)[] = frame.shapes.map(
+    (
+      shape: IAutoMovieMotionHumanArmGeometry.IShape,
+      s: number,
+    ): IObstacle | undefined =>
+      shape.part !== support || resting
+        ? undefined
+        : {
+            shape,
+            gap: HumanArmShapes.prepareGap(frame, s),
+            nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(
+              shape.shape,
+            ),
+            box: prepareHumanArmShapeBoxDistance(shape),
+            carry: HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, n, s),
+          },
+  );
+  // HumanArmFrame appends all material corners of each collider together: the
+  // first corner of each corner's part.
+  const firsts: number[] = [];
+  frame.surface.forEach(
+    ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe, i: number): void => {
+      firsts.push(
+        i > 0 && frame.surface[i - 1]!.segment === segment ? firsts[i - 1]! : i,
+      );
+    },
+  );
+  // A pair's place among the pairs of a part and a shape.
+  function placeOf(pair: HumanArmTrajectoryPairs.IPair): number {
+    return (
+      frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]!.segment *
+        frame.shapes.length +
+      pair.shape
     );
-    // HumanArmFrame appends all material corners of each collider together.
-    let start: number = pair.probe - G.SURFACE;
-    while (start > 0 && frame.segments[start - 1] === part) --start;
-    for (let index: number = start; frame.segments[index] === part; ++index) {
-      const probe: number = G.SURFACE + index;
-      const [point, radius] = from.probes[probe]!;
-      const moved: ReturnType<typeof HumanArmTrajectoryHalfStep.carry> =
-        HumanArmTrajectoryHalfStep.carry(
-          c,
-          a,
-          k,
-          n,
-          pair.shape,
-          to.probes[probe]![0],
+  }
+  return (
+    from: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    to: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    contacts: HumanArmTrajectoryModel.IEvaluation["pairs"][number],
+    readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
+  ): HumanArmTrajectorySweep.ISwept[] => {
+    // Each waypoint's first pair of a part and a shape, at their place.
+    const starts: (HumanArmTrajectoryPairs.IPair | undefined)[] = [];
+    for (const pair of contacts[k]?.deepest ?? [])
+      starts[placeOf(pair)] = starts[placeOf(pair)] ?? pair;
+    const ends: (HumanArmTrajectoryPairs.IPair | undefined)[] = [];
+    for (const pair of contacts[n]?.deepest ?? [])
+      ends[placeOf(pair)] = ends[placeOf(pair)] ?? pair;
+    function read(pair: HumanArmTrajectoryPairs.IPair): boolean {
+      return (
+        obstacles[pair.shape] !== undefined &&
+        !(pair.short < -HUMAN_ARM_TRAJECTORY_CHECK) &&
+        frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]?.owner === "hand"
+      );
+    }
+    const active: HumanArmTrajectoryPairs.IPair[] = [];
+    // Where the first active pair of a part and a shape lies among them.
+    const places: (number | undefined)[] = [];
+    for (const pair of contacts[k]?.deepest ?? []) {
+      if (!read(pair)) continue;
+      places[placeOf(pair)] = places[placeOf(pair)] ?? active.length;
+      active.push(pair);
+    }
+    for (const pair of contacts[n]?.deepest ?? []) {
+      if (!read(pair)) continue;
+      // A pair of both waypoints is read by its probe at the last.
+      const before: number | undefined =
+        ends[placeOf(pair)] === pair ? places[placeOf(pair)] : undefined;
+      if (before === undefined) {
+        places[placeOf(pair)] = places[placeOf(pair)] ?? active.length;
+        active.push(pair);
+      } else active[before] = pair;
+    }
+    const encounters: IEncounter[] = [];
+    for (const pair of active) {
+      const { shape, gap, nearest: nearestOf, box, carry }: IObstacle =
+        obstacles[pair.shape]!;
+      const first: number = starts[placeOf(pair)]?.short ?? Infinity;
+      const last: number = ends[placeOf(pair)]?.short ?? Infinity;
+      if (
+        first > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+        last > HUMAN_ARM_TRAJECTORY_SKIN + HUMAN_ARM_TRAJECTORY_TOLERANCE
+      )
+        continue;
+      let worst: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
+      let witness: Omit<HumanArmTrajectorySweep.ISwept, "near"> | undefined;
+      const corner: number = pair.probe - HUMAN_ARM_SURFACE_PROBE;
+      const part: number = frame.surface[corner]!.segment;
+      for (
+        let index: number = firsts[corner]!;
+        frame.surface[index]?.segment === part;
+        ++index
+      ) {
+        const probe: number = HUMAN_ARM_SURFACE_PROBE + index;
+        const [point, radius] = from.probes[probe]!;
+        const moved: IHumanRelativePlace = carry(to.probes[probe]![0]);
+        const travel: number = AutoMovieEngineVector3.distance(
+          point,
+          moved.point,
         );
-      const travel: number = AutoMovieEngineVector3.distance(point, moved.point);
-      if (
-        travel === 0 ||
-        Math.min(first, last) + 1000 * travel <= T.SKIN + worst
-      )
-        continue;
-      const lower: number =
-        Math.min(
-          c.allowed(a, k, probe, pair.shape),
-          c.allowed(a, n, probe, pair.shape),
-        ) -
-        T.SKIN / 1000;
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(point, moved.point, 0.5);
-      const margin: number = lower + radius + travel / 2 - worst / 1000;
-      if (
-        AutoMovieEngineVector3.distance(centre, shape.centre) - shape.radius > margin ||
-        HumanArmShapeBox(shape, centre) > margin
-      )
-        continue;
-      const clear: number = gap(point, moved.point) - radius;
-      const short: number = 1000 * (lower - clear);
-      if (short > worst) {
-        worst = short;
-        witness = {
-          probe,
-          shape: pair.shape,
-          from: k,
-          start: point,
-          first: { x: 0, y: 0, z: 0, w: 1 },
-          other: n,
-          to: moved.point,
-          turn: moved.turn,
-          clear,
-          lower,
-        };
+        if (
+          travel === 0 ||
+          Math.min(first, last) + 1000 * travel <=
+            HUMAN_ARM_TRAJECTORY_SKIN + worst
+        )
+          continue;
+        const lower: number =
+          Math.min(
+            c.allowed(a, k, probe, pair.shape),
+            c.allowed(a, n, probe, pair.shape),
+          ) -
+          HUMAN_ARM_TRAJECTORY_SKIN / 1000;
+        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+          point,
+          moved.point,
+        )(0.5);
+        const margin: number = lower + radius + travel / 2 - worst / 1000;
+        if (
+          AutoMovieEngineVector3.distance(centre, shape.centre) - shape.radius >
+            margin ||
+          box(centre) > margin
+        )
+          continue;
+        const clear: number = gap(point, moved.point) - radius;
+        const short: number = 1000 * (lower - clear);
+        if (short > worst) {
+          worst = short;
+          witness = {
+            probe,
+            shape: pair.shape,
+            from: k,
+            start: point,
+            first: { x: 0, y: 0, z: 0, w: 1 },
+            other: n,
+            to: moved.point,
+            turn: moved.turn,
+            clear,
+            lower,
+          };
+        }
       }
+      if (witness === undefined) continue;
+      const [startPoint, radius] = from.probes[witness.probe]!;
+      const endPoint: IAutoMovieVector3 = witness.to;
+      const nearest = nearestOf(shape.pose, startPoint, endPoint);
+      const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        endPoint,
+        startPoint,
+      );
+      const u: number =
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(nearest.at, startPoint),
+          travel,
+        ) / AutoMovieEngineVector3.dot(travel, travel);
+      if (u <= 0 || u >= 1) continue;
+      encounters.push({
+        sweep: { ...witness, near: nearest },
+        time: start + u * (end - start),
+        radius,
+        shape,
+      });
     }
-    if (witness === undefined) continue;
-    const [startPoint, radius] = from.probes[witness.probe]!;
-    const endPoint: IAutoMovieVector3 = witness.to;
-    const nearest = AutoMovieEnginePhysics.physicalShapeNearest(
-      shape.pose,
-      shape.shape,
-      startPoint,
-      endPoint,
+    if (encounters.length === 0) return [];
+    const curve: ReturnType<typeof prepareHumanArmHermite> = readCurve();
+    return encounters.flatMap(
+      ({
+        sweep,
+        time,
+        radius,
+        shape,
+      }: IEncounter): HumanArmTrajectorySweep.ISwept[] => {
+        const actual: IAutoMovieMotionHumanArmGeometry.IFrame = material.frame(
+          a,
+          time,
+        );
+        const obstacle: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
+          actual.shapes[sweep.shape];
+        if (obstacle?.part !== shape.part || obstacle.bone !== shape.bone)
+          return [];
+        const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = place(actual)(
+          curve(time).coordinates,
+        );
+        const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
+        const clear: number =
+          HumanArmShapes.prepareGap(actual, sweep.shape)(point, point) - radius;
+        return 1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE
+          ? [sweep]
+          : [];
+      },
     );
-    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(endPoint, startPoint);
-    const u: number =
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(nearest.at, startPoint), travel) /
-      AutoMovieEngineVector3.dot(travel, travel);
-    if (!(u > 0 && u < 1)) continue;
-    const seconds: number = c.times[k]! + u * (c.times[n]! - c.times[k]!);
-    encounters.push({
-      sweep: { ...witness, near: nearest },
-      seconds,
-      radius,
-      shape,
-    });
-  }
-  if (encounters.length === 0) return [];
-  const curve: ReturnType<typeof HumanArmRefine.prepareHermite> =
-    HumanArmRefine.prepareHermite(c.times, coordinates);
-  const result: HumanArmTrajectorySweep.ISwept[] = [];
-  for (const { sweep, seconds, radius, shape } of encounters) {
-    const actual: IAutoMovieMotionHumanArmGeometry.IFrame = material.frame(
-      a,
-      seconds,
-    );
-    const obstacle: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-      actual.shapes[sweep.shape];
-    if (obstacle?.part !== shape.part || obstacle.bone !== shape.bone) continue;
-    const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = G.placed(
-      c.setups[a]!,
-      actual,
-      curve(seconds).coordinates,
-    );
-    const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
-    const clear: number = S.gap(actual, sweep.shape, point, point) - radius;
-    if (1000 * (sweep.lower - clear) > T.TOLERANCE) result.push(sweep);
-  }
-  return result;
+  };
+}
+
+/*
+ * A shape of the support as a chord reads it.
+ */
+interface IObstacle {
+  /*
+   * The shape.
+   */
+  shape: IAutoMovieMotionHumanArmGeometry.IShape;
+
+  /*
+   * A segment's signed distance to it.
+   */
+  gap: ReturnType<typeof HumanArmShapes.prepareGap>;
+
+  /*
+   * The nearest point of it to a segment.
+   */
+  nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>;
+
+  /*
+   * A lower bound on a point's signed distance to it.
+   */
+  box: ReturnType<typeof prepareHumanArmShapeBoxDistance>;
+
+  /*
+   * A point at the interval's last waypoint carried into its frame at the
+   * first.
+   */
+  carry: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>;
 }
 
 /*
@@ -189,7 +304,7 @@ interface IEncounter {
   /*
    * The instant selected by the chord, seconds.
    */
-  seconds: number;
+  time: number;
   /*
    * The probe's radius, metres.
    */

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineStory } from "@automovie/engine";
 import type { IAutoMovieScriptNode } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -23,23 +23,27 @@ import { throwsError } from "../../internal/predicates";
  * 5. A cyclic parent chain throws instead of looping forever.
  * 6. BeatNodeOf finds the claiming beat node, and returns null for an unclaimed
  *    beat, a null tree, and an undefined tree alike.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the exact nearest-first ancestry, root, malformed parent chains and explicitly unclaimed and absent beat trees.
+ * @evidence contracts/development/testing.md#behavioral-verification The test traverses the authored graph through scriptAncestors and beatNodeOf and compares ordered identities and refusals against supplied structural variants.
+ * @evidence contracts/development/testing.md#independent-expectations Known parent links place grp, scene1, act1 and root above b1. The root has no parent, and a missing or cyclic link cannot complete a valid chain. Only a graph node that explicitly claims the beat provides its address.
  */
 export function test_engine_film_script_graph(): void {
   const tree: IAutoMovieScriptNode[] = createScriptTree();
   TestValidator.equals(
     "deep chain walks nearest-first to the root",
-    AutoMovieEngineFilm.scriptAncestors(tree, "b1"),
+    AutoMovieEngineStory.scriptAncestors(tree, "b1"),
     ["grp", "scene1", "act1", "root"],
   );
   TestValidator.equals(
     "the root has no ancestors",
-    AutoMovieEngineFilm.scriptAncestors(tree, "root"),
+    AutoMovieEngineStory.scriptAncestors(tree, "root"),
     [],
   );
   TestValidator.predicate(
     "unknown node id throws",
     throwsError(
-      (): string[] => AutoMovieEngineFilm.scriptAncestors(tree, "ghost"),
+      (): string[] => AutoMovieEngineStory.scriptAncestors(tree, "ghost"),
       "is not in the",
     ),
   );
@@ -47,7 +51,7 @@ export function test_engine_film_script_graph(): void {
     "dangling parent mid-walk throws",
     throwsError(
       (): string[] =>
-        AutoMovieEngineFilm.scriptAncestors(
+        AutoMovieEngineStory.scriptAncestors(
           tree.map(
             (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
               node.id === "scene1" ? { ...node, parent: "ghost" } : node,
@@ -61,7 +65,7 @@ export function test_engine_film_script_graph(): void {
     "cyclic parent chain throws",
     throwsError(
       (): string[] =>
-        AutoMovieEngineFilm.scriptAncestors(
+        AutoMovieEngineStory.scriptAncestors(
           tree.map(
             (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
               node.id === "root" ? { ...node, parent: "grp" } : node,
@@ -74,22 +78,22 @@ export function test_engine_film_script_graph(): void {
 
   TestValidator.equals(
     "beatNodeOf finds the claiming node",
-    AutoMovieEngineFilm.beatNodeOf(tree, "beat-2"),
+    AutoMovieEngineStory.beatNodeOf(tree, "beat-2"),
     "b2",
   );
   TestValidator.equals(
     "unclaimed beat yields null",
-    AutoMovieEngineFilm.beatNodeOf(tree, "beat-99"),
+    AutoMovieEngineStory.beatNodeOf(tree, "beat-99"),
     null,
   );
   TestValidator.equals(
     "null tree yields null",
-    AutoMovieEngineFilm.beatNodeOf(null, "beat-1"),
+    AutoMovieEngineStory.beatNodeOf(null, "beat-1"),
     null,
   );
   TestValidator.equals(
     "undefined tree yields null",
-    AutoMovieEngineFilm.beatNodeOf(undefined, "beat-1"),
+    AutoMovieEngineStory.beatNodeOf(undefined, "beat-1"),
     null,
   );
 }

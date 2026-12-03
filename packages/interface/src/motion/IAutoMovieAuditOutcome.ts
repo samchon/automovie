@@ -28,7 +28,7 @@ export namespace IAutoMovieAuditOutcome {
      * Measurement time in seconds on the same clock as the expectation window,
      * normally film time.
      */
-    seconds: number;
+    time: number;
 
     /** Measured impulse, N s; zero for a geometric touch. */
     impulse: number;

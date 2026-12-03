@@ -1,4 +1,8 @@
-import { AutoMovieEngineInstanceChunkSize, AutoMovieEngineCanonicalJson, AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEngineInstanceChunkSize,
+  AutoMovieEnginePopulationRuntime,
+} from "@automovie/engine";
 import {
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledInstancePrototype,
@@ -22,26 +26,26 @@ import {
 import { test12ValuesClose } from "../internal/test12ValuesClose";
 
 /** One chunk plus one member in a single row, one metre apart along x. */
-const row: (
-  overrides?: Partial<IAutoMovieInstanceSetDesign>,
-) => IAutoMovieInstanceSetDesign = (
+function row(
   overrides: Partial<IAutoMovieInstanceSetDesign> = {},
-): IAutoMovieInstanceSetDesign => ({
-  id: "hedge",
-  model: "tree",
-  count: AutoMovieEngineInstanceChunkSize + 1,
-  layout: {
-    kind: "grid",
-    rows: 1,
-    columns: AutoMovieEngineInstanceChunkSize + 1,
-    spacing: { x: 1, z: 1 },
-  },
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg: 0,
-  seed: 3,
-  variation: { scale: { min: 1, max: 1 }, palette: ["#2f6f2f"], traits: [] },
-  ...overrides,
-});
+): IAutoMovieInstanceSetDesign {
+  return {
+    id: "hedge",
+    model: "tree",
+    count: AutoMovieEngineInstanceChunkSize + 1,
+    layout: {
+      kind: "grid",
+      rows: 1,
+      columns: AutoMovieEngineInstanceChunkSize + 1,
+      spacing: { x: 1, z: 1 },
+    },
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg: 0,
+    seed: 3,
+    variation: { scale: { min: 1, max: 1 }, palette: ["#2f6f2f"], traits: [] },
+    ...overrides,
+  };
+}
 
 const lane: IAutoMovieWorldRoute = {
   id: "lane",
@@ -69,8 +73,9 @@ const models: Map<string, IAutoMovieModel> = new Map<string, IAutoMovieModel>([
   ["tree", { ...createModel(null), id: "tree" }],
 ]);
 
-const nodeDigest: (value: unknown) => string = (value: unknown): string =>
-  `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+function nodeDigest(value: unknown): string {
+  return `sha256:${createHash("sha256").update(AutoMovieEngineCanonicalJson.canonicalize(value), "utf8").digest("hex")}`;
+}
 
 /**
  * An instance set compiles to a compact record that keeps its laws, its route
@@ -82,8 +87,8 @@ const nodeDigest: (value: unknown) => string = (value: unknown): string =>
  * Scenarios:
  *
  * 1. One member past a chunk makes two chunks with exact bounds and centroids.
- * 2. Without a prototype table the record names none and takes its radius and
- *    the tiers the set declares for its base group, keeping a declared hero tier
+ * 2. Without a prototype table the record names none and takes its radius and the
+ *    tiers the set declares for its base group, keeping a declared hero tier
  *    that a formation would drop, because an instance set has no heroes.
  * 3. A table of tall 2 and short 1 compiles with the default first at weight one;
  *    the default keeps the set's tiers, a prototype declaring no tiers draws
@@ -93,17 +98,15 @@ const nodeDigest: (value: unknown) => string = (value: unknown): string =>
  * 4. A route layout snapshots its route as a copy, a local layout records none,
  *    and the laws are copied rather than shared with the design.
  * 5. An unavailable route and a route of no length refuse compilation.
- * 6. The digest is the Node digest of every other field, repeatable, and
- *    different for another seed; omitted tiers, model groups and radii compile
- *    one near tier of the base group at half a metre.
- * 7. Five points are visited once in ascending order, yielding three chunks
- *    with independent centroids and a whole bounds/centroid summary.
+ * 6. The digest is the Node digest of every other field, repeatable, and different
+ *    for another seed; omitted tiers, model groups and radii compile one near
+ *    tier of the base group at half a metre.
+ * 7. Five points are visited once in ascending order, yielding three chunks with
+ *    independent centroids and a whole bounds/centroid summary.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs materializeCompiledInstanceSet and the actual shared chunk/global summary seam; asserts compact laws, geometry, prototype/radius policy, refusal and canonical digest, while a callback visit log rejects duplicated slot regeneration.
  * @evidence contracts/development/testing.md#independent-expectations The authored 1025-point row spans x=-512..512 with first chunk mean -0.5 and final point 512. The five-point callback has positions (s,2s,-s), hence whole mean (2,4,-2) and chunk means (0.5,1,-0.5),(2.5,5,-2.5),(4,8,-4). Literal prototype order/weights and measured/fallback radii anchor policy. Node SHA independently checks hashing, while canonical text is shared and neither fallback enclosure nor every canonicalization decision is independently certified.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers one past a chunk boundary, prototype default/weights, declared versus undeclared prototype tiers, a supplied versus an absent group digest, present/missing routes, zero-length refusal, copied laws, digest repeat/seed change and explicit missing-radius policy; the odd five-point range distinguishes chunk/global ownership from a second callback traversal. Individual slot variation is owned by the instance-slot tests.
- * @evidence contracts/development/testing.md#execution-ownership The discoverable test_engine_compiled_instance_set_runtime owns synchronous local records/maps and a callback visit log supplied through the real summary seam, without foreign-method replacement. Node crypto hashes shared canonical bytes independently; no graphics, publication, clock or production consumer is launched. Copy guards concern these selected route/layout/variation records, not every compiled prototype subtree.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: One member past a chunk makes two chunks with exact bounds and centroids.).
+ * @evidence contracts/development/common.md#meaningful-documentation Chunk bounds, prototype defaults and route copies exercise compilation. Missing and empty routes refuse, while an independent digest and a slot-visit trace pin ordering.
  */
 export function test_engine_compiled_instance_set_runtime(): void {
   // 1. Chunks.
@@ -184,22 +187,23 @@ export function test_engine_compiled_instance_set_runtime(): void {
   );
 
   // 3. Table.
-  const tabled: IAutoMovieCompiledInstanceSet = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
-    instanceSet: row({
-      lod: TREE_TIERS,
-      prototypes: [
-        { id: "tall", model: "tall-tree", weight: 2 },
-        { id: "short", model: "shrub", weight: 1, lod: SHRUB_TIERS },
-      ],
-    }),
-    world: { routes: [] },
-    models,
-    projectionRadii: new Map([
-      ["tree", 1.5],
-      ["tall-tree", 3],
-      ["shrub", 0.25],
-    ]),
-  });
+  const tabled: IAutoMovieCompiledInstanceSet =
+    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: row({
+        lod: TREE_TIERS,
+        prototypes: [
+          { id: "tall", model: "tall-tree", weight: 2 },
+          { id: "short", model: "shrub", weight: 1, lod: SHRUB_TIERS },
+        ],
+      }),
+      world: { routes: [] },
+      models,
+      projectionRadii: new Map([
+        ["tree", 1.5],
+        ["tall-tree", 3],
+        ["shrub", 0.25],
+      ]),
+    });
   const [base, tall, short]: IAutoMovieCompiledInstancePrototype[] =
     tabled.prototypes!;
   TestValidator.equals(
@@ -286,10 +290,11 @@ export function test_engine_compiled_instance_set_runtime(): void {
     count: 4,
     layout: { kind: "along-route", route: "lane", lateralJitter: 0.5 },
   });
-  const along: IAutoMovieCompiledInstanceSet = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
-    instanceSet: alongDesign,
-    world: { routes: [lane] },
-  });
+  const along: IAutoMovieCompiledInstanceSet =
+    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: alongDesign,
+      world: { routes: [lane] },
+    });
   TestValidator.equals(
     "a route layout snapshots its route and the laws are copies",
     namedFacts([
@@ -369,7 +374,7 @@ export function test_engine_compiled_instance_set_runtime(): void {
                   ],
                 },
               }),
-            'route "lane" must have finite non-zero length',
+            'route "lane" must have non-zero length',
           ),
       ],
     ]),
@@ -378,10 +383,11 @@ export function test_engine_compiled_instance_set_runtime(): void {
 
   // 6. Digest and defaults.
   const { digest, ...core }: IAutoMovieCompiledInstanceSet = compiled;
-  const bare: IAutoMovieCompiledInstanceSet = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
-    instanceSet: row(),
-    world: { routes: [] },
-  });
+  const bare: IAutoMovieCompiledInstanceSet =
+    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: row(),
+      world: { routes: [] },
+    });
   TestValidator.equals(
     "the digest is the Node digest of the record and defaults compile a bare record",
     namedFacts([
@@ -422,15 +428,16 @@ export function test_engine_compiled_instance_set_runtime(): void {
     },
   );
   const visits: number[] = [];
-  const folded: ReturnType<typeof AutoMovieEnginePopulationRuntime.summarizeCompiledSlotChunks> =
-    AutoMovieEnginePopulationRuntime.summarizeCompiledSlotChunks(
-      5,
-      2,
-      (slot: number): { x: number; y: number; z: number } => {
-        visits.push(slot);
-        return { x: slot, y: 2 * slot, z: -slot };
-      },
-    );
+  const folded: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.summarizeCompiledSlotChunks
+  > = AutoMovieEnginePopulationRuntime.summarizeCompiledSlotChunks(
+    5,
+    2,
+    (slot: number): { x: number; y: number; z: number } => {
+      visits.push(slot);
+      return { x: slot, y: 2 * slot, z: -slot };
+    },
+  );
   TestValidator.equals(
     "one actual position evaluation per slot in order",
     visits,

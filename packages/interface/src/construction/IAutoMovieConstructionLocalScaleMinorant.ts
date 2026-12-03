@@ -1,3 +1,6 @@
+import type { IAutoMovieConstructionLocalScaleMinorantResultAccepted } from "./IAutoMovieConstructionLocalScaleMinorantResultAccepted";
+import type { IAutoMovieConstructionLocalScaleMinorantResultRefused } from "./IAutoMovieConstructionLocalScaleMinorantResultRefused";
+
 /** Certify one uniform attenuation of a positive nonuniform scale field. */
 export namespace IAutoMovieConstructionLocalScaleMinorant {
   /** An admitted forward factor and its existing logarithmic upper bound. */
@@ -5,7 +8,7 @@ export namespace IAutoMovieConstructionLocalScaleMinorant {
     /** Original column index in the scale field. */
     readonly index: number;
 
-    /** Previously admitted factor, finite and in (0, 1]. */
+    /** Previously admitted factor, in (0, 1]. */
     readonly factor: number;
 
     /** Existing finite nonpositive upper bound in natural-log scale. */
@@ -26,26 +29,7 @@ export namespace IAutoMovieConstructionLocalScaleMinorant {
   ) => string | null;
 
   /** A certified field or the exact stage and column that refused publication. */
-  export type Result =
-    | {
-        kind: "accepted";
-        field: number[];
-        alpha: number;
-        limitingIndices: number[];
-      }
-    | {
-        kind: "refused";
-        stage:
-          | "input-field"
-          | "input-cap"
-          | "held-certificate"
-          | "ratio"
-          | "alpha"
-          | "candidate-field"
-          | "candidate-cap"
-          | "candidate-log"
-          | "candidate-certificate";
-        index: number | null;
-        reason: string;
-      };
+  export type IResult =
+    | IAutoMovieConstructionLocalScaleMinorantResultAccepted
+    | IAutoMovieConstructionLocalScaleMinorantResultRefused;
 }

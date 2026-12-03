@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionEvent,
@@ -11,24 +14,27 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordParry,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionInterval } from "../../compose/internal/AutoMovieMotionInterval";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
-import { HumanSwordParryAside } from "./HumanSwordParryAside";
+import { prepareHumanSwordParryAside } from "./HumanSwordParryAside";
 import { HumanSwordTiming } from "./HumanSwordTiming";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
 
 /*
  * The parry of blade work: the strong of the blade brought across an incoming
@@ -119,25 +125,23 @@ export namespace HumanSwordParry {
         // The parry receives as near its hilt as the arm allows: on the
         // forte's middle first, then the middle's and the foible's while the
         // wrist is out of reach.
-        const grip: IAutoMovieVector3 = HumanHand.offset(
+        const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
           context.body,
           s.tool.side,
           "grip",
-        ).point;
+        )().point;
         const receive = (
           meeting: IMeet,
-          share: number,
+          ratio: number,
         ): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
-          StrikingRoll.hand(
+          StrikingRollHand(
             context,
             s.tool,
-            (1 - share) * s.tool.length,
-            meeting.at,
+            (1 - ratio) * s.tool.length,
             meeting.point,
             LEAN,
-            context.entry.posture,
-          );
-        const received = (meeting: IMeet): IParryReceivedResult => {
+          )(meeting.at, context.entry.posture);
+        function received(meeting: IMeet): IParryFound {
           for (const share of HumanSword.THIRDS) {
             const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = receive(
               meeting,
@@ -148,7 +152,10 @@ export namespace HumanSwordParry {
                 AutoMovieEngineVector3.subtract(
                   AutoMovieEngineVector3.subtract(
                     frame.point,
-                    AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip),
+                    AutoMovieEngineQuaternion.rotateVector(
+                      frame.rotation,
+                      grip,
+                    ),
                   ),
                   s.shoulder,
                 ),
@@ -161,30 +168,29 @@ export namespace HumanSwordParry {
             share: HumanSword.LANDS.parry,
             frame: receive(meeting, HumanSword.LANDS.parry),
           };
-        };
+        }
 
         // It meets the attacking blade on its weak, and slides the meeting
         // back along that blade (`SLIDE`) while the arm cannot hold its own
         // blade across it there: the first meeting the fitted hand holds within
         // `StrikingRoll.MISS`, else the one it holds best.
         let m: IMeet | undefined;
-        let chosen: IParryChosen | undefined;
+        let chosen: IParryFound | undefined;
         let least: number = Infinity;
+        const meet = prepareMeet(context, s, held.point);
         for (const weak of context.params.against === undefined
           ? [WEAK]
           : SLIDE) {
-          const meeting: IMeet = meet(context, s, weak, held.point);
+          const meeting: IMeet = meet(weak);
           const found: IParryFound = received(meeting);
-          const missed: number = StrikingRoll.miss(
+          const missed: number = StrikingRoll.prepareMiss(
             context,
             s.tool,
-            found.frame,
             (1 - found.share) * s.tool.length,
-            context.entry.posture,
-          );
+          )(found.frame, context.entry.posture);
           if (
             chosen === undefined ||
-            missed < least - HumanFreedomChoice.EXACT
+            missed < least - HUMAN_FREEDOM_CHOICE_EXACT
           ) {
             least = missed;
             m = meeting;
@@ -197,14 +203,12 @@ export namespace HumanSwordParry {
         const closed: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           chosen!.frame;
         const met: IMeet = m!;
-        StrikingRoll.reachable(
+        StrikingRoll.prepareReachable(
           context,
           s.tool,
-          closed,
           back,
-          context.entry.posture,
           `stand closer to the blade to parry, which is met at ${met.at.x.toFixed(2)}, ${met.at.y.toFixed(2)}, ${met.at.z.toFixed(2)} m, or have the attack aim nearer`,
-        );
+        )(closed, context.entry.posture);
 
         // The parry's own time, then as much waiting in the entry hold as puts
         // its meeting on the attack's decisive instant: one minimum-jerk unit
@@ -217,16 +221,19 @@ export namespace HumanSwordParry {
         const natural: number =
           (HumanSwordTiming.UNIT *
             AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(met.at, StrikingHeld.point(s.tool, held, back)),
+              AutoMovieEngineVector3.subtract(
+                met.at,
+                StrikingHeld.preparePoint(s.tool, back)(held),
+              ),
             )) /
           speed;
         const lead: number = met.lead ?? natural;
         const recovery: number = StrikingSkill.recovery(context.skill);
-        const clock: IAutoMovieMotionClock = motionManner.time(
-          motionClock.phrase({
+        const clock: IAutoMovieMotionClock = motionMannerTime(
+          motionClockPhrase({
             prepare: Math.max(0, lead - natural),
             attack: natural,
-            hold: HumanBound.least(
+            hold: AutoMovieMotionHumanRefusal.Bound.least(
               "hold",
               context.params.hold ?? met.stays,
               0,
@@ -244,34 +251,37 @@ export namespace HumanSwordParry {
         // A taken blade is carried aside by one minimum-jerk unit from the
         // end of the attack's follow-through to this parry's relax, and the
         // parry keeps it there until it turns back.
-        const relax: number = clock.at("relax");
+        const relax: number = clock.time("relax");
         const sweep: number = Math.min(met.sweep, relax);
+        const carried: (t: number) => number = prepareMotionIntervalProgress(
+          sweep,
+          relax,
+        );
+        const closing: (ratio: number) => IAutoMovieVector3 =
+          AutoMovieEngineVector3.prepareLerp(held.point, closed.point);
+        const turning: (ratio: number) => IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareSlerp(
+            held.rotation,
+            closed.rotation,
+          );
         return StrikingBlade.plan(context, {
           tool: s.tool,
           clock,
           ...(AutoMovieEngineVector3.length(met.aside) === 0
             ? {}
             : {
-                follow: (seconds: number): IAutoMovieVector3 =>
-                  AutoMovieEngineVector3.scale(
-                    met.aside,
-                    AutoMovieMotionInterval.progress(sweep, relax, seconds),
-                  ),
+                follow: (t: number): IAutoMovieVector3 =>
+                  AutoMovieEngineVector3.scale(met.aside, carried(t)),
               }),
           path: (
-            progress: number,
-          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-            point: AutoMovieEngineVector3.lerp(
-              held.point,
-              closed.point,
-              Math.min(1, progress),
-            ),
-            rotation: AutoMovieEngineQuaternion.slerp(
-              held.rotation,
-              closed.rotation,
-              Math.min(1, progress),
-            ),
-          }),
+            ratio: number,
+          ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
+            const reached: number = Math.min(1, ratio);
+            return {
+              point: closing(reached),
+              rotation: turning(reached),
+            };
+          },
           back,
           support: s.support,
           advance: "none",
@@ -288,12 +298,11 @@ export namespace HumanSwordParry {
    * `hand` is the parrying hand's grip in its entry hold, which divides the
    * high lines from the low.
    */
-  const meet = (
+  function prepareMeet(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.IParry>,
     s: IAutoMovieMotionHumanSword.ISetup,
-    weak: number,
     hand: IAutoMovieVector3,
-  ): IMeet => {
+  ): (weak: number) => IMeet {
     const p: IAutoMovieMotionHumanSwordParry.IParry = context.params;
     const forward: IAutoMovieVector3 = s.world({ out: 0, up: 0, forward: 1 });
     if (p.against === undefined) {
@@ -312,13 +321,16 @@ export namespace HumanSwordParry {
         context.body.measure;
       const point: IAutoMovieVector3 = { x: 0, y: high ? 1 : -1, z: 0 };
       const edge: number = (outside * m.chestBreadth) / 2 - m.shoulderHalfWidth;
-      return {
+      return (): IMeet => ({
         at: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             s.shoulder,
             s.world({ out: edge, up: -m.upperArm, forward: m.forearm }),
           ),
-          AutoMovieEngineVector3.scale(point, HumanSword.LANDS.parry * s.tool.length),
+          AutoMovieEngineVector3.scale(
+            point,
+            HumanSword.LANDS.parry * s.tool.length,
+          ),
         ),
         point,
         edge: s.world({ out: outside, up: 0, forward: 0 }),
@@ -326,12 +338,12 @@ export namespace HumanSwordParry {
         stays: 0,
         aside: { x: 0, y: 0, z: 0 },
         sweep: 0,
-      };
+      });
     }
 
     // The attacker's blade where the attack is stopped, at its decisive instant.
     const attack: IAutoMovieMotionHumanPlacedAction = context.action(p.against);
-    const theirs: string | undefined = attack.plan.wields?.prop;
+    const theirs: string | undefined = attack.motion.wields?.prop;
     if (theirs === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -340,17 +352,21 @@ export namespace HumanSwordParry {
         reason: `${p.against} wields no blade for a parry to meet`,
         fix: "parry the anchor of a cut or a thrust made with a blade, or leave `against` out to drill the parry",
       });
-    const decisive: number = attack.plan.contact ?? attack.plan.duration;
-    const seconds: number = attack.start + decisive;
+    const decisive: number =
+      humanContactSeconds({
+        contact: attack.motion.decisive,
+        events: attack.motion.events,
+      }) ?? attack.motion.end;
+    const film: number = attack.offset + decisive;
 
     // The stopped attack stays where it was met until it turns back.
-    const relax: number | undefined = attack.plan.events.find(
+    const relax: number | undefined = attack.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "relax",
-    )?.share;
+    )?.time;
     const stays: number =
       relax === undefined
         ? 0
-        : Math.max(0, relax * attack.plan.duration - decisive);
+        : Math.max(0, relax - decisive);
     const held: IAutoMovieMotionHumanPropReader = context.prop(theirs);
     const tip: IAutoMovieMotionHumanProp["points"][string] | undefined =
       held.prop.points.point;
@@ -366,7 +382,7 @@ export namespace HumanSwordParry {
         reason: `${theirs} declares no point, so its blade's line is unknown`,
         fix: "parry an attack made with a prop that declares its point",
       });
-    const frame: IAutoMovieRigidTransform = held.frame(seconds);
+    const frame: IAutoMovieRigidTransform = held.frame(film);
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
       tip.normal,
@@ -376,19 +392,29 @@ export namespace HumanSwordParry {
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, tip.point),
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      end,
-      AutoMovieEngineVector3.scale(along, weak * length),
-    );
 
     // A taken blade is carried aside from the end of the attack's
     // follow-through, where it stops waiting on the parry.
     const taken: boolean = HumanSword.taken(
       attack.params as IAutoMovieMotionHumanSword.IAttack,
     );
-    const through: number | undefined = attack.plan.events.find(
+    const through: number | undefined = attack.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "strokeEnd",
-    )?.share;
+    )?.time;
+    const lead: number = film - context.offset;
+    const sweep: number =
+      attack.offset +
+      (through === undefined ? decisive : through) -
+      context.offset;
+    const aside = taken
+      ? prepareHumanSwordParryAside(context, s, [
+          end,
+          AutoMovieEngineVector3.subtract(
+            end,
+            AutoMovieEngineVector3.scale(along, length),
+          ),
+        ])
+      : (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 });
 
     // The parrying blade crosses the attacker's, point up for a high line
     // and down for a low one, and sits on the defender's side of it; the
@@ -401,41 +427,45 @@ export namespace HumanSwordParry {
       { x: 0, y: 1, z: 0 },
       AutoMovieEngineVector3.scale(along, along.y),
     );
-    const high: boolean = middle.y >= hand.y;
     const upright: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.length(lifted) < Math.sin((LEAN * Math.PI) / 180)
         ? AutoMovieEngineVector3.cross(along, forward)
         : lifted,
     );
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      upright,
-      upright.y >= 0 === high ? 1 : -1,
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(along, point),
-    );
-    const mine: number =
-      AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.subtract(s.shoulder, middle)) >= 0 ? 1 : -1;
-    return {
-      at: AutoMovieEngineVector3.add(middle, AutoMovieEngineVector3.scale(normal, mine * HumanSword.GAP)),
-      point,
-      edge: AutoMovieEngineVector3.scale(normal, -mine),
-      lead: seconds - context.start,
-      stays,
-      aside: taken
-        ? HumanSwordParryAside(
-            context,
-            s,
-            [end, AutoMovieEngineVector3.subtract(end, AutoMovieEngineVector3.scale(along, length))],
-            middle,
-          )
-        : { x: 0, y: 0, z: 0 },
-      sweep:
-        attack.start +
-        (through === undefined ? decisive : through * attack.plan.duration) -
-        context.start,
+    return (weak: number): IMeet => {
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        end,
+        AutoMovieEngineVector3.scale(along, weak * length),
+      );
+      const high: boolean = middle.y >= hand.y;
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        upright,
+        upright.y >= 0 === high ? 1 : -1,
+      );
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(along, point),
+      );
+      const mine: number =
+        AutoMovieEngineVector3.dot(
+          normal,
+          AutoMovieEngineVector3.subtract(s.shoulder, middle),
+        ) >= 0
+          ? 1
+          : -1;
+      return {
+        at: AutoMovieEngineVector3.add(
+          middle,
+          AutoMovieEngineVector3.scale(normal, mine * HumanSword.GAP),
+        ),
+        point,
+        edge: AutoMovieEngineVector3.scale(normal, -mine),
+        lead,
+        stays,
+        aside: aside(middle),
+        sweep,
+      };
     };
-  };
+  }
 
   /*
    * Where a parry's blade goes: the point its strong meets, the way it points,
@@ -460,22 +490,6 @@ export namespace HumanSwordParry {
  * The record of `IParryFound`'s site.
  */
 type IParryFound = {
-  share: number;
-  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
-};
-
-/*
- * The record of `IParryChosen`'s site.
- */
-type IParryChosen = {
-  share: number;
-  frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
-};
-
-/*
- * The record of `IParryReceivedResult`'s site.
- */
-type IParryReceivedResult = {
   share: number;
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
 };

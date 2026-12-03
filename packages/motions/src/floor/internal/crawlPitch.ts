@@ -3,14 +3,16 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanPosturePreparation } from "../../posture/internal/HumanPosturePreparation";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { crawlFrame } from "./crawlFrame";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
+import { prepareHumanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and
@@ -28,51 +30,40 @@ export function crawlPitch(
   shoulderY: number,
   template: IAutoMovieMotionHumanPosture,
 ): ICrawlPitchResult {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const read: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    MEASURED,
-  );
-  let source: HumanPosturePreparation.IPrepared | undefined;
-  const at: (degrees: number) => ReturnType<typeof poseBones> = (
-    degrees: number,
-  ): ReturnType<typeof poseBones> => {
+  const read: IHumanPoseBones = preparePoseBones(body, MEASURED);
+  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
+    crawlFrame.prepareRootFor(body);
+  function postureAt(degrees: number): IAutoMovieMotionHumanPosture {
     const tilted: IAutoMovieMotionHumanPosture = {
       ...template,
       pitch: degrees,
     };
-    const posture: IAutoMovieMotionHumanPosture = {
-      ...tilted,
-      root: crawlFrame.rootFor(body, tilted, hips),
-    };
-    let pose: IAutoMoviePose;
-    if (source === undefined) {
-      source = HumanPosturePreparation.prepare(
-        body,
-        posture,
-        resolution,
-        projection,
-      );
-      pose = source.pose;
-    } else {
-      pose = HumanPosturePreparation.rigid(
-        source,
-        posture.root,
-        posture.yaw,
-        posture.pitch,
-        posture.roll,
-      ).fit().pose;
-    }
-    return read(pose, resolution());
-  };
+    return { ...tilted, root: rootFor(tilted, hips) };
+  }
+  // The first probe of the search is the middle of its bracket; every other
+  // probe moves that posture rigidly.
+  const first: number = crawlFrame.PITCH / 2;
+  const source: IHumanPosturePreparationPrepared =
+    humanPosturePreparationPrepare(body, "ordinary")(postureAt(first), {});
+  const rigid = prepareHumanPosturePreparationRigid(source);
+  function at(degrees: number): IAutoMovieResolvedBones {
+    const posture: IAutoMovieMotionHumanPosture = postureAt(degrees);
+    const pose: IAutoMoviePose =
+      degrees === first
+        ? source.pose
+        : rigid(
+            posture.root,
+            posture.yaw,
+            posture.pitch,
+            posture.roll,
+          ).solved.pose;
+    return read(pose);
+  }
   const pitch: number = crawlFrame.pitched((degrees: number): boolean => {
-    const bones: ReturnType<typeof poseBones> = at(degrees);
+    const bones: IAutoMovieResolvedBones = at(degrees);
     return (
-      (bones.get("leftUpperArm")!.worldPosition.y +
-        bones.get("rightUpperArm")!.worldPosition.y) /
+      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
         2 >
       shoulderY
     );
@@ -83,14 +74,14 @@ export function crawlPitch(
 /*
  * The record of `ICrawlPitchResult`'s site.
  */
-type ICrawlPitchResult = { pitch: number; bones: ReturnType<typeof poseBones> };
+type ICrawlPitchResult = { pitch: number; bones: IAutoMovieResolvedBones };
 
 /*
  * The residual's shoulders and the downstream nominal hip places.
  */
-const MEASURED: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+const MEASURED: readonly AutoMovieHumanoidBone[] = [
   "leftUpperArm",
   "rightUpperArm",
   "leftUpperLeg",
   "rightUpperLeg",
-]);
+];

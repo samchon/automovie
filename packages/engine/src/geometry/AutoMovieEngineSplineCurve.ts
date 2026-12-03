@@ -244,7 +244,7 @@ export namespace AutoMovieEngineSplineCurve {
     // Eigenvalues of the circulant matrix and the solution per frequency.
     const turns: ITurns = turnsOf(count);
     const [lr, li] = transform(g, turns);
-    const solve = (r: number[]): number[] => {
+    function solve(r: number[]): number[] {
       const [rr, ri] = transform(r, turns);
       const out: number[] = new Array<number>(count).fill(0);
       for (let q: number = 0; q < count; q++) {
@@ -258,7 +258,7 @@ export namespace AutoMovieEngineSplineCurve {
             count;
       }
       return out;
-    };
+    }
     return [...solve(rx), ...solve(rz)];
   }
 

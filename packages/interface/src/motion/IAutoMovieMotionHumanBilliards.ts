@@ -1,12 +1,8 @@
-﻿import type { IAutoMovieMotionHumanPrecisionDeck } from "./IAutoMovieMotionHumanPrecisionDeck";
+import type { IAutoMovieMotionHumanPrecisionDeck } from "./IAutoMovieMotionHumanPrecisionDeck";
 
-/**
- * Authoring inputs and results for reading pocketed balls from a baked
- * precision shot.
- */
-/** The authorable input and result types for the billiards reader. */
+/** The input of the pocketed-ball reader (`AutoMovieMotionProp.pocketed`). */
 export namespace IAutoMovieMotionHumanBilliards {
-  /** The parameters of `readPocketed`. */
+  /** The balls, the mouths and the baked shot. */
   export interface IReadPocketed {
     /**
      * The ball and target balls to credit, each one rigid sphere whose centre
@@ -20,10 +16,4 @@ export namespace IAutoMovieMotionHumanBilliards {
     /** The baked shot. */
     result: IAutoMovieMotionHumanPrecisionDeck.IResult;
   }
-
-  /**
-   * The balls a shot dropped, in drop order:
-   * `IAutoMovieMotionHumanPrecisionDeck.IPocketed` records.
-   */
-  export type IPocketed = IAutoMovieMotionHumanPrecisionDeck.IPocketed[];
 }

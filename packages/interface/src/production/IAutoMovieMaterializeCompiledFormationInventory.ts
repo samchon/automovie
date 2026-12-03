@@ -16,7 +16,7 @@ export namespace IAutoMovieMaterializeCompiledFormationInventory {
    * the same model groups, radii and terrain, which is what makes a unit
    * compiled here the unit a shot compiled from the same inputs would hold.
    */
-  export type IProps = {
+  export interface IProps {
     /** Formation designs keyed by id. */
     formations: ReadonlyMap<string, IAutoMovieFormationDesign>;
     /**
@@ -28,5 +28,5 @@ export namespace IAutoMovieMaterializeCompiledFormationInventory {
     projectionRadii?: ReadonlyMap<string, number>;
     /** World terrain in declared order; empty when the world has none. */
     surfaces?: readonly IAutoMovieWorldSurface[];
-  };
+  }
 }

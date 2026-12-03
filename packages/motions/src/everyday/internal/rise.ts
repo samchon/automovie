@@ -11,29 +11,31 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { standUpright } from "../../actions/internal/standUpright";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { HumanBalance } from "./HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareBearingTrunkBalance } from "./prepareBearingTrunkBalance";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { prepareRiseFeet } from "./prepareRiseFeet";
@@ -41,7 +43,10 @@ import { prepareSeatedRoot } from "./prepareSeatedRoot";
 import { riseBody } from "./riseBody";
 import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
-import { seatedCourse } from "./seatedCourse";
+import { seatedTrajectory } from "./seatedTrajectory";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandRoot } from "../../compose/locomotion/standRoot";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -117,7 +122,7 @@ export namespace rise {
         window: { start: 0, end: "seatOff" },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     stand: [
@@ -128,10 +133,30 @@ export namespace rise {
         window: { start: "standing", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
+
+  /* Prepare the rise with its planned clock, seat-off events and cuts. */
+  export function template(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const planned: IAutoMovieMotionHumanActionPlan = plan(context);
+    const motion = planHumanAction(planned, context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "rise", length: motion.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(motion),
+      parts: [],
+      interrupts,
+      balance,
+      ...(planned.contact === undefined ? {} : { decisive: planned.contact }),
+      ...(planned.yields === undefined ? {} : { yields: planned.yields }),
+    });
+  }
 
   /*
    * Seconds a foot takes to be drawn back (provisional).
@@ -150,7 +175,10 @@ export namespace rise {
    * (`AutoMovieEngineAnkleDorsiflexion.unloaded`), as the seated foot being drawn does not.
    */
   export const SHANK: readonly number[] = Array.from(
-    { length: Math.floor((AutoMovieEngineAnkleDorsiflexion.unloaded - 12) / 2) + 1 },
+    {
+      length:
+        Math.floor((AutoMovieEngineAnkleDorsiflexion.unloaded - 12) / 2) + 1,
+    },
     (_: unknown, i: number): number => 12 + 2 * i,
   );
 
@@ -165,12 +193,14 @@ export namespace rise {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
-    const start: IAutoMovieVector3 = seated.socket(body, context.entry.posture);
-    const under: number = seated.floor(body, context.entry);
+    const socketOf: ReturnType<typeof seated.prepareSocket> =
+      seated.prepareSocket(body);
+    const start: IAutoMovieVector3 = socketOf(context.entry.posture);
+    const under: number = HumanSupportFrame.floor(body, context.entry);
     const r: number = (start.y - under) / seated.popliteal(body);
 
     // A seat above the band with a foot off the floor is got off, not risen from over the feet.
-    if (seated.perched(body, context.entry, start, under)) {
+    if (seated.preparePerched(body)(context.entry, start, under)) {
       HumanPhysics.fixed(
         context.params,
         "perch dismounts require the seat and feet together to support the transfer",
@@ -179,14 +209,12 @@ export namespace rise {
       return HumanMountOff.plan(context, start, r);
     }
     const rising: number =
-      seatedCourse.descent(r) *
+      seatedTrajectory.descent(r) *
       motionManner(context, context.params.manner).tempo;
     const yaw: number = context.entry.posture.yaw;
-    const legged: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
-      body,
-      yaw,
-    );
-    const rests: IAutoMovieMotionHumanBase.ISeat["armrests"] =
+    const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
+      prepareStandingLegs(body)(yaw);
+    const rests: IAutoMovieMotionHumanSeated.ISeat["armrests"] =
       context.entry.base.kind === "seated"
         ? context.entry.base.seat?.armrests
         : undefined;
@@ -200,39 +228,39 @@ export namespace rise {
       body,
       entryHeading,
     );
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = stand.feet(
-      body,
-      context.entry,
-      yaw,
-    );
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+      prepareStandFeet(body)(context.entry, yaw).flat;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
-      ...stand.relaxed(body),
-      ...standUpright(body).joints,
+      ...body.relaxed,
+      ...body.upright.joints,
     };
+    const turned: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
+    const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
 
     // Shallow sitting first: the pelvis edges forward on the seat until the
     // hip joints stand at most one thigh length behind the ankles, staying
     // 0.6 thigh lengths inside the front edge when the entered sit names its
     // seat.
-    const forwardDir: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
-    const along: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => p.x * forwardDir.x + p.z * forwardDir.z;
+    const forwardDir: IAutoMovieVector3 = turned({ x: 0, y: 0, z: 1 });
+    function along(p: IAutoMovieVector3): number {
+      return p.x * forwardDir.x + p.z * forwardDir.z;
+    }
 
     // The hip joints' middle along the heading, under the entry's pitch.
-    const hipJointAt: (socket: IAutoMovieVector3) => number = (
-      socket: IAutoMovieVector3,
-    ): number => {
-      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-        body,
+    const entryTurn: ReturnType<typeof humanPostureHeading> =
+      humanPostureHeading(entryHeading);
+    function hipJointAt(socket: IAutoMovieVector3): number {
+      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsAt(
         entryRoot(socket),
-        humanPostureHeading(entryHeading),
+        entryTurn,
       );
       return (along(hips.left) + along(hips.right)) / 2;
-    };
+    }
     const ankles: number = (along(feet.left) + along(feet.right)) / 2;
     let scoot: number = Math.max(
       0,
@@ -253,71 +281,74 @@ export namespace rise {
       start,
       AutoMovieEngineVector3.scale(forwardDir, scoot),
     );
-    const edged: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> | undefined =
+    const edged:
+      | ReturnType<typeof AutoMovieEngineVector3.prepareLerp>
+      | undefined =
       edging > 0 ? AutoMovieEngineVector3.prepareLerp(start, begin) : undefined;
 
     // Then the feet are drawn back, one at a time, until each ankle stands
     // behind its knee with the shank at an angle forward of vertical, and
     // across, until their middle stands under the pelvis again.
-    const leftDir: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
-    const across: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => p.x * leftDir.x + p.z * leftDir.z;
+    const leftDir: IAutoMovieVector3 = turned({ x: 1, y: 0, z: 0 });
+    function across(p: IAutoMovieVector3): number {
+      return p.x * leftDir.x + p.z * leftDir.z;
+    }
     const aside: number =
       across(begin) - (across(feet.left) + across(feet.right)) / 2;
     const hipBegin: number = hipJointAt(begin);
-    const drawAt: (
+    function drawAt(
       angle: number,
-    ) => Record<AutoMovieHumanSide, IAutoMovieVector3> = (
-      angle: number,
-    ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
+    ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
       const behind: number =
         hipBegin +
         body.measure.thigh -
         body.measure.shank * Math.sin((angle * Math.PI) / 180);
-      const out: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-        left: feet.left,
-        right: feet.right,
-      };
-      for (const side of ["left", "right"] as const) {
-        const back: number = along(feet[side]) - behind;
+      // One foot drawn back and across.
+      function drawnFoot(foot: IAutoMovieVector3): IAutoMovieVector3 {
+        let out: IAutoMovieVector3 = foot;
+        const back: number = along(foot) - behind;
         if (back > NUDGE)
-          out[side] = AutoMovieEngineVector3.subtract(
-            out[side],
+          out = AutoMovieEngineVector3.subtract(
+            out,
             AutoMovieEngineVector3.scale(forwardDir, back),
           );
         if (Math.abs(aside) > NUDGE)
-          out[side] = AutoMovieEngineVector3.add(out[side], AutoMovieEngineVector3.scale(leftDir, aside));
+          out = AutoMovieEngineVector3.add(
+            out,
+            AutoMovieEngineVector3.scale(leftDir, aside),
+          );
+        return out;
       }
-      return out;
-    };
+      return { left: drawnFoot(feet.left), right: drawnFoot(feet.right) };
+    }
 
     // The seat height sets peak flexion. Release fixes the start of foot-supported hip balance.
     const flex: number = 0.5 * rising;
-    const pitchAt: (t: number, peak: number) => number = (
-      t: number,
-      peak: number,
-    ): number =>
-      pitch0 +
-      (peak - pitch0) *
-        AutoMovieEngineMotionSampling.minimumJerkShare(t / flex);
+    function pitchAt(t: number, peak: number): number {
+      return pitch0 + (peak - pitch0) * share(t / flex);
+    }
     const drawn: ReturnType<typeof drawAt> = drawAt(SHANK[0]!);
-    const peak: number = seatedCourse.flexion(r);
+    const peak: number = seatedTrajectory.flexion(r);
     const off: number = riseSeatOff(rising);
 
-    const swings: Partial<Record<AutoMovieHumanSide, [number, number]>> = {};
     let clock: number = edging;
+    let leftSwing: [number, number] | undefined;
+    let rightSwing: [number, number] | undefined;
     // The foot on the side the feet move to leads, so they never cross.
     for (const side of aside < 0
       ? (["right", "left"] as const)
       : (["left", "right"] as const)) {
-      if (drawn[side] === feet[side]) continue;
-      swings[side] = [clock, clock + DRAW];
+      if (side === "left" ? drawn.left === feet.left : drawn.right === feet.right)
+        continue;
+      const swing: [number, number] = [clock, clock + DRAW];
+      if (side === "left") leftSwing = swing;
+      else rightSwing = swing;
       clock += DRAW;
     }
+    const swings: Partial<Record<AutoMovieHumanSide, [number, number]>> = {
+      ...(leftSwing === undefined ? {} : { left: leftSwing }),
+      ...(rightSwing === undefined ? {} : { right: rightSwing }),
+    };
     const prepared: number = clock;
     const legsAt: ReturnType<typeof prepareRiseFeet> = prepareRiseFeet({
       feet,
@@ -329,9 +360,9 @@ export namespace rise {
     });
 
     // The standing posture the rise ends in: the stand law's pelvis over the drawn feet.
-    const standRoot: IAutoMovieVector3 = stand.root(body, drawn, yaw);
-    const goal: IAutoMovieVector3 = seated.socket(body, {
-      root: standRoot,
+    const standing: IAutoMovieVector3 = rootOf(drawn, yaw);
+    const goal: IAutoMovieVector3 = socketOf({
+      root: standing,
       yaw,
       pitch: 0,
       roll: 0,
@@ -341,68 +372,16 @@ export namespace rise {
     const away: number = off;
     const seatOff: number = prepared + away;
     const duration: number = prepared + rising;
-    const share: (t: number) => number = (t: number): number => t / duration;
-    const seatedSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-      context.entry.supports.find(
-        (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-          contact.part === "seat",
-      );
-    const backSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-      context.entry.supports.find(
-        (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-          contact.part === "back" && contact.material !== undefined,
-      );
-    const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      {
-        part: "seat",
-        kind: "seat",
-        from: 0,
-        to: share(seatOff),
-        support:
-          seatedSupport?.support ?? HumanSupportFrame.contact(context, "seat"),
-        ...(edging !== 0 || seatedSupport?.material === undefined
-          ? {}
-          : {
-              material: seatedSupport.material,
-            }),
-      },
-      ...(backSupport === undefined
-        ? []
-        : [{ ...backSupport, from: 0, to: 0 }]),
-    ];
-    for (const side of ["left", "right"] as const) {
-      const swing: [number, number] | undefined = swings[side];
-      const windows: [
-        IAutoMovieMotionHumanContactWindow["part"],
-        number,
-        number,
-      ][] =
-        swing === undefined
-          ? [[`${side}Foot`, 0, 1]]
-          : [
-              [`${side}Foot`, 0, share(swing[0])],
-              [`${side}Foot`, share(swing[1]), 1],
-            ];
-
-      // A hand on an armrest pushes on it until the seat leaves the seat.
-      if (rests?.[side] !== undefined)
-        windows.push([`${side}Hand`, 0, share(seatOff)]);
-      for (const [part, from, to] of windows)
-        contacts.push({
-          part,
-          kind: "plant",
-          from,
-          to,
-          support: HumanSupportFrame.contact(context, part),
-        });
+    function ratio(t: number): number {
+      return t / duration;
     }
 
     // The hands' goals at each second, on the thighs or the armrests and
-    // leaving them, are fitted along the rise's course, each second
-    // continuing the swivel the course chose before it.
+    // leaving them, are fitted along the rise's trajectory, each second
+    // continuing the swivel the trajectory chose before it.
     const releasing: number = 0.3 * rising;
     const released: number = prepared + away + releasing;
-    const rose: (seconds: number) => IAutoMovieMotionHumanPosture = riseBody({
+    const { posture: rose, settles }: riseBody.IBody = riseBody({
       context,
       body,
       yaw,
@@ -417,6 +396,7 @@ export namespace rise {
       begin,
       goal,
       drawn,
+      swings,
       prepared,
       away,
       rising,
@@ -430,30 +410,103 @@ export namespace rise {
       STOOD,
       LAG,
     });
-    const events: IAutoMovieMotionHumanActionPlan["events"] = [
-      { name: "seatOff", share: share(seatOff) },
-      { name: "standing", share: share(prepared + STOOD * rising) },
+    const seatedSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+      context.entry.supports.find(
+        (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          contact.part === "seat",
+      );
+    const backSupport: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+      context.entry.supports.find(
+        (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+          contact.part === "back" && contact.material !== undefined,
+      );
+    const contacts: IAutoMovieMotionHumanContactWindow[] = [
+      {
+        part: "seat",
+        kind: "seat",
+        start: 0,
+        end: ratio(seatOff),
+        support:
+          seatedSupport?.support ?? HumanSupportFrame.contact(context, "seat"),
+        ...(edging !== 0 || seatedSupport?.material === undefined
+          ? {}
+          : {
+              material: seatedSupport.material,
+            }),
+      },
+      ...(backSupport === undefined
+        ? []
+        : [{ ...backSupport, start: 0, end: 0 }]),
     ];
-    const requested: HumanPhysics.Window = HumanPhysics.prepare(
+    for (const { side, swing, rest, settled } of [
+      {
+        side: "left" as const,
+        swing: leftSwing,
+        rest: rests?.left,
+        settled: settles.left,
+      },
+      {
+        side: "right" as const,
+        swing: rightSwing,
+        rest: rests?.right,
+        settled: settles.right,
+      },
+    ]) {
+      const windows: [
+        IAutoMovieMotionHumanContactWindow["part"],
+        number,
+        number,
+      ][] =
+        swing === undefined
+          ? [[`${side}Foot`, 0, 1]]
+          : [
+              [`${side}Foot`, 0, ratio(swing[0])],
+              [`${side}Foot`, ratio(swing[1]), 1],
+            ];
+
+      // A hand on an armrest pushes on it until the seat leaves the seat,
+      // from the start, or from when it has settled there while the feet were
+      // drawn (`riseBody.IBody.settles`).
+      if (rest !== undefined)
+        windows.push([
+          `${side}Hand`,
+          settled === true ? ratio(prepared) : 0,
+          ratio(seatOff),
+        ]);
+      for (const [part, start, end] of windows)
+        contacts.push({
+          part,
+          kind: "plant",
+          start,
+          end,
+          support: HumanSupportFrame.contact(context, part),
+        });
+    }
+
+    const events: IAutoMovieMotionHumanActionPlan["events"] = [
+      { name: "seatOff", time: seatOff },
+      { name: "standing", time: prepared + STOOD * rising },
+    ];
+    const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
       context.params,
       rise,
-      context.start,
-      { duration, events },
-      context.instant,
+      context.offset,
+      { end: duration, events },
+      context.time,
     );
-    const window: HumanPhysics.Window =
+    const window: IAutoMovieMotionHumanBalance.Window =
       requested?.by === "hips"
-        ? HumanPhysics.during(requested, seatOff, duration)
+        ? HumanPhysics.prepareDuring(requested)(seatOff, duration)
         : requested;
     const adjust: ReturnType<typeof prepareGroundedBalance> =
       window?.by === "trunk"
         ? prepareBearingTrunkBalance(body, window, duration, contacts)
         : prepareGroundedBalance(body, window);
     // The correction is solved at its knots on the rise's own posture and
-    // read from their course (`prepareHumanPostureCorrection`).
+    // read from their trajectory (`prepareHumanPostureCorrection`).
     const corrected: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => IAutoMovieMotionHumanPosture =
       window === null
         ? (
@@ -464,28 +517,28 @@ export namespace rise {
             window,
             contacts.flatMap(
               (contact: IAutoMovieMotionHumanContactWindow): number[] => [
-                contact.from * duration,
-                contact.to * duration,
+                contact.start * duration,
+                contact.end * duration,
               ],
             ),
             (
               posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-            ): IAutoMovieMotionHumanPosture => adjust(posture, seconds),
+              t: number,
+            ): IAutoMovieMotionHumanPosture => adjust(posture, t),
             {
-              root: HumanBalance.TOLERANCE,
+              root: HUMAN_BALANCE_TOLERANCE,
               angle: AutoMovieEngineRomTolerance,
-              step: AutoMovieMotionHumanArmCourse.STEP,
+              step: HUMAN_ARM_TRAJECTORY_STEP,
             },
           );
     return {
-      duration,
+      end: duration,
       events,
       ...HumanPhysics.declared(context.params, window),
       contacts,
       base: { kind: "standing" },
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        corrected(rose(seconds), seconds),
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        corrected(rose(t), t),
     };
   }
 

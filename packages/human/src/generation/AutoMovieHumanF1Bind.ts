@@ -9,7 +9,7 @@ import type {
 import { AutoMovieHumanSkinStep } from "../skeleton/AutoMovieHumanSkinStep";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * F1's neutral reached from its built skin by weighted binds.
@@ -25,7 +25,7 @@ import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
  * rivals contest each vertex by capsule distance over each capsule's skin depth
  * at its first segment's middle, and the share is in addition stepped along the
  * moving chain's first segment. Both steps are the quintic
- * (`AutoMovieHumanSkinStep.ramp`), and each joint's two middles and half widths
+ * (`AutoMovieHumanSkinStep.prepareRamp`), and each joint's two middles and half widths
  * are MPFB2's own: the least-squares fit of this share to the weights of its
  * default rig (`weights.default.json`, CC0) on the HM08 base mesh, the joint's
  * bone and all below it against the rest, read with that mesh's own joint
@@ -199,10 +199,11 @@ export namespace AutoMovieHumanF1Bind {
   } {
     const positions: Float64Array = Float64Array.from(mesh.positions);
     const count: number = positions.length / 3;
+    const ramp: (x: number) => number = AutoMovieHumanSkinStep.prepareRamp();
     const owner = (v: number): string => mesh.owners[mesh.coordinates[3 * v]!]!;
     const at = (name: string): AutoMovieVector3Tuple => {
       const twin: boolean = name.endsWith("'");
-      const p: AutoMovieVector3Tuple = F.scale(
+      const p: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.scale(
         AutoMovieHumanF1Placement.point(
           twin ? name.slice(0, -1) : name,
           built.frames,
@@ -218,6 +219,8 @@ export namespace AutoMovieHumanF1Bind {
       degrees: number;
     }[] = [];
     for (const joint of joints) {
+      const contestShare: (x: number) => number = prepareStep(joint.contest, ramp);
+      const runShare: (x: number) => number = prepareStep(joint.along, ramp);
       const chain: AutoMovieVector3Tuple[] = joint.chain.map(at);
       const rivals: AutoMovieVector3Tuple[][] = joint.rivals.map(
         (r: string[]): AutoMovieVector3Tuple[] => r.map(at),
@@ -231,9 +234,9 @@ export namespace AutoMovieHumanF1Bind {
       if (parent === undefined || parent === null)
         throw new Error("f1 bind: " + joint.name + " has no parent segment");
       // The turn the target rotation adds, in the figure's frame: A_parent R A_joint^T.
-      const turn: AutoMovieMatrix3Tuple = F.multiply(
-        F.matrix(built.frames.get(parent)!),
-        F.multiply(target(joint.name), F.transpose(F.matrix(frame))),
+      const turn: AutoMovieMatrix3Tuple = AutoMovieHumanSegmentFrame.multiply(
+        AutoMovieHumanSegmentFrame.matrix(built.frames.get(parent)!),
+        AutoMovieHumanSegmentFrame.multiply(target(joint.name), AutoMovieHumanSegmentFrame.transpose(AutoMovieHumanSegmentFrame.matrix(frame))),
       );
       const theta: number = Math.acos(
         Math.max(
@@ -252,14 +255,14 @@ export namespace AutoMovieHumanF1Bind {
       ];
       // Each capsule's radius: the skin's depth at its first segment's middle, read on the stored side's owned skin.
       const depth = (points: AutoMovieVector3Tuple[]): number => {
-        const centre: AutoMovieVector3Tuple = F.scale(
-          F.add(points[0]!, points[1]!),
+        const centre: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.scale(
+          AutoMovieHumanSegmentFrame.add(points[0]!, points[1]!),
           0.5,
         );
         let least: number = Infinity;
         for (let v: number = 0; v < count; ++v)
           if (own[v] && positions[3 * v + 2]! >= 0)
-            least = Math.min(least, Math.hypot(...F.sub(point(v), centre)));
+            least = Math.min(least, Math.hypot(...AutoMovieHumanSegmentFrame.sub(point(v), centre)));
         return least;
       };
       const radius: number = depth(chain);
@@ -277,10 +280,10 @@ export namespace AutoMovieHumanF1Bind {
         );
         const sidePivot: AutoMovieVector3Tuple = sideChain[0]!;
         const sideTurn: AutoMovieMatrix3Tuple = mirrored
-          ? F.multiply(MIRROR, F.multiply(turn, MIRROR))
+          ? AutoMovieHumanSegmentFrame.multiply(MIRROR, AutoMovieHumanSegmentFrame.multiply(turn, MIRROR))
           : turn;
-        const axis: AutoMovieVector3Tuple = F.unit(
-          F.sub(sideChain[1]!, sideChain[0]!),
+        const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(
+          AutoMovieHumanSegmentFrame.sub(sideChain[1]!, sideChain[0]!),
         );
         for (let v: number = 0; v < count; ++v) {
           if (!own[v]) continue;
@@ -293,20 +296,20 @@ export namespace AutoMovieHumanF1Bind {
               ),
             ) -
             distance(p, sideChain) / radius;
-          const step = (x: number, { at, half }: IStep): number =>
-            AutoMovieHumanSkinStep.ramp(
-              Math.max(-1, Math.min(1, (x - at) / half)),
-            );
-          const run: number = F.dot(F.sub(p, sidePivot), axis) / radius;
-          const share: number = step(contest, joint.contest) * step(run, joint.along);
+          const run: number =
+            AutoMovieHumanSegmentFrame.dot(
+              AutoMovieHumanSegmentFrame.sub(p, sidePivot),
+              axis,
+            ) / radius;
+          const share: number = contestShare(contest) * runShare(run);
           if (share <= 0) continue;
-          const q: AutoMovieVector3Tuple = F.add(
+          const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.add(
             p,
-            F.scale(
-              F.sub(
-                F.add(
+            AutoMovieHumanSegmentFrame.scale(
+              AutoMovieHumanSegmentFrame.sub(
+                AutoMovieHumanSegmentFrame.add(
                   sidePivot,
-                  F.multiplyVector(sideTurn, F.sub(p, sidePivot)),
+                  AutoMovieHumanSegmentFrame.multiplyVector(sideTurn, AutoMovieHumanSegmentFrame.sub(p, sidePivot)),
                 ),
                 p,
               ),
@@ -330,6 +333,17 @@ export namespace AutoMovieHumanF1Bind {
     return { positions, moved: receipts };
   }
 
+  /*
+   * The share a step gives at a value of its own measure.
+   */
+  function prepareStep(
+    { at, half }: IStep,
+    ramp: (x: number) => number,
+  ): (x: number) => number {
+    return (x: number): number =>
+      ramp(Math.max(-1, Math.min(1, (x - at) / half)));
+  }
+
   /** The reflection in the median plane `z = 0`. */
   const MIRROR: AutoMovieMatrix3Tuple = [
     [1, 0, 0],
@@ -345,12 +359,12 @@ export namespace AutoMovieHumanF1Bind {
     let least: number = Infinity;
     for (let i: number = 1; i < points.length; ++i) {
       const a: AutoMovieVector3Tuple = points[i - 1]!;
-      const e: AutoMovieVector3Tuple = F.sub(points[i]!, a);
+      const e: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(points[i]!, a);
       const t: number = Math.max(
         0,
-        Math.min(1, F.dot(F.sub(p, a), e) / F.dot(e, e)),
+        Math.min(1, AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, a), e) / AutoMovieHumanSegmentFrame.dot(e, e)),
       );
-      least = Math.min(least, Math.hypot(...F.sub(F.sub(p, a), F.scale(e, t))));
+      least = Math.min(least, Math.hypot(...AutoMovieHumanSegmentFrame.sub(AutoMovieHumanSegmentFrame.sub(p, a), AutoMovieHumanSegmentFrame.scale(e, t))));
     }
     return least;
   }

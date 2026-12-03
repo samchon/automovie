@@ -20,7 +20,7 @@ export namespace FamilyConicLoft {
   /** The complete authored definition of one part. */
   export type IStored = IAutoMovieHumanConicLoft.IFamily;
 
-  /** The part's course as the engine reads it. */
+  /** The part's path as the engine reads it. */
   export const axis: (
     stored: Pick<IStored, "centres" | "halves" | "up" | "roll">,
   ) => IAutoMovieViewAxis.IAxis = H.axis;
@@ -39,7 +39,7 @@ export namespace FamilyConicLoft {
    *
    * That path reads every derived number between two stations by the engine's own spline through all of them and admits each section's
    * native chain there, so a family the view loft admits can still be refused: a cutter whose fields run far outside its sections, and an
-   * ear on a course that turns, both were.
+   * ear on a path that turns, both were.
    */
   export function refusals(stored: IStored, layer: number = 4): string[] {
     const first: number = stored.knots[0]!;

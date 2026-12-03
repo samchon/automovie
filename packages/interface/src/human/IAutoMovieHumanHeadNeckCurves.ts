@@ -24,7 +24,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
 
     /**
      * Physical-station origin X, continuing the same adopted affine axis
-     * through the lower course.
+     * through the lower path.
      */
     centre: IAutoMovieViewPart.IOutline;
 
@@ -69,7 +69,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
     slope: number;
 
     /**
-     * Course parameter's finite domain length; a clock, not an extra anatomical
+     * Path parameter's finite domain length; a clock, not an extra anatomical
      * distance.
      */
     baseClock: number;
@@ -101,7 +101,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
   }
 
   /** The baseLandmarkPolygon object of {@link IOutput}. */
-  export type IOutputBaseLandmarkPolygon = {
+  export interface IOutputBaseLandmarkPolygon {
     /**
      * Four-landmark chord lower bound in millimetres when independent of the
      * selected radius; otherwise null.
@@ -119,7 +119,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
      * calibration millimetres.
      */
     points: readonly [number, number, number][];
-  };
+  }
 
   /**
    * Inputs in one calibration-mm frame; slope is dimensionless dx/dy.
@@ -137,7 +137,7 @@ export namespace IAutoMovieHumanHeadNeckCurves {
     /** Public base target/heights and common C7 datum, already scaled once. */
     base: NonNullable<IAutoMovieHumanHeadNeck["base"]>;
 
-    /** Existing internal overlap mean, distinct from the base course. */
+    /** Existing internal overlap mean, distinct from the base path. */
     bottom: number;
 
     /**

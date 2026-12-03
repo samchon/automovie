@@ -16,7 +16,7 @@ export namespace IAutoMovieDetectBodyCollision {
    * can still throw. Inputs are unchanged and sampled pose maps are not
    * retained.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * First borrowed actor; event actor id comes from its node and its resolved
      * motion positions must share the second actor's frame.
@@ -45,7 +45,7 @@ export namespace IAutoMovieDetectBodyCollision {
     /**
      * Recoil flexion degrees per kg*m/s of impulse, default 0.05. Forwarded
      * without a local gate; response generation throws unless the gain is
-     * finite and nonnegative. No-response paths never check it.
+     * nonnegative. No-response paths never check it.
      */
     gainDegPerImpulse?: number | undefined;
 
@@ -54,5 +54,5 @@ export namespace IAutoMovieDetectBodyCollision {
      * path rather than a node id.
      */
     path?: string | undefined;
-  };
+  }
 }

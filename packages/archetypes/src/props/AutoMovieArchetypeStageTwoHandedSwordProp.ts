@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageTwoHandedSwordProp as createStageTwoHandedSwordPropImplementation } from "./internal/createStageTwoHandedSwordProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
+import { StageBladeConstruction } from "./internal/StageBladeConstruction";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
@@ -11,16 +12,34 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
    * extending along +Y from the model origin.
    *
    * @param params The scene identity and optional display length in metres.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageTwoHandedSwordProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
-  AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
-> {
-    return createStageTwoHandedSwordPropImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
+    AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
+  > {
+    return StageBladeConstruction(
+      "longsword",
+      params,
+      seed,
+      true,
+      (builder, { gripLength, guardRadius, guardDepth }) => {
+        builder.rod(
+          "guard",
+          guardDepth,
+          AutoMovieEngineVector3.create(-guardRadius, gripLength, 0),
+          AutoMovieEngineVector3.create(guardRadius, gripLength, 0),
+          { color: "#6f6687", round: true },
+        );
+      },
+    );
   }
 
   /**
@@ -30,10 +49,15 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
   export type Dimension = "length";
 
   /**
-   * The stage blades' shared contacts; this producer builds the grip and the
-   * point and declares no edge.
+   * The stage blades' shared affordance ids, documented on
+   * `AutoMovieArchetypeStageBladeProp.Affordance`. This producer builds the
+   * `grip`, held in two hands, and the `point`; it declares no `edge`.
    */
   export type Affordance = AutoMovieArchetypeStageBladeProp.Affordance;
 
-  /** The model identity, dimensions. */
-  export type IParams = Pick<AutoMovieArchetypeStageBladeProp.IParams, "id" | "length">;}
+  /** The model's scene id and an override of the prop's length, metres. */
+  export type IParams = Pick<
+    AutoMovieArchetypeStageBladeProp.IParams,
+    "id" | "length"
+  >;
+}

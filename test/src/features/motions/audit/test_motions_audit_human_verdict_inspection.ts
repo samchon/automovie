@@ -26,63 +26,68 @@ import { TestValidator } from "@nestia/e2e";
  *    bounds and checked coverage for the other seven.
  * 7. A finding naming a performer not given is refused.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Maps hand-built reports through the public mapper and reads the shared finding and coverage types the reducer takes.
- * @evidence contracts/development/testing.md#independent-expectations The expected identity, units and counts follow from the issue's rules and each audit owner's stated unit, not from the mapper's output.
- * @evidence contracts/development/testing.md#distinguishing-cases A single reading, a pair, a bound read in two spans, a schedule's faults, a clean report and a performer the floor does not carry.
- * @evidence contracts/development/testing.md#execution-ownership Builds its reports by hand, so it prepares no body and runs anywhere.
- * @evidence contracts/development/common.md#meaningful-documentation States the 6 scenarios and what each pins.
+ * @evidence contracts/development/common.md#meaningful-documentation Names single and paired measurements, worst-span aggregation, timing faults, clean and swimmer coverage, and an unknown performer refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Maps prepared audit verdict records through the inspection mapper and checks exact identities, paths, numeric measurements, units and coverage.
+ * @evidence contracts/development/testing.md#independent-expectations From the authored slip derive 0.02 m at 1.25 s against 0.005 m. The larger skate of 0.5 m/s wins at 3 s and three timing faults give rank 3. Two performers contribute 32 checked bound rows and their pair adds one. A swimmer retains seven checks.
  */
 export function test_motions_audit_human_verdict_inspection(): void {
   const performers: IAutoMovieMotionHumanVerdicts.IPerformer[] = [
     { subject: "a", path: "film.performers[0]", airborne: false },
     { subject: "b", path: "film.performers[1]", airborne: false },
   ];
-  const finding = (
+  function finding(
     props: Partial<IAutoMovieMotionHumanVerdicts.IFinding> &
       Pick<IAutoMovieMotionHumanVerdicts.IFinding, "check" | "subject">,
-  ): IAutoMovieMotionHumanVerdicts.IFinding => ({
-    act: "stand",
-    instance: 1,
-    value: 0.02,
-    limit: 0.005,
-    seconds: 1.25,
-    where: "lFoot",
-    ...props,
-  });
-  const report = (
+  ): IAutoMovieMotionHumanVerdicts.IFinding {
+    return {
+      act: "stand",
+      instance: 1,
+      value: 0.02,
+      limit: 0.005,
+      time: 1.25,
+      where: "lFoot",
+      ...props,
+    };
+  }
+  function report(
     ...findings: IAutoMovieMotionHumanVerdicts.IFinding[]
-  ): IAutoMovieMotionHumanVerdicts.IReport => ({
-    clean: findings.length === 0,
-    findings,
-  });
-  const measure = (
+  ): IAutoMovieMotionHumanVerdicts.IReport {
+    return {
+      clean: findings.length === 0,
+      findings,
+    };
+  }
+  function measure(
     found: IAutoMovieInspectionDiagnostics.IFinding,
     name: string,
-  ): IAutoMovieInspectionDiagnostics.IMeasurement | undefined =>
-    found.witness.measurements?.find(
+  ): IAutoMovieInspectionDiagnostics.IMeasurement | undefined {
+    return found.witness.measurements?.find(
       (m: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
         m.name === name,
     );
-  const rowsOf = (
+  }
+  function rowsOf(
     packet: Pick<IAutoMovieInspectionDiagnostics, "coverage">,
     status: string,
-  ): string[] =>
-    packet.coverage
+  ): string[] {
+    return packet.coverage
       .filter(
         (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
-          row.status === status,
+          (row.success ? "checked" : row.type) === status,
       )
       .map(
         (row: IAutoMovieInspectionDiagnostics.ICoverage): string =>
           `${row.check}/${row.key}`,
       );
+  }
 
   // 1. A slip finding.
-  const slip: ReturnType<typeof AutoMovieMotionHumanVerdictInspection.fromReport> =
-    AutoMovieMotionHumanVerdictInspection.fromReport(
-      report(finding({ check: "slip", subject: "a" })),
-      performers,
-    );
+  const slip: ReturnType<
+    typeof AutoMovieMotionHumanVerdictInspection.fromReport
+  > = AutoMovieMotionHumanVerdictInspection.fromReport(
+    report(finding({ check: "slip", subject: "a" })),
+    performers,
+  );
   TestValidator.equals("one slip finding", slip.findings.length, 1);
   const one: IAutoMovieInspectionDiagnostics.IFinding = slip.findings[0]!;
   TestValidator.equals(
@@ -112,11 +117,12 @@ export function test_motions_audit_human_verdict_inspection(): void {
   );
 
   // 2. A partner finding.
-  const partner: ReturnType<typeof AutoMovieMotionHumanVerdictInspection.fromReport> =
-    AutoMovieMotionHumanVerdictInspection.fromReport(
-      report(finding({ check: "partner", subject: "a+b", where: "chest" })),
-      performers,
-    );
+  const partner: ReturnType<
+    typeof AutoMovieMotionHumanVerdictInspection.fromReport
+  > = AutoMovieMotionHumanVerdictInspection.fromReport(
+    report(finding({ check: "partner", subject: "a+b", where: "chest" })),
+    performers,
+  );
   TestValidator.equals("partner names both paths", partner.findings[0]!.paths, [
     "film.performers[0]",
     "film.performers[1]",
@@ -127,26 +133,27 @@ export function test_motions_audit_human_verdict_inspection(): void {
       (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
         row.check === partner.findings[0]!.check &&
         row.key === partner.findings[0]!.key &&
-        row.status === "checked",
+        row.success,
     ),
   );
 
   // 3. Two skate readings in two spans.
-  const skate: ReturnType<typeof AutoMovieMotionHumanVerdictInspection.fromReport> =
-    AutoMovieMotionHumanVerdictInspection.fromReport(
-      report(
-        finding({ check: "skate", subject: "a", value: 0.2, limit: 0.05 }),
-        finding({
-          check: "skate",
-          subject: "a",
-          value: 0.5,
-          limit: 0.05,
-          seconds: 3,
-          act: "walk",
-        }),
-      ),
-      performers,
-    );
+  const skate: ReturnType<
+    typeof AutoMovieMotionHumanVerdictInspection.fromReport
+  > = AutoMovieMotionHumanVerdictInspection.fromReport(
+    report(
+      finding({ check: "skate", subject: "a", value: 0.2, limit: 0.05 }),
+      finding({
+        check: "skate",
+        subject: "a",
+        value: 0.5,
+        limit: 0.05,
+        time: 3,
+        act: "walk",
+      }),
+    ),
+    performers,
+  );
   TestValidator.equals("two skate readings give one", skate.findings.length, 1);
   TestValidator.equals(
     "the worse skate reading",
@@ -159,25 +166,26 @@ export function test_motions_audit_human_verdict_inspection(): void {
   );
 
   // 4. Three timing faults.
-  const timing: ReturnType<typeof AutoMovieMotionHumanVerdictInspection.fromReport> =
-    AutoMovieMotionHumanVerdictInspection.fromReport(
-      report(
-        ...["early", "overlap", "open"].map(
-          (where: string): IAutoMovieMotionHumanVerdicts.IFinding =>
-            finding({
-              check: "timing",
-              subject: "a",
-              act: "",
-              instance: 0,
-              value: 0,
-              limit: 0,
-              seconds: 0,
-              where,
-            }),
-        ),
+  const timing: ReturnType<
+    typeof AutoMovieMotionHumanVerdictInspection.fromReport
+  > = AutoMovieMotionHumanVerdictInspection.fromReport(
+    report(
+      ...["early", "overlap", "open"].map(
+        (where: string): IAutoMovieMotionHumanVerdicts.IFinding =>
+          finding({
+            check: "timing",
+            subject: "a",
+            act: "",
+            instance: 0,
+            value: 0,
+            limit: 0,
+            time: 0,
+            where,
+          }),
       ),
-      performers,
-    );
+    ),
+    performers,
+  );
   TestValidator.equals("three faults give one", timing.findings.length, 1);
   const faulty: IAutoMovieInspectionDiagnostics.IFinding = timing.findings[0]!;
   TestValidator.predicate(
@@ -193,8 +201,9 @@ export function test_motions_audit_human_verdict_inspection(): void {
   );
 
   // 5. A clean report.
-  const clean: ReturnType<typeof AutoMovieMotionHumanVerdictInspection.fromReport> =
-    AutoMovieMotionHumanVerdictInspection.fromReport(report(), performers);
+  const clean: ReturnType<
+    typeof AutoMovieMotionHumanVerdictInspection.fromReport
+  > = AutoMovieMotionHumanVerdictInspection.fromReport(report(), performers);
   TestValidator.equals("a clean report has no finding", clean.findings, []);
   TestValidator.equals(
     "checked rows: sixteen a performer and one pair",
@@ -203,8 +212,11 @@ export function test_motions_audit_human_verdict_inspection(): void {
   );
 
   // 6. A performer the floor does not carry.
-  const swim: ReturnType<typeof AutoMovieMotionHumanVerdictInspection.fromReport> =
-    AutoMovieMotionHumanVerdictInspection.fromReport(report(), [{ ...performers[0]!, airborne: true }]);
+  const swim: ReturnType<
+    typeof AutoMovieMotionHumanVerdictInspection.fromReport
+  > = AutoMovieMotionHumanVerdictInspection.fromReport(report(), [
+    { ...performers[0]!, airborne: true },
+  ]);
   TestValidator.equals(
     "nine bounds are excluded for a swimmer",
     rowsOf(swim, "excluded").map((row: string): string =>

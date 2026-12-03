@@ -1,21 +1,23 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createRickshaw } from "./cart/createRickshaw";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartRickshaw } from "./internal/buildCartRickshaw";
 
 /** Canonical producer and authoring contract for Rickshaw. */
 export namespace AutoMovieArchetypeRickshaw {
   /**
    * Pedestrian-drawn rickshaw.
    *
-   * Its shaft handles lead along +Z from the axle centre. The passenger sits over
-   * the axle with a separate footboard.
+   * Its shaft handles lead along +Z from the axle centre. The passenger sits
+   * over the axle with a separate footboard.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeRickshaw.IParams = {},
@@ -24,10 +26,14 @@ export namespace AutoMovieArchetypeRickshaw {
     AutoMovieArchetypeRickshaw.Affordance,
     AutoMovieArchetypeRickshaw.Dimension
   > {
-    return createRickshaw(params, seed);
+    return buildCartConstruction("rickshaw", params, seed, buildCartRickshaw);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read rickshaws, each picked whole: `edo89210382` and `edo90360001`,
+   * Edo-Tokyo Museum objects 89210382 and 90360001, and `powerhouse245268`, the
+   * Powerhouse Museum's 245268.
+   */
   export type Model = "edo89210382" | "edo90360001" | "powerhouse245268";
 
   /**
@@ -42,9 +48,10 @@ export namespace AutoMovieArchetypeRickshaw {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds coupling, footboard, leftShaft, leftSpin, rightShaft, rightSpin,
-   * seat.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `leftShaft`, `rightShaft`, `seat`, `footboard`, `leftSpin` and
+   * `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

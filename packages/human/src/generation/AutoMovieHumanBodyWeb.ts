@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
   IAutoMovieHumanWebResult,
-  IAutoMovieHumanWebSurface,
 } from "@automovie/interface";
 
 import { AutoMovieHumanWebColumns } from "./AutoMovieHumanWebColumns";
@@ -71,7 +70,7 @@ export namespace AutoMovieHumanBodyWeb {
       input,
       crests,
     );
-    const surface: IAutoMovieHumanWebSurface = AutoMovieHumanWebSurface.of(
+    const surface: AutoMovieHumanWebSurface.IPrepared = AutoMovieHumanWebSurface.of(
       columns.rows,
       columns.crestRow,
     );

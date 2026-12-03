@@ -1,18 +1,18 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrehension,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import type { HumanPrehension } from "./HumanPrehension";
 
 /*
@@ -38,8 +38,11 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     amplitude,
     frequency,
   } = track;
-  const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
   const radiansPerSecond: number = 2 * Math.PI * frequency;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
   /*
    * The hand transport and grip strength at the requested second.
    */
@@ -55,33 +58,33 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   /*
    * One phase evaluates its own transport, not the other phases.
    */
-  type HandAt = (seconds: number) => IHandMotion;
-  const reaching: HandAt = (seconds: number): IHandMotion => ({
-    wrist: out.wrist(seconds),
-    rotation: out.turn(seconds),
-    digits: shapeAt(seconds / reach),
-    ...(seconds >= reach ? {} : { weight: AutoMovieEngineMotionSampling.minimumJerkShare(seconds / reach) }),
+  type HandAt = (t: number) => IHandMotion;
+  const reaching: HandAt = (t: number): IHandMotion => ({
+    wrist: out.wrist(t),
+    rotation: out.turn(t),
+    digits: shapeAt(t / reach),
+    ...(t >= reach ? {} : { weight: share(t / reach) }),
   });
-  const pump: HandAt = (seconds: number): IHandMotion => {
-    const elapsed: number = seconds - reach;
+  const pump: HandAt = (t: number): IHandMotion => {
+    const sinceReach: number = t - reach;
     const lift: number =
       amplitude *
-      Math.sin(radiansPerSecond * elapsed) *
-      Math.sin((Math.PI * elapsed) / shake) ** 2;
+      Math.sin(radiansPerSecond * sinceReach) *
+      Math.sin((Math.PI * sinceReach) / shake) ** 2;
     return {
       wrist: { ...clasp.point, y: clasp.point.y + lift },
       rotation: clasp.rotation,
       digits: fingers,
     };
   };
-  const returning: HandAt = (seconds: number): IHandMotion => {
-    const elapsed: number = seconds - reach - shake;
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(elapsed / back);
+  const returning: HandAt = (t: number): IHandMotion => {
+    const sinceShake: number = t - reach - shake;
+    const weight: number = share(sinceShake / back);
     return {
-      wrist: home.wrist(elapsed),
-      rotation: home.turn(elapsed),
-      digits: returnShape(share),
-      weight: Math.max(0, 1 - share),
+      wrist: home.wrist(sinceShake),
+      rotation: home.turn(sinceShake),
+      digits: returnShape(weight),
+      weight: Math.max(0, 1 - weight),
     };
   };
   /*
@@ -89,28 +92,28 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
    */
   const write =
     (read: HandAt): IAutoMovieMotionHumanActionPlan["posture"] =>
-    (time, _channels, resolution, projection): IAutoMovieMotionHumanPosture => {
+    (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
-        time,
-        undefined,
-        resolution,
+        t,
         projection,
+        evaluation,
       );
-      const { wrist, rotation, digits, weight }: IHandMotion = read(time);
+      const { wrist, rotation, digits, weight }: IHandMotion = read(t);
+      const arm: IAutoMovieHumanLimbGoal = {
+        point: wrist,
+        rotation,
+        bend: hang(posture),
+        ...(weight === undefined
+          ? { planted: true, reference: reference }
+          : { reference: { ...reference, weight } }),
+      };
       return {
         ...posture,
         joints: { ...posture.joints, ...digits },
-        limbs: {
-          ...posture.limbs,
-          [limb]: {
-            point: wrist,
-            rotation,
-            bend: AutoMovieMotionHumanBend.hang(body, posture, side),
-            ...(weight === undefined
-              ? { planted: true, reference: reference }
-              : { reference: { ...reference, weight } }),
-          },
-        },
+        limbs:
+          side === "left"
+            ? { ...posture.limbs, leftArm: arm }
+            : { ...posture.limbs, rightArm: arm },
       };
     };
   const approach: IAutoMovieMotionHumanActionPlan["posture"] = write(reaching);
@@ -118,33 +121,15 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   const withdraw: IAutoMovieMotionHumanActionPlan["posture"] = write(returning);
   return {
     posture: (
-      seconds,
-      channels,
-      resolution,
+      time,
       projection,
+      evaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const time: number = Math.min(duration, Math.max(0, seconds));
+      const t: number = Math.min(duration, Math.max(0, time));
       const read: typeof approach =
-        time <= reach ? approach : time <= release ? shakeAt : withdraw;
-      return read(time, channels, resolution, projection);
+        t <= reach ? approach : t <= release ? shakeAt : withdraw;
+      return read(t, projection, evaluation);
     },
-    phases: [
-      {
-        from: 0,
-        to: reach,
-        sample: (...args) => ({ posture: approach(...args) }),
-      },
-      {
-        from: reach,
-        to: release,
-        sample: (...args) => ({ posture: shakeAt(...args) }),
-      },
-      {
-        from: release,
-        to: duration,
-        sample: (...args) => ({ posture: withdraw(...args) }),
-      },
-    ],
   };
 }
 /*
@@ -171,9 +156,8 @@ interface ITrack {
 }
 
 /*
- * The record of `IHandshakePlaybackResult`'s site.
+ * The posture reader that selects the handshake transport by time.
  */
 type IHandshakePlaybackResult = {
   posture: IAutoMovieMotionHumanActionPlan["posture"];
-  phases: readonly IAutoMovieMotionHumanPlayback.IPhase[];
 };

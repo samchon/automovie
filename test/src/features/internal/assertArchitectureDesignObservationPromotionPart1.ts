@@ -11,31 +11,45 @@ import { nclose } from "./nclose";
 import { namedFacts, throwsError, vclose } from "./predicates";
 import { sameProductData } from "./sameProductData";
 
-/** Execute the next ordered assertions of test_architecture_design_observation_promotion.
+/**
+ * Execute the next ordered assertions of
+ * test_architecture_design_observation_promotion.
  *
  * Scenarios:
- * 1. one clean run promotes and every other reading is withheld with its reason.
- * 2. the two competing centrelines are still both withheld at a floor they both clear.
- * 3. an unopposed 0.6 reading still fails the default certainty floor.
- * 4. lowering the floor on purpose releases the unopposed, unblocked reading only.
- * 5. closing the occlusion issue releases exactly the candidate it blocked.
- * 6. settling the section scale releases the section line and nothing else.
- * 7. claiming the stray reading turns it from unobserved into a promotion.
- * 8. the same reference promotes to the same metres twice.
- * 9. promotion leaves the observation exactly as it was read.
- * 10. the promoted west run is the hand-computed metric polyline.
- * 11. the promoted reading carries the candidate's own semantic label.
- * 12. a point left and above the anchor maps to negative metres.
- * 13. an unnormalized axis states a direction rather than a magnitude.
- * 14. the frame placement transform scales, rotates, then translates the mapping.
- * 15. a degenerate axis maps without dividing by zero.
- * 16. an unsettled scale refuses to produce a world position at all.
- * 17. a settled frame reports its metres per unit and an unsettled one reports none.
- * 18. an invalid reference throws instead of promoting part of it.
- * 19. a floor of zero promotes every unopposed, unblocked, scaled reading.
  *
- * Authored frame scales, local coordinates and placements independently determine promoted world endpoints; declared confidence floors, conflict groups, unresolved scale and open occlusion issues determine eligibility. Replay and source nonmutation compare plain data relations, not external drawing interpretation or provider accuracy.
- * Competing centre lines, low certainty, occlusion and unsettled section scale remain withheld; lowering the floor or resolving the specific blocking issue releases only the eligible candidate. Explicit placement, a degenerate authored axis, missing/unsettled scale, invalid reference and confidence floor, zero-floor release, replay and unchanged source records retain their original cases; actual image parsing is outside this CPU seam.
+ * 1. One clean run promotes and every other reading is withheld with its reason.
+ * 2. The two competing centrelines are still both withheld at a floor they both
+ *    clear.
+ * 3. An unopposed 0.6 reading still fails the default certainty floor.
+ * 4. Lowering the floor on purpose releases the unopposed, unblocked reading only.
+ * 5. Closing the occlusion issue releases exactly the candidate it blocked.
+ * 6. Settling the section scale releases the section line and nothing else.
+ * 7. Claiming the stray reading turns it from unobserved into a promotion.
+ * 8. The same reference promotes to the same metres twice.
+ * 9. Promotion leaves the observation exactly as it was read.
+ * 10. The promoted west run is the hand-computed metric polyline.
+ * 11. The promoted reading carries the candidate's own semantic label.
+ * 12. A point left and above the anchor maps to negative metres.
+ * 13. An unnormalized axis states a direction rather than a magnitude.
+ * 14. The frame placement transform scales, rotates, then translates the mapping.
+ * 15. A degenerate axis maps without dividing by zero.
+ * 16. An unsettled scale refuses to produce a world position at all.
+ * 17. A settled frame reports its metres per unit and an unsettled one reports
+ *     none.
+ * 18. An invalid reference throws instead of promoting part of it.
+ * 19. A floor of zero promotes every unopposed, unblocked, scaled reading.
+ *
+ * Authored frame scales, local coordinates and placements independently
+ * determine promoted world endpoints; declared confidence floors, conflict
+ * groups, unresolved scale and open occlusion issues determine eligibility.
+ * Replay and source nonmutation compare plain data relations, not external
+ * drawing interpretation or provider accuracy. Competing centre lines, low
+ * certainty, occlusion and unsettled section scale remain withheld; lowering
+ * the floor or resolving the specific blocking issue releases only the eligible
+ * candidate. Explicit placement, a degenerate authored axis, missing/unsettled
+ * scale, invalid reference and confidence floor, zero-floor release, replay and
+ * unchanged source records retain their original cases; actual image parsing is
+ * outside this CPU seam.
  */
 export function assertArchitectureDesignObservationPromotionPart1(
   planFrame: () => IAutoMovieDesignSourceFrame,
@@ -73,12 +87,10 @@ export function assertArchitectureDesignObservationPromotionPart1(
     ],
   );
 
-  const unopposed: (value: IAutoMovieDesignReference) => void = (
-    value: IAutoMovieDesignReference,
-  ): void => {
+  function unopposed(value: IAutoMovieDesignReference): void {
     value.candidates[1]!.alternatives = [];
     value.candidates[2]!.alternatives = [];
-  };
+  }
   TestValidator.equals(
     "an unopposed 0.6 reading still fails the default certainty floor",
     verdicts(unopposed).withheld.slice(0, 2),
@@ -117,7 +129,7 @@ export function assertArchitectureDesignObservationPromotionPart1(
   TestValidator.equals(
     "claiming the stray reading turns it from unobserved into a promotion",
     verdicts((value: IAutoMovieDesignReference): number | undefined =>
-      value.analyses[0]!.outcome.status === "observed"
+      value.analyses[0]!.outcome.success
         ? value.analyses[0]!.outcome.candidates.push("stray-reading")
         : undefined,
     ).promoted,
@@ -126,12 +138,14 @@ export function assertArchitectureDesignObservationPromotionPart1(
 
   // 7. Determinism and non-mutation.
   const source: IAutoMovieDesignReference = observation();
-  const first: IAutoMovieDesignPromotion = AutoMovieEngineDesignLineage.promoteDesignObservations({
-    reference: source,
-  });
-  const second: IAutoMovieDesignPromotion = AutoMovieEngineDesignLineage.promoteDesignObservations({
-    reference: source,
-  });
+  const first: IAutoMovieDesignPromotion =
+    AutoMovieEngineDesignLineage.promoteDesignObservations({
+      reference: source,
+    });
+  const second: IAutoMovieDesignPromotion =
+    AutoMovieEngineDesignLineage.promoteDesignObservations({
+      reference: source,
+    });
   TestValidator.predicate(
     "the same reference promotes to the same metres twice",
     sameProductData(first, second),
@@ -174,11 +188,17 @@ export function assertArchitectureDesignObservationPromotionPart1(
   // 8. The sheet-to-world mapping.
   TestValidator.predicate(
     "a point left and above the anchor maps to negative metres",
-    vclose(AutoMovieEngineDesignLineage.designReferenceWorldPoint(planFrame(), { x: -50, y: -100 }), {
-      x: -0.5,
-      y: 0,
-      z: -1,
-    }),
+    vclose(
+      AutoMovieEngineDesignLineage.designReferenceWorldPoint(planFrame(), {
+        x: -50,
+        y: -100,
+      }),
+      {
+        x: -0.5,
+        y: 0,
+        z: -1,
+      },
+    ),
   );
   TestValidator.predicate(
     "an unnormalized axis states a direction rather than a magnitude",
@@ -221,7 +241,10 @@ export function assertArchitectureDesignObservationPromotionPart1(
     "an unsettled scale refuses to produce a world position at all",
     throwsError(
       (): IAutoMovieVector3 =>
-        AutoMovieEngineDesignLineage.designReferenceWorldPoint(sectionFrame(), { x: 1, y: 1 }),
+        AutoMovieEngineDesignLineage.designReferenceWorldPoint(sectionFrame(), {
+          x: 1,
+          y: 1,
+        }),
       ["section-1", "no settled scale"],
     ),
   );
@@ -231,7 +254,10 @@ export function assertArchitectureDesignObservationPromotionPart1(
       const observed: (number | null)[] = [
         AutoMovieEngineDesignLineage.designFrameScale(planFrame()),
         AutoMovieEngineDesignLineage.designFrameScale(sectionFrame()),
-        AutoMovieEngineDesignLineage.designFrameScale({ ...sectionFrame(), scale: "ghost" }),
+        AutoMovieEngineDesignLineage.designFrameScale({
+          ...sectionFrame(),
+          scale: "ghost",
+        }),
       ];
       return (
         Array.isArray(observed) &&
@@ -250,7 +276,9 @@ export function assertArchitectureDesignObservationPromotionPart1(
     throwsError((): void => {
       const value: IAutoMovieDesignReference = observation();
       value.candidates[0]!.primitives[0] = "ghost";
-      AutoMovieEngineDesignLineage.promoteDesignObservations({ reference: value });
+      AutoMovieEngineDesignLineage.promoteDesignObservations({
+        reference: value,
+      });
     }, ["pavilion-plan", "$input.candidates[0].primitives[0]"]),
   );
   [-0.1, 1.5].forEach((floor: number): void =>

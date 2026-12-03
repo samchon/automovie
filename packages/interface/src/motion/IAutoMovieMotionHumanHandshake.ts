@@ -16,9 +16,9 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * hands then turn in their palms' planes together, the palms' contact
  * unchanged, to the pair of turns whose open hands keep every phalanx off the
  * other's forearm and which both arms reach best at the clasp and at the pump's
- * top and bottom alike (`HumanClasp.choose`), so each hand's fingers close
+ * top and bottom alike, so each hand's fingers close
  * round the other's hand rather than lie along its wrist. Inverse kinematics
- * solves each arm (`HumanHand.place`, an effector socket on a world target),
+ * solves each arm (an effector socket on a world target),
  * and through the clasp and
  * the pump the arm keeps the configuration it clasped in
  * (`IAutoMovieHumanLimbGoal.reference`); the feet stay planted as the stand law
@@ -26,7 +26,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * (`handshakeMeeting`), computed once from the two shoulders, so the palms meet
  * without either reading the other's moving hand. A seated pair whose arms
  * alone fall short leans its trunks forward over the seat, the hand's target
- * first (`HumanSeatedReach`, Chan and Dubey 1995), the lean coming in over the
+ * first (Chan and Dubey 1995), the lean coming in over the
  * reach and going over the return. The comfortable reach is the
  * shoulder-to-palm distance of an arm offering a hand: the upper arm 30 degrees
  * forward of hanging and the elbow flexed 45 degrees, which slopes the forearm
@@ -44,10 +44,10 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * Phases, the handshake's reach, grasp, shake and release (Jindai et al.,
  * reviewed by Prasad et al. 2022, Human-Robot Handshaking: A Review, Int. J.
  * Soc. Robot.): the reach is a minimum-jerk transport whose time is the
- * reach-to-grasp movement time over the comfortable reach (`HumanPrehension`),
+ * reach-to-grasp movement time over the comfortable reach,
  * the longer of the two partners' so both palms arrive together; the hand opens
- * during the reach to the offered hand of `HumanClasp.open` and its digits
- * close from there on the partner's hand by the clasp (`HumanGrip`); the shake
+ * during the reach to the offered hand and its digits
+ * close from there on the partner's hand by the clasp; the shake
  * moves the shared point up and down at 2.43 Hz for two cycles, the greeting
  * handshake of Tagne et al. 2016 (0.90 s of main shaking at 2.43 Hz, as
  * tabulated by Prasad et al.), with a vertical amplitude of 25 mm about the
@@ -56,12 +56,22 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * the pump starts and stops at rest; then the fingers open and the hand returns
  * to where it hung over another reach time.
  *
- * Events: `clasp` and `gripClosed` when the palms meet and the fingers close,
- * `shakeEnd` when the pump ends, `release` as the hand opens. The hand grips
- * the partner's palm region from `clasp` to `release`. A handshake cut into a
- * stand before `clasp` is a declined reach: the hand returns under the
- * transition's inertialization, continuous in velocity, with no offset left
- * once the blend ends.
+ * Outcomes, which the caller states for both partners (`outcome`), as a
+ * handover's giver and receiver state theirs: `shake` on both, as above; or a
+ * declined handshake, where one partner `offer`s the hand, holding it open at
+ * the meeting point through the pump's time without a pump and taking it back,
+ * and the other `refuse`s it: it does not reach, and stands, or holds its
+ * seat. Both read the same meeting point and clock.
+ *
+ * Events: `ready` when the hands would meet and `relax` when they start back,
+ * published by every outcome on the pair's one clock. A shake adds `clasp` and
+ * `gripClosed` at `ready`, as the palms meet and the fingers close, and
+ * `shakeEnd` and `release` at `relax`, as the pump ends and the hand opens; the
+ * hand grips the partner's palm region from `clasp` to `release`. A declined
+ * handshake publishes neither, nor any grip, so no cue reads a clasp that never
+ * happened. A handshake cut into a stand before `ready` is a withdrawn reach:
+ * the hand returns under the transition's inertialization, continuous in
+ * velocity, with no offset left once the blend ends.
  *
  * Both partners must stand, or sit leaning, within reach when the handshake
  * starts; the mutual goal refuses a gap neither arm can close. The partner's
@@ -79,7 +89,19 @@ export namespace IAutoMovieMotionHumanHandshake {
 
     /** Pump cycles, a whole number of at least 1; 2 when absent. */
     count?: number;
+
+    /**
+     * This partner's part in the pair's outcome; `shake` when absent. `offer`
+     * holds the hand out and takes it back unclasped while the partner
+     * `refuse`s, standing or seated without reaching; a `shake` pairs with a
+     * `shake`. State both partners' parts together: each partner plans its own
+     * part from the shared meeting and does not read the other's.
+     */
+    outcome?: IAutoMovieMotionHumanHandshake.Outcome;
   }
+
+  /** A partner's part in a handshake's outcome. */
+  export type Outcome = "shake" | "offer" | "refuse";
 
   /** Where a standing body's chest and acting shoulder lie from its floor point. */
   export interface IStance {

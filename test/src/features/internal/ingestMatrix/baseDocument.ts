@@ -1,10 +1,11 @@
 import type { ExternalModelMatrixObject } from "./ExternalModelMatrixObject";
 
 /**
- * Construct a static mesh control document with an independently sized FLOAT VEC3 payload.
+ * Construct a static mesh control document with an independently sized FLOAT
+ * VEC3 payload.
  */
-export const baseDocument: () => ExternalModelMatrixObject =
-  (): ExternalModelMatrixObject => ({
+export function baseDocument(): ExternalModelMatrixObject {
+  return {
     asset: { version: "2.0" },
     buffers: [{ byteLength: 12, uri: "mesh.bin" }],
     bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 12 }],
@@ -12,4 +13,5 @@ export const baseDocument: () => ExternalModelMatrixObject =
     meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
     nodes: [{ mesh: 0 }],
     scenes: [{ nodes: [0] }],
-  });
+  };
+}

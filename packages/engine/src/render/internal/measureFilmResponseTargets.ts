@@ -18,20 +18,13 @@ import { AutoMovieEngineFilmGlareKernels } from "../AutoMovieEngineFilmGlareKern
 export function measureFilmResponseTargets(
   width: number,
   height: number,
-): {
-  /*
-   * Texture allocations the stage holds.
-   */
-  targets: number;
-
-  /*
-   * Bytes those allocations hold.
-   */
-  bytes: number;
-} {
-  const levelSize: (at: number) => number = (at: number): number =>
-    Math.max(1, Math.ceil(width / 2 ** at)) *
-    Math.max(1, Math.ceil(height / 2 ** at));
+): IMeasureFilmResponseTargetsResult {
+  function levelSize(at: number): number {
+    return (
+      Math.max(1, Math.ceil(width / 2 ** at)) *
+      Math.max(1, Math.ceil(height / 2 ** at))
+    );
+  }
   const levels: number[] = AutoMovieEngineFilmGlareKernels.map(
     (kernel: { sigma: number }): number =>
       Math.max(0, Math.floor(Math.log2((kernel.sigma * height) / 2))),
@@ -59,3 +52,15 @@ const HALF: number = 8;
  * 32-bit word.
  */
 const DEPTH: number = 4;
+
+interface IMeasureFilmResponseTargetsResult {
+  /*
+   * Texture allocations the stage holds.
+   */
+  targets: number;
+
+  /*
+   * Bytes those allocations hold.
+   */
+  bytes: number;
+}

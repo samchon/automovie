@@ -10,19 +10,18 @@ import {
   IAutoMovieParentDriver,
   IAutoMovieProfile,
   IAutoMovieProfileBinding,
-  IAutoMovieSpringDriver,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../internal/predicates";
 
-const nodeChannel: (id: string) => IAutoMovieChannel = (
-  id: string,
-): IAutoMovieChannel => ({
-  kind: "node",
-  node: id,
-  path: "rotation",
-});
+function nodeChannel(id: string): IAutoMovieChannel {
+  return {
+    kind: "node",
+    node: id,
+    path: "rotation",
+  };
+}
 
 const POINTER: IAutoMovieChannel = {
   kind: "pointer",
@@ -92,39 +91,19 @@ const DRIVERS: IAutoMovieDriver[] = [
     outRange: { from: 0, to: 2 },
     clamp: true,
   },
-  {
-    type: "spring",
-    chain: ["a", "b"],
-    stiffness: 1,
-    drag: 0.4,
-    gravityPower: 0,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.02,
-    center: "c",
-  },
-  {
-    type: "spring",
-    chain: ["a"],
-    stiffness: 1,
-    drag: 0.4,
-    gravityPower: 0,
-    gravityDir: { x: 0, y: -1, z: 0 },
-    hitRadius: 0.02,
-    center: null,
-  },
 ];
 
-const makeProfile: (drivers: IAutoMovieDriver[]) => IAutoMovieProfile = (
-  drivers: IAutoMovieDriver[],
-): IAutoMovieProfile => ({
-  id: "rig",
-  name: "rig",
-  drivers,
-  limits: [
-    { channel: nodeChannel("a"), min: [0, 0, 0, 0], max: [1, 1, 1, 1] },
-    { channel: POINTER, min: [10], max: [90] },
-  ],
-});
+function makeProfile(drivers: IAutoMovieDriver[]): IAutoMovieProfile {
+  return {
+    id: "rig",
+    name: "rig",
+    drivers,
+    limits: [
+      { channel: nodeChannel("a"), min: [0, 0, 0, 0], max: [1, 1, 1, 1] },
+      { channel: POINTER, min: [10], max: [90] },
+    ],
+  };
+}
 
 const MAP: Record<string, string> = {
   a: "A",
@@ -134,14 +113,14 @@ const MAP: Record<string, string> = {
   p: "P",
 };
 
-const makeBinding: (
+function makeBinding(
   boneMap: Record<string, string>,
-) => IAutoMovieProfileBinding = (
-  boneMap: Record<string, string>,
-): IAutoMovieProfileBinding => ({
-  profile: "rig",
-  boneMap,
-});
+): IAutoMovieProfileBinding {
+  return {
+    profile: "rig",
+    boneMap,
+  };
+}
 
 /**
  * `bindProfile` resolves every semantic node reference a profile's limits and
@@ -154,8 +133,8 @@ const makeBinding: (
  * 1. Every driver type's node fields remap through boneMap + `"actor/"` prefix:
  *    copy owner/source, aim owner/target, ik chain/goal/pole.node (with a
  *    null-pole-node and a null-pole twin left untouched), parent owner/parent,
- *    spring chain/center (with a null-center twin), and a driven's node-channel
- *    output, while its pointer-channel source passes through unchanged.
+ *    and a driven's node-channel output, while its pointer-channel source
+ *    passes through unchanged.
  * 2. Limits remap the node channel and leave the pointer-channel limit untouched;
  *    with no prefix the mapped ids are the bare boneMap values.
  * 3. A semantic key missing from boneMap throws naming the profile and key.
@@ -165,9 +144,7 @@ const makeBinding: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls actual bindProfile across all supported driver/channel arms, prefix and refusal paths; inherited prototype names must take the missing-key diagnostic while declared own names remain valid bindings.
  * @evidence contracts/development/testing.md#independent-expectations The authored a/b/c/g/p map defines exact A/B/C/G/P ids after actor/ prefix. Object.fromEntries supplies constructor/__proto__ as own string entries, whereas an empty ordinary record declares neither despite its prototype properties.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers every remapped driver reference, pointer pass-through, null pole/center, bare/prefixed ids, absent mapping and profile mismatch, plus own versus inherited reserved property spellings. Frame composition of bound profiles belongs to the profile frame suites.
- * @evidence contracts/development/testing.md#execution-ownership The exported test_resolve_bind_profile owns synchronous portable data-binding cases and starts no consumer, Human scene or renderer; all assertions observe the real returned limits/drivers or thrown diagnostics.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Every driver type's node fields remap through boneMap + `"actor/"` prefix:).
+ * @evidence contracts/development/common.md#meaningful-documentation Driver bone fields and node limits receive the authored prefix and bone map, while pointer limits stay intact. Missing keys, mismatched profile IDs and prototype spellings exercise own-property admission.
  */
 export function test_resolve_bind_profile(): void {
   const bound: IAutoMovieBoundProfile = AutoMovieEngineResolve.bindProfile({
@@ -176,17 +153,7 @@ export function test_resolve_bind_profile(): void {
     nodePrefix: "actor/",
   });
 
-  const [
-    copy,
-    aim,
-    ikPole,
-    ikNullNode,
-    ikNullPole,
-    parent,
-    driven,
-    spring,
-    springNull,
-  ]: [
+  const [copy, aim, ikPole, ikNullNode, ikNullPole, parent, driven]: [
     IAutoMovieCopyDriver,
     IAutoMovieAimDriver,
     IAutoMovieIKDriver,
@@ -194,8 +161,6 @@ export function test_resolve_bind_profile(): void {
     IAutoMovieIKDriver,
     IAutoMovieParentDriver,
     IAutoMovieDrivenDriver,
-    IAutoMovieSpringDriver,
-    IAutoMovieSpringDriver,
   ] = bound.drivers as [
     Extract<IAutoMovieDriver, { type: "copy" }>,
     Extract<IAutoMovieDriver, { type: "aim" }>,
@@ -204,8 +169,6 @@ export function test_resolve_bind_profile(): void {
     Extract<IAutoMovieDriver, { type: "ik" }>,
     Extract<IAutoMovieDriver, { type: "parent" }>,
     Extract<IAutoMovieDriver, { type: "driven" }>,
-    Extract<IAutoMovieDriver, { type: "spring" }>,
-    Extract<IAutoMovieDriver, { type: "spring" }>,
   ];
   TestValidator.equals(
     "copy remaps",
@@ -240,12 +203,6 @@ export function test_resolve_bind_profile(): void {
     driven.source,
     POINTER,
   );
-  TestValidator.equals(
-    "spring chain+center remap",
-    [...spring.chain, spring.center],
-    ["actor/A", "actor/B", "actor/C"],
-  );
-  TestValidator.equals("null spring center kept", springNull.center, null);
 
   TestValidator.equals(
     "node-channel limit remaps",

@@ -4,19 +4,22 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
- * The partner's carrying bone's frame at a film second: the sternum region's
+ * Prepare the partner's carrying bone's frame at a time: the sternum region's
  * bone, which breathes and turns with the trunk.
  */
-export function lieTogetherFrame(
+export function prepareLieTogetherFrame(
   partner: IAutoMovieMotionHumanPerformerReader,
-  seconds: number,
-): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
+): (t: number) => IAutoMovieMotionHumanCarryHumanPosture.IFrame {
   const carrier: AutoMovieHumanoidBone =
     partner.body.surfaces.regions.sternum.bone;
-  const bone: IAutoMovieResolvedBone = partner
-    .bones(seconds, new Set([carrier]))
-    .get(carrier)!;
-  return { position: bone.worldPosition, rotation: bone.worldRotation };
+  const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+    partner.prepareBones([carrier]);
+  const index: number = AutoMovieEngineBoneIndex[carrier];
+  return (t: number): IAutoMovieMotionHumanCarryHumanPosture.IFrame => {
+    const bone: IAutoMovieResolvedBone = bones(t)[index]!;
+    return { position: bone.worldPosition, rotation: bone.worldRotation };
+  };
 }

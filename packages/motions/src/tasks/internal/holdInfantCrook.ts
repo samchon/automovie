@@ -1,66 +1,98 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHoldInfant,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HoldInfantCrookData } from "./HoldInfantCrookData";
 
 /*
- * The cradling arm of a hold.
+ * Prepare the cradling arm of a hold.
  * Parameter body: The body.
  * Parameter side: The holding arm.
  * Parameter hold: The hold.
- * Parameter shoulder: The holding shoulder's joint, world metres.
- * Parameter forward: The body's level forward, unit.
- * Parameter toward: The level unit toward the holding side.
- * Returns: The elbow and the wrist.
+ * Returns: The reader of the elbow and the wrist by the holding shoulder's
+ * joint (world metres), the body's level forward (unit) and the level unit
+ * toward the holding side.
  */
-export function holdInfantCrook(
+export function prepareHoldInfantCrook(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   hold: holdInfantCrook.Lying,
+): (
   shoulder: IAutoMovieVector3,
   forward: IAutoMovieVector3,
   toward: IAutoMovieVector3,
-): holdInfantCrook.ICrook {
-  const length: (
-    from: AutoMovieHumanoidBone,
-    to: AutoMovieHumanoidBone,
-  ) => number = (
-    from: AutoMovieHumanoidBone,
-    to: AutoMovieHumanoidBone,
-  ): number => AutoMovieEngineVector3.distance(body.rest.get(from)!, body.rest.get(to)!);
-  const radians: (degrees: number) => number = (degrees: number): number =>
-    (degrees * Math.PI) / 180;
-  const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    shoulder,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(HoldInfantCrookData.UP, -Math.cos(radians(HoldInfantCrookData.FLEXION))),
-        AutoMovieEngineVector3.scale(forward, Math.sin(radians(HoldInfantCrookData.FLEXION))),
-      ),
-      length(`${side}UpperArm`, `${side}LowerArm`),
-    ),
+) => holdInfantCrook.ICrook {
+  const upper: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperArm
+      : AutoMovieEngineBoneIndex.rightUpperArm;
+  const lower: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftLowerArm
+      : AutoMovieEngineBoneIndex.rightLowerArm;
+  const wristBone: number =
+    side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  function length(from: number, to: number): number {
+    return AutoMovieEngineVector3.distance(body.rest[from]!, body.rest[to]!);
+  }
+  function radians(degrees: number): number {
+    return (degrees * Math.PI) / 180;
+  }
+  const hangs: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    HoldInfantCrookData.UP,
+    -Math.cos(radians(HoldInfantCrookData.FLEXION)),
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(toward, -Math.cos(radians(HoldInfantCrookData.ACROSS))),
-    AutoMovieEngineVector3.scale(forward, Math.sin(radians(HoldInfantCrookData.ACROSS))),
+  const flexed: number = Math.sin(radians(HoldInfantCrookData.FLEXION));
+  const arm: number = length(upper, lower);
+  const turned: number = -Math.cos(radians(HoldInfantCrookData.ACROSS));
+  const ahead: number = Math.sin(radians(HoldInfantCrookData.ACROSS));
+  const along: number = Math.cos(radians(holdInfantCrook.RISE[hold]));
+  const risen: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    HoldInfantCrookData.UP,
+    -Math.sin(radians(holdInfantCrook.RISE[hold])),
   );
-  return {
-    elbow,
-    wrist: AutoMovieEngineVector3.add(
-      elbow,
+  const forearm: number = length(lower, wristBone);
+  return (
+    shoulder: IAutoMovieVector3,
+    forward: IAutoMovieVector3,
+    toward: IAutoMovieVector3,
+  ): holdInfantCrook.ICrook => {
+    const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      shoulder,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(across, Math.cos(radians(holdInfantCrook.RISE[hold]))),
-          AutoMovieEngineVector3.scale(HoldInfantCrookData.UP, -Math.sin(radians(holdInfantCrook.RISE[hold]))),
+          hangs,
+          AutoMovieEngineVector3.scale(forward, flexed),
         ),
-        length(`${side}LowerArm`, `${side}Hand`),
+        arm,
       ),
-    ),
+    );
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(toward, turned),
+      AutoMovieEngineVector3.scale(forward, ahead),
+    );
+    return {
+      elbow,
+      wrist: AutoMovieEngineVector3.add(
+        elbow,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(across, along),
+            risen,
+          ),
+          forearm,
+        ),
+      ),
+    };
   };
 }
 

@@ -35,10 +35,11 @@ export function GrammarTable(): ReactElement {
   }: { axes: readonly IEntry[]; operators: readonly IEntry[] } = AutoMovieMotionHumanGrammar;
   // The classes are those Nextra gives a Markdown table, so these tables are
   // drawn like the page's others and scroll inside themselves on a phone.
-  const table: (caption: string, rows: readonly IEntry[]) => ReactElement = (
+  function table(
     caption: string,
     rows: readonly IEntry[],
-  ): ReactElement => (
+  ): ReactElement {
+    return (
     <>
       <p className="am-table-title">{caption}</p>
       <table
@@ -70,6 +71,7 @@ export function GrammarTable(): ReactElement {
       </table>
     </>
   );
+  }
   return (
     <>
       {table("The axes an action is decided on", axes)}

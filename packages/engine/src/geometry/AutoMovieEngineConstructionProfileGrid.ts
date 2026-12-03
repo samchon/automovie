@@ -24,16 +24,23 @@ import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissio
  */
 export namespace AutoMovieEngineConstructionProfileGrid {
   /**
-   * Derive grids from original Point0; malformed or unresolved requests produce
-   * no partial output.
+   * Derive loop grids from original surface points. The chord tolerance is a
+   * finite positive distance in millimetres. Each returned grid meets the
+   * sampled chord criterion within the refinement limits.
+   *
+   * @param prepared Original profile and its named surface charts.
+   * @param tolerance Chord distance in kernel millimetres.
+   * @returns One grid per prepared loop, in declaration order.
+   * @throws AutoMovieEngineLoftAdmissionError for an invalid tolerance or a
+   *   grid whose sampled criterion could not be met.
    */
   export function create(
     prepared: IAutoMoviePreparedConstructionProfile.IPrepared,
     tolerance: number,
   ): IAutoMovieConstructionProfileGrid.IGrid[] {
-    if (!(tolerance > 0))
-      fail(
-        "Original profile tessellation needs a finite positive millimetre chord tolerance.",
+    if (tolerance <= 0)
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Original profile tessellation needs a positive millimetre chord tolerance.",
       );
     const result: IAutoMovieConstructionProfileGrid.IGrid[] = [];
     for (const loop of prepared.definition.loops)
@@ -100,11 +107,7 @@ function grid(
   /*
    * Cache only copied successful values of the same immutable original query.
    */
-  const at: (piece: string, station: number, phase: number) => Point = (
-    piece: string,
-    station: number,
-    phase: number,
-  ): Point => {
+  function at(piece: string, station: number, phase: number): Point {
     let row: Map<string, Map<number, Point>> | undefined = cache.get(station);
     if (row === undefined) {
       row = new Map();
@@ -119,11 +122,14 @@ function grid(
     if (old !== undefined) return old;
     const owner: IAutoMovieSolidSurface = prepared.surfaces.get(piece)!;
     const value: readonly number[] = owner.point!(station, phase);
-    if (value.length !== 3) fail("Original profile grid has no finite Point0.");
+    if (value.length !== 3)
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Original profile grid has no Point0.",
+      );
     const point: Point = [value[0]!, value[1]!, value[2]!];
     curve.set(phase, point);
     return point;
-  };
+  }
 
   for (let level: number = 0; level <= DEPTH; level++) {
     const sampleStations: number[] = interleave(stations);
@@ -143,7 +149,9 @@ function grid(
         ) >
       CELLS
     )
-      fail("Original profile grid exceeds its declared cell-work limit.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "Original profile grid exceeds its declared cell-work limit.",
+      );
     for (const station of sampleStations)
       for (const piece of loop.pieces)
         for (const phase of samples.get(piece.id)!)
@@ -240,7 +248,7 @@ function grid(
         [...values].sort((a: number, b: number): number => a - b),
       );
   }
-  return fail(
+  return AutoMovieEngineLoftAdmissionError.refuse(
     "Original profile tessellation cannot meet its sampled chord criterion within the declared refinement limit.",
   );
 }
@@ -250,8 +258,10 @@ function grid(
  */
 function middle(a: number, b: number): number {
   const value: number = a + (b - a) / 2;
-  if (!(value > a && value < b))
-    fail("Original profile grid has no representable interior subdivision.");
+  if (value <= a || value >= b)
+    AutoMovieEngineLoftAdmissionError.refuse(
+      "Original profile grid has no representable interior subdivision.",
+    );
   return value;
 }
 
@@ -288,15 +298,7 @@ function same(a: Point, b: Point, message: string): void {
         32 * Number.EPSILON * Math.max(1, Math.abs(v), Math.abs(b[k]!)),
     )
   )
-    fail(message);
-}
-
-/*
- * Explicit source/numeric admission leaves original callback failures
- * untouched.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
+    AutoMovieEngineLoftAdmissionError.refuse(message);
 }
 
 /*

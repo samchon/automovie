@@ -24,7 +24,7 @@ export namespace IAutoMovieValidateBuiltConnectorOperation {
    * resolve. Findings are pushed under `path`; a run with no operation is
    * skipped.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed connector; an omitted operation is skipped without changing the
      * collector or driven map.
@@ -58,5 +58,5 @@ export namespace IAutoMovieValidateBuiltConnectorOperation {
      * authored values and its exceptions propagate.
      */
     collector: IAutoMovieViolationAppendSink;
-  };
+  }
 }

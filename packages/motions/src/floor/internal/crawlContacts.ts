@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrawl,
 } from "@automovie/interface";
+import type { crawlTrajectory } from "./crawlTrajectory";
 
 /*
  * Build the crawl's contact windows from what its plan prepared.
@@ -13,10 +14,8 @@ export function crawlContacts(
   prepared: crawlContacts.IPrepared,
 ): IAutoMovieMotionHumanContactWindow[] {
   const {
-    cycles,
     handsDown,
-    lift,
-    swing,
+    swings,
     duration,
     kneesDown,
     bear,
@@ -29,51 +28,53 @@ export function crawlContacts(
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   const bearing: (readonly [
     IAutoMovieMotionHumanContactWindow["part"],
-    IAutoMovieMotionHumanCrawl.Limb,
+    readonly crawlTrajectory.ISwing[],
+    AutoMovieHumanSide,
   ])[] = [
-    ["leftHand", "leftHand"],
-    ["rightHand", "rightHand"],
-    ["leftFoot", "leftKnee"],
-    ["rightFoot", "rightKnee"],
+    ["leftHand", swings.leftHand, "left"],
+    ["rightHand", swings.rightHand, "right"],
+    ["leftFoot", swings.leftKnee, "left"],
+    ["rightFoot", swings.rightKnee, "right"],
   ];
-  for (const [part, limb] of bearing)
-    for (let k: number = 0; k <= cycles; k++) {
-      const from: number =
+  for (const [part, limb, side] of bearing) {
+    for (let k: number = 0; k <= limb.length; k++) {
+      const start: number =
         k === 0
           ? part.endsWith("Foot")
             ? 0
             : handsDown
-          : lift(limb, k) + swing;
-      const to: number = k === cycles ? duration : lift(limb, k + 1);
+          : limb[k - 1]!.end;
+      const end: number = limb[k]?.start ?? duration;
       contacts.push({
         part,
         kind: "plant",
-        from: from / duration,
-        to: to / duration,
-        support: support[part.startsWith("left") ? "left" : "right"],
+        start: start / duration,
+        end: end / duration,
+        support: support[side],
       });
     }
+  }
 
   // On the hands and knees each knee bears on the floor from the instant
   // it lands, as its foot does, while it is in stance; a bear crawl holds
   // its knees over the floor, so they bear nothing. Entered kneeling, the
   // knees already bear; entered crouched, they land with the blend's end.
   if (!bear)
-    for (const side of ["left", "right"] as const)
-      for (let k: number = 0; k <= cycles; k++) {
-        const limb: IAutoMovieMotionHumanCrawl.Limb = `${side}Knee`;
-        const from: number = k === 0 ? kneesDown : lift(limb, k) + swing;
-        const to: number = k === cycles ? duration : lift(limb, k + 1);
-        if (to > from)
+    for (const [side, limb] of [["left", swings.leftKnee], ["right", swings.rightKnee]] as const) {
+      for (let k: number = 0; k <= limb.length; k++) {
+        const start: number = k === 0 ? kneesDown : limb[k - 1]!.end;
+        const end: number = limb[k]?.start ?? duration;
+        if (end > start)
           contacts.push({
             part: `${side}LowerLeg`,
             kind: "bear",
             region: side === "left" ? "kneeLeft" : "kneeRight",
-            from: from / duration,
-            to: to / duration,
+            start: start / duration,
+            end: end / duration,
             support: support[side],
           });
       }
+    }
   return contacts;
 }
 
@@ -90,24 +91,12 @@ export namespace crawlContacts {
    */
   export interface IPrepared {
     /*
-     * The crawl's cycles.
-     */
-    cycles: number;
-
-    /*
      * Seconds at which the hands are down.
      */
     handsDown: number;
 
-    /*
-     * Seconds a limb lifts off in its `k`-th cycle.
-     */
-    lift: (limb: IAutoMovieMotionHumanCrawl.Limb, k: number) => number;
-
-    /*
-     * Seconds a limb's swing takes.
-     */
-    swing: number;
+    /** Each limb's swing intervals in action seconds. */
+    swings: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, readonly crawlTrajectory.ISwing[]>>;
 
     /*
      * The crawl's seconds.
@@ -128,7 +117,7 @@ export namespace crawlContacts {
      */
     support: Record<
       AutoMovieHumanSide,
-      IAutoMovieMotionHumanContactWindow.Support
+      IAutoMovieMotionHumanContactWindow.ISupport
     >;
   }
 }

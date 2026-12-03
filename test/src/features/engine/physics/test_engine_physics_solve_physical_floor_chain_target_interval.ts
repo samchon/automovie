@@ -14,6 +14,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  * positive clearance: an exact floor inequality does not pin the requested
  * departure. (The interval rows themselves are unit-tested in
  * test_engine_physics_linearize_interval.)
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains that exact contact against a lower-bound floor permits positive clearance when the bounded articulation lifts.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits a carrier and child from neutral positions with a floor at 0.99 m and an independently feasible lifted goal.
+ * @evidence contracts/development/testing.md#independent-expectations A unit link can reach x = √0.99 with a 0.1 m rise to y = 1.1. The expected height and converged residual expose an inequality frozen as equality.
  */
 export function test_engine_physics_solve_physical_floor_chain_target_interval(): void {
   const profile: P = PhysicalPointFixtures.profile();
@@ -27,18 +31,20 @@ export function test_engine_physics_solve_physical_floor_chain_target_interval()
       ],
     ),
   );
-  const lifted: ReturnType<typeof AutoMovieEnginePhysicalFloorChainTarget.solve> =
-    AutoMovieEnginePhysicalFloorChainTarget.solve({
-      profile,
-      targets,
-      chain: ["carrier", "source"],
-      contacts: ["source"],
-      goal: { x: Math.sqrt(0.99), y: 1.1, z: 0 },
-      endpointHeight: 1.1,
-      floor: 0.99,
-      iterations: 32,
-      tolerance: PhysicalTolerance.CONVERGED,
-    });
+  const lifted: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysicalFloorChainTarget.prepareSolve>
+  > = AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
+    profile,
+    chain: ["carrier", "source"],
+    contacts: ["source"],
+    iterations: 32,
+    tolerance: PhysicalTolerance.CONVERGED,
+  })({
+    targets,
+    goal: { x: Math.sqrt(0.99), y: 1.1, z: 0 },
+    endpointHeight: 1.1,
+    floor: 0.99,
+  });
   TestValidator.predicate(
     "an exact floor inequality does not pin the requested departure",
     lifted.residual < PhysicalTolerance.CONVERGED &&

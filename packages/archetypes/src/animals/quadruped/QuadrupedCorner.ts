@@ -32,21 +32,27 @@ export namespace QuadrupedCorner {
     if (scene === undefined) return (point: IAutoMovieVector3) => point;
     const planes: readonly AutoMovieArchetypeQuadrupedFooting.IPlane[] =
       scene.planes;
-    const inside = (
+    function inside(
       plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
       point: IAutoMovieVector3,
-    ): boolean =>
-      point.x >= plane.x[0] &&
-      point.x < plane.x[1] &&
-      point.z >= plane.z[0] &&
-      point.z < plane.z[1];
-    const height = (
+    ): boolean {
+      return (
+        point.x >= plane.x[0] &&
+        point.x < plane.x[1] &&
+        point.z >= plane.z[0] &&
+        point.z < plane.z[1]
+      );
+    }
+    function height(
       plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
       point: IAutoMovieVector3,
-    ): number =>
-      plane.origin.y +
-      (point.x - plane.origin.x) * plane.slope.x +
-      (point.z - plane.origin.z) * plane.slope.z;
+    ): number {
+      return (
+        plane.origin.y +
+        (point.x - plane.origin.x) * plane.slope.x +
+        (point.z - plane.origin.z) * plane.slope.z
+      );
+    }
     return (point: IAutoMovieVector3, reach: number): IAutoMovieVector3 => {
       let moved: IAutoMovieVector3 = point;
       for (const axis of AXES) {
@@ -79,12 +85,12 @@ export namespace QuadrupedCorner {
           for (const side of [0, 1] as const) {
             const edge: number = under[axis][side];
             if (other[axis][1 - side] !== edge) continue;
-            if (!(Math.abs(moved[axis] - edge) < reach)) continue;
+            if (Math.abs(moved[axis] - edge) >= reach) continue;
             const low: AutoMovieArchetypeQuadrupedFooting.IPlane =
               side === 0 ? other : under;
             const high: AutoMovieArchetypeQuadrupedFooting.IPlane =
               side === 0 ? under : other;
-            if (!(low.slope[axis] < high.slope[axis])) continue;
+            if (low.slope[axis] >= high.slope[axis]) continue;
             const clear: number = side === 0 ? edge + reach : edge - reach;
             if (clear < under[axis][0] || clear >= under[axis][1]) continue;
             moved = {

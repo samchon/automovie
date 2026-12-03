@@ -1,13 +1,14 @@
 import {
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineMeshExtract,
   AutoMovieEngineNaturalSpline,
-  AutoMovieEngineConstruction,
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
   AutoMovieHumanF1Joints,
+  AutoMovieHumanF1RootRails,
 } from "@automovie/human";
 import type {
   IAutoMovieConstructionPortLoop,
@@ -16,7 +17,7 @@ import type {
   IAutoMovieMillimeterMesh,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicLoop } from "./FamilyConicLoop";
 import { FamilyConicSource as R } from "./FamilyConicSource";
@@ -26,7 +27,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * rail on the arm, how each column of the band leaves the trunk and arrives at the arm.
  *
  * A column runs from a loop point on the trunk to the arm's rail point at the same angle about the rail's centroid. It folds when the trunk's
- * chart direction into the loop, or the arm's direction along its course, points back against the column's chord. The table gives both cosines
+ * chart direction into the loop, or the arm's direction along its path, points back against the column's chord. The table gives both cosines
  * per clock, and the count of columns that point back, for each side.
  *
  * Usage: `FamilyConicArmscye.ts [railMm] [--table]`; the rail is the one the body declares unless given, and several may be given as `a,b,c`
@@ -44,10 +45,10 @@ namespace FamilyConicArmscye {
   }
   function cross(a: V3, b: V3): V3 {
     return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
   }
   function norm(a: V3): number {
     return Math.hypot(a[0], a[1], a[2]);
@@ -63,7 +64,7 @@ namespace FamilyConicArmscye {
         ? [fallback]
         : text.split(",").map(Number);
     }
-    // NaN stands for the rail curve the body declares (`AutoMovieHumanF1.armRails`).
+    // NaN stands for the rail curve the body declares (`AutoMovieHumanF1RootRails.forArm`).
     const rails: number[] = numbers(process.argv[2], NaN);
     const table: boolean = process.argv.includes("--table");
     const n: number = AutoMovieHumanF1.armscye(1).shape?.length ?? 96;
@@ -72,9 +73,7 @@ namespace FamilyConicArmscye {
       family: IAutoMovieHumanConicLoft.IFamily,
       from: number,
       to: number,
-    ): NonNullable<
-      ReturnType<typeof AutoMovieHumanConicLoft.create>["chain"]
-    > {
+    ): NonNullable<ReturnType<typeof AutoMovieHumanConicLoft.create>["chain"]> {
       const count: number = Math.ceil((to - from) / 4) + 1;
       const loft = AutoMovieHumanConicLoft.create(
         family,
@@ -104,10 +103,10 @@ namespace FamilyConicArmscye {
       const first: number = family.knots[0]!;
       const arm = chainOf(family, first, first + 160);
       function host(s: number, p: number): V3 {
-        return AutoMovieEngineLoftChain.point(trunk, s, p) as V3;
+        return AutoMovieEngineLoftPoint.point(trunk, s, p) as V3;
       }
       function part(s: number, p: number): V3 {
-        return AutoMovieEngineLoftChain.point(arm, s, p) as V3;
+        return AutoMovieEngineLoftPoint.point(arm, s, p) as V3;
       }
       for (const rail of rails) {
         // The declared loop, as the engine reads it: the ellipse's point at each clock scaled from the centre by the column's share.
@@ -135,7 +134,9 @@ namespace FamilyConicArmscye {
 
         // The rail ring, its centroid and Newell plane, as the engine's correspondence reads them.
         const curve: (psi: number) => number = Number.isNaN(rail)
-          ? AutoMovieEngineNaturalSpline.periodic(AutoMovieHumanF1.armRails(side))
+          ? AutoMovieEngineNaturalSpline.periodic(
+              AutoMovieHumanF1RootRails.forArm(side),
+            )
           : (): number => rail;
         function station(psi: number): number {
           return first + curve(psi);
@@ -292,7 +293,9 @@ namespace FamilyConicArmscye {
             );
         }
         // Whether the port's loop crosses another port's on the trunk's chart (the breast's), as two polygons in station and phase.
-        function polygon(l: IAutoMovieConstructionPortLoop): [number, number][] {
+        function polygon(
+          l: IAutoMovieConstructionPortLoop,
+        ): [number, number][] {
           return (l.shape ?? new Array<number>(96).fill(1)).map(
             (share: number, k: number, all: number[]): [number, number] => [
               l.centre.station +
@@ -307,10 +310,7 @@ namespace FamilyConicArmscye {
             ],
           );
         }
-        function crosses(
-          a: [number, number][],
-          b: [number, number][],
-        ): number {
+        function crosses(a: [number, number][], b: [number, number][]): number {
           let count: number = 0;
           function turnOf(
             p: [number, number],
@@ -379,7 +379,9 @@ namespace FamilyConicArmscye {
       .filter((argument: string): boolean => !argument.startsWith("--"));
     const into: number = Number(plain[0] ?? 10);
     const count: number = Number(plain[1] ?? 48);
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(source);
     const foot: number = AutoMovieHumanF1Joints.axisFloor[1];
     // `--lift=<mm>`: the outline is the loop's parallel that far along its plane's normal (`FamilyConicLoop.ILoop.parallel`), the port's
@@ -415,7 +417,7 @@ namespace FamilyConicArmscye {
       wall === undefined
         ? AutoMovieHumanF1.BODY.arm
         : (JSON.parse(
-            await fs.readFile(path.join(wall, "arm.family.json"), "utf8"),
+            await fs.readFile(nodePath.join(wall, "arm.family.json"), "utf8"),
           ) as IAutoMovieHumanConicLoft.IFamily);
     const first: number = family.knots[0]!;
     const loft = AutoMovieHumanConicLoft.create(
@@ -432,7 +434,9 @@ namespace FamilyConicArmscye {
     for (let j: number = 0; j < 24; ++j) {
       const psi: number = (2 * Math.PI * j) / 24;
       function armSide(s: number): boolean {
-        return loop.side(AutoMovieEngineLoftChain.point(chain, s, psi) as V3) > 0;
+        return (
+          loop.side(AutoMovieEngineLoftPoint.point(chain, s, psi) as V3) > 0
+        );
       }
       let cross: number = NaN;
       for (
@@ -445,7 +449,7 @@ namespace FamilyConicArmscye {
           stays = armSide(t);
         if (stays) cross = s;
       }
-      const p: V3 = AutoMovieEngineLoftChain.point(chain, cross, psi) as V3;
+      const p: V3 = AutoMovieEngineLoftPoint.point(chain, cross, psi) as V3;
       process.stdout.write(
         `phase ${j}: crosses at ${cross.toFixed(2)} mm, [${p.map((x: number): string => x.toFixed(1)).join(", ")}]\n`,
       );
@@ -467,7 +471,9 @@ namespace FamilyConicArmscye {
   export async function folds(): Promise<void> {
     const from: number = Number(process.argv[3] ?? 1230);
     const to: number = Number(process.argv[4] ?? 1330);
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const declared = AutoMovieHumanF1.construction();
     const real = AutoMovieEngineConstruction.realize(
       { name: "f1.body", root: declared.root, fills: declared.fills },
@@ -500,8 +506,9 @@ namespace FamilyConicArmscye {
       ["reference", source.body],
       ["generated", generated],
     ] as [string, IAutoMovieMillimeterMesh][]) {
-      const outline: ReturnType<typeof AutoMovieEngineMeshExtract.prepareOutline> =
-        AutoMovieEngineMeshExtract.prepareOutline(mesh, frame, 0);
+      const outline: ReturnType<
+        typeof AutoMovieEngineMeshExtract.prepareOutline
+      > = AutoMovieEngineMeshExtract.prepareOutline(mesh, frame, 0);
 
       // Read the closed loops in (x, z), mm, with each level cut in isolation.
       function level(y: number): [number, number][][] {
@@ -512,9 +519,7 @@ namespace FamilyConicArmscye {
           );
       }
       // The loop holding the arm (its point farthest along +Z) and whether it reaches the median plane, so holds the trunk as well.
-      function read(
-        y: number,
-      ): {
+      function read(y: number): {
         joined: boolean;
         hole: boolean;
         gap: { x: number; mm: number } | null;
@@ -604,7 +609,9 @@ namespace FamilyConicArmscye {
    */
   export async function owner(): Promise<void> {
     const count: number = Number(process.argv[3] ?? 48);
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(
+      nodePath.resolve(process.cwd(), ".."),
+    );
     const loop: FamilyConicLoop.ILoop = FamilyConicLoop.build(source);
     const foot: number = AutoMovieHumanF1Joints.axisFloor[1];
     const heights: number[] = loop.points.map(
@@ -625,7 +632,7 @@ namespace FamilyConicArmscye {
     if (trunk === null)
       throw new Error("the trunk does not loft over the loop's heights");
     const skin: number[][] = stations.flatMap((s: number): number[][] => {
-      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(
+      const at: (phase: number) => number[] = AutoMovieEngineLoftPoint.sampler(
         trunk,
         s,
       );

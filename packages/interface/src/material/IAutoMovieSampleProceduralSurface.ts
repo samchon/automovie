@@ -1,6 +1,7 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieProceduralSurface } from "./IAutoMovieProceduralSurface";
+import type { IAutoMovieSampleProceduralSurfaceObject } from "./IAutoMovieSampleProceduralSurfaceObject";
+import type { IAutoMovieSampleProceduralSurfacePiece } from "./IAutoMovieSampleProceduralSurfacePiece";
 
 /**
  * Input and result of `sampleProceduralSurfaceImplementation`, the engine's CPU
@@ -9,44 +10,34 @@ import type { IAutoMovieProceduralSurface } from "./IAutoMovieProceduralSurface"
  */
 export namespace IAutoMovieSampleProceduralSurface {
   /**
-   * Where to sample: an object-space point for a surface without `piece`, or a
-   * piece's UV0 and normal offset for a surface with one. The engine throws
-   * when the form does not match the surface.
+   * Where to sample, selected by `type`: an object-space point for a surface
+   * without `piece`, or a piece's UV0 and normal offset for a surface with one.
+   * Each variant's surface type fixes that pairing.
    */
-  export type IProps = IObject | IPiece;
+  export type IProps =
+    | IAutoMovieSampleProceduralSurfaceObject
+    | IAutoMovieSampleProceduralSurfacePiece;
 
-  /** A sample of a surface that has no `piece`. */
-  export interface IObject {
-    /** The admitted surface. */
-    surface: IAutoMovieProceduralSurface;
-
-    /** Object-space bind-pose position in metres, finite. */
-    point: IAutoMovieVector3;
+  /** A procedural surface sampled at object-space points. */
+  export interface IObjectSurface extends IAutoMovieProceduralSurface {
+    /** An object surface has no pattern piece. */
+    piece?: never;
   }
 
-  /** A sample of one pattern piece's surface. */
-  export interface IPiece {
-    /** The admitted surface, which carries `piece`. */
-    surface: IAutoMovieProceduralSurface;
-
-    /** The piece mesh's UV0 at the point, finite. */
-    uv: IPieceUv;
-
-    /**
-     * The point's offset along its surface normal in metres, `dot(position,
-     * normal)` in object space at bind pose, finite.
-     */
-    offset: number;
+  /** A procedural surface sampled through one pattern piece. */
+  export interface IPieceSurface extends IAutoMovieProceduralSurface {
+    /** The pattern piece the UV0 sample maps through. */
+    piece: IAutoMovieProceduralSurface.IPiece;
   }
 
-  /** The uv object of {@link IPiece}. */
-  export type IPieceUv = {
+  /** The uv object of {@link IAutoMovieSampleProceduralSurfacePiece}. */
+  export interface IPieceUv {
     /** U coordinate. */
     u: number;
 
     /** V coordinate. */
     v: number;
-  };
+  }
 
   /** The surface at the sample point. */
   export interface IResult {

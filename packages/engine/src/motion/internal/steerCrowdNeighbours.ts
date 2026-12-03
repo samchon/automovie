@@ -1,3 +1,5 @@
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+
 /*
  * The uniform grid a crowd evaluation finds each agent's neighbours with: the
  * stacked state's positions bucketed into square cells of one side, so every
@@ -5,46 +7,60 @@
  * around it (the uniform-grid neighbour search of particle and crowd
  * simulation; Teschner, Heidelberger, Muller, Pomeranets and Gross 2003,
  * "Optimized spatial hashing for collision detection of deformable objects").
- * Parameter x: The stacked state `[x, z, vx, vz]` per agent, metres and metres per
- * second.
  * Parameter n: The number of agents.
- * Parameter cell: The cell's side, metres: the largest distance any query must
- * reach; finite and positive.
- * Returns: The query: it writes the agents other than one that lie in its cell
- * or the eight around it into the caller's buffer of at least `n` entries, in
- * ascending index, and returns how many.
+ * Returns: A reader of the query, by the stacked state `[x, z, vx, vz]` per
+ * agent, metres and metres per second, and the cell's side, metres: the largest
+ * distance any query must reach; finite and positive.
  */
-export function steerCrowdNeighbours(
-  x: readonly number[],
+export function prepareSteerCrowdNeighbours(
   n: number,
-  cell: number,
-): steerCrowdNeighbours.Query {
-  const buckets: Map<number, number[]> = new Map();
-  const cx: Int32Array = new Int32Array(n);
-  const cz: Int32Array = new Int32Array(n);
-  for (let j: number = 0; j < n; ++j) {
-    cx[j] = Math.floor(x[4 * j]! / cell);
-    cz[j] = Math.floor(x[4 * j + 1]! / cell);
-    const key: number = steerCrowdNeighbours.key(cx[j]!, cz[j]!);
-    const bucket: number[] | undefined = buckets.get(key);
-    if (bucket === undefined) buckets.set(key, [j]);
-    else bucket.push(j);
-  }
-  return (k: number, into: Int32Array): number => {
-    let count: number = 0;
-    for (let a: number = -1; a <= 1; ++a)
-      for (let b: number = -1; b <= 1; ++b) {
-        const bucket: number[] | undefined = buckets.get(
-          steerCrowdNeighbours.key(cx[k]! + a, cz[k]! + b),
-        );
-        if (bucket !== undefined)
-          for (const j of bucket) if (j !== k) into[count++] = j;
-      }
+): (x: readonly number[], cell: number) => steerCrowdNeighbours.Query {
+  const agents: readonly number[] = Array.from(
+    { length: n },
+    (_: unknown, j: number): number => j,
+  );
+  return (x: readonly number[], cell: number): steerCrowdNeighbours.Query => {
+    const cells: readonly ICell[] = agents.map((j: number): ICell => {
+      const ix: number = Math.floor(x[4 * j]! / cell);
+      const iz: number = Math.floor(x[4 * j + 1]! / cell);
+      return { agent: j, ix, iz, key: steerCrowdNeighbours.key(ix, iz) };
+    });
 
-    // A typed array sorts numerically in place, with no comparator call.
-    into.subarray(0, count).sort();
-    return count;
+    // The agents in cell order, so one cell's agents stand together.
+    const order: readonly ICell[] = [...cells].sort(
+      (a: ICell, b: ICell): number => a.key - b.key || a.agent - b.agent,
+    );
+    const firstOf: (key: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        n,
+        (index: number): number => order[index]!.key,
+      );
+    return (k: number): number[] => {
+      const { ix, iz }: ICell = cells[k]!;
+      const found: number[] = [];
+      for (let a: number = -1; a <= 1; ++a)
+        for (let b: number = -1; b <= 1; ++b) {
+          const key: number = steerCrowdNeighbours.key(ix + a, iz + b);
+          for (
+            let index: number = firstOf(key);
+            index < n && order[index]!.key === key;
+            ++index
+          )
+            if (order[index]!.agent !== k) found.push(order[index]!.agent);
+        }
+      return found.sort((a: number, b: number): number => a - b);
+    };
   };
+}
+
+/*
+ * One agent's cell.
+ */
+interface ICell {
+  agent: number;
+  ix: number;
+  iz: number;
+  key: number;
 }
 
 /*
@@ -52,10 +68,10 @@ export function steerCrowdNeighbours(
  */
 export namespace steerCrowdNeighbours {
   /*
-   * Write the agents other than agent `k` in its cell and the eight around it
-   * into `into`, ascending, and return their count.
+   * The agents other than agent `k` in its cell and the eight around it,
+   * ascending.
    */
-  export type Query = (k: number, into: Int32Array) => number;
+  export type Query = (k: number) => number[];
 
   /*
    * One cell's integer key, unique while both coordinates lie within `OFFSET`

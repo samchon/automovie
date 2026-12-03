@@ -1,14 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandshake,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkSurfaceOf } from "../../compose/internal/humanTrunkSurfaceOf";
+import { prepareHumanTrunkBones } from "../../compose/internal/solveHumanTrunkBones";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 
 /*
  * The handshake's standing shoulder and sternum offsets from one actual trunk.
@@ -21,25 +21,20 @@ export function handshakeStance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanHandshake.IStance {
-  const posture: IAutoMovieMotionHumanPosture = stand.posture(
-    body,
+  const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const reading: ReturnType<typeof HumanTrunk.prepare> = HumanTrunk.prepare(
+  const bones: readonly IAutoMovieResolvedBone[] = prepareHumanTrunkBones({
     body,
-    posture,
-    new Set<AutoMovieHumanoidBone>([
-      `${side}UpperArm`,
-      body.surfaces.regions.sternum.bone,
-    ]),
-  );
-  const shoulder: IAutoMovieVector3 = reading.bones.get(
-    `${side}UpperArm`,
-  )!.worldPosition;
+    bones: [`${side}UpperArm`, body.surfaces.regions.sternum.bone],
+  })(posture);
+  const shoulder: IAutoMovieVector3 = bones[0]!.worldPosition;
   return {
     height: shoulder.y,
-    sternum: reading.region("sternum").point.z,
+    sternum: prepareHumanTrunkSurfaceOf(body.surfaces.regions.sternum)(
+      bones[1]!,
+    ).point.z,
     shoulder: shoulder.z,
     across: Math.abs(shoulder.x),
   };

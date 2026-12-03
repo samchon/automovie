@@ -1,2 +1,2 @@
 /** Anchors one panel may declare. */
-export const AutoMovieEngineSoftMaxAnchors = 4_096;
+export const AutoMovieEngineSoftMaxAnchors: number = 4_096;

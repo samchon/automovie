@@ -6,7 +6,7 @@ export namespace IAutoMovieValidateFilmContinuity {
    * Resolve end/opening states in playback order and compare adjacent beat
    * boundaries for advisory discontinuity.
    */
-  export type IProps = {
+  export interface IProps {
     /** The film's beats, in playback order. */
     beats: readonly IAutoMovieResolveBeatProps[];
 
@@ -15,5 +15,5 @@ export namespace IAutoMovieValidateFilmContinuity {
 
     /** Facing drift tolerated (degrees); defaults to 5. */
     facingToleranceDeg?: number;
-  };
+  }
 }

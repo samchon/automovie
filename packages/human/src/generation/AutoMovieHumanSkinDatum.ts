@@ -1,4 +1,4 @@
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -9,16 +9,16 @@ import type {
  * The one rule for a datum that stands on a wall, and for the rigid child that hangs on it.
  *
  * A bone datum (a joint centre) is a point of its segment's frame and moves only with the chain. A skin datum (tragion, the point under
- * the breast's side where its band fans) stands on a wall at its own station: its offset from the wall's course point in that station's
+ * the breast's side where its band fans) stands on a wall at its own station: its offset from the wall's path point in that station's
  * section plane is scaled by the wall's directional tissue ratio there, `[a, b]` along the section's `u` and `v`, so it stays on the
- * scaled wall; its offset along the course is kept. A rigid child whose origin is a skin datum (the ear, whose origin is tragion) is
- * re-attached at the moved datum by rewriting its offset in its parent's frame, so the child's frame, every datum and course stored in it,
+ * scaled wall; its offset along the path is kept. A rigid child whose origin is a skin datum (the ear, whose origin is tragion) is
+ * re-attached at the moved datum by rewriting its offset in its parent's frame, so the child's frame, every datum and path stored in it,
  * and its cutters follow the skin through the chain composer: skeleton and skin share one definition.
  */
 export namespace AutoMovieHumanSkinDatum {
-  /** A section frame of a wall's course: origin and the section plane's unit `u` and `v`, figure frame. */
+  /** A section frame of a wall's path: origin and the section plane's unit `u` and `v`, figure frame. */
   export interface IFrame {
-    /** The course point, mm. */
+    /** The path point, mm. */
     origin: readonly number[];
     /** The section plane's first axis. */
     u: readonly number[];
@@ -26,21 +26,21 @@ export namespace AutoMovieHumanSkinDatum {
     v: readonly number[];
   }
 
-  /** A wall: its course frame by station, a point's station on it, and its directional tissue ratio by station. */
+  /** A wall: its path frame by station, a point's station on it, and its directional tissue ratio by station. */
   export interface IWall {
-    /** The course frame at a station, mm. */
+    /** The path frame at a station, mm. */
     at: (station: number) => IFrame;
-    /** The course station of a point, mm. */
+    /** The path station of a point, mm. */
     station: (point: AutoMovieVector3Tuple) => number;
     /** The wall's depth and breadth ratios, along `u` and `v`, at a station. */
     ratio: (station: number) => readonly [number, number];
   }
 
   /**
-   * A skin datum on a scaled wall: its in-plane offset from the course point at its own station scaled by the ratio there. A ratio of
+   * A skin datum on a scaled wall: its in-plane offset from the path point at its own station scaled by the ratio there. A ratio of
    * exactly one returns the point itself.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation The wall's section is an affine map about its course point by `[a, b]` along `u` and `v`; a point of the section's plane moves with that map, its along-course offset kept.
+   * @evidence contracts/development/implementation.md#principled-implementation The wall's section is an affine map about its path point by `[a, b]` along `u` and `v`; a point of the section's plane moves with that map, its along-path offset kept.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One station, one frame, one ratio, one affine map.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads the ratio at the datum's own station, never a neighbouring datum's; nonpositive ratios are refused.
    * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
@@ -54,10 +54,10 @@ export namespace AutoMovieHumanSkinDatum {
       throw new Error("skin datum ratios must be positive");
     if (a === 1 && b === 1) return point;
     const frame: IFrame = wall.at(station);
-    const q: AutoMovieVector3Tuple = F.sub(point, [frame.origin[0]!, frame.origin[1]!, frame.origin[2]!]);
+    const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(point, [frame.origin[0]!, frame.origin[1]!, frame.origin[2]!]);
     const u: AutoMovieVector3Tuple = [frame.u[0]!, frame.u[1]!, frame.u[2]!];
     const v: AutoMovieVector3Tuple = [frame.v[0]!, frame.v[1]!, frame.v[2]!];
-    return F.add(point, F.add(F.scale(u, (a - 1) * F.dot(q, u)), F.scale(v, (b - 1) * F.dot(q, v))));
+    return AutoMovieHumanSegmentFrame.add(point, AutoMovieHumanSegmentFrame.add(AutoMovieHumanSegmentFrame.scale(u, (a - 1) * AutoMovieHumanSegmentFrame.dot(q, u)), AutoMovieHumanSegmentFrame.scale(v, (b - 1) * AutoMovieHumanSegmentFrame.dot(q, v))));
   }
 
   /**
@@ -79,6 +79,6 @@ export namespace AutoMovieHumanSkinDatum {
     const own: IAutoMovieHumanSegmentFrame | undefined = frames.get(joint);
     if (parent === undefined || own === undefined) throw new Error("skin datum needs the frames of " + joint + " and its parent");
     if (own.origin.every((x: number, k: number): boolean => Object.is(x, origin[k]))) return chain;
-    return chain.map((entry: IAutoMovieHumanSegmentJoint, k: number): IAutoMovieHumanSegmentJoint => (k === index ? { ...entry, offset: F.toLocal(parent, origin) } : entry));
+    return chain.map((entry: IAutoMovieHumanSegmentJoint, k: number): IAutoMovieHumanSegmentJoint => (k === index ? { ...entry, offset: AutoMovieHumanSegmentFrame.toLocal(parent, origin) } : entry));
   }
 }

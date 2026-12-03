@@ -1,21 +1,17 @@
-import type { AutoMovieTextureBinding } from "../material/AutoMovieTextureBinding";
+import type { IAutoMovieTextureReference } from "../material/IAutoMovieTextureReference";
 
 /**
- * Represent one borrowed image binding with its material-relative path and
- * required decoding.
+ * Represent one material image binding with its material-relative path,
+ * required decoding and canonical texture reference.
  *
- * One row joins slot enumeration to binding/asset/scale consumers.
+ * One row joins slot enumeration to binding/asset/scale consumers. Slot
+ * enumeration is where the slot is known, so it normalizes a bare asset id
+ * there once; consumers read {@link reference} and never decode the
+ * string-or-reference union again.
  *
- * The row is metadata, not a loaded or admitted texture.
- *
- * Path suffix, borrowed binding and srgb/linear meanings are documented.
- *
- * Each row has fixed fields; binding/string population drives retained bytes.
- *
- * All material texture consumers reuse this common row representation.
- *
- * The enumeration caller owns wrappers and the material owns referenced binding
- * data.
+ * The row is metadata, not a loaded or admitted texture. The enumeration caller
+ * owns the row; a structured binding's reference is borrowed from the
+ * material.
  */
 export interface IAutoMovieMaterialTextureSlotsMaterialTextureSlot {
   /**
@@ -24,8 +20,13 @@ export interface IAutoMovieMaterialTextureSlotsMaterialTextureSlot {
    */
   path: string;
 
-  /** The binding as the material states it. */
-  binding: AutoMovieTextureBinding;
+  /**
+   * The binding as a canonical reference. A bare asset id becomes UV set 0 in
+   * the slot's {@link colorSpace}; a structured binding is the material's own
+   * reference object, unchanged, so its declared color space may still differ
+   * from the slot's requirement for validation to report.
+   */
+  reference: IAutoMovieTextureReference;
 
   /**
    * The decoding the slot requires. A legacy bare-id binding declares no

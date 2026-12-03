@@ -9,10 +9,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { evaluateCameraDepthPrecision } from "./evaluateCameraDepthPrecision";
-import { intersectsPerspectiveFrustumBox } from "./intersectsPerspectiveFrustumBox";
-import { projectToNdc } from "./projectToNdc";
-import { resolveCameraAt } from "./resolveCameraAt";
+import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
+import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
+import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
 
 /*
  * Grade the live camera at one shot-local second against the contract's
@@ -25,9 +24,29 @@ import { resolveCameraAt } from "./resolveCameraAt";
  */
 export function realizeShotCameraOutcome(
   input: realizeShotCameraOutcome.IInput,
-  reader: Pick<IAutoMovieShotContractSubjectReader, "placementAt" | "subjectBox">,
-  time: number,
+  reader: {
+    placementAt(subject: string, t: number): IAutoMovieTransform;
+    subjectBox(
+      subject: string,
+      placement: IAutoMovieTransform,
+      t: number,
+    ): IAutoMovieSubjectBox;
+  },
+  t: number,
 ): realizeShotCameraOutcome.IOutcome {
+  return prepareRealizeShotCameraOutcome(input, () => (t) =>
+    input.requiredSubjects.map((subject) => () => {
+      const placement: IAutoMovieTransform = reader.placementAt(subject, t);
+      return () => reader.subjectBox(subject, placement, t);
+    }),
+  )(t);
+}
+
+/** Prepare the camera, then grade its required subjects at a shot second. */
+export function prepareRealizeShotCameraOutcome(
+  input: realizeShotCameraOutcome.IInput,
+  prepareSubjects: () => ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]>,
+): (t: number) => realizeShotCameraOutcome.IOutcome {
   const required: readonly string[] = input.requiredSubjects;
   const camera: IAutoMovieCamera | undefined = input.cameras.find(
     (candidate: IAutoMovieCamera): boolean => candidate.id === input.camera,
@@ -35,53 +54,48 @@ export function realizeShotCameraOutcome(
   const frameFormat: IAutoMovieRealizeShotContractProps["frameFormat"] =
     input.frameFormat;
   if (camera === undefined || frameFormat === undefined)
-    return {
-      time,
-      depthPrecision: evaluateCameraDepthPrecision({
+    return (t: number): realizeShotCameraOutcome.IOutcome => ({
+      time: t,
+      depthPrecision: AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
         camera: input.camera,
-        time,
-        near: Number.NaN,
-        far: Number.NaN,
-        requiredNear: Number.NaN,
-        requiredFar: Number.NaN,
-        constraint: {
-          minimumDepthBits: Number.NaN,
-          maximumStepMeters: Number.NaN,
-        },
+        time: t,
+        near: null,
+        far: null,
+        requiredNear: null,
+        requiredFar: null,
+        constraint: null,
       }),
       requiredSubjects: required.length,
       resolvedSubjects: 0,
       readableSubjects: 0,
       passed: false,
-    };
-  const resolved: IAutoMovieResolvedCamera = resolveCameraAt(
+    });
+  const resolveCamera: (t: number) => IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     input.cameraMotion,
     camera.id,
-    time,
   );
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
   const aspect: number = frameFormat.width / frameFormat.height;
+  const sampleSubjects = prepareSubjects();
+  return (t: number): realizeShotCameraOutcome.IOutcome => {
+  const resolved: IAutoMovieResolvedCamera = resolveCamera(t);
   let resolvedSubjects: number = 0;
   let readableSubjects: number = 0;
   let requiredNear: number = Number.POSITIVE_INFINITY;
   let requiredFar: number = Number.NEGATIVE_INFINITY;
-  for (const subject of required)
+  for (const subject of sampleSubjects(t))
     try {
       // A node subject is boxed through its orientation as well as its root,
       // because a yawed element fills a different world box than the same
       // geometry facing down an axis, and the solve framed it the same way.
-      const placement: IAutoMovieTransform = reader.placementAt(subject, time);
+      const boxAtPlacement: () => IAutoMovieSubjectBox = subject();
       ++resolvedSubjects;
-      const box: IAutoMovieSubjectBox = reader.subjectBox(
-        subject,
-        placement,
-        time,
-      );
+      const box: IAutoMovieSubjectBox = boxAtPlacement();
       for (const x of [box.min.x, box.max.x])
         for (const y of [box.min.y, box.max.y])
           for (const z of [box.min.z, box.max.z]) {
-            const depth: number = projectToNdc(
+            const depth: number = AutoMovieEngineProjection.projectToNdc(
               resolved,
               { x, y, z },
               halfY,
@@ -92,7 +106,7 @@ export function realizeShotCameraOutcome(
             requiredFar = Math.max(requiredFar, depth);
           }
       if (
-        intersectsPerspectiveFrustumBox({
+        AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
           camera: resolved,
           min: box.min,
           max: box.max,
@@ -109,17 +123,17 @@ export function realizeShotCameraOutcome(
       // failure may occur after its placement incremented resolvedSubjects.
     }
   const depthPrecision: realizeShotCameraOutcome.IOutcome["depthPrecision"] =
-    evaluateCameraDepthPrecision({
+    AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
       camera: camera.id,
-      time,
+      time: t,
       near: camera.near,
       far: camera.far,
-      requiredNear: resolvedSubjects === 0 ? Number.NaN : requiredNear,
-      requiredFar: resolvedSubjects === 0 ? Number.NaN : requiredFar,
+      requiredNear: resolvedSubjects === 0 ? null : requiredNear,
+      requiredFar: resolvedSubjects === 0 ? null : requiredFar,
       constraint: camera.depthPrecision,
     });
   return {
-    time,
+    time: t,
     ...(input.cameraMotion === null
       ? {}
       : {
@@ -136,6 +150,7 @@ export function realizeShotCameraOutcome(
       resolvedSubjects === required.length &&
       readableSubjects === required.length &&
       depthPrecision.passed,
+  };
   };
 }
 

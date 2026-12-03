@@ -6,7 +6,7 @@ export namespace IAutoMovieMotionHumanWorkoutSupport {
    * support of two places such as a dip station's two bars, the other
    * affordance's id.
    */
-  export type IAtOn = {
+  export interface IAtOn {
     /** Scene subject id of the exercise support prop. */
     prop: string;
     /** Affordance id on that prop used for the first contact. */
@@ -16,5 +16,5 @@ export namespace IAutoMovieMotionHumanWorkoutSupport {
      * single-contact case.
      */
     other?: string;
-  };
+  }
 }

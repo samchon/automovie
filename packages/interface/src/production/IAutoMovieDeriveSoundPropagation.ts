@@ -19,7 +19,7 @@ export namespace IAutoMovieDeriveSoundPropagation {
    * returned. The caller owns the new scalar receipt; no input record is
    * retained.
    */
-  export type IProps = {
+  export interface IProps {
     /** Effective source/listener distance in metres. */
     distanceMeters: number;
     /**
@@ -44,5 +44,5 @@ export namespace IAutoMovieDeriveSoundPropagation {
     totalFrames: number;
     /** Explicitly selected production propagation profile. */
     profile: IAutoMovieSoundPropagationProfile;
-  };
+  }
 }

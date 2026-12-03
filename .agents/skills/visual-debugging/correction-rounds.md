@@ -1,29 +1,25 @@
 # Correction rounds
 
-## Measuring and looking
-
-Measure positions, depths, timings and other quantities under the subject skill, then [plan the capture](capture.md#plan).
-
-## Inspection
-
-Before editing, inspect the subject and adjacent parts at all required scales, views and times. Record each defect, cell and conditions.
+Measure positions, depths, timings and other quantities under the subject skill, then [plan the capture](capture.md#plan). Before editing, inspect the subject and adjacent parts at every required scale, view and time. Record each defect with its cell and conditions.
 
 ## Causes
 
-Trace causes through generation, display, shared boundaries and derived outputs. Run all necessary controlled [comparisons](comparison.md) on one unchanged source. Record results and map each fix to affected defects and parts.
+Trace causes through generation, display, shared boundaries and derived outputs. Run every controlled [comparison](comparison.md) the trace needs on one unchanged source, and map each fix to the defects and parts it affects.
 
-## One combined change
-
-Fix all causes at their owners in one change. Judge the assembled subject. Coordinate fixes across owners or report ownership blocks.
+Fix all causes at their owners in one change, and judge the assembled subject. Coordinate fixes across owners or report ownership blocks.
 
 ## Comparing again
 
-Repeat the round for all parts, views, times, identities, resolutions and states. Account for findings and regressions. Keep the round open while new or unexplained defects remain.
+Repeat the round for all parts, views, times, identities, resolutions and states. Keep it open while any finding or regression is new or unexplained.
 
-When a fix is tried over several rounds, keep a round only if nothing got worse than in the best earlier round, and record every remaining failure with its numbers.
+When a fix takes several rounds, keep a round only if nothing is worse than in the best earlier round. Record every remaining failure with its numbers.
 
-The inspection findings a capture records are the defects its checks report on the drawn stills. Capture the round with `compare` set to the best earlier round, and read whether they got worse from the comparison's finding outcome, as `IAutoMovieCaptureFindingDiff` defines it. A `worse` outcome rejects the round. An `unmatched` error keeps the round from counting as better. Recheck the missing finding intervals in the round that lacks coverage. Judge defects that only the stills show by eye under [comparison](comparison.md).
+Capture the round with `compare` set to the best earlier round, and read its finding outcomes as `IAutoMovieCaptureFindingDiff` defines them:
 
-Open the current capture before accepting it.
+- `worse` rejects the round;
+- `unmatched` keeps it from counting as better;
+- missing finding intervals are rechecked in the round that lacks coverage.
 
-Use `pnpm run check` on the affected target when configured. Compare before and after over the same bounds. Add a regression check at its owner if needed. Require a stage at its handoff.
+Judge defects that only the stills show by eye under [comparison](comparison.md). Open the current capture before accepting it.
+
+Where `pnpm run check` is configured, run it on the affected target before and after the change over the same bounds. Require each stage's checks at its handoff, and add a regression check at the defect's owner when none covers it.

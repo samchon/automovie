@@ -6,7 +6,11 @@ import type {
   IAutoMovieCaptureRecord,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 import { createCaptureMemory } from "./createCaptureMemory";
@@ -31,9 +35,7 @@ import { createCaptureMemory } from "./createCaptureMemory";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public run with a draw function that fails and one that draws the wrong raster, then reads the record and the decoded sheet; a run that stopped at the failure, dropped the cell, wrote a blank still or resized the wrong raster fails.
  * @evidence contracts/development/testing.md#independent-expectations The failures and colours are the ones this test makes; the marked colour is the documented marker, and the sheet cell positions follow from three 64 by 36 cells in one row, which fit a 1568 px budget unreduced, with a strip of two lines of the scale-1 font, 15 px, under each, because the longest caption, `f10 1.000s not drawn`, wraps at 15 characters.
- * @evidence contracts/development/testing.md#distinguishing-cases A drawn cell, a throwing draw and a wrong raster in one run. The successful order of files is owned by `test_capture_run_order`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_run_failed_cell`; it draws in memory.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each naming the input and the behavior it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation A successful draw and two different failed draws produce ordered rows, distinct sheet cells and a file list containing the one successful still.
  */
 export async function test_capture_run_failed_cell(): Promise<void> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
@@ -53,26 +55,21 @@ export async function test_capture_run_failed_cell(): Promise<void> {
     },
     cuts: [],
   });
-  const fill: (width: number, height: number) => IAutoMovieRasterImage = (
-    width: number,
-    height: number,
-  ): IAutoMovieRasterImage => {
+  function fill(width: number, height: number): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
     for (let offset: number = 0; offset < pixels.length; offset += 4)
       pixels.set([10, 220, 30, 255], offset);
     return { width, height, pixels };
-  };
-  const draw: (
+  }
+  async function draw(
     cell: IAutoMovieCaptureCell,
-  ) => Promise<IAutoMovieCaptureDrawing> = async (
-    cell: IAutoMovieCaptureCell,
-  ): Promise<IAutoMovieCaptureDrawing> => {
+  ): Promise<IAutoMovieCaptureDrawing> {
     if (cell.index === 1) throw new Error("the lamp is missing");
     return {
       picture: cell.index === 2 ? fill(32, 18) : fill(64, 36),
       labels: [],
     };
-  };
+  }
 
   // 1. The run continues past both failures.
   const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
@@ -100,10 +97,10 @@ export async function test_capture_run_failed_cell(): Promise<void> {
   TestValidator.equals(
     "every cell has a row",
     record.rows.map((row: IAutoMovieCaptureCellRecord): unknown[] => [
-      row.state,
-      row.state === "failed" ? row.cause : row.file,
+      row.success ? "drawn" : "failed",
+      !row.success ? row.cause : row.file,
       row.column,
-      row.state === "drawn" ? row.backend : "no backend",
+      row.success ? row.backend : "no backend",
     ]),
     [
       ["drawn", "t000.500-film-beauty.png", 0, null],
@@ -122,16 +119,14 @@ export async function test_capture_run_failed_cell(): Promise<void> {
     await AutoMovieRenderPicture.decodeRasterPng(
       memory.files.get("out/sheet-001.png")!,
     );
-  const at: (x: number, y: number) => number[] = (
-    x: number,
-    y: number,
-  ): number[] =>
-    Array.from(
+  function at(x: number, y: number): number[] {
+    return Array.from(
       sheet.pixels.subarray(
         (y * sheet.width + x) * 4,
         (y * sheet.width + x) * 4 + 3,
       ),
     );
+  }
   TestValidator.equals(
     "failed cells are marked and the drawn one shown",
     [sheet.width, sheet.height, at(60, 30), at(124, 30), at(188, 30)],

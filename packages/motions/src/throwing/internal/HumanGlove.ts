@@ -1,19 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -72,24 +75,26 @@ export namespace HumanGlove {
         reason: `${subject} declares no pocket to catch in`,
         fix: "wear a glove that declares its pocket, as createGlove does",
       });
-    const frame: IAutoMovieRigidTransform = read.frame(context.start);
+    const frame: IAutoMovieRigidTransform = read.frame(context.offset);
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, pocket.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        pocket.frame.translation,
+      ),
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      context.body,
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    );
+    const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [
+      `${side}Hand`,
+    ])(context.entry.pose);
     const palm: IAutoMovieVector3 = HumanHand.preparePoint(
       context.body,
       side,
       "palm",
     )(bones);
     return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(bones.get(`${side}Hand`)!.worldRotation),
+      AutoMovieEngineQuaternion.inverse(
+        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+      ),
       AutoMovieEngineVector3.subtract(at, palm),
     );
   }
@@ -98,4 +103,4 @@ export namespace HumanGlove {
 /*
  * The alternatives of `PocketContext`'s site.
  */
-type PocketContext = "body" | "entry" | "prop" | "start" | "subject";
+type PocketContext = "body" | "entry" | "offset" | "prop" | "subject";

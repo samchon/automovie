@@ -1,4 +1,10 @@
-import { AutoMovieEngineNativeCoordinate, AutoMovieEngineViewOutline, AutoMovieEngineViewSection, AutoMovieEngineCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineCurve,
+  AutoMovieEngineNativeCoordinate,
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckBaseTrial,
   IAutoMovieHumanHeadNeckCurves,
@@ -71,7 +77,7 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
    * Here the posterior quarter-depth plane is a declared caliper proxy;
    * its posterior orientation is an authoring choice, not the report's
    * specified direction or a measured clinical landmark. Actual greatest
-   * width, ridge anatomy and whole course still require observation.
+   * width, ridge anatomy and whole path still require observation.
    * The plane intersects this same native family at the public side height.
    * No f1 tape residual, reference coordinate or finished curve chooses it.
    *
@@ -135,7 +141,7 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
 
     // Only actual rational-piece joins belong to the source partition.
     // The template's observation knots refine inspection/native quadrature;
-    // they neither define this polar course nor replace its K4/K8 check.
+    // they neither define this polar path nor replace its K4/K8 check.
     const fixed: Set<number> = new Set(
       native.boundaries.map(
         (angle: number): number => family.clock * (angle / (2 * Math.PI)),
@@ -277,10 +283,10 @@ function read(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const outcome = AutoMovieEngineViewOutline.at(outline, station);
+  const outcome = AutoMovieEngineViewOutlineRead.at(outline, station);
   if (!outcome.success) throw new Error(outcome.reason);
   const result = outcome.value;
   if (result.stationJet === null)
-    throw new Error("Neck original course has no regular derivative");
+    throw new Error("Neck original path has no regular derivative");
   return result;
 }

@@ -5,8 +5,9 @@ import type {
   IAutoMovieResolveCapturePatternsProps,
 } from "@automovie/interface";
 
-import { matchInspectionPath } from "../../scene/inspection/internal/matchInspectionPath";
-import { parseInspectionView } from "../../scene/inspection/internal/parseInspectionView";
+import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
+import { identifyInspectionPath } from "../../scene/inspection/internal/identifyInspectionPath";
+import { matchInspectionIdentity } from "../../scene/inspection/internal/matchInspectionIdentity";
 
 /*
  * Resolve every pattern a cell's request and view carry against the paths a
@@ -16,8 +17,9 @@ import { parseInspectionView } from "../../scene/inspection/internal/parseInspec
  * `paths` are the scene's object paths and the paths of the marks it draws, in
  * the scene's order; a repeated path counts once. Each pattern is matched by
  * the inspection core's own rule, so it resolves exactly as the inspection
- * applied it, and lists only its topmost matched paths, a path whose ancestor
- * it also matched being counted but not listed.
+ * applied it, by a path or by the identity path `aliases` gives it, and lists
+ * only its topmost matched paths, a path whose ancestor it also matched being
+ * counted but not listed.
  *
  * ```ts
  * resolveCapturePatterns({
@@ -32,9 +34,17 @@ export function resolveCapturePatterns(
   props: IAutoMovieResolveCapturePatternsProps,
 ): IAutoMovieCaptureResolution[] {
   const paths: string[] = [...new Set(props.paths)];
-  const view: IAutoMovieInspectionView = parseInspectionView(
-    props.view,
+  const identities: Map<string, string> = new Map(
+    paths.map((path: string): [string, string] => [
+      path,
+      props.aliases === undefined
+        ? path
+        : identifyInspectionPath(path, (prefix: string): string | undefined =>
+            props.aliases!.get(prefix),
+          ),
+    ]),
   );
+  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(props.view);
   const patterns: [IAutoMovieCaptureResolution["role"], string][] = [
     ...props.request.parts.map((pattern: string): ["parts", string] => [
       "parts",
@@ -62,7 +72,7 @@ export function resolveCapturePatterns(
       string,
     ]): IAutoMovieCaptureResolution => {
       const matched: string[] = paths.filter((path: string): boolean =>
-        matchInspectionPath(path, pattern),
+        matchInspectionIdentity(path, identities.get(path)!, pattern),
       );
       const reached: Set<string> = new Set(matched);
 

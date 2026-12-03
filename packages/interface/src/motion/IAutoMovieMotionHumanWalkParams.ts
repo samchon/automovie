@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
 import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWalkFacing";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * The walk's parameters (`IAutoMovieMotionHumanWalkParams`): where it goes and
@@ -79,14 +79,14 @@ export interface IAutoMovieMotionHumanWalkParams {
   elbows?: number;
 
   /**
-   * How the walk is performed (`motionManner`), a preset such as
-   * `weary` or `brisk` or a manner of its own: its step factor scales the step
-   * with `stride`, its swing factor the arm swing with `armSwing`, and its
-   * tempo divides the speed. `pace: 1.5` makes the speed 1.5 times the `pace`
-   * gait's (a normal walk at the reference hip: about 2.3 m/s in steps of at
-   * most 0.75 m, so about 180 steps a minute); `pace: 0.8` makes it 0.8 times.
-   * An Effort `time` factor makes the speed `1 / (1 - 0.3 time)` times
-   * (`HumanEffort.modifiers`). Neutral when absent.
+   * How the walk is performed (`motionManner`), a preset such as `weary` or
+   * `brisk` or a manner of its own: its step factor scales the step with
+   * `stride`, its swing factor the arm swing with `armSwing`, and its tempo
+   * divides the speed. `pace: 1.5` makes the speed 1.5 times the `pace` gait's
+   * (a normal walk at the reference hip: about 2.3 m/s in steps of at most 0.75
+   * m, so about 180 steps a minute); `pace: 0.8` makes it 0.8 times. An Effort
+   * `time` factor makes the speed `1 / (1 - 0.3 time)` times. Neutral when
+   * absent.
    */
   manner?: IAutoMovieMotionManner;
 
@@ -112,8 +112,14 @@ export interface IAutoMovieMotionHumanWalkParams {
    * carried by the support's motion, and its feet plant on the prop. The ground
    * when absent.
    */
-  on?: {
+  on?: IAutoMovieMotionHumanWalkParams.IOn;
+}
+
+/** Named shapes of `IAutoMovieMotionHumanWalkParams`. */
+export namespace IAutoMovieMotionHumanWalkParams {
+  /** The `on` of `IAutoMovieMotionHumanWalkParams`. */
+  export interface IOn {
     /** Scene subject id of the prop on which the performer walks. */
     prop: string;
-  };
+  }
 }

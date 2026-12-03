@@ -8,7 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
 
 /*
  * Prepare the two court stroke foot placements and the corresponding
@@ -26,56 +27,61 @@ export function courtStrokeFeet({
   clearance,
   flight,
 }: ISupport): ICourtStrokeFeetResult {
-  const duration: number = clock.duration;
+  const duration: number = clock.end;
+  const stepRatio: (t: number) => number = clock.ratio("stepStart", "plant");
+  const relaxRatio: (t: number) => number = clock.ratio("relax", "end");
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const foot of ["left", "right"] as const) {
     const from: IAutoMovieMotionHumanFoot.IPlacement = stance[foot];
     const stepping: boolean = foot === stepFoot;
     const to: IAutoMovieMotionHumanFoot.IPlacement = landings[foot];
-    const move: (progress: number) => IAutoMovieMotionHumanFoot.IPlacement =
-      AutoMovieMotionHumanLeg.prepareArc(from, to, clearance);
-    const leave: number = stepping ? clock.at("stepStart") : 0;
-    const plant: number = stepping ? clock.at("plant") : 0;
-    const relax: number = clock.at("relax");
-    const planted = (s: number): boolean =>
-      !flight.airborne(s) &&
-      (!stepping || s <= leave || (s >= plant && s <= relax) || s >= duration);
+    const leave: number = stepping ? clock.time("stepStart") : 0;
+    const plant: number = stepping ? clock.time("plant") : 0;
+    const relax: number = clock.time("relax");
+    const arc: ReturnType<typeof prepareHumanLegArc> | undefined = stepping
+      ? prepareHumanLegArc(from, to, clearance)
+      : undefined;
+    function planted(t: number): boolean {
+      return (
+        !flight.airborne(t) &&
+        (!stepping || t <= leave || (t >= plant && t <= relax) || t >= duration)
+      );
+    }
     primitives.push(
-      AutoMovieMotionHumanLeg.place({
+      placeHumanLeg({
         body,
         side: foot,
-        from: 0,
-        to: duration,
+        start: 0,
+        end: duration,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          s: number,
+          t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement => {
-          const progress: number =
-            s <= relax
-              ? clock.progress("stepStart", "plant", s)
-              : 1 - clock.progress("relax", "end", s);
-          const at: IAutoMovieMotionHumanFoot.IPlacement = stepping
-            ? move(progress)
-            : from;
+          const ratio: number =
+            t <= relax
+              ? stepRatio(t)
+              : 1 - relaxRatio(t);
+          const placed: IAutoMovieMotionHumanFoot.IPlacement =
+            arc === undefined ? from : arc(ratio);
           return {
-            ...at,
-            ankle: { ...at.ankle, y: at.ankle.y + flight.lift(s) },
+            ...placed,
+            ankle: { ...placed.ankle, y: placed.ankle.y + flight.lift(t) },
           };
         },
         planted,
       }),
     );
-    const contact = (a: number, b: number): void => {
+    function contact(a: number, b: number): void {
       if (a < b)
         contacts.push({
           part: `${foot}Foot`,
           kind: "plant",
-          from: a / duration,
-          to: b / duration,
+          start: a / duration,
+          end: b / duration,
           support: { kind: "ground" },
         });
-    };
+    }
     if (stepping) contact(0, leave);
     if (flight.enabled) {
       contact(plant, flight.takeoff);
@@ -107,12 +113,12 @@ type ISupportFlight = {
   /*
    * Whether the given action-local second is strictly inside flight.
    */
-  airborne: (seconds: number) => boolean;
+  airborne: (t: number) => boolean;
 
   /*
    * Current flight height in metres, zero outside flight.
    */
-  lift: (seconds: number) => number;
+  lift: (t: number) => number;
 };
 /*
  * The actual anchoring and flight phases available to the stroke's feet.

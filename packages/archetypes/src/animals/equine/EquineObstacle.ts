@@ -1,4 +1,8 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,16 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
- * The obstacles an authored footing places across one straight course leg: its
+ * The obstacles an authored footing places across one straight trajectory leg: its
  * poles as rails and the gaps between its planes as ditches.
  */
 export namespace EquineObstacle {
@@ -24,11 +26,11 @@ export namespace EquineObstacle {
    */
   export interface IObstacle {
     /*
-     * Course distance where it begins, metres.
+     * Trajectory distance where it begins, metres.
      */
     from: number;
     /*
-     * Course distance where it ends, metres.
+     * Trajectory distance where it ends, metres.
      */
     to: number;
     /*
@@ -39,17 +41,17 @@ export namespace EquineObstacle {
 
   /*
    * Read the obstacles across a straight leg.
-   * Parameter plan: The admitted course plan.
+   * Parameter plan: The admitted trajectory plan.
    * Parameter span: The leg's span.
    * Parameter footing: The authored footing, if any.
-   * Returns: The obstacles in course order.
+   * Returns: The obstacles in trajectory order.
    */
   export function read(
-    plan: AutoMovieArchetypeCourse.IPlan,
-    span: AutoMovieArchetypeCourse.ILegSpan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
+    span: AutoMovieArchetypeTrajectory.ILegSpan,
     footing: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
   ): IObstacle[] {
-    const origin: AutoMovieArchetypeCourse.IState = plan.at(
+    const origin: AutoMovieArchetypeTrajectory.IState = plan.at(
       plan.when(span.from),
     );
     const start: IAutoMovieVector3 = origin.placement.translation;
@@ -59,10 +61,16 @@ export namespace EquineObstacle {
     );
     const obstacles: IObstacle[] = [];
     for (const pole of footing?.poles ?? []) {
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pole.to, pole.from);
+      const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pole.to,
+        pole.from,
+      );
       const cross: number = ahead.x * along.z - ahead.z * along.x;
       if (cross === 0) continue;
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(pole.from, start);
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        pole.from,
+        start,
+      );
       const distance: number =
         (offset.x * along.z - offset.z * along.x) / cross;
       const share: number = (offset.x * ahead.z - offset.z * ahead.x) / cross;
@@ -116,8 +124,8 @@ export namespace EquineObstacle {
   /*
    * The extra flight seconds that would lift every displayed part over every
    * obstacle by the clearance, measured on the flown ride.
-   * Parameter plan: The course plan.
-   * Parameter start: Course distance of the jump leg's start, metres.
+   * Parameter plan: The trajectory plan.
+   * Parameter start: Trajectory distance of the jump leg's start, metres.
    * Parameter obstacles: The leg's obstacles.
    * Parameter clearance: The authored clearance, metres.
    * Parameter takeoff: Film second of final hind liftoff.
@@ -129,13 +137,13 @@ export namespace EquineObstacle {
    * obstacle.
    */
   export function shortfall(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     start: number,
     obstacles: readonly IObstacle[],
     clearance: number,
     takeoff: number,
     landing: number,
-    sample: (seconds: number) => ISample,
+    sample: (t: number) => ISample,
   ): number {
     const leg: IAutoMovieTransform = plan.at(plan.when(start)).placement;
     const inverse: IAutoMovieTransform = {
@@ -160,24 +168,22 @@ export namespace EquineObstacle {
             : current.cells?.get(part.id)?.geometry !== part.geometry
         )
           continue;
+        const floor: (transform: IAutoMovieTransform | null) => number =
+          prepareQuadrupedRestFloor(part, current.cells);
         const [low, rear, front]: readonly number[] = [
           AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
         ].map((rotation: IAutoMovieQuaternion): number =>
-          QuadrupedRestFloor(
-            {
-              ...part,
-              transform: AutoMovieArchetypeFrame.compose(
-                {
-                  rotation,
-                  translation: { x: 0, y: 0, z: 0 },
-                  scale: AutoMovieArchetypeFrame.UNIT,
-                },
-                AutoMovieArchetypeFrame.compose(frame, part.transform!),
-              ),
-            },
-            current.cells,
+          floor(
+            AutoMovieArchetypeFrame.compose(
+              {
+                rotation,
+                translation: { x: 0, y: 0, z: 0 },
+                scale: AutoMovieArchetypeFrame.UNIT,
+              },
+              AutoMovieArchetypeFrame.compose(frame, part.transform!),
+            ),
           ),
         );
         for (const obstacle of obstacles) {

@@ -5,30 +5,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "./humanFootOffset";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 
 /*
  * Prepare a sole point whose body, socket and toe flexion remain fixed.
  * Parameter body: The socket's body.
  * Parameter side: The foot.
  * Parameter point: The socket to place.
- * Parameter toes: Fixed toe flexion, degrees; zero when absent.
- * Returns: A reader of foot placement yielding the same world point as `point`.
+ * Returns: The stage of the toe flexion, degrees, zero when absent. Its reader
+ * of foot placement yields the same world point as `point`.
  */
 export function prepareHumanFootPoint(
-  body: humanFootOffset.IBody,
+  body: IHumanFootOffsetBody,
   side: AutoMovieHumanSide,
   point: PrepareHumanFootPointPoint,
-  toes: number = 0,
-): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 {
-  const local: IAutoMovieVector3 = humanFootOffset(body, side, point, toes);
-  return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3 =>
-    pointAt(local, foot);
+): (
+  toes?: number,
+) => (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 {
+  const offset = prepareHumanFootOffset(body, side, point);
+  return (toes: number = 0) => {
+    const local: IAutoMovieVector3 = offset(toes);
+    return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3 =>
+      pointAt(local, foot);
+  };
 }
 
-/*
- * The alternatives of `PrepareHumanFootPointPoint`'s site.
- */
 type PrepareHumanFootPointPoint = "heel" | "ball" | "toe" | "sole" | "mtp";
 
 /*

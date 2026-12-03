@@ -13,41 +13,51 @@ export namespace MotionTrajectoryPolynomial {
   export const NODES: readonly [number, number] = [43 / 50, 93 / 100];
 
   /*
-   * Read an increment at share u, preserving the original quartic association.
+   * Read an increment at `u`, preserving the original quartic association.
    */
-  export function value(
-    u: number,
+  export function prepareValue(
     a: number,
     b: number,
     c: number,
     d: number,
     e?: number,
-  ): number {
-    const w: number = 1 - u;
-    return e === undefined
-      ? u * (a + w * (b + u * (c + w * d)))
-      : u * (a + w * (b + u * (c + w * (d + u * e))));
+  ): (u: number) => number {
+    if (e === undefined)
+      return (u: number): number => {
+        const w: number = 1 - u;
+        return u * (a + w * (b + u * (c + w * d)));
+      };
+    return (u: number): number => {
+      const w: number = 1 - u;
+      return u * (a + w * (b + u * (c + w * (d + u * e))));
+    };
   }
 
   /*
-   * Differentiate that same increment with respect to its dimensionless share.
+   * Differentiate that same increment with respect to `u`.
    */
-  export function slope(
-    u: number,
+  export function prepareSlope(
     a: number,
     b: number,
     c: number,
     d: number,
     e?: number,
-  ): number {
-    const u2: number = u * u;
-    const u3: number = u2 * u;
-    const base: number =
+  ): (u: number) => number {
+    const quartic = (u: number, u2: number, u3: number): number =>
       a +
       (1 - 2 * u) * b +
       (2 * u - 3 * u2) * c +
       (2 * u - 6 * u2 + 4 * u3) * d;
-    return e === undefined ? base : base + (3 * u2 - 8 * u3 + 5 * u3 * u) * e;
+    if (e === undefined)
+      return (u: number): number => {
+        const u2: number = u * u;
+        return quartic(u, u2, u2 * u);
+      };
+    return (u: number): number => {
+      const u2: number = u * u;
+      const u3: number = u2 * u;
+      return quartic(u, u2, u3) + (3 * u2 - 8 * u3 + 5 * u3 * u) * e;
+    };
   }
 
   /*
@@ -60,8 +70,9 @@ export namespace MotionTrajectoryPolynomial {
     firstRate: number,
     secondRate: number,
   ): number[] {
-    const left: number = firstRate - slope(NODES[0], a, b, c, 0);
-    const right: number = secondRate - slope(NODES[1], a, b, c, 0);
+    const cubic: (u: number) => number = prepareSlope(a, b, c, 0);
+    const left: number = firstRate - cubic(NODES[0]);
+    const right: number = secondRate - cubic(NODES[1]);
     return [
       a,
       b,

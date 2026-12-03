@@ -14,19 +14,21 @@ export namespace IAutoMovieSoftBodyHeldLoads {
    * supplied final positions after the core's contact projection and step
    * commit.
    *
-   * The multipliers come from the constraint sweeps, so this reports constraint
-   * loads rather than collider reaction forces. All inputs are read without
-   * modification or retention. The fresh map is read-only through its declared
-   * type, but its vector values are ordinary mutable caller-owned objects. A
-   * held particle with a visited edge may appear with a zero vector; absent
-   * entries are not a list of all anchors.
+   * The distance edges, and the tethers and dihedral bends when supplied, add
+   * their forces on each held particle. The multipliers come from the
+   * constraint sweeps, so this reports constraint loads rather than collider
+   * reaction forces. All inputs are read without modification or retention. The
+   * fresh map is read-only through its declared type, but its vector values are
+   * ordinary mutable caller-owned objects. A held particle with a visited edge
+   * may appear with a zero vector; absent entries are not a list of all
+   * anchors.
    *
    * Each undirected edge is read only from its lower-index endpoint's
    * twelve-slot row. Edges with negative rest slots, collapsed current length
    * or equal held/free status are skipped. No dimensions, buffer sizes, dt or
    * finite results are validated here.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Positive integer row-major lattice width, shared with the solve that
      * produced lambda.
@@ -52,8 +54,8 @@ export namespace IAutoMovieSoftBodyHeldLoads {
     inverseMass: Float64Array<ArrayBufferLike>;
 
     /**
-     * 12P rest-distance slots in AutoMovieEngineSoftBodyNeighbours order; only the negative
-     * missing-neighbour sentinel is read here.
+     * 12P rest-distance slots in AutoMovieEngineSoftBodyNeighbours order; only
+     * the negative missing-neighbour sentinel is read here.
      */
     restLength: Float64Array<ArrayBufferLike>;
 
@@ -68,5 +70,29 @@ export namespace IAutoMovieSoftBodyHeldLoads {
      * by 1 / dt squared, without a local representability check.
      */
     dt: number;
-  };
+
+    /**
+     * The step's tethers, or null or absent for none. Each tether pulls its
+     * held root toward its particle with `-lambda n / dt^2`, `n` the unit
+     * direction from the root to the particle at the final positions.
+     */
+    tethers?: ITethers | null;
+
+  }
+
+  /** The tethers one step projected. */
+  export interface ITethers {
+    /**
+     * P root particles, by particle: the held particle each one is tethered to,
+     * or -1 for none.
+     */
+    root: Int32Array<ArrayBufferLike>;
+
+    /**
+     * P accumulated tether multipliers in kg*m from this step, by particle;
+     * negative for a tether that pulled. Read without mutation.
+     */
+    lambda: Float64Array<ArrayBufferLike>;
+  }
+
 }

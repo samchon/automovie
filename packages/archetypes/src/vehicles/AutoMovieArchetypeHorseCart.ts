@@ -1,6 +1,8 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createHorseCart } from "./cart/createHorseCart";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartHorseCart } from "./internal/buildCartHorseCart";
+import { fitCartHarness } from "./internal/fitCartHarness";
 
 /** Canonical producer and authoring contract for Horse Cart. */
 export namespace AutoMovieArchetypeHorseCart {
@@ -12,10 +14,11 @@ export namespace AutoMovieArchetypeHorseCart {
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeHorseCart.IParams = {},
@@ -24,10 +27,19 @@ export namespace AutoMovieArchetypeHorseCart {
     AutoMovieArchetypeHorseCart.Affordance,
     AutoMovieArchetypeHorseCart.Dimension
   > {
-    return createHorseCart(params, seed);
+    return buildCartConstruction(
+      "cart",
+      params,
+      seed,
+      buildCartHorseCart,
+      fitCartHarness,
+    );
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The read carts, each picked whole: `multiUse`, a multi-use cart, and
+   * `dennettGig`, the Dennett gig.
+   */
   export type Model = "multiUse" | "dennettGig";
 
   /**
@@ -45,9 +57,10 @@ export namespace AutoMovieArchetypeHorseCart {
     | "withersHeight";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds coupling, footboard, leftLine, leftLineEnd, leftLineGrip, leftSpin,
-   * rightLine, rightLineEnd, rightLineGrip, rightSpin, seat.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `seat`, `footboard`, `leftSpin`, `rightSpin`, `leftLine`, `rightLine`,
+   * `leftLineGrip`, `rightLineGrip`, `leftLineEnd` and `rightLineEnd`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

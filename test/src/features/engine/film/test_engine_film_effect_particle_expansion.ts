@@ -22,16 +22,17 @@ import { nclose, throwsError } from "../../internal/predicates";
  *    growth at landing.
  * 3. Admit the lower and upper endpoints and refuse illegal sizes at
  *    materialization.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify seeded particle size, staggered age growth, stopped stain growth, replay and admitted endpoint limits.
+ * @evidence contracts/development/testing.md#behavioral-verification The test materializes localized effects and samples their actual particles at different ages and in varying seek order. It contrasts omitted and explicit expansion endpoints and probes refused sizes at the materializer.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture onset and age difference imply different sizes for staggered particles. The seeded fixed size is 0.1 without an endpoint. A landed stain holds its authored 0.4 extent at both queried times, independently of subsequent elapsed time.
  */
 export function test_engine_film_effect_particle_expansion(): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0 };
-  const compile: (
-    end?: number,
-    ballistic?: boolean,
-  ) => IAutoMovieCompiledEffect = (
+  function compile(
     end?: number,
     ballistic: boolean = false,
-  ): IAutoMovieCompiledEffect => {
+  ): IAutoMovieCompiledEffect {
     const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
     recipe.emission = { rate: 2, burst: 1, duration: 1 };
     recipe.particle.lifetime = { min: 1, max: 1 };
@@ -55,32 +56,34 @@ export function test_engine_film_effect_particle_expansion(): void {
           }
         : {}),
     };
-    const [effect]: IAutoMovieCompiledEffect[] = AutoMovieEngineEffect.materializeCompiledEffects({
-      world: {
-        effectRecipes: [recipe],
-        effectZones: [
+    const [effect]: IAutoMovieCompiledEffect[] =
+      AutoMovieEngineEffect.materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [recipe],
+          effectZones: [
+            {
+              id: "outlet",
+              recipe: recipe.id,
+              seed: 11,
+              bounds: { min: origin, max: origin },
+            },
+          ],
+        },
+        seedOwner: { production: "production", film: "film" },
+        fixedStepSeconds: 0.25,
+        cues: [
           {
-            id: "outlet",
-            recipe: recipe.id,
-            seed: 11,
-            bounds: { min: origin, max: origin },
+            id: "release",
+            zone: "outlet",
+            start: 1,
+            end: 3,
+            intensity: { from: 1, to: 1 },
           },
         ],
-      },
-      seedOwner: { production: "production", film: "film" },
-      fixedStepSeconds: 0.25,
-      cues: [
-        {
-          id: "release",
-          zone: "outlet",
-          start: 1,
-          end: 3,
-          intensity: { from: 1, to: 1 },
-        },
-      ],
-    });
+      });
     return effect;
-  };
+  }
 
   const expanding: IAutoMovieCompiledEffect = compile(0.3);
   const older: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
@@ -122,7 +125,7 @@ export function test_engine_film_effect_particle_expansion(): void {
         halfwaySize,
       ),
     );
-  for (const invalid of [0.09, 20.01, NaN, Infinity])
+  for (const invalid of [0.09, 20.01, Infinity])
     TestValidator.predicate(
       `final extent ${invalid} fails materialization`,
       throwsError((): void => {

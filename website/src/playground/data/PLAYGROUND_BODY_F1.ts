@@ -30,7 +30,7 @@ export const PLAYGROUND_BODY_F1: IAutoMovieHumanParameters = {
       underbustCircumference: 760.4788465027519,
       // ISO 8559-1 5.4.5 back neck point to waist: taut down the back's median skin from cervicale to the natural waist; measured on the reference.
       backNeckToWaist: 373.85214289738786,
-      // ISO 8559-1 5.4.3 across back shoulder width: shoulder point to shoulder point through the back neck point, taut over the skin; measured on the reference by test_human_anatomy_course.
+      // ISO 8559-1 5.4.3 across back shoulder width: shoulder point to shoulder point through the back neck point, taut over the skin; measured on the reference by test_human_anatomy_path.
       acrossBackShoulderWidth: 395.6,
       sideNeckToBustPoint: 243.9493751525879,
       // Natural waist girth (ANSUR 1988): horizontal least girth between rib and iliac crest, taut tape; measured on the reference.
@@ -47,7 +47,7 @@ export const PLAYGROUND_BODY_F1: IAutoMovieHumanParameters = {
       neckCircumference: 324.92422528540664,
       // ANSUR II acromion-radiale, solved on the reference's left arm in its own pose: the AR whose GH (de Leva 1996: 0.1044 AR below the trunk's S00 acromion, with Campbell 2009's offset) to elbow centre (0.8524 AR) equals her GH to her ISB epicondyle midpoint, 266.16 mm (node:arm-world, .shots/f1_arm/world-2026-11-08T06-43-26-191Z/report.json). The former 321.18 put the elbow 8.4 mm distal of hers.
       upperArmLength: 312.249369415214,
-      // ANSUR II radiale-stylion: beam caliper parallel to the forearm, arm hanging, palm forward; measured on the reference's right arm as the elbow centre (ISB epicondyle midpoint) to stylion's level less de Leva 1996's radiale offset 0.0432 AR (node:arm-measure, .shots/f1_arm/measure-2026-11-08T03-58-34-257Z/forearm.json), re-taken with the AR above so the elbow centre to the wrist centre stays her 225.28 mm. The former 241.26 was the source course, not the skin.
+      // ANSUR II radiale-stylion: beam caliper parallel to the forearm, arm hanging, palm forward; measured on the reference's right arm as the elbow centre (ISB epicondyle midpoint) to stylion's level less de Leva 1996's radiale offset 0.0432 AR (node:arm-measure, .shots/f1_arm/measure-2026-11-08T03-58-34-257Z/forearm.json), re-taken with the AR above so the elbow centre to the wrist centre stays her 225.28 mm. The former 241.26 was the source path, not the skin.
       forearmLength: 210.292319416176,
       // Relaxed upper arm girth (NHANES mid-upper arm): midway acromion to olecranon, perpendicular to the arm, right arm; measured on the reference.
       upperArmCircumference: 267.77898541765603,

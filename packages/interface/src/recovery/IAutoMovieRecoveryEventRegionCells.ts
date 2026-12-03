@@ -1,57 +1,39 @@
 import type { AutoMovieRecoverySourceTopologyIssueCode } from "./AutoMovieRecoverySourceTopologyIssueCode";
 import type { IAutoMovieRecoveryEventRegion } from "./IAutoMovieRecoveryEventRegion";
-import type { IAutoMovieRecoveryEventRegionSource } from "./IAutoMovieRecoveryEventRegionSource";
 import type { IAutoMovieRecoverySourceCellNode } from "./IAutoMovieRecoverySourceCellNode";
 
-/** Clip one ordered candidate population into fresh private query cells. */
+/** Callable creation of clipped source cells and local observation indices. */
 
 export namespace IAutoMovieRecoveryEventRegionCells {
-  /** Clip one ordered candidate population into fresh private query cells. */
-
-  export type Operation = (
-    source: Parameters<IAutoMovieRecoveryEventRegion.Operation>[0],
-    prepared: ReturnType<IAutoMovieRecoveryEventRegionSource.Operation>,
-    query: Parameters<ReturnType<IAutoMovieRecoveryEventRegion.Operation>>[0],
-  ) => {
+  /**
+   * Result of the operation: Clip the supplied complete candidate overlap
+   * population against both closed scalar planes.
+   */
+  export interface IResult {
     /**
-     * Query-local result under construction, shared by cell, topology and port
-     * observation phases.
+     * Mutable per-query result populated by subsequent topology and port
+     * stages.
      */
-    result: ReturnType<ReturnType<IAutoMovieRecoveryEventRegion.Operation>>;
+    result: IAutoMovieRecoveryEventRegion.IResult;
 
-    /**
-     * Lower scalar-boundary node registry for this query, with original source
-     * incidence preserved.
-     */
+    /** Admitted lower scalar level in millimetres. */
     lower: number;
 
-    /**
-     * Upper scalar-boundary node registry for this query, with original source
-     * incidence preserved.
-     */
+    /** Admitted upper scalar level in millimetres. */
     upper: number;
 
-    /**
-     * Observed node identity to the one query-local node record that owns its
-     * scalar value.
-     */
+    /** Lookup from raw clipped node ID to its original node record. */
     nodeMap: Map<string, IAutoMovieRecoverySourceCellNode>;
 
-    /**
-     * Cell ordinal to its observed boundary-node sequence in the current scalar
-     * query.
-     */
+    /** Ordered raw clipped polygon nodes by result cell ID. */
     cellNodes: Map<number, IAutoMovieRecoverySourceCellNode[]>;
 
-    /**
-     * Original source-face ordinal to its cell ordinal in the current scalar
-     * query.
-     */
+    /** Original source face ordinal to its retained clipped-cell ID. */
     faceCells: Map<number, number>;
 
     /**
-     * Appends one query-local topology issue and returns its index; optional
-     * occurrence/port lists default to empty.
+     * Attach a classified issue to the current cell result and return its issue
+     * index.
      */
     issue: (
       code: AutoMovieRecoverySourceTopologyIssueCode,
@@ -59,5 +41,5 @@ export namespace IAutoMovieRecoveryEventRegionCells {
       occurrences?: string[],
       ports?: string[],
     ) => number;
-  };
+  }
 }

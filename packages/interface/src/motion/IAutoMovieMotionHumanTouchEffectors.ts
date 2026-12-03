@@ -9,7 +9,7 @@
  *
  * The hand reaches the region in the free-space transport time of the distance
  * (`motionHumanTiming.transport`), repeats the kind's stroke `count`
- * times (`AutoMovieMotionHumanTouchForm.FORMS`), dwells for the hold and goes
+ * times, dwells for the hold and goes
  * back in the reach's time; the manner's tempo scales every span and its extent
  * the lift and the travel. The feet stay planted and the body keeps the entry
  * posture. A region of the performer's limbs is read on the entry pose, so it
@@ -20,7 +20,7 @@
  * (`present`). A region above the shoulder that the standing arm does not reach
  * (a taller person's cheek) is risen to on the toes, and a region beyond the
  * standing arm (a thigh slapped while standing) is leaned into, each as far as
- * the hand needs (`AutoMovieMotionHumanTouchStance`), a leg's region then read
+ * the hand needs, a leg's region then read
  * on the legs as the lean leaves them; one still out of reach at the lean's
  * limit is refused. A seated or carried body does not rise.
  *

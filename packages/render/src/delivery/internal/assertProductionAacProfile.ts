@@ -19,9 +19,9 @@ import { AutoMovieRenderProductionAacProfile } from "../AutoMovieRenderProductio
  * names the expected and observed values.
  * Parameter actual: The audio track facts a probe read from the file.
  */
-export const assertProductionAacProfile: (
+export function assertProductionAacProfile(
   actual: IAutoMovieProductionAudioProbe,
-) => void = (actual: IAutoMovieProductionAudioProbe): void => {
+): void {
   const entry: IAutoMovieProductionAacDescription = actual.sampleEntry;
   const comparisons: Array<[string, unknown, unknown]> = [
     ["codec", AutoMovieRenderProductionAacProfile.codec, entry.codec],
@@ -65,4 +65,4 @@ export const assertProductionAacProfile: (
     throw new Error(
       `unsupported-audio-profile.${mismatch[0]}: expected ${String(mismatch[1])}, observed ${String(mismatch[2])}.`,
     );
-};
+}

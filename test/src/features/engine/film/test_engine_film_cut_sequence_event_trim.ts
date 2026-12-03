@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import {
   type IAutoMovieConstraintViolation,
   type IAutoMovieCut,
@@ -34,6 +34,10 @@ import { nclose } from "../../internal/predicates";
  *    authored source gap keeps both its adjacent events in their own plays.
  * 9. A numeric sum that rounds past the next trim's 0.3-second source start
  *    partitions at 0.3 when the incoming play is retimed.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name symbolic event bounds, duplicate or missing identities, improper spans, conflicting trim forms and boundary cases on original and retimed clocks.
+ * @evidence contracts/development/testing.md#behavioral-verification The test cuts the supplied shots using symbolic and numeric trims, then projects realized event times through the returned cut. It checks findings by bound path and compares immediately adjacent source events through rate changes and handoff cuts.
+ * @evidence contracts/development/testing.md#independent-expectations Authored source timestamps determine the boundary and rate determines output duration, so the shared anchor belongs once to the incoming play. An adjacent representable event outside an exact trim remains outside. A deliberate source gap owns each of its bounding events separately.
  */
 export function test_engine_film_cut_sequence_event_trim(): void {
   const start: IAutoMovieInteractionEvent = {
@@ -84,7 +88,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     pacing: "Move through the handoff.",
     continuity: "Meet at the handoff.",
   };
-  const cut: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(plan, [shot]);
+  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
   if (!cut.success) throw new Error("both symbolic trims must be admitted");
   TestValidator.predicate("retimed runtime", nclose(cut.runtime, 1.5));
   // The whole entry is compared, so a symbolic `trimByEvents` left on the
@@ -112,7 +116,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     expected,
   );
   const seamPlays: IAutoMoviePlaybackEvent[] =
-    AutoMovieEngineFilm.sequenceEventTimeline(cut.sequence, [shot]).filter(
+    AutoMovieEngineEditorial.sequenceEventTimeline(cut.sequence, [shot]).filter(
       (event): boolean => event.id === seam.id,
     );
   TestValidator.predicate(
@@ -131,7 +135,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     events: IAutoMovieInteractionEvent[],
     trim: IAutoMovieTrim | null = null,
   ): string[] {
-    const result: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
       {
         ...plan,
         requiredEvents: [],
@@ -191,7 +195,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
       { ...end, time: 0.009 },
     ],
   };
-  const boundary: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const boundary: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...plan,
       requiredEvents: [{ entry: 0, event: end.id }],
@@ -218,7 +222,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
   TestValidator.predicate(
     "the selected end maps exactly to the output end",
     boundary.sequence.shots[0]!.exactSourceEnd === short.duration &&
-      AutoMovieEngineFilm.sequenceEventTimeline(boundary.sequence, [
+      AutoMovieEngineEditorial.sequenceEventTimeline(boundary.sequence, [
         short,
       ]).some(
         (event): boolean =>
@@ -226,7 +230,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
       ),
   );
 
-  const numeric: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const numeric: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...plan,
       requiredEvents: [],
@@ -288,13 +292,13 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     ],
   ];
   for (const [label, entry, rate] of exactCases) {
-    const result: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
       { ...exactPlan, entries: [entry] },
       [exactShot],
     );
     if (!result.success) throw new Error(label + " span must be admitted");
     const events: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineFilm.sequenceEventTimeline(result.sequence, [exactShot]);
+      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [exactShot]);
     TestValidator.equals(
       label + " keeps only the three inside events",
       events.map((event): string => event.id),
@@ -307,7 +311,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
         events[2]?.globalTime === 1 / rate,
     );
   }
-  const excluded: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const excluded: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...exactPlan,
       requiredEvents: [before, after].map(
@@ -385,7 +389,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     ],
   ];
   for (const [label, outgoing, incoming, boundaryEntry] of plays) {
-    const result: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+    const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
       {
         ...exactPlan,
         entries: [outgoing, incoming],
@@ -395,7 +399,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     );
     if (!result.success) throw new Error(label + " must be admitted");
     const events: IAutoMoviePlaybackEvent[] =
-      AutoMovieEngineFilm.sequenceEventTimeline(result.sequence, [seamShot]);
+      AutoMovieEngineEditorial.sequenceEventTimeline(result.sequence, [seamShot]);
     TestValidator.equals(
       label + " partitions the events at the source seam",
       events.map((event): [string, number] => [event.id, event.entry]),
@@ -421,7 +425,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
       { ...after, time: 0.30000000000000004 },
     ],
   };
-  const decimal: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const decimal: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       ...exactPlan,
       entries: [
@@ -435,7 +439,7 @@ export function test_engine_film_cut_sequence_event_trim(): void {
     throw new Error("the decimal hard cut must be admitted");
   TestValidator.equals(
     "decimal boundary uses the incoming source time",
-    AutoMovieEngineFilm.sequenceEventTimeline(decimal.sequence, [
+    AutoMovieEngineEditorial.sequenceEventTimeline(decimal.sequence, [
       decimalShot,
     ]).map((event): [string, number] => [event.id, event.entry]),
     [

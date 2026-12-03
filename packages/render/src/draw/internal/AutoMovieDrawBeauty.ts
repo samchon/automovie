@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieFilmBeautyLayer,
-  IAutoMovieFilmOptics,
-} from "@automovie/interface";
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
-import { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
 import { AutoMovieRenderFilmIndirectStage } from "../../scene/AutoMovieRenderFilmIndirectStage";
+import { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
+import { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
 import type { IAutoMovieRenderDrawScene } from "../IAutoMovieRenderDrawScene";
 import { accumulateFilmSamples } from "./accumulateFilmSamples";
 
@@ -103,7 +100,7 @@ export class AutoMovieDrawBeauty {
       scratch: this.lens_,
       ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
       around: (
-        sample: { camera: THREE.Camera; seconds: number; index: number },
+        sample: IAutoMovieDrawBeautyAroundSample,
         draw: () => void,
       ): void =>
         this.bare(scene.scene, props.alpha, (): void =>
@@ -131,49 +128,15 @@ export class AutoMovieDrawBeauty {
    * frame of `sampled`, or one sample of the subject's optics and shading at
    * `seconds`.
    */
-  public draw(props: {
-    /*
-     * The created subject, placed at the layer.
-     */
-    scene: IAutoMovieRenderDrawScene<never>;
-
-    /*
-     * The camera drawn through.
-     */
-    camera: THREE.Camera;
-
-    /*
-     * The drawn second.
-     */
-    seconds: number;
-
-    /*
-     * Drawn raster width in pixels.
-     */
-    width: number;
-
-    /*
-     * Drawn raster height in pixels.
-     */
-    height: number;
-
-    /*
-     * The optics `sample` accumulated with, or undefined for one sample.
-     */
-    sampled: IAutoMovieFilmOptics | undefined;
-
-    /*
-     * How the picture's alpha is kept; absent draws it opaque.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }): void {
+  public draw(props: AutoMovieDrawBeauty.IDrawProps): void {
     const { scene, sampled }: Parameters<AutoMovieDrawBeauty["draw"]>[0] =
       props;
     const renderer: THREE.WebGLRenderer = this.renderer;
     const optics: IAutoMovieFilmOptics | undefined =
       sampled ?? scene.optics?.(props.seconds);
-    const respond: () => void = (): void =>
-      this.response_.draw({
+    const response: AutoMovieRenderFilmResponseStage = this.response_;
+    function respond(): void {
+      response.draw({
         renderer,
         scene: scene.scene,
         camera: props.camera,
@@ -184,6 +147,7 @@ export class AutoMovieDrawBeauty {
         accumulated: sampled !== undefined,
         ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
       });
+    }
 
     // An accumulated frame was drawn sample by sample already, each inside the
     // indirect stage; a single sample measures the film's indirect shading
@@ -211,32 +175,7 @@ export class AutoMovieDrawBeauty {
   /*
    * Draw the `graphics` plate of the placed scene onto the canvas.
    */
-  public plate(props: {
-    /*
-     * The created subject, placed at the drawn second.
-     */
-    scene: IAutoMovieRenderDrawScene<never>;
-
-    /*
-     * The camera drawn through.
-     */
-    camera: THREE.Camera;
-
-    /*
-     * The drawn second.
-     */
-    seconds: number;
-
-    /*
-     * Drawn raster width in pixels.
-     */
-    width: number;
-
-    /*
-     * Drawn raster height in pixels.
-     */
-    height: number;
-  }): void {
+  public plate(props: AutoMovieDrawBeauty.IPlateProps): void {
     const optics: IAutoMovieFilmOptics | undefined = props.scene.optics?.(
       props.seconds,
     );
@@ -267,7 +206,7 @@ export class AutoMovieDrawBeauty {
    * Composite the held layers of a transition onto the canvas.
    */
   public composite(
-    layers: readonly (IAutoMovieFilmBeautyLayer & { slot: number })[],
+    layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
     transparent: boolean,
   ): void {
     this.displays_.composite(this.renderer, layers, transparent);
@@ -365,4 +304,64 @@ export namespace AutoMovieDrawBeauty {
      */
     alpha?: AutoMovieRenderFilmAlpha;
   }
+
+  export interface IDrawProps {
+    /*
+     * The created subject, placed at the layer.
+     */
+    scene: IAutoMovieRenderDrawScene<never>;
+    /*
+     * The camera drawn through.
+     */
+    camera: THREE.Camera;
+    /*
+     * The drawn second.
+     */
+    seconds: number;
+    /*
+     * Drawn raster width in pixels.
+     */
+    width: number;
+    /*
+     * Drawn raster height in pixels.
+     */
+    height: number;
+    /*
+     * The optics `sample` accumulated with, or undefined for one sample.
+     */
+    sampled: IAutoMovieFilmOptics | undefined;
+    /*
+     * How the picture's alpha is kept; absent draws it opaque.
+     */
+    alpha?: AutoMovieRenderFilmAlpha;
+  }
+
+  export interface IPlateProps {
+    /*
+     * The created subject, placed at the drawn second.
+     */
+    scene: IAutoMovieRenderDrawScene<never>;
+    /*
+     * The camera drawn through.
+     */
+    camera: THREE.Camera;
+    /*
+     * The drawn second.
+     */
+    seconds: number;
+    /*
+     * Drawn raster width in pixels.
+     */
+    width: number;
+    /*
+     * Drawn raster height in pixels.
+     */
+    height: number;
+  }
+}
+
+interface IAutoMovieDrawBeautyAroundSample {
+  camera: THREE.Camera;
+  seconds: number;
+  index: number;
 }

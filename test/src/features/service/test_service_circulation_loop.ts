@@ -40,152 +40,150 @@ const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
  * not the sleeve, and a fixture that needed both would not tell which one
  * failed.
  */
-const circulation: (
-  overrides?: Partial<IAutoMovieServiceNetwork>,
-) => IAutoMovieServiceNetwork = (
+function circulation(
   overrides: Partial<IAutoMovieServiceNetwork> = {},
-): IAutoMovieServiceNetwork => ({
-  version: 1,
-  id: "plant-circulation",
-  units: "meter",
-  environment: "bathhouse",
-  systems: [
-    system({
-      id: "loop",
-      discipline: "plumbing",
-      medium: "hot-water",
-      unit: "cubic-meter-per-second",
-      flow: "undirected",
-      root: "heater",
-      capacity: 0.01,
-    }),
-  ],
-  nodes: [
-    node({
-      id: "heater",
-      kind: "equipment",
-      space: "plant",
-      position: { x: 7.5, y: 1, z: 1 },
-      ports: [
-        port({
-          id: "heater-flow",
-          system: "loop",
-          medium: "hot-water",
-          direction: "out",
-          section: 0.002,
-          position: { x: 7.5, y: 1, z: 1 },
-        }),
-        port({
-          id: "heater-return",
-          system: "loop",
-          medium: "hot-water",
-          direction: "in",
-          demand: 0.0005,
-          section: 0.002,
-          position: { x: 7.5, y: 1, z: 1 },
-        }),
-      ],
-    }),
-    node({
-      id: "riser-tee",
-      kind: "junction",
-      space: "plant",
-      position: { x: 7.5, y: 2.5, z: 1 },
-      ports: [
-        port({
-          id: "riser-in",
-          system: "loop",
-          medium: "hot-water",
-          direction: "in",
-          section: 0.002,
-          position: { x: 7.5, y: 2.5, z: 1 },
-        }),
-        port({
-          id: "riser-ring",
-          system: "loop",
-          medium: "hot-water",
-          direction: "bidirectional",
-          section: 0.002,
-          position: { x: 7.5, y: 2.5, z: 1 },
-        }),
-      ],
-    }),
-    node({
-      id: "loop-tap",
-      kind: "fixture",
-      space: "plant",
-      position: { x: 9, y: 2.5, z: 1 },
-      state: { name: "throttled", opening: 0.5 },
-      ports: [
-        port({
-          id: "tap-draw",
-          system: "loop",
-          medium: "hot-water",
-          direction: "in",
-          demand: 0.0002,
-          section: 0.002,
-          position: { x: 9, y: 2.5, z: 1 },
-        }),
-        port({
-          id: "tap-return",
-          system: "loop",
-          medium: "hot-water",
-          direction: "out",
-          section: 0.002,
-          position: { x: 9, y: 2.5, z: 1 },
-        }),
-      ],
-    }),
-  ],
-  segments: [
-    segment({
-      id: "flow-riser",
-      system: "loop",
-      from: "heater-flow",
-      to: "riser-in",
-      route: [
-        { x: 7.5, y: 1, z: 1 },
-        { x: 7.5, y: 2.5, z: 1 },
-      ],
-      radius: 0.02,
-      section: 0.002,
-    }),
-    segment({
-      id: "flow-branch",
-      system: "loop",
-      from: "riser-ring",
-      to: "tap-draw",
-      route: [
-        { x: 7.5, y: 2.5, z: 1 },
-        { x: 9, y: 2.5, z: 1 },
-      ],
-      radius: 0.02,
-      section: 0.002,
-    }),
-    segment({
-      id: "return-leg",
-      system: "loop",
-      from: "tap-return",
-      to: "heater-return",
-      route: [
-        { x: 9, y: 2.5, z: 1 },
-        { x: 9, y: 1, z: 1 },
-        { x: 7.5, y: 1, z: 1 },
-      ],
-      radius: 0.02,
-      section: 0.002,
-    }),
-  ],
-  penetrations: [],
-  zones: [],
-  ...overrides,
-});
+): IAutoMovieServiceNetwork {
+  return {
+    version: 1,
+    id: "plant-circulation",
+    units: "meter",
+    environment: "bathhouse",
+    systems: [
+      system({
+        id: "loop",
+        discipline: "plumbing",
+        medium: "hot-water",
+        unit: "cubic-meter-per-second",
+        flow: "undirected",
+        root: "heater",
+        capacity: 0.01,
+      }),
+    ],
+    nodes: [
+      node({
+        id: "heater",
+        kind: "equipment",
+        space: "plant",
+        position: { x: 7.5, y: 1, z: 1 },
+        ports: [
+          port({
+            id: "heater-flow",
+            system: "loop",
+            medium: "hot-water",
+            direction: "out",
+            section: 0.002,
+            position: { x: 7.5, y: 1, z: 1 },
+          }),
+          port({
+            id: "heater-return",
+            system: "loop",
+            medium: "hot-water",
+            direction: "in",
+            demand: 0.0005,
+            section: 0.002,
+            position: { x: 7.5, y: 1, z: 1 },
+          }),
+        ],
+      }),
+      node({
+        id: "riser-tee",
+        kind: "junction",
+        space: "plant",
+        position: { x: 7.5, y: 2.5, z: 1 },
+        ports: [
+          port({
+            id: "riser-in",
+            system: "loop",
+            medium: "hot-water",
+            direction: "in",
+            section: 0.002,
+            position: { x: 7.5, y: 2.5, z: 1 },
+          }),
+          port({
+            id: "riser-ring",
+            system: "loop",
+            medium: "hot-water",
+            direction: "bidirectional",
+            section: 0.002,
+            position: { x: 7.5, y: 2.5, z: 1 },
+          }),
+        ],
+      }),
+      node({
+        id: "loop-tap",
+        kind: "fixture",
+        space: "plant",
+        position: { x: 9, y: 2.5, z: 1 },
+        state: { name: "throttled", opening: 0.5 },
+        ports: [
+          port({
+            id: "tap-draw",
+            system: "loop",
+            medium: "hot-water",
+            direction: "in",
+            demand: 0.0002,
+            section: 0.002,
+            position: { x: 9, y: 2.5, z: 1 },
+          }),
+          port({
+            id: "tap-return",
+            system: "loop",
+            medium: "hot-water",
+            direction: "out",
+            section: 0.002,
+            position: { x: 9, y: 2.5, z: 1 },
+          }),
+        ],
+      }),
+    ],
+    segments: [
+      segment({
+        id: "flow-riser",
+        system: "loop",
+        from: "heater-flow",
+        to: "riser-in",
+        route: [
+          { x: 7.5, y: 1, z: 1 },
+          { x: 7.5, y: 2.5, z: 1 },
+        ],
+        radius: 0.02,
+        section: 0.002,
+      }),
+      segment({
+        id: "flow-branch",
+        system: "loop",
+        from: "riser-ring",
+        to: "tap-draw",
+        route: [
+          { x: 7.5, y: 2.5, z: 1 },
+          { x: 9, y: 2.5, z: 1 },
+        ],
+        radius: 0.02,
+        section: 0.002,
+      }),
+      segment({
+        id: "return-leg",
+        system: "loop",
+        from: "tap-return",
+        to: "heater-return",
+        route: [
+          { x: 9, y: 2.5, z: 1 },
+          { x: 9, y: 1, z: 1 },
+          { x: 7.5, y: 1, z: 1 },
+        ],
+        radius: 0.02,
+        section: 0.002,
+      }),
+    ],
+    penetrations: [],
+    zones: [],
+    ...overrides,
+  };
+}
 
 /** The same loop declared to be traversed in one named direction. */
-const flowing: (flow: AutoMovieServiceFlow) => IAutoMovieServiceNetwork = (
-  flow: AutoMovieServiceFlow,
-): IAutoMovieServiceNetwork =>
-  circulation({
+function flowing(flow: AutoMovieServiceFlow): IAutoMovieServiceNetwork {
+  return circulation({
     systems: circulation().systems.map(
       (entry: IAutoMovieServiceSystem): IAutoMovieServiceSystem => ({
         ...entry,
@@ -193,14 +191,15 @@ const flowing: (flow: AutoMovieServiceFlow) => IAutoMovieServiceNetwork = (
       }),
     ),
   });
+}
 
 /**
  * A circulation network closes on itself, and every rule that walks the graph
  * has to survive that.
  *
- * This suite's supply, drainage, vent, power, air and fire examples are trees: one
- * root, one path to each fitting, and a walk that ends because it runs out of
- * edges. A recirculating leg is the case that is not — the medium leaves the
+ * This suite's supply, drainage, vent, power, air and fire examples are trees:
+ * one root, one path to each fitting, and a walk that ends because it runs out
+ * of edges. A recirculating leg is the case that is not — the medium leaves the
  * plant, is drawn from on the way round, and comes back into the machine it
  * left. That is a cycle in the node graph, so reachability has to terminate on
  * its own rather than on the shape of the data, the ring fitting has to be a
@@ -236,9 +235,7 @@ const flowing: (flow: AutoMovieServiceFlow) => IAutoMovieServiceNetwork = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the actual service validators, directional reach, declared load and schematic on a three-node circulation ring, observing termination, port-direction refusal, capacity overshoot and the two dangling ports after return removal.
  * @evidence contracts/development/testing.md#independent-expectations Authored 1.5+1.5+3-metre routes total 6 metres; inlet demands 0.0005+0.0002 total 0.0007 cubic metres per second and exceed 0.0004 by 0.0003. Literal node/edge/path lists define graph expectations independently of returned reports.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts three flow directions, bidirectional versus inlet-only fittings, full versus reduced demand, capacity sufficiency and closed/opened return topology, with existing per-system tree edge-count neighbors; edge count alone is not a general acyclicity proof.
- * @evidence contracts/development/testing.md#execution-ownership Owns synchronous numerical bathhouse/service records and invokes portable engine graph/declaration checks through the runner; no hydraulic circulation, installation render or performance solver is executed, and empty wet-zone success covers only that empty zone set.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 8 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The closed loop validates clean on both the graph and its (empty) wet zones,).
+ * @evidence contracts/development/common.md#meaningful-documentation Checks a three-node ring's directional reach, run length and admitted load. Exercises bidirectional and inlet-only fittings, capacity under different demands, and dangling ports after removal of the return.
  */
 export function test_service_circulation_loop(): void {
   const loop: IAutoMovieServiceNetwork = circulation();
@@ -251,7 +248,10 @@ export function test_service_circulation_loop(): void {
         (): boolean =>
           validationHasNoWarnings(
             "circulation graph",
-            AutoMovieEngineService.validateServiceNetwork({ network: loop, environment }),
+            AutoMovieEngineService.validateServiceNetwork({
+              network: loop,
+              environment,
+            }),
           ),
       ],
       [
@@ -259,7 +259,10 @@ export function test_service_circulation_loop(): void {
         (): boolean =>
           validationHasNoWarnings(
             "circulation zones",
-            AutoMovieEngineService.validateWetZones({ network: loop, environment }),
+            AutoMovieEngineService.validateWetZones({
+              network: loop,
+              environment,
+            }),
           ),
       ],
     ]),
@@ -272,8 +275,10 @@ export function test_service_circulation_loop(): void {
       [
         "undirected",
         (): boolean =>
-          AutoMovieEngineService.serviceSystemReach({ network: loop, system: "loop" }).join() ===
-          "heater,riser-tee,loop-tap",
+          AutoMovieEngineService.serviceSystemReach({
+            network: loop,
+            system: "loop",
+          }).join() === "heater,riser-tee,loop-tap",
       ],
       [
         "fromRoot",
@@ -296,8 +301,10 @@ export function test_service_circulation_loop(): void {
         (): boolean =>
           (["from-root", "to-root", "undirected"] as const).every(
             (flow: AutoMovieServiceFlow): boolean =>
-              AutoMovieEngineService.validateServiceNetwork({ network: flowing(flow), environment })
-                .success,
+              AutoMovieEngineService.validateServiceNetwork({
+                network: flowing(flow),
+                environment,
+              }).success,
           ),
       ],
     ]),
@@ -309,17 +316,18 @@ export function test_service_circulation_loop(): void {
     },
   );
 
-  const consumingRing: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: withPort(
-      loop,
-      "riser-ring",
-      (entry: IAutoMovieServicePort): IAutoMovieServicePort => ({
-        ...entry,
-        direction: "in",
-      }),
-    ),
-    environment,
-  });
+  const consumingRing: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: withPort(
+        loop,
+        "riser-ring",
+        (entry: IAutoMovieServicePort): IAutoMovieServicePort => ({
+          ...entry,
+          direction: "in",
+        }),
+      ),
+      environment,
+    });
   const ringConsumer: IAutoMovieServiceNetwork = withPort(
     loop,
     "tap-draw",
@@ -340,8 +348,10 @@ export function test_service_circulation_loop(): void {
       [
         "enteringAccepted",
         (): boolean =>
-          AutoMovieEngineService.validateServiceNetwork({ network: ringConsumer, environment })
-            .success,
+          AutoMovieEngineService.validateServiceNetwork({
+            network: ringConsumer,
+            environment,
+          }).success,
       ],
       [
         "countedAtNeitherEnd",
@@ -363,17 +373,18 @@ export function test_service_circulation_loop(): void {
     },
   );
 
-  const starved: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: circulation({
-      systems: circulation().systems.map(
-        (entry: IAutoMovieServiceSystem): IAutoMovieServiceSystem => ({
-          ...entry,
-          capacity: 0.0004,
-        }),
-      ),
-    }),
-    environment,
-  });
+  const starved: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: circulation({
+        systems: circulation().systems.map(
+          (entry: IAutoMovieServiceSystem): IAutoMovieServiceSystem => ({
+            ...entry,
+            capacity: 0.0004,
+          }),
+        ),
+      }),
+      environment,
+    });
   TestValidator.equals(
     "the ring is loaded once by each inlet, however often the walk passes it",
     namedFacts([
@@ -381,7 +392,10 @@ export function test_service_circulation_loop(): void {
         "load",
         (): boolean =>
           nclose(
-            AutoMovieEngineService.serviceSystemLoad({ network: loop, system: loop.systems[0]! }),
+            AutoMovieEngineService.serviceSystemLoad({
+              network: loop,
+              system: loop.systems[0]!,
+            }),
             0.0007,
             1e-15,
           ),
@@ -405,8 +419,12 @@ export function test_service_circulation_loop(): void {
     { load: true, refused: true, overshoot: true, alone: true },
   );
 
-  const schematic: ReturnType<typeof AutoMovieEngineService.serviceNetworkSchematic> =
-    AutoMovieEngineService.serviceNetworkSchematic({ network: loop, system: "loop" });
+  const schematic: ReturnType<
+    typeof AutoMovieEngineService.serviceNetworkSchematic
+  > = AutoMovieEngineService.serviceNetworkSchematic({
+    network: loop,
+    system: "loop",
+  });
   TestValidator.equals(
     "the ring draws as a ring, with its own hand-computed totals",
     namedFacts([
@@ -452,10 +470,11 @@ export function test_service_circulation_loop(): void {
       (entry: IAutoMovieServiceSegment): boolean => entry.id !== "return-leg",
     ),
   });
-  const broken: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: opened,
-    environment,
-  });
+  const broken: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: opened,
+      environment,
+    });
   TestValidator.equals(
     "breaking the return leaves stubs, not orphans, because the walk still arrives",
     namedFacts([
@@ -471,21 +490,25 @@ export function test_service_circulation_loop(): void {
       [
         "stillReached",
         (): boolean =>
-          AutoMovieEngineService.serviceSystemReach({ network: opened, system: "loop" }).join() ===
-          "heater,riser-tee,loop-tap",
+          AutoMovieEngineService.serviceSystemReach({
+            network: opened,
+            system: "loop",
+          }).join() === "heater,riser-tee,loop-tap",
       ],
     ]),
     { heaterStub: true, tapStub: true, exactly: true, stillReached: true },
   );
 
-  const spanning: (network: IAutoMovieServiceNetwork, id: string) => boolean = (
-    network: IAutoMovieServiceNetwork,
-    id: string,
-  ): boolean =>
-    network.segments.filter(
-      (run: IAutoMovieServiceSegment): boolean => run.system === id,
-    ).length ===
-    AutoMovieEngineService.serviceSystemReach({ network, system: id }).length - 1;
+  function spanning(network: IAutoMovieServiceNetwork, id: string): boolean {
+    return (
+      network.segments.filter(
+        (run: IAutoMovieServiceSegment): boolean => run.system === id,
+      ).length ===
+      AutoMovieEngineService.serviceSystemReach({ network, system: id })
+        .length -
+        1
+    );
+  }
   TestValidator.equals(
     "the tree this suite is otherwise built on could not have stood in for a ring",
     namedFacts([

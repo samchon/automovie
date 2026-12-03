@@ -2,14 +2,14 @@ import { AutoMovieEngineMeshExtract as M } from "@automovie/engine";
 import { AutoMovieHumanConicLoft } from "@automovie/human";
 import type { IAutoMovieMeshSectionCut } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
 import { FamilyConicStar as S } from "./FamilyConicStar";
 
 /**
- * The jaw's lower border read off the reference, its landmarks by their definitions, and the star check of a course along it.
+ * The jaw's lower border read off the reference, its landmarks by their definitions, and the star check of a path along it.
  *
  * Face modelling treats the jawline as the loop between face and neck, from the ear along the jaw to the chin and back, with rings round
  * the chin and the neck; under the chin the trunk's level sections fold all along that edge (F7, "a bright jagged line under the jaw"). So
@@ -22,8 +22,8 @@ import { FamilyConicStar as S } from "./FamilyConicStar";
  * - Menton (soft tissue, Farkas "gn" region): on the median profile below the lower lip, the chin's lower corner, the point where the profile
  *   turns most sharply outward between the chin's front and the neck.
  * - Gonion (soft tissue, Farkas "go"): the border's most lateral point near the jaw's angle.
- * - The course: a smooth curve (centripetal Catmull-Rom) through the border set `INSET_MM` inside the edge toward the jaw's interior, from
- *   gonion to menton and out to the other gonion; a jointed course turned sharply at menton, and its sections there crossed each other. Its
+ * - The path: a smooth curve (centripetal Catmull-Rom) through the border set `INSET_MM` inside the edge toward the jaw's interior, from
+ *   gonion to menton and out to the other gonion; a jointed path turned sharply at menton, and its sections there crossed each other. Its
  *   sections reach `RADIUS_MM`, and on a turn's inner side no farther than the local bend radius; every skin point within `COVER_MM` of
  *   the face-to-neck line must lie in an admitted section.
  *
@@ -32,7 +32,7 @@ import { FamilyConicStar as S } from "./FamilyConicStar";
 namespace FamilyConicJaw {
   type V3 = [number, number, number];
 
-  /** How far inside the edge the course runs, mm. */
+  /** How far inside the edge the path runs, mm. */
   export const INSET_MM: number = 8;
 
   /** The face-to-neck line's normal, degrees below the horizontal: half way from facing sideways (0) to facing down (90). */
@@ -41,7 +41,7 @@ namespace FamilyConicJaw {
   /** How near `DOWN_DEG` a point's normal must stand to lie on the line, degrees: the outline's points are about 1 to 3 mm apart. */
   export const DOWN_BAND_DEG: number = 8;
 
-  /** How far apart the course's control points stand, mm. */
+  /** How far apart the path's control points stand, mm. */
   export const CONTROL_MM: number = 10;
 
   /** How far a border point may stand from the last one in the next plane, mm, two planes being 2 mm apart. */
@@ -53,10 +53,10 @@ namespace FamilyConicJaw {
   /** The ear lobe's lower edge, mm high (the ear's plate starts at 1,538): behind the mouth's corner the border is read below it. */
   export const LOBE_Y: number = 1538;
 
-  /** How far apart the course is sampled, mm. */
+  /** How far apart the path is sampled, mm. */
   export const SAMPLE_MM: number = 2;
 
-  /** The arc over which the course's bend radius is read, mm either side. */
+  /** The arc over which the path's bend radius is read, mm either side. */
   export const BEND_SPAN_MM: number = 6;
 
   /** Each sampled joint's half turn arclength, mm, under half the sample spacing so the turns do not overlap. */
@@ -65,7 +65,7 @@ namespace FamilyConicJaw {
   /** How far either side of the face-to-neck line the coverage proof reads the skin, mm: the sections' reach. */
   export const COVER_MM: number = 25;
 
-  /** How far from the course point a section's skin is the region's, mm. */
+  /** How far from the path point a section's skin is the region's, mm. */
   export const RADIUS_MM: number = 25;
 
   /**
@@ -203,9 +203,9 @@ namespace FamilyConicJaw {
     }
     return out;
   }
-  /** Read the border, the landmarks and the course, and star-check the course. */
+  /** Read the border, the landmarks and the path, and star-check the path. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     // The skin alone: the mouth's lining (8,350 triangles), the eyeballs and the lashes are detached pieces, and the lining's corners
     // inside the mouth read sharper than the jaw's. Its open chains are read (`cut`), since the lips' skin is open into the mouth.
@@ -301,7 +301,7 @@ namespace FamilyConicJaw {
       `gonion ${f(gonion.world)}: the border's most lateral point behind x 50`,
     );
 
-    // The course: a smooth curve through the inset border from gonion to menton and its reflection, the centripetal Catmull-Rom spline
+    // The path: a smooth curve through the inset border from gonion to menton and its reflection, the centripetal Catmull-Rom spline
     // through control points `CONTROL_MM` apart or more, sampled every `SAMPLE_MM`; its bend radius is read over `BEND_SPAN_MM`.
     function inset(p: V3): V3 {
       const d: V3 = [0, 20, -p[2]];
@@ -316,8 +316,8 @@ namespace FamilyConicJaw {
       .filter((q) => q.world[0] >= gonion.world[0] - 1e-9)
       .map((q) => inset(q.world))
       .reverse();
-    // The course through control points `spacing` apart: the dense samples, and its least bend radius with where it falls.
-    function course(
+    // The path through control points `spacing` apart: the dense samples, and its least bend radius with where it falls.
+    function path(
       spacing: number,
     ): {
       dense: V3[];
@@ -435,10 +435,10 @@ namespace FamilyConicJaw {
       };
     }
     // The jaw's U at menton is real anatomy: smoothed down to three control points it still bent at 9.4 mm against the 25 mm reach. So the
-    // course keeps the border's control points, and the sections' reach on each turn's inner side is the local bend radius (`inner`), where
+    // path keeps the border's control points, and the sections' reach on each turn's inner side is the local bend radius (`inner`), where
     // neighbouring sections meet; the outer side keeps the whole reach, and the coverage below shows no skin is left unread.
     const spacing: number = CONTROL_MM;
-    const laid = course(spacing);
+    const laid = path(spacing);
     const { dense, bend, bendAt } = laid;
     const centres: V3[] = dense;
     const trial: S.ITrial = {
@@ -452,7 +452,7 @@ namespace FamilyConicJaw {
       step: 1,
     };
     lines.push(
-      `course: control points ${spacing} mm apart, ${laid.controls} a side (${laid.ring} in all), ${dense.length} samples ${SAMPLE_MM} mm apart; least bend radius ${bend.toFixed(1)} mm at ${f(bendAt)}; reach ${RADIUS_MM} mm, on a turn's inner side the local bend radius`,
+      `path: control points ${spacing} mm apart, ${laid.controls} a side (${laid.ring} in all), ${dense.length} samples ${SAMPLE_MM} mm apart; least bend radius ${bend.toFixed(1)} mm at ${f(bendAt)}; reach ${RADIUS_MM} mm, on a turn's inner side the local bend radius`,
     );
     // Star share and closure share per station.
     const length: number = centres
@@ -626,16 +626,16 @@ namespace FamilyConicJaw {
       );
     }
 
-    const out: string = path.join(
+    const out: string = nodePath.join(
       root,
       "test/.shots/family-conic-jaw",
       new Date().toISOString().replaceAll(":", "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "jaw.txt"), lines.join("\n") + "\n");
-    // The course as a trial for `FamilyConicStar`, whose report names why a station has no star-shaped piece.
+    await fs.writeFile(nodePath.join(out, "jaw.txt"), lines.join("\n") + "\n");
+    // The path as a trial for `FamilyConicStar`, whose report names why a station has no star-shaped piece.
     await fs.writeFile(
-      path.join(out, "jaw.trial.json"),
+      nodePath.join(out, "jaw.trial.json"),
       JSON.stringify([trial]),
     );
     process.stdout.write(

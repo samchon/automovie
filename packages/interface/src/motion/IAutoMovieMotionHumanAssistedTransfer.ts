@@ -19,11 +19,11 @@ export interface IAutoMovieMotionHumanAssistedTransfer {
 
   /**
    * Seconds for each of the seven contact phases, so the transfer takes seven
-   * times it; 0.55 s when absent, 3.9 s in all (`HumanAssistedTransfer`;
-   * provisional, no source). The clasp is taken at 1.5 times it and released at
-   * 6 times.
+   * times it; above 0, 0.55 s when absent, 3.85 s in all. The hands hold from
+   * the `clasped` event, at twice it, to `destinationSupported`, at six times
+   * it.
    */
-  seconds?: number;
+  duration?: number;
 }
 
 /** The staged supports and role-specific parameters of the paired transfer. */

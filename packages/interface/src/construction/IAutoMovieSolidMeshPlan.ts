@@ -1,4 +1,7 @@
 import type { IAutoMovieSolidMeshConstraints } from "./IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlanConstructionRefusal } from "./IAutoMovieSolidMeshPlanConstructionRefusal";
+import type { IAutoMovieSolidMeshPlanPartitionRefusal } from "./IAutoMovieSolidMeshPlanPartitionRefusal";
+import type { IAutoMovieSolidMeshPlanSuccess } from "./IAutoMovieSolidMeshPlanSuccess";
 
 /** Data and callback contracts shared by the SolidMeshPlan operations. */
 export namespace IAutoMovieSolidMeshPlan {
@@ -19,4 +22,14 @@ export namespace IAutoMovieSolidMeshPlan {
     /** Positive native-chart triangle occurrences. */ triangles: IAutoMovieSolidMeshPlan.ITriangle[];
     /** Subdivided original constraints with source-edge provenance. */ constraints: IAutoMovieSolidMeshConstraints.IEdge[];
   }
+
+  /**
+   * What `AutoMovieEngineSolidMeshPlan.triangulate` returns: the plan, or a
+   * refusal whose `type` tells a planned triangle that left the kept source
+   * partition from every other construction failure.
+   */
+  export type IResult =
+    | IAutoMovieSolidMeshPlanSuccess
+    | IAutoMovieSolidMeshPlanPartitionRefusal
+    | IAutoMovieSolidMeshPlanConstructionRefusal;
 }

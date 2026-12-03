@@ -11,7 +11,7 @@ export namespace IAutoMovieCompileImpactEffects {
    * recipe. Kinematic callers must explicitly supply their formula-derived
    * impulse estimate.
    */
-  export type IInput = {
+  export interface IInput {
     /** Chronological actual contact episodes, including source identity. */
     contacts: readonly IAutoMovieContactReceipt[];
     /** Formula-derived N s estimates for geometry-only receipts. */
@@ -19,9 +19,9 @@ export namespace IAutoMovieCompileImpactEffects {
     /** Provider-authored effect appearance, transport and budget. */
     recipe: IAutoMovieEffectRecipe;
     /** Film end, seconds; stains remain only to this cue end. */
-    endSeconds: number;
+    end: number;
     /** Absolute effect sample step in seconds. */
-    fixedStepSeconds: number;
+    fixedStepDuration: number;
     /** Particle count per N s, before the recipe budget cap. */
     particlesPerImpulse: number;
     /** Outward speed in m/s per N s. */
@@ -30,5 +30,5 @@ export namespace IAutoMovieCompileImpactEffects {
     upwardFraction: number;
     /** Explicit total stream cap; excess is refused, never silently dropped. */
     maximumEffects: number;
-  };
+  }
 }

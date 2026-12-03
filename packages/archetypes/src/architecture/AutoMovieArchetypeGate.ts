@@ -1,155 +1,153 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeGateData } from "./internal/AutoMovieArchetypeGateData";
 
-/** Constructs the gate archetype from its recipe. */
+/** Constructs a static turnstile or speed-gate proxy with an alignment aperture. */
 export namespace AutoMovieArchetypeGate {
-/**
- * A pedestrian gate a person passes through: a tripod turnstile or a swing
- * speed gate.
- *
- * The lane runs along `Z` through the origin, one of its maker's read passage
- * widths between its cabinets, given or drawn from the seed, and is walked
- * toward `-Z`. A turnstile has one cabinet on the lane's `-X` side with its
- * barrier arm reaching across the lane at the maker's barrier height; a speed
- * gate has a cabinet on each side, each with a wing closing half the lane at
- * the maker's wing height. `passage` is the lane's opening, an aperture as high
- * as the cabinets; `top` is the `-X` cabinet's top, leaned on or vaulted.
- *
- * The arm and the wings are drawn at their cabinet's middle and declared as no
- * contact, since no source read places them along the cabinet; turning an arm
- * or swinging a wing has no motion law yet (#3468 N7), so the gate is built for
- * static use.
- *
- * @param params The kind and any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The gate.
- * @throws {AutoMovieArchetypeRefusal} For a passage the kind's maker does not
- *   list, a fixed dimension outside its band, or one only another kind has.
- */
-export function create(
-  params: AutoMovieArchetypeGate.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeGate.Affordance, AutoMovieArchetypeGate.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension>(
-      "gate",
-      AutoMovieArchetypeGate.UNITS,
-      seed,
-      params,
-    );
-  const kind: AutoMovieArchetypeGate.Kind = ArchetypeDraw.choice(
-    "gate",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeGate.KINDS,
-  );
-  const model: {
-    name: AutoMovieArchetypeGate.Passage | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeGate.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeGate.Passage>(
-    "lane",
-    params.lane,
-    AutoMovieArchetypeGate.PASSAGES[kind],
-  );
-  const d: Partial<Record<AutoMovieArchetypeGate.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeGate.BANDS[kind], AutoMovieArchetypeGate.BANDS),
-    ...model.figures,
-  };
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * Build a turnstile with one cabinet and an arm, or a speed gate with opposed
+   * cabinets and two wings.
+   *
+   * The floor-level `passage` records the nominal lane span. The `top` surface
+   * occupies the `-X` cabinet at its measured height.
+   *
+   * @param params Required gate kind, optional lane selection and scene ID, and
+   *   applicable dimensions. The default ID is `gate`.
+   * @param seed Numeric seed for omitted settings. Omission uses lane `457` for
+   *   a turnstile or `615` for a speed gate and the band midpoints.
+   * @returns The static barrier, nominal aperture and cabinet top surface.
+   * @throws {AutoMovieArchetypeRefusal} If a kind, lane or fixed value is
+   *   inadmissible.
+   */
+  export function create(
+    params: AutoMovieArchetypeGate.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeGate.Affordance,
     AutoMovieArchetypeGate.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: `${kind === "turnstile" ? "turnstile" : "speed gate"} ${model.name} mm`,
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const lane: number = d.passage!;
-  const width: number = d.width!;
-  const height: number = d.height!;
-  const length: number = d.length!;
-  const x: number = lane / 2 + width / 2;
-  const steel: string = "#b9bec4";
-  const sides: readonly (readonly [string, number])[] =
-    kind === "turnstile"
-      ? [["cabinet-right", -1]]
-      : [
-          ["cabinet-left", 1],
-          ["cabinet-right", -1],
-        ];
-  for (const [id, sign] of sides)
-    builder.box(id, v(width, height, length), v(sign * x, height / 2, 0), {
-      color: steel,
-    });
-  const barrier: number = d.barrier!;
-  if (kind === "turnstile")
-    builder.rod(
-      "arm",
-      d.arm! / 2,
-      v(-lane / 2, barrier, 0),
-      v(-lane / 2 + d.reach!, barrier, 0),
-      { color: "#55595f" },
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension>(
+        "gate",
+        AutoMovieArchetypeGate.UNITS,
+        seed,
+        params,
+      );
+    const kind: AutoMovieArchetypeGate.Kind = params.kind;
+    const model: ICreateModel = draw.model<AutoMovieArchetypeGate.Passage>(
+      "lane",
+      params.lane,
+      AutoMovieArchetypeGate.PASSAGES[kind],
     );
-  else
-    for (const [id, sign] of [
-      ["wing-left", 1],
-      ["wing-right", -1],
-    ] as const)
+    const d: Partial<Record<AutoMovieArchetypeGate.Dimension, number>> = {
+      ...draw.dimensions(
+        AutoMovieArchetypeGate.BANDS[kind],
+        AutoMovieArchetypeGate.BANDS,
+      ),
+      ...model.figures,
+    };
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeGate.Affordance,
+      AutoMovieArchetypeGate.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: `${kind === "turnstile" ? "turnstile" : "speed gate"} ${model.name} mm`,
+      draw,
+    });
+    const lane: number = d.passage!;
+    const width: number = d.width!;
+    const height: number = d.height!;
+    const length: number = d.length!;
+    const x: number = lane / 2 + width / 2;
+    const steel: string = "#b9bec4";
+    const sides: readonly (readonly [string, number])[] =
+      kind === "turnstile"
+        ? [["cabinet-right", -1]]
+        : [
+            ["cabinet-left", 1],
+            ["cabinet-right", -1],
+          ];
+    for (const [id, sign] of sides)
       builder.box(
         id,
-        v(lane / 2, barrier - WING_FOOT, ESTIMATES.wing),
-        v((sign * lane) / 4, (barrier + WING_FOOT) / 2, 0),
-        { color: "#d6e6ef" },
+        AutoMovieEngineVector3.create(width, height, length),
+        AutoMovieEngineVector3.create(sign * x, height / 2, 0),
+        {
+          color: steel,
+        },
       );
-  builder.affordance({
-    id: "passage",
-    kind: "aperture",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
-    extent: null,
-    width: lane,
-    height,
-  });
-  builder.affordance({
-    id: "top",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(-x, height, 0)),
-    extent: null,
-    width,
-    depth: length,
-  });
-  return builder.build(d.mass!);
-}
+    const barrier: number = d.barrier!;
+    if (kind === "turnstile")
+      builder.rod(
+        "arm",
+        d.arm! / 2,
+        AutoMovieEngineVector3.create(-lane / 2, barrier, 0),
+        AutoMovieEngineVector3.create(-lane / 2 + d.reach!, barrier, 0),
+        { color: "#55595f" },
+      );
+    else
+      for (const [id, sign] of [
+        ["wing-left", 1],
+        ["wing-right", -1],
+      ] as const)
+        builder.box(
+          id,
+          AutoMovieEngineVector3.create(
+            lane / 2,
+            barrier - WING_FOOT,
+            ESTIMATES.wing,
+          ),
+          AutoMovieEngineVector3.create(
+            (sign * lane) / 4,
+            (barrier + WING_FOOT) / 2,
+            0,
+          ),
+          { color: "#d6e6ef" },
+        );
+    builder.affordance({
+      id: "passage",
+      kind: "aperture",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
+      extent: null,
+      width: lane,
+      height,
+    });
+    builder.affordance({
+      id: "top",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(-x, height, 0),
+      ),
+      extent: null,
+      width,
+      depth: length,
+    });
+    return builder.build(d.mass!);
+  }
 
-  /** The kinds of gate. */
+  /** Selects a one-cabinet `turnstile` or two-cabinet `speedGate`. */
   export type Kind = "turnstile" | "speedGate";
 
-  /** Every kind, for a caller that reads one at run time. */
+  /** The admitted gate kinds in turnstile then speed-gate order. */
   export const KINDS: readonly Kind[] = ["turnstile", "speedGate"];
 
   /**
-   * The passage widths read, millimetres: the Trilock 60's 457, 508 and 559 mm
-   * and the Speedlane Swing's 615 and 915 mm.
+   * Width labels in millimetres. Turnstiles use `457`, `508` or `559` and speed
+   * gates use `615` or `915`.
    */
   export type Passage = "457" | "508" | "559" | "615" | "915";
 
-  /**
-   * Each kind's passages with the clear width each gives, metres, its default
-   * first.
-   */
+  /** Catalogue nominal lane spans recorded in metres by kind and width label. */
   export const PASSAGES: Readonly<
     Record<
       Kind,
@@ -166,22 +164,12 @@ export function create(
     speedGate: { "615": { passage: 0.615 }, "915": { passage: 0.915 } },
   };
 
-  /**
-   * The affordance ids:
-   *
-   * - `passage`: the lane's opening between the cabinets, an aperture.
-   * - `top`: the `-X` cabinet's top.
-   */
+  /** Floor-level nominal `passage` aperture and `top` of the cabinet at `-X`. */
   export type Affordance = "passage" | "top";
 
   /**
-   * The free dimensions, metres unless stated:
-   *
-   * - `passage`: the lane's clear width, its model's.
-   * - `width`, `height`, `length`: a cabinet across the lane, high and along it.
-   * - `barrier`: a turnstile arm's height or a wing's height.
-   * - `reach`, `arm`: a turnstile arm's reach into the lane and its diameter.
-   * - `mass`: kilograms.
+   * Lane span, cabinet width, height and length, barrier height and turnstile
+   * arm reach and diameter in metres. Mass is in kilograms.
    */
   export type Dimension =
     | "passage"
@@ -193,7 +181,7 @@ export function create(
     | "arm"
     | "mass";
 
-  /** Each dimension's unit, which its band and any model's figure for it share. */
+  /** Metres for physical gate dimensions and kilograms for mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
   > = {
@@ -208,36 +196,60 @@ export function create(
   };
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * Required gate kind, optional lane and scene ID, and dimensions applicable
+   * to that kind.
    */
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "passage">, number>
   > {
-    /** Which gate. */
+    /** Selects the cabinet and barrier arrangement and its measurement bands. */
     kind: Kind;
 
-    /**
-     * The lane's clear width, one the kind's maker lists; drawn from the seed
-     * when absent.
-     */
+    /** Selects a nominal lane width from the chosen kind's catalogue. */
     lane?: Passage;
 
-    /** The model's id, unique in a scene; `gate` when absent. */
+    /** Scene object ID, defaulting to `gate`. */
     id?: string;
   }
 
-  /** The band of each free dimension, by kind. */
+  /**
+   * Free dimensions by gate kind. The lane width comes from the catalogue
+   * selection.
+   */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     turnstile: {
-      width: AutoMovieArchetypeBand.metres(0.178, 0.178, AutoMovieArchetypeGateData.TRILOCK),
-      height: AutoMovieArchetypeBand.metres(0.965, 0.965, AutoMovieArchetypeGateData.TRILOCK),
-      length: AutoMovieArchetypeBand.metres(0.686, 0.686, AutoMovieArchetypeGateData.TRILOCK),
-      barrier: AutoMovieArchetypeBand.metres(0.838, 0.838, AutoMovieArchetypeGateData.TRILOCK),
-      reach: AutoMovieArchetypeBand.metres(0.416, 0.416, AutoMovieArchetypeGateData.TRILOCK),
-      arm: AutoMovieArchetypeBand.metres(0.032, 0.032, AutoMovieArchetypeGateData.TRILOCK),
+      width: AutoMovieArchetypeBand.metres(
+        0.178,
+        0.178,
+        AutoMovieArchetypeGateData.TRILOCK,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        0.965,
+        0.965,
+        AutoMovieArchetypeGateData.TRILOCK,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        0.686,
+        0.686,
+        AutoMovieArchetypeGateData.TRILOCK,
+      ),
+      barrier: AutoMovieArchetypeBand.metres(
+        0.838,
+        0.838,
+        AutoMovieArchetypeGateData.TRILOCK,
+      ),
+      reach: AutoMovieArchetypeBand.metres(
+        0.416,
+        0.416,
+        AutoMovieArchetypeGateData.TRILOCK,
+      ),
+      arm: AutoMovieArchetypeBand.metres(
+        0.032,
+        0.032,
+        AutoMovieArchetypeGateData.TRILOCK,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         60,
@@ -247,10 +259,26 @@ export function create(
       ),
     },
     speedGate: {
-      width: AutoMovieArchetypeBand.metres(0.106, 0.106, AutoMovieArchetypeGateData.SPEEDLANE),
-      height: AutoMovieArchetypeBand.metres(1.035, 1.035, AutoMovieArchetypeGateData.SPEEDLANE),
-      length: AutoMovieArchetypeBand.metres(1.776, 1.776, AutoMovieArchetypeGateData.SPEEDLANE),
-      barrier: AutoMovieArchetypeBand.metres(0.94, 0.94, AutoMovieArchetypeGateData.SPEEDLANE),
+      width: AutoMovieArchetypeBand.metres(
+        0.106,
+        0.106,
+        AutoMovieArchetypeGateData.SPEEDLANE,
+      ),
+      height: AutoMovieArchetypeBand.metres(
+        1.035,
+        1.035,
+        AutoMovieArchetypeGateData.SPEEDLANE,
+      ),
+      length: AutoMovieArchetypeBand.metres(
+        1.776,
+        1.776,
+        AutoMovieArchetypeGateData.SPEEDLANE,
+      ),
+      barrier: AutoMovieArchetypeBand.metres(
+        0.94,
+        0.94,
+        AutoMovieArchetypeGateData.SPEEDLANE,
+      ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         150,
@@ -260,6 +288,13 @@ export function create(
       ),
     },
   };
+
+  interface ICreateModel {
+    name: AutoMovieArchetypeGate.Passage | undefined;
+    figures: Readonly<
+      Partial<Record<AutoMovieArchetypeGate.Dimension, number>>
+    >;
+  }
 }
 
 /*
@@ -272,4 +307,8 @@ const WING_FOOT: number = 0.2;
  * The construction sizes no source read gives, metres, each an estimate no act
  * reads and no band declares: `wing`, a swing gate's wing thickness.
  */
-const ESTIMATES: Readonly<{ wing: number }> = { wing: 0.02 };
+const ESTIMATES: Readonly<IEstimates> = { wing: 0.02 };
+
+interface IEstimates {
+  wing: number;
+}

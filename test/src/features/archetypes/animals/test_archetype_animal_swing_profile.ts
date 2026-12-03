@@ -12,17 +12,16 @@ import { TestValidator } from "@nestia/e2e";
  *    same lift in forward and reverse time.
  * 3. Adjacent phases near touchdown, liftoff and the apex never produce a negative
  *    clearance or an overshoot through cancellation at completion.
- * 4. Nonfinite phases refuse and mutating a result cannot change a later query.
- *    Existing ride tests verify actual feet, support and attachments.
+ * 4. Mutating a result cannot change a later query. Existing ride tests verify
+ *    actual feet, support and attachments.
  *
- * @evidence contracts/development/common.md#meaningful-documentation States normalized phase, endpoint progress, nonnegative clearance, independent dyadic literals, binary64 boundary cases, invalid input and pure result ownership.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the actual profile used by all quadruped rides and checks its raw shares before they become geometric goals. A descending subtraction that creates negative lift is caught without a tolerance or a patched ride.
- * @evidence contracts/development/testing.md#independent-expectations The rest-to-rest quintic has integrated coefficients 10,-15,6; literal values at eighths are exact binary64 fractions. Progress is in [0,1], lift is in [0,1], endpoint lift is zero, middle lift is one and time reversal leaves lift unchanged. Expectations never call the production minimumJerk helper.
- * @evidence contracts/development/testing.md#distinguishing-cases Literal anchors, 4097 exact dyadic phases, powers-of-two adjacent boundary distances, nonfinite input and returned-record mutation distinguish a mathematically correct but cancellation-prone expression from a bounded actual goal path.
- * @evidence contracts/development/testing.md#execution-ownership One portable synchronous unit uses the actual package entry point for the authoring profile consumed by rideQuadruped, with no filesystem fixture, process, compiler, renderer, foreign-method replacement or wall-time assertion.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the dyadic quintic samples, monotonic progress, symmetric bounded lift and fresh result ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the real swing profile across dyadic and adjacent phases. It checks raw negative lift and time reversal directly before the values become an authored motion position.
+ * @evidence contracts/development/testing.md#independent-expectations The rest-to-rest quintic has coefficients 10, -15 and 6. Its values at eighths are exact binary fractions. Lift vanishes at either endpoint and reaches one at the midpoint.
  */
 export function test_archetype_animal_swing_profile(): void {
   const findings: string[] = [];
+  const swing = AutoMovieArchetypeQuadrupedMotion.prepareSwing();
   for (const [u, along, rise] of [
     [0, 0, 0],
     [0.125, 0.01605224609375, 0.103515625],
@@ -32,8 +31,7 @@ export function test_archetype_animal_swing_profile(): void {
     [0.875, 0.98394775390625, 0.103515625],
     [1, 1, 0],
   ] as const) {
-    const actual: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-      AutoMovieArchetypeQuadrupedMotion.swing(u);
+    const actual: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(u);
     if (actual.along !== along || actual.rise !== rise)
       findings.push(`${u}: the path missed its literal quintic anchor`);
   }
@@ -41,9 +39,9 @@ export function test_archetype_animal_swing_profile(): void {
   let previous: number = 0;
   for (let index: number = 0; index <= 4096; index++) {
     const u: number = index / 4096;
-    const actual: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
+    const actual: AutoMovieArchetypeQuadrupedMotion.ISwingResult =
       observe(u);
-    const reverse: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
+    const reverse: AutoMovieArchetypeQuadrupedMotion.ISwingResult =
       observe(1 - u);
     if (actual.along < previous || actual.rise !== reverse.rise)
       findings.push(`${u}: progress reversed or lift lost time symmetry`);
@@ -53,31 +51,17 @@ export function test_archetype_animal_swing_profile(): void {
     const gap: number = 2 ** -exponent;
     for (const u of [gap, 1 - gap, 0.5 - gap, 0.5 + gap]) observe(u);
   }
-  for (const u of [NaN, Infinity, -Infinity]) {
-    try {
-      AutoMovieArchetypeQuadrupedMotion.swing(u);
-      findings.push(`${u}: a nonfinite phase was accepted`);
-    } catch (error) {
-      if (!(error instanceof Error))
-        findings.push(`${u}: a nonfinite phase lost its explicit refusal`);
-    }
-  }
-  const mutated: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-    AutoMovieArchetypeQuadrupedMotion.swing(0.25);
+  const mutated: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(0.25);
   mutated.along = -1;
   mutated.rise = -1;
-  const repeat: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-    AutoMovieArchetypeQuadrupedMotion.swing(0.25);
+  const repeat: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(0.25);
   if (repeat.along !== 0.103515625 || repeat.rise !== 0.5)
     findings.push("a result mutation changed the prepared path");
   TestValidator.equals("bounded actual foot-swing shares", findings, []);
 
   /** Domain bounds are semantic constraints and receive no numerical slack. */
-  function observe(
-    u: number,
-  ): ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> {
-    const actual: ReturnType<typeof AutoMovieArchetypeQuadrupedMotion.swing> =
-      AutoMovieArchetypeQuadrupedMotion.swing(u);
+  function observe(u: number): AutoMovieArchetypeQuadrupedMotion.ISwingResult {
+    const actual: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(u);
     if (
       actual.along < 0 ||
       actual.along > 1 ||

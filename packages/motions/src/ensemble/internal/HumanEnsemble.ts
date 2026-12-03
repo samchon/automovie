@@ -2,8 +2,6 @@ import { AutoMovieEngineComposition } from "@automovie/engine";
 import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanAttribute,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanPerformer,
@@ -11,27 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "./HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "./HumanAttribute";
-import { HumanEnsembleMembers } from "./HumanEnsembleMembers";
 import { instance } from "./instance";
-
-/*
- * Resolve an ensemble's members.
- * Parameter input: The ensemble.
- * Parameter read: Reads a guide's placed root, when the formation follows a guide:
- * each member's start is its slot at second 0.
- * Returns: The ensemble.
- * When the count, the pool, a distribution, a role or a
- * place cannot be met, naming the ensemble and the axis.
- */
-export function HumanEnsemble(
-  input: IAutoMovieMotionHumanEnsemble.IInput,
-  read?: IAutoMovieMotionHumanFormation.Reader,
-): IAutoMovieMotionHumanEnsemble.IEnsemble {
-  return HumanEnsembleMembers.resolve(input, read);
-}
 
 /*
  * A group of people as one subject: its members resolved from the group's
@@ -107,9 +89,9 @@ export namespace HumanEnsemble {
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
     build: (
       member: IAutoMovieMotionHumanEnsemble.IMember,
-      chain: IAutoMovieMotionHumanChain,
-    ) => IAutoMovieMotionHumanChainCore,
-    seconds?: number,
+      chain: AutoMovieMotionHumanChain,
+    ) => AutoMovieMotionHumanChainCore,
+    duration?: number,
   ): IAutoMovieComposition {
     const full: IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members.filter(
@@ -134,14 +116,14 @@ export namespace HumanEnsemble {
                 f.pool === m.pool &&
                 (f.slot?.block ?? 0) === (m.slot?.block ?? 0),
             );
-          if (template === undefined || seconds === undefined)
+          if (template === undefined || duration === undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "participant",
               performer: m.subject,
               axis: `${ensemble.input.id}.detail`,
               value: m.detail,
               reason:
-                seconds === undefined
+                duration === undefined
                   ? "an instanced member needs the span it lasts"
                   : `no fully performed member of block ${m.slot?.block ?? 0} has ${m.subject}'s body`,
               fix: "give chains the span, and perform at least one member of each body and block in full",
@@ -155,10 +137,15 @@ export namespace HumanEnsemble {
             ).float(0) *
               (Math.round(LAG * instance.RATE) + 1),
           );
-          return AutoMovieMotionHumanChain.subject(m.subject).registered(instance.name, {
-            of: template.subject,
-            duration: seconds,
-            shift,
+          return AutoMovieMotionHumanChain.subject(m.subject).play({
+            name: instance.name,
+            template: instance.prepare,
+            reads: [template.subject],
+            params: {
+              of: template.subject,
+              duration,
+              shift,
+            },
           }).node;
         },
       ),
@@ -166,11 +153,12 @@ export namespace HumanEnsemble {
   }
 
   /*
-   * The most an instanced member lags its template, seconds (provisional: about
-   * one standard deviation of an elite's command latency under the orienting
-   * law, sqrt(25^2 + 40^2) ms, `look.reactionLaw`).
+   * The most an instanced member lags its template, seconds (provisional:
+   * about one standard deviation of a command's latency, the heard reaction
+   * band's mean times its coefficient of variation, 0.183 s x 0.207 = 38 ms,
+   * `motionHumanReaction.BANDS.heard`, which `HumanResponse` draws).
    */
-  export const LAG: number = 0.047;
+  export const LAG: number = 0.038;
 
   /*
    * A member's station in a formation, for the walk family's `station`: its
@@ -189,7 +177,7 @@ export namespace HumanEnsemble {
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
     member: IAutoMovieMotionHumanEnsemble.IMember,
     formation?: IAutoMovieMotionHumanFormation,
-    until?: number,
+    end?: number,
   ): IAutoMovieMotionHumanFormation.IStation {
     const kept: IAutoMovieMotionHumanFormation | undefined =
       formation ?? ensemble.input.formation;
@@ -198,12 +186,11 @@ export namespace HumanEnsemble {
     return {
       formation: kept,
       slot: member.index,
-      ...(until === undefined ? {} : { until }),
+      ...(end === undefined ? {} : { end }),
       dress: {
         bound:
           DRESS *
-          HumanAttribute.effect(
-            HUMAN_ATTRIBUTE_EFFECTS.discipline.dress,
+          HUMAN_ATTRIBUTE_EFFECT_READERS.dress(
             member.attributes.discipline,
             0.5,
           ),
@@ -250,7 +237,7 @@ export namespace HumanEnsemble {
         (m: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
           among?.(m) ?? true,
       );
-    if (!(count >= 0 && count <= admitted.length))
+    if (count < 0 || count > admitted.length)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `${ensemble.input.id}.pick.${name}`,
@@ -282,7 +269,7 @@ export namespace HumanEnsemble {
         return { index: m.index, key: Math.log(u) / w };
       })
       .sort(
-        (a: IPickA, b: IPickB): number => b.key - a.key || a.index - b.index,
+        (a: IPickB, b: IPickB): number => b.key - a.key || a.index - b.index,
       )
       .slice(0, count)
       .map((e: IPickE): number => e.index)
@@ -330,9 +317,10 @@ export namespace HumanEnsemble {
     spec: IAutoMovieMotionHumanEnsemble.IGroupsSpec,
   ): IAutoMovieMotionHumanEnsemble.IGroup[] {
     if (
-      !(spec.share >= 0 && spec.share <= 1) ||
+      spec.share < 0 ||
+      spec.share > 1 ||
       spec.sizes.length === 0 ||
-      spec.sizes.some((s: number): boolean => !(s >= 2))
+      spec.sizes.some((s: number): boolean => s < 2)
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -387,10 +375,6 @@ type IPickE = { index: number };
  */
 type IPickB = { key: number; index: number };
 
-/*
- * The record of `IPickA`'s site.
- */
-type IPickA = { key: number; index: number };
 
 /*
  * The record of `IPickResult`'s site.

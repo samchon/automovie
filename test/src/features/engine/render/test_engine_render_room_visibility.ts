@@ -21,16 +21,17 @@ const OUTSIDE: IAutoMovieVector3 = { x: 50, y: 50, z: 50 };
  * The atelier without any opening or connector, so no sight line joins its
  * rooms.
  */
-const sealed: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+function sealed(): IAutoMovieBuiltEnvironment {
+  return {
     ...drawingEnvironment(),
     openings: [],
     connectors: [],
-  });
+  };
+}
 
 /**
- * `roomVisibility` hides the spaces that no declared sight line can
- * reach from the camera's cell, conservatively.
+ * `roomVisibility` hides the spaces that no declared sight line can reach from
+ * the camera's cell, conservatively.
  *
  * Scenarios, on the atelier (a hall and a roof deck under a building, a stair
  * between them, openings in the hall's wall):
@@ -40,14 +41,19 @@ const sealed: () => IAutoMovieBuiltEnvironment =
  * 2. With no opening and no connector, the roof deck is unreachable from the hall
  *    and is hidden, the hall and its containing site kept.
  * 3. A camera in the roof deck of the sealed atelier hides the hall instead.
- * 4. A camera outside every leaf hides nothing and says why, with no camera space
- *    and an exterior placement.
+ * 4. A camera outside every leaf keeps all spaces visible and returns an exterior
+ *    placement with an inconclusive result.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names connected and sealed interior placements and conservative exterior placement with its reason.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the room-visibility owner with authored atelier connectors or sealed rooms and fixed camera positions, then reads classifications and visibility sets.
+ * @evidence contracts/development/testing.md#independent-expectations A staged stair connects hall and roof deck when present. Removing sight lines separates the leaves while preserving their site. The exterior point belongs to neither leaf and leaves all three recorded spaces visible.
  */
 export function test_engine_render_room_visibility(): void {
-  const connected: IAutoMovieRoomVisibility = AutoMovieEngineScene.autoMovieRoomVisibility({
-    environment: drawingEnvironment(),
-    camera: IN_HALL,
-  });
+  const connected: IAutoMovieRoomVisibility =
+    AutoMovieEngineScene.autoMovieRoomVisibility({
+      environment: drawingEnvironment(),
+      camera: IN_HALL,
+    });
   TestValidator.equals(
     "a connected camera",
     [
@@ -58,28 +64,31 @@ export function test_engine_render_room_visibility(): void {
     ],
     ["hall", "interior", [], null],
   );
-  const apart: IAutoMovieRoomVisibility = AutoMovieEngineScene.autoMovieRoomVisibility({
-    environment: sealed(),
-    camera: IN_HALL,
-  });
+  const apart: IAutoMovieRoomVisibility =
+    AutoMovieEngineScene.autoMovieRoomVisibility({
+      environment: sealed(),
+      camera: IN_HALL,
+    });
   TestValidator.equals(
     "a sealed hall",
     [apart.camera, apart.hidden, apart.visible],
     ["hall", ["roof-deck"], ["hall", "site"]],
   );
-  const deck: IAutoMovieRoomVisibility = AutoMovieEngineScene.autoMovieRoomVisibility({
-    environment: sealed(),
-    camera: IN_DECK,
-  });
+  const deck: IAutoMovieRoomVisibility =
+    AutoMovieEngineScene.autoMovieRoomVisibility({
+      environment: sealed(),
+      camera: IN_DECK,
+    });
   TestValidator.equals(
     "a sealed roof deck",
     [deck.camera, deck.hidden],
     ["roof-deck", ["hall"]],
   );
-  const outside: IAutoMovieRoomVisibility = AutoMovieEngineScene.autoMovieRoomVisibility({
-    environment: drawingEnvironment(),
-    camera: OUTSIDE,
-  });
+  const outside: IAutoMovieRoomVisibility =
+    AutoMovieEngineScene.autoMovieRoomVisibility({
+      environment: drawingEnvironment(),
+      camera: OUTSIDE,
+    });
   TestValidator.predicate(
     "an exterior camera",
     outside.camera === null &&

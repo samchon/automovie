@@ -1,9 +1,12 @@
-import type { IAutoMovieMark } from "@automovie/interface";
+import type {
+  IAutoMovieMark,
+  IAutoMovieMarkPolyline,
+} from "@automovie/interface";
 
 /** A mark's polyline shape, refusing a mark of another shape. */
 export function readMarkPolyline(
   mark: IAutoMovieMark | undefined,
-): IAutoMovieMark.IPolyline {
+): IAutoMovieMarkPolyline {
   if (mark === undefined || mark.shape.type !== "polyline")
     throw new Error("Expected a mark of polyline");
   return mark.shape;

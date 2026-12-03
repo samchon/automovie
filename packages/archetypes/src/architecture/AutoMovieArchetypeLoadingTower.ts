@@ -1,26 +1,29 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeLoadingTowerData } from "./internal/AutoMovieArchetypeLoadingTowerData";
 
-/** Creates a deterministic loading tower fixture and exposes its construction parameters. */
+/**
+ * Creates a deterministic loading tower fixture and exposes its construction
+ * parameters.
+ */
 export namespace AutoMovieArchetypeLoadingTower {
   /**
-   * A fictional timber loading tower with fixed wheel faces and a stage gangway.
+   * A fictional timber loading tower with fixed wheel faces and a stage
+   * gangway.
    *
-   * The scene origin lies at floor level under the middle of the tower. The rear
-   * boarding area projects along `-Z`. The upper platform opens through the front
-   * doorway onto the level gangway along `+Z`.
+   * The scene origin lies at floor level under the middle of the tower. The
+   * rear boarding area projects along `-Z`. The upper platform opens through
+   * the front doorway onto the level gangway along `+Z`.
    *
    * @param params Dimensions the author fixes, and an optional scene id.
-   * @param seed Seed for dimensions left free, or the band midpoints when absent.
+   * @param seed Seed for dimensions left free, or the band midpoints when
+   *   absent.
    * @returns The fixed scenery and its model-local staging contacts.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
@@ -47,6 +50,7 @@ export namespace AutoMovieArchetypeLoadingTower {
       id: params.id,
       name: "loading tower",
       material: "composite",
+      acoustic: "metal",
       draw,
     });
     const timber: string = "#71503a";
@@ -60,13 +64,13 @@ export namespace AutoMovieArchetypeLoadingTower {
     const openingHeight: number = 2.05;
 
     // Contact rectangles are the top faces of the corresponding slabs.
-    const slab = (
+    function slab(
       id: Exclude<AutoMovieArchetypeLoadingTower.Affordance, "door">,
       width: number,
       depth: number,
       y: number,
       z: number,
-    ): void => {
+    ): void {
       builder.box(
         id,
         AutoMovieEngineVector3.create(width, thickness, depth),
@@ -76,12 +80,14 @@ export namespace AutoMovieArchetypeLoadingTower {
       builder.affordance({
         id,
         kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, y, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, y, z),
+        ),
         extent: null,
         width,
         depth,
       });
-    };
+    }
     slab("boarding", openingWidth, 0.85, boardingY, -front - 0.85 / 2);
     slab("platform", d.width - 2 * thickness, d.depth, d.platformHeight, 0);
     slab(
@@ -94,7 +100,11 @@ export namespace AutoMovieArchetypeLoadingTower {
 
     builder.box(
       "lower-floor",
-      AutoMovieEngineVector3.create(d.width - 2 * thickness, thickness, d.depth),
+      AutoMovieEngineVector3.create(
+        d.width - 2 * thickness,
+        thickness,
+        d.depth,
+      ),
       AutoMovieEngineVector3.create(0, boardingY - thickness / 2, 0),
       { color: floor },
     );
@@ -109,7 +119,11 @@ export namespace AutoMovieArchetypeLoadingTower {
       builder.box(
         `lower-side-${suffix}`,
         AutoMovieEngineVector3.create(thickness, lowerHeight, d.depth),
-        AutoMovieEngineVector3.create(side * sideX, boardingY + lowerHeight / 2, 0),
+        AutoMovieEngineVector3.create(
+          side * sideX,
+          boardingY + lowerHeight / 2,
+          0,
+        ),
         { color: timber },
       );
       builder.box(
@@ -169,7 +183,11 @@ export namespace AutoMovieArchetypeLoadingTower {
     builder.box(
       "front-panel",
       AutoMovieEngineVector3.create(d.width, lowerHeight, thickness),
-      AutoMovieEngineVector3.create(0, boardingY + lowerHeight / 2, front - thickness / 2),
+      AutoMovieEngineVector3.create(
+        0,
+        boardingY + lowerHeight / 2,
+        front - thickness / 2,
+      ),
       { color: timber },
     );
     builder.box(
@@ -197,8 +215,19 @@ export namespace AutoMovieArchetypeLoadingTower {
 
   /* Dimensions and staging contacts of {@link AutoMovieArchetypeLoadingTower}. */
   /**
-   * Foot support on the rear boarding slab, upper platform and gangway, plus
-   * the front doorway passage.
+   * The affordance ids, each an unrotated frame with `+Y` up:
+   *
+   * - `boarding`: the rear boarding slab's top behind the tower, 0.35 m above the
+   *   floor, a surface 0.85 m deep along `-Z` and the doorway's width (56% of
+   *   the tower's `width`) across, where performers wait to climb in.
+   * - `platform`: the upper floor's top inside the tower at `platformHeight`, a
+   *   surface the inside width across and the tower's `depth` deep.
+   * - `gangway`: the level gangway's top in front of the doorway at
+   *   `platformHeight`, a surface the doorway's width across and `gangwayDepth`
+   *   long along `+Z`, where performers cross out.
+   * - `door`: the front doorway between the platform and the gangway, an aperture
+   *   at the platform's height in the tower's front plane, the doorway's width
+   *   across and 2.05 m tall.
    */
   export type Affordance = "boarding" | "platform" | "gangway" | "door";
 

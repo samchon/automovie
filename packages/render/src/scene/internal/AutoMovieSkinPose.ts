@@ -55,13 +55,7 @@ export class AutoMovieSkinPose {
   /*
    * Rest sphere and weighted joints of a geometry at its attribute versions.
    */
-  private rest: {
-    geometry: THREE.BufferGeometry | null;
-    version: string;
-    centre: THREE.Vector3;
-    radius: number;
-    used: Int32Array;
-  } = {
+  private rest: IRest = {
     geometry: null,
     version: "",
     centre: new THREE.Vector3(),
@@ -122,23 +116,21 @@ export class AutoMovieSkinPose {
         ? this.key
         : new Float64Array(size);
     let same: boolean = key === this.key;
-    const put: (at: number, value: number) => void = (
-      at: number,
-      value: number,
-    ): void => {
+    function put(at: number, value: number): void {
       if (key[at] !== value) {
         key[at] = value;
         same = false;
       }
-    };
+    }
     put(0, AutoMovieSkinBlend.versionOf(position));
     put(1, indices.version);
     put(2, weights.version);
     influences.forEach((value: number, i: number): void => put(3 + i, value));
     let at: number = 3 + influences.length;
     for (const slot of this.used) {
-      AutoMovieSkinPose.joint(mesh, slot, t, slot * STRIDE);
-      for (let e: number = 0; e < 16; ++e) put(at++, t[slot * STRIDE + e]!);
+      AutoMovieSkinPose.joint(mesh, slot, t, slot * AutoMovieSkinBlend.STRIDE);
+      for (let e: number = 0; e < 16; ++e)
+        put(at++, t[slot * AutoMovieSkinBlend.STRIDE + e]!);
     }
     this.key = key;
     this.stale = false;
@@ -183,10 +175,17 @@ export class AutoMovieSkinPose {
         py = position.getY(v);
         pz = position.getZ(v);
       }
-      const a: number = (s !== null ? s[v * 4]! : indices.getX(v)) * STRIDE;
-      const b: number = (s !== null ? s[v * 4 + 1]! : indices.getY(v)) * STRIDE;
-      const c: number = (s !== null ? s[v * 4 + 2]! : indices.getZ(v)) * STRIDE;
-      const d: number = (s !== null ? s[v * 4 + 3]! : indices.getW(v)) * STRIDE;
+      const a: number =
+        (s !== null ? s[v * 4]! : indices.getX(v)) * AutoMovieSkinBlend.STRIDE;
+      const b: number =
+        (s !== null ? s[v * 4 + 1]! : indices.getY(v)) *
+        AutoMovieSkinBlend.STRIDE;
+      const c: number =
+        (s !== null ? s[v * 4 + 2]! : indices.getZ(v)) *
+        AutoMovieSkinBlend.STRIDE;
+      const d: number =
+        (s !== null ? s[v * 4 + 3]! : indices.getW(v)) *
+        AutoMovieSkinBlend.STRIDE;
       const wa: number = w !== null ? w[v * 4]! : weights.getX(v);
       const wb: number = w !== null ? w[v * 4 + 1]! : weights.getY(v);
       const wc: number = w !== null ? w[v * 4 + 2]! : weights.getZ(v);
@@ -315,8 +314,8 @@ export class AutoMovieSkinPose {
     const t: Float64Array = AutoMovieSkinPose.table(mesh.skeleton.bones.length);
     const images: THREE.Vector3[] = [];
     for (const slot of used) {
-      AutoMovieSkinPose.joint(mesh, slot, t, slot * STRIDE);
-      _matrix.fromArray(t, slot * STRIDE);
+      AutoMovieSkinPose.joint(mesh, slot, t, slot * AutoMovieSkinBlend.STRIDE);
+      _matrix.fromArray(t, slot * AutoMovieSkinBlend.STRIDE);
       images.push(this.rest.centre.clone().applyMatrix4(_matrix));
     }
     let anchor: number = 0;
@@ -339,14 +338,18 @@ export class AutoMovieSkinPose {
       for (const k of used)
         for (const l of used) {
           const dot: number = Math.abs(
-            t[k * STRIDE + 16]! * t[l * STRIDE + 16]! +
-              t[k * STRIDE + 17]! * t[l * STRIDE + 17]! +
-              t[k * STRIDE + 18]! * t[l * STRIDE + 18]! +
-              t[k * STRIDE + 19]! * t[l * STRIDE + 19]!,
+            t[k * AutoMovieSkinBlend.STRIDE + 16]! *
+              t[l * AutoMovieSkinBlend.STRIDE + 16]! +
+              t[k * AutoMovieSkinBlend.STRIDE + 17]! *
+                t[l * AutoMovieSkinBlend.STRIDE + 17]! +
+              t[k * AutoMovieSkinBlend.STRIDE + 18]! *
+                t[l * AutoMovieSkinBlend.STRIDE + 18]! +
+              t[k * AutoMovieSkinBlend.STRIDE + 19]! *
+                t[l * AutoMovieSkinBlend.STRIDE + 19]!,
           );
           if (dot < least) least = dot;
         }
-      if (!(least > MINIMUM_ALIGNMENT)) return false;
+      if (least <= MINIMUM_ALIGNMENT) return false;
       spread /= least;
     }
     sphere.center.copy(images[anchor]!);
@@ -383,23 +386,26 @@ export class AutoMovieSkinPose {
     const tx: number = e[12]!;
     const ty: number = e[13]!;
     const tz: number = e[14]!;
-    const { x, y, z, w }: THREE.Quaternion = _rotation;
-    out[offset + 16] = x;
-    out[offset + 17] = y;
-    out[offset + 18] = z;
-    out[offset + 19] = w;
-    out[offset + 20] = 0.5 * (tx * w + ty * z - tz * y);
-    out[offset + 21] = 0.5 * (-tx * z + ty * w + tz * x);
-    out[offset + 22] = 0.5 * (tx * y - ty * x + tz * w);
-    out[offset + 23] = 0.5 * (-tx * x - ty * y - tz * z);
+    out[offset + 16] = _rotation.x;
+    out[offset + 17] = _rotation.y;
+    out[offset + 18] = _rotation.z;
+    out[offset + 19] = _rotation.w;
+    out[offset + 20] =
+      0.5 * (tx * _rotation.w + ty * _rotation.z - tz * _rotation.y);
+    out[offset + 21] =
+      0.5 * (-tx * _rotation.z + ty * _rotation.w + tz * _rotation.x);
+    out[offset + 22] =
+      0.5 * (tx * _rotation.y - ty * _rotation.x + tz * _rotation.w);
+    out[offset + 23] =
+      0.5 * (-tx * _rotation.x - ty * _rotation.y - tz * _rotation.z);
   }
 
   /*
    * The shared joint table, grown to at least `bones` entries.
    */
   private static table(bones: number): Float64Array {
-    if (scratch.length < bones * STRIDE)
-      scratch = new Float64Array(bones * STRIDE);
+    if (scratch.length < bones * AutoMovieSkinBlend.STRIDE)
+      scratch = new Float64Array(bones * AutoMovieSkinBlend.STRIDE);
     return scratch;
   }
 }
@@ -423,8 +429,6 @@ export namespace AutoMovieSkinPose {
   }
 }
 
-const STRIDE: number = AutoMovieSkinBlend.STRIDE;
-
 /*
  * Least pairwise |q_k . q_l| the joint-only sphere accepts; below it the bound
  * is too loose and the vertices decide.
@@ -440,3 +444,11 @@ const IDENTITY: THREE.Matrix4 = new THREE.Matrix4();
 const _matrix: THREE.Matrix4 = new THREE.Matrix4();
 const _rotation: THREE.Quaternion = new THREE.Quaternion();
 const _point: THREE.Vector3 = new THREE.Vector3();
+
+interface IRest {
+  geometry: THREE.BufferGeometry | null;
+  version: string;
+  centre: THREE.Vector3;
+  radius: number;
+  used: Int32Array;
+}

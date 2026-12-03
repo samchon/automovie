@@ -1,7 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanRangeLevel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -12,32 +17,36 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanRange,
   IAutoMovieMotionHumanStretch,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanLegPhrase } from "../../compose/internal/AutoMovieMotionHumanLegPhrase";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanHeadTilt } from "../../compose/internal/humanHeadTilt";
+import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { motionClock } from "../../compose/internal/motionClock";
+import { motionManner } from "../../compose/internal/motionManner";
 import { stretchCrossBody } from "./stretchCrossBody";
 import { stretchHoldClock } from "./stretchHoldClock";
 import { stretchOverheadPlace } from "./stretchOverheadPlace";
 import { stretchQuadriceps } from "./stretchQuadriceps";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,
@@ -81,17 +90,19 @@ export namespace stretch {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      stretch: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "stretch", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
    * How far into the range: `mild` half and `moderate` deep.
    */
   export const INTENSITY: Readonly<
-    Record<INTENSITYEntryItem, IAutoMovieMotionHumanRange.Level>
+    Record<INTENSITYEntryItem, AutoMovieMotionHumanRangeLevel>
   > = { mild: "half", moderate: "deep" };
 
   /*
@@ -123,8 +134,8 @@ export namespace stretch {
     hold: number,
     modifiers: IAutoMovieMotionManner.IModifiers,
   ): IAutoMovieMotionClock {
-    const timed: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const timed: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: ENTER,
         attack: 0,
         hold,
@@ -132,21 +143,21 @@ export namespace stretch {
       }),
       modifiers,
     );
-    const clock: IAutoMovieMotionClock = motionClock(timed.duration, [
+    const clock: IAutoMovieMotionClock = motionClock(timed.end, [
       ...timed.instants,
-      { name: "enter", seconds: 0 },
-      { name: "reachEnd", seconds: timed.at("ready") },
-      { name: "release", seconds: timed.at("relax") },
+      { name: "enter", time: 0 },
+      { name: "reachEnd", time: timed.time("ready") },
+      { name: "release", time: timed.time("relax") },
 
       // A one-leg pose takes its weight onto the standing foot before the
       // other foot leaves the floor, and sets that foot down before it
       // takes the weight back (a support is released only after the next
       // one bears): the hips shift over the first half of the entry and
       // the foot lifts over the second, and the release runs the other way.
-      { name: "shifted", seconds: timed.at("ready") / 2 },
+      { name: "shifted", time: timed.time("ready") / 2 },
       {
         name: "lowered",
-        seconds: (timed.at("relax") + timed.duration) / 2,
+        time: (timed.time("relax") + timed.end) / 2,
       },
     ]);
     return clock;
@@ -162,19 +173,20 @@ export namespace stretch {
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanStretch.IParams = context.params;
     const hold: number = p.hold ?? HOLD;
-    HumanBound.least("hold", hold, 0, "s");
-    const level: IAutoMovieMotionHumanRange.Level =
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+    const level: AutoMovieMotionHumanRangeLevel =
       INTENSITY[p.depth ?? "moderate"];
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
     );
     const clock: IAutoMovieMotionClock = timetable(hold, modifiers);
-    const build = (
+    function build(
       local: IAutoMovieMotionClock,
       prepared: boolean = false,
-    ): IAutoMovieMotionHumanActionPlan =>
-      compose(context, p, modifiers, level, local, prepared);
+    ): IAutoMovieMotionHumanActionPlan {
+      return compose(context, p, modifiers, level, local, prepared);
+    }
     return stretchHoldClock.plan(context, clock, build);
   }
 
@@ -185,18 +197,16 @@ export namespace stretch {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
     p: IAutoMovieMotionHumanStretch.IParams,
     modifiers: IAutoMovieMotionManner.IModifiers,
-    level: IAutoMovieMotionHumanRange.Level,
+    level: AutoMovieMotionHumanRangeLevel,
     clock: IAutoMovieMotionClock,
     prepared: boolean,
   ): IAutoMovieMotionHumanActionPlan {
     const body = context.body;
     const m = body.measure;
-    const weight: (seconds: number) => number =
-      motionClock.prepareEnvelope(
-        clock,
-        ["start", "ready"],
-        ["relax", "end"],
-      );
+    const weight: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const side: AutoMovieHumanSide = p.side ?? "right";
     const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
@@ -205,16 +215,10 @@ export namespace stretch {
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
     };
-    const forward: IAutoMovieVector3 = HumanFrame.point(frame, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
-    const leftward: IAutoMovieVector3 = HumanFrame.point(frame, {
-      x: 1,
-      y: 0,
-      z: 0,
-    });
+    const framePoint: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(frame);
+    const forward: IAutoMovieVector3 = framePoint({ x: 0, y: 0, z: 1 });
+    const leftward: IAutoMovieVector3 = framePoint({ x: 1, y: 0, z: 0 });
     const stance: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -228,128 +232,130 @@ export namespace stretch {
         rotation: context.entry.feet.right.rotation,
       },
     };
-    const rest = (
+    function rest(
       s: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      AutoMovieMotionHumanArm.angles(context.entry.pose, s);
+    ): IAutoMovieMotionHumanArmAngles.IAngles {
+      return prepareHumanArmAnglesAngles(s)(context.entry.pose);
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-    let contacts: IAutoMovieMotionHumanContactWindow[] =
-      AutoMovieMotionHumanBase.plants();
-    const facing = (
+    let contacts: IAutoMovieMotionHumanContactWindow[] = humanBasePlants();
+    function facing(
       posture: IAutoMovieMotionHumanPosture,
       local: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        local,
-      );
+    ): IAutoMovieVector3 {
+      return prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(local);
+    }
 
     // The hips carried over the standing foot, for the one-leg poses.
-    const over = (standing: AutoMovieHumanSide): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(
+    function over(standing: AutoMovieHumanSide): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.scale(
         leftward,
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(stance[standing].ankle, entry.root),
           leftward,
         ),
       );
-    const balance = (
+    }
+    function balance(
       standing: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanPrimitive => {
+    ): IAutoMovieMotionHumanPrimitive {
       const offset: IAutoMovieVector3 = over(standing);
-      const envelope: (seconds: number) => number =
-        motionClock.prepareEnvelope(
-          clock,
-          ["start", "shifted"],
-          ["lowered", "end"],
-        );
+      const envelope: (t: number) => number = clock.envelope(
+        ["start", "shifted"],
+        ["lowered", "end"],
+      );
       return {
         channels: ["root"],
         reads: ["root"],
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => ({
           ...posture,
           root: AutoMovieEngineVector3.add(
             posture.root,
-            AutoMovieEngineVector3.scale(offset, envelope(seconds)),
+            AutoMovieEngineVector3.scale(offset, envelope(t)),
           ),
         }),
       };
-    };
-    const raising: (seconds: number) => number =
-      motionClock.prepareEnvelope(
-        clock,
-        ["shifted", "reachEnd"],
-        ["release", "lowered"],
-      );
-    const lifted: (
+    }
+    const raising: (t: number) => number = clock.envelope(
+      ["shifted", "reachEnd"],
+      ["release", "lowered"],
+    );
+    function lifted(
       placement: IAutoMovieMotionHumanFoot.IPlacement,
-    ) => IAutoMovieMotionHumanPrimitive = (
-      placement: IAutoMovieMotionHumanFoot.IPlacement,
-    ): IAutoMovieMotionHumanPrimitive => {
-      const lift: ReturnType<
-        typeof AutoMovieMotionHumanLegPhrase.prepareBetween
-      > = AutoMovieMotionHumanLegPhrase.prepareBetween(stance[side], placement);
-      return AutoMovieMotionHumanLeg.place({
+    ): IAutoMovieMotionHumanPrimitive {
+      const between: ReturnType<typeof prepareHumanLegPhraseBetween> =
+        prepareHumanLegPhraseBetween(stance[side], placement);
+      return placeHumanLeg({
         body,
         side,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         placement: (
           _: IAutoMovieMotionHumanPosture,
-          seconds: number,
-        ): IAutoMovieMotionHumanFoot.IPlacement => lift(raising(seconds)),
-        planted: (seconds: number): boolean => raising(seconds) <= 0,
+          t: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => between(raising(t)),
+        planted: (t: number): boolean => raising(t) <= 0,
       });
-    };
+    }
 
     // The standing foot bears throughout; the lifted one until it leaves the
     // floor and again once it is set down.
-    const standingOn: (
+    function standingOn(
       standing: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanContactWindow[] = (
-      standing: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanContactWindow[] => [
-      {
-        part: `${standing}Foot`,
-        kind: "plant",
-        from: 0,
-        to: 1,
-        support: { kind: "ground" },
-      },
-      {
-        part: `${side}Foot`,
-        kind: "plant",
-        from: 0,
-        to: clock.at("shifted") / clock.duration,
-        support: { kind: "ground" },
-      },
-      {
-        part: `${side}Foot`,
-        kind: "plant",
-        from: clock.at("lowered") / clock.duration,
-        to: 1,
-        support: { kind: "ground" },
-      },
-    ];
-    const hip: IAutoMovieVector3 = HumanFrame.point(
-      { origin: AutoMovieEngineVector3.add(entry.root, over(other)), yaw: entry.yaw },
-      body.rest.get(`${side}UpperLeg`)!,
+    ): IAutoMovieMotionHumanContactWindow[] {
+      return [
+        {
+          part: standing === "left" ? "leftFoot" : "rightFoot",
+          kind: "plant",
+          start: 0,
+          end: 1,
+          support: { kind: "ground" },
+        },
+        {
+          part: side === "left" ? "leftFoot" : "rightFoot",
+          kind: "plant",
+          start: 0,
+          end: clock.time("shifted") / clock.end,
+          support: { kind: "ground" },
+        },
+        {
+          part: side === "left" ? "leftFoot" : "rightFoot",
+          kind: "plant",
+          start: clock.time("lowered") / clock.end,
+          end: 1,
+          support: { kind: "ground" },
+        },
+      ];
+    }
+    const overOther: IAutoMovieVector3 = over(other);
+    const hip: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: AutoMovieEngineVector3.add(entry.root, overOther),
+      yaw: entry.yaw,
+    })(
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ]!,
     );
 
     switch (p.kind) {
       case "neckSide":
         primitives.push(
-          AutoMovieMotionHumanHead.tilt(
+          humanHeadTilt(
             clock,
             ["start", "ready"],
             ["relax", "end"],
             -sign *
-              AutoMovieMotionHumanRange.degrees("neck", "abduction", level) *
+              prepareHumanRangeDegrees("neck", "abduction")(level) *
               modifiers.extent,
           ),
         );
@@ -359,40 +365,42 @@ export namespace stretch {
           ...stretchCrossBody.arms({
             body,
             side,
-            duration: clock.duration,
+            duration: clock.end,
             rest,
             weight,
             forward,
+            yaw: entry.yaw,
           }),
         );
         break;
       case "overheadSide": {
         // The bend is the spine's: a pelvis rolled with it would take the
         // hip joints off the planted legs.
-        const bend = (bone: ComposeBendBone): [number, number, number] => [
-          0,
-          -sign *
-            AutoMovieMotionHumanRange.degrees(bone, "abduction", level) *
-            modifiers.extent,
-          0,
-        ];
+        const abduction: Record<
+          ComposeBendBone,
+          ReturnType<typeof prepareHumanRangeDegrees>
+        > = {
+          spine: prepareHumanRangeDegrees("spine", "abduction"),
+          chest: prepareHumanRangeDegrees("chest", "abduction"),
+        };
+        function bend(bone: ComposeBendBone): [number, number, number] {
+          return [0, -sign * abduction[bone](level) * modifiers.extent, 0];
+        }
         primitives.push(
-          AutoMovieMotionHumanJoints.pulse(
-            clock,
-            ["start", "ready"],
-            ["relax", "end"],
-            { spine: bend("spine"), chest: bend("chest") },
-          ),
+          humanJointsPulse(clock, ["start", "ready"], ["relax", "end"], {
+            spine: bend("spine"),
+            chest: bend("chest"),
+          }),
         );
         const place: ReturnType<typeof stretchOverheadPlace> =
           stretchOverheadPlace(body, entry, prepared);
         for (const s of ["left", "right"] as const)
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side: s,
-              from: 0,
-              to: clock.duration,
+              start: 0,
+              end: clock.end,
               rest: rest(s),
               weight,
               place: place(s),
@@ -406,26 +414,28 @@ export namespace stretch {
           body,
           side,
           hip,
-          shoulder: AutoMovieMotionHumanPlaced.joint(
+          shoulder: prepareHumanPlacedJoint(
             body,
-            { ...entry, root: AutoMovieEngineVector3.add(entry.root, over(other)) },
-            `${side}UpperArm`,
-          ),
+            side === "left" ? "leftUpperArm" : "rightUpperArm",
+          )({
+            ...entry,
+            root: AutoMovieEngineVector3.add(entry.root, overOther),
+          }),
           forward,
           least: KNEE,
         });
         const placement: IAutoMovieMotionHumanFoot.IPlacement = {
           ankle,
-          rotation: HumanFoot.rotation(entry.yaw, -60),
+          rotation: HumanFootRotation(entry.yaw, -60),
         };
         primitives.push(
           balance(other),
           lifted(placement),
-          ...AutoMovieMotionHumanPlaced.arm({
+          ...humanPlacedArm({
             body,
             side,
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             rest: rest(side),
             weight,
             surface: "grip",
@@ -441,42 +451,50 @@ export namespace stretch {
         break;
       }
       case "tree": {
-        const calf: IAutoMovieVector3 = AutoMovieEngineVector3.add(stance[other].ankle, {
-          x: 0,
-          y: 0.6 * m.shank,
-          z: 0,
-        });
+        const calf: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          stance[other].ankle,
+          {
+            x: 0,
+            y: 0.6 * m.shank,
+            z: 0,
+          },
+        );
         const placement: IAutoMovieMotionHumanFoot.IPlacement = {
           ankle: AutoMovieEngineVector3.add(
             calf,
-            AutoMovieEngineVector3.scale(leftward, sign * (m.shankRadius + m.ankleHeight)),
+            AutoMovieEngineVector3.scale(
+              leftward,
+              sign * (m.shankRadius + m.ankleHeight),
+            ),
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(forward, sign * 90),
-            HumanFoot.rotation(entry.yaw - sign * 45, 0),
+            AutoMovieEngineQuaternion.prepareAxisAngle(forward)(sign * 90),
+            HumanFootRotation(entry.yaw - sign * 45, 0),
           ),
         };
         primitives.push(balance(other), lifted(placement));
         for (const s of ["left", "right"] as const) {
-          const pad: number = AutoMovieMotionHumanTouchEffector.pad(body, s, {
+          const pad: number = prepareHumanTouchEffectorPad(body, s)({
             surface: "palm",
             shape: "flat",
           });
+          const gridAt: ReturnType<typeof prepareHumanPlacedGrid> =
+            prepareHumanPlacedGrid(body, s, {
+              height: "chest",
+              lateral: "centre",
+              distance: "near",
+            });
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side: s,
-              from: 0,
-              to: clock.duration,
+              start: 0,
+              end: clock.end,
               rest: rest(s),
               weight,
               place: (posture: IAutoMovieMotionHumanPosture) => ({
                 point: AutoMovieEngineVector3.add(
-                  AutoMovieMotionHumanPlaced.grid(body, posture, s, {
-                    height: "chest",
-                    lateral: "centre",
-                    distance: "near",
-                  }),
+                  gridAt(posture),
                   facing(posture, {
                     x: (s === "left" ? 1 : -1) * pad,
                     y: 0,
@@ -499,7 +517,7 @@ export namespace stretch {
       }
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
       contact: "reachEnd",

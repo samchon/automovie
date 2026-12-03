@@ -1,6 +1,8 @@
 import type { IAutoMovieConstructionAxis } from "../construction/IAutoMovieConstructionAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieHumanSectionSite } from "./IAutoMovieHumanSectionSite";
+import type { IAutoMovieHumanSectionSourceDoublePole } from "./IAutoMovieHumanSectionSourceDoublePole";
+import type { IAutoMovieHumanSectionSourceSinglePole } from "./IAutoMovieHumanSectionSourceSinglePole";
 
 /** What a part is built from. */
 export interface IAutoMovieHumanSectionSource {
@@ -8,10 +10,10 @@ export interface IAutoMovieHumanSectionSource {
   name: string;
 
   /**
-   * The part's axis as the construction tree's record, metres; the operator's
+   * The part's axis as the construction tree's record, metres. The operator's
    * frame is the engine's own reading of it
-   * (`AutoMovieEngineConstructionViews.frame`), so the part lofted here is the part
-   * the tree realizes.
+   * (`AutoMovieEngineConstructionViews.frame`), so the part lofted here is the
+   * part the tree realizes.
    */
   axis: IAutoMovieConstructionAxis;
 
@@ -78,32 +80,15 @@ export interface IAutoMovieHumanSectionSource {
   gap: number;
 }
 
+/** Pole variants and end jets of a section source. */
 export namespace IAutoMovieHumanSectionSource {
-  export type IPole = ISinglePole | IDoublePole;
+  /** A closing point below or above the sites, or one at each end. */
+  export type IPole =
+    | IAutoMovieHumanSectionSourceSinglePole
+    | IAutoMovieHumanSectionSourceDoublePole;
 
-  export type ISinglePole = {
-    /**
-     * Discriminant selecting the lower end, upper end, or both ends of the
-     * source axis.
-     */
-    end: "bottom" | "top";
-    /** Physical station along this part's declared source axis, millimetres. */
-    station: number;
-  };
-
-  export interface IDoublePole {
-    /**
-     * Discriminant selecting the lower end, upper end, or both ends of the
-     * source axis.
-     */
-    end: "both";
-    /** Lower pole station along the physical source axis, millimetres. */
-    bottom: number;
-    /** Upper pole station along the physical source axis, millimetres. */
-    top: number;
-  }
-
-  export type IPoleJets<T> = {
+  /** Jets at the closing knots of a source. */
+  export interface IPoleJets<T> {
     /**
      * Optional jets at the lower pole, in the whole source's normalized
      * parameter and the parent scalar's units.
@@ -114,5 +99,5 @@ export namespace IAutoMovieHumanSectionSource {
      * parameter and the parent scalar's units.
      */
     top?: T;
-  };
+  }
 }

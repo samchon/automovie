@@ -19,7 +19,7 @@ export namespace IAutoMovieDescribeSubject {
    * is not a whole number of members, throws an `Error`; so does an addressed
    * instance its set cannot regenerate.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Rank of the first member to name, defaulting to the first.
      *
@@ -28,5 +28,5 @@ export namespace IAutoMovieDescribeSubject {
      * computed would otherwise be told it had read everything.
      */
     memberOffset?: number;
-  };
+  }
 }

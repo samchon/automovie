@@ -1,10 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { EquineBodyPose } from "./EquineBodyPose";
 import type { EquineStanceRows } from "./EquineStanceRows";
@@ -21,6 +24,32 @@ import type { EquineStanceRows } from "./EquineStanceRows";
  * that the centre of mass projects inside the support.
  */
 export namespace EquineStanceSupport {
+  /** Prepare a hoof's straight swing with the rows' half-sine rise. */
+  export function prepareArc(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+    lift: number,
+  ): (share: number) => IAutoMovieVector3 {
+    const between: (share: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
+    return (share: number): IAutoMovieVector3 => {
+      const point: IAutoMovieVector3 = between(share);
+      return { ...point, y: point.y + lift * Math.sin(Math.PI * share) };
+    };
+  }
+  /*
+   * The stance standing still in a state. It lives below the row dispatcher
+   * so the rows it dispatches to read it without importing the dispatcher.
+   * Parameter state: The state.
+   * Returns: Every hoof on its anchor under the state's trunk.
+   */
+  export function still(state: EquineStanceRows.IState): EquineBodyPose.IGoal {
+    return {
+      trunk: state.trunk,
+      limbs: placed(state.anchors),
+    };
+  }
+
   /*
    * Four hooves on their anchors at zero fold.
    * Parameter anchors: Each hoof's terminal endpoint, base model space.
@@ -31,13 +60,15 @@ export namespace EquineStanceSupport {
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
     >,
   ): Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineBodyPose.Limb> {
-    const one = (
+    function one(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): EquineBodyPose.IPlaced => ({
-      kind: "placed",
-      anchor: anchors[limb],
-      fold: 0,
-    });
+    ): EquineBodyPose.IPlaced {
+      return {
+        kind: "placed",
+        anchor: anchors[limb],
+        fold: 0,
+      };
+    }
     return {
       leftFore: one("leftFore"),
       rightFore: one("rightFore"),
@@ -103,8 +134,7 @@ export namespace EquineStanceSupport {
         z: 1,
       },
     );
-    return AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
     );
   }
@@ -124,43 +154,21 @@ export namespace EquineStanceSupport {
   }
 
   /*
-   * A point on a lifted hoof path between two places: their blend raised by a
-   * half-sine of the given height.
-   * Parameter from: The place at share 0, metres.
-   * Parameter to: The place at share 1, metres.
-   * Parameter share: The share.
-   * Parameter height: The path's rise at its middle, metres.
-   * Returns: The point.
-   */
-  export function arc(
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-    share: number,
-    height: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(from, to, share), {
-      x: 0,
-      y: height * Math.sin(Math.PI * share),
-      z: 0,
-    });
-  }
-
-  /*
-   * Two trunk motions of one rotation blended by their translations.
+   * Prepare the translation between two trunk motions under the target rotation.
    * Parameter from: The motion at share 0.
    * Parameter to: The motion at share 1.
-   * Parameter share: The share.
-   * Returns: The blended motion.
+   * Returns: The motion at the current blend share.
    */
-  export function blend(
+  export function prepareBlend(
     from: AutoMovieArchetypeFrame.IMotion,
     to: AutoMovieArchetypeFrame.IMotion,
-    share: number,
-  ): AutoMovieArchetypeFrame.IMotion {
-    return {
+  ): (share: number) => AutoMovieArchetypeFrame.IMotion {
+    const translation: (share: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.translation, to.translation);
+    return (share: number): AutoMovieArchetypeFrame.IMotion => ({
       rotation: to.rotation,
-      translation: AutoMovieEngineVector3.lerp(from.translation, to.translation, share),
-    };
+      translation: translation(share),
+    });
   }
 
   /*
@@ -200,7 +208,7 @@ export namespace EquineStanceSupport {
     for (let k: number = 0; k < 3; k++) {
       const a: IAutoMovieVector3 = corners[k]!;
       const b: IAutoMovieVector3 = corners[(k + 1) % 3]!;
-      const inward = (p: IAutoMovieVector3): number => {
+      function inward(p: IAutoMovieVector3): number {
         const ex: number = b.x - a.x;
         const ez: number = b.z - a.z;
         const side: number =
@@ -208,7 +216,7 @@ export namespace EquineStanceSupport {
         return (
           (side * (ex * (p.z - a.z) - ez * (p.x - a.x))) / Math.hypot(ex, ez)
         );
-      };
+      }
       const inside: number = inward(middle);
       const there: number = inward(centre);
       if (there < MARGIN)

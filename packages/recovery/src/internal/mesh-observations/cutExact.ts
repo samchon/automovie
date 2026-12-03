@@ -1,6 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieMeshPlaneContour,
   IAutoMovieMeshPlaneCut,
+  IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
 import { prepareCutExact } from "./prepareCutExact";
@@ -17,11 +20,11 @@ import { prepareCutExact } from "./prepareCutExact";
  * origin.
  */
 export function cutExact(
-  skin: Parameters<IAutoMovieMeshPlaneCut.Operation>[0],
-  plane: Parameters<IAutoMovieMeshPlaneCut.Operation>[1],
-  select?: Parameters<IAutoMovieMeshPlaneCut.Operation>[2],
-  chart?: Parameters<IAutoMovieMeshPlaneCut.Operation>[3],
-): ReturnType<IAutoMovieMeshPlaneCut.Operation> {
+  skin: IAutoMovieRecoveryIndexedMesh,
+  plane: IAutoMoviePlaneFrame,
+  select?: ((triangle: number) => boolean) | undefined,
+  chart?: IAutoMovieMeshPlaneCut.IScalarChart,
+): IAutoMovieMeshPlaneContour[] {
   const heights: readonly number[] =
     chart?.heights ??
     skin.vertices.map(

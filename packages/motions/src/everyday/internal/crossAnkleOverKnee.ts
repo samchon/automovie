@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -12,10 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 import { crossAnkleEntry } from "./crossAnkleEntry";
 import { fitSeatedAnkleCross } from "./fitSeatedAnkleCross";
-import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 
 /*
  * Cross one ankle over the other knee while seated, hold, and put the foot
@@ -96,7 +98,7 @@ function planCrossAnkleOverKnee(
   const ground: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
     crossAnkleEntry(context, side);
 
-  const hold: number = HumanBound.least(
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
     "seconds",
     context.params.hold ?? 1,
     0,
@@ -105,21 +107,29 @@ function planCrossAnkleOverKnee(
   const travel: number = CrossAnkleOverKneeData.TRAVEL * (context.tempo ?? 1);
   const release: number = travel + hold;
   const duration: number = release + travel;
-  if (!(travel > 0 && release < duration))
+  if (travel <= 0 || release >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "hold",
       value: hold,
       feasible: null,
-      reason: "the hold and travel must yield distinct finite times",
-      fix: "specify a finite hold that leaves time to return the foot",
+      reason: "the hold and travel must yield distinct times",
+      fix: "specify a hold that leaves time to return the foot",
     });
   const posture: IAutoMovieMotionHumanPosture = entry.posture;
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, posture.yaw),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      posture.yaw,
+    ),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  const path = fitSeatedAnkleCross(body, entry, side, outward, CrossAnkleOverKneeData.FIT_GAP);
+  const path = fitSeatedAnkleCross(
+    body,
+    entry,
+    side,
+    outward,
+    CrossAnkleOverKneeData.FIT_GAP,
+  );
   if (path === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -130,6 +140,20 @@ function planCrossAnkleOverKnee(
         "the raised leg needs a calibrated hip and must clear the carrying leg before resting on its knee",
       fix: "use a seated stance and calibrated hip range that reach the other knee, or choose the other raised leg",
     });
+  // The fitted segments' readers, made once beside the path they follow.
+  const between: ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate>[] =
+    path
+      .slice(0, -1)
+      .map(
+        (
+          a: (typeof path)[number],
+          i: number,
+        ): ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate> =>
+          fitSeatedAnkleCross.prepareInterpolate(a, path[i + 1]!),
+      );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const limbs = { ...posture.limbs };
   delete limbs[swing];
   const joints = { ...posture.joints };
@@ -148,41 +172,35 @@ function planCrossAnkleOverKnee(
     (item) => item.part === lifted,
   )!;
   contacts.push(
-    { ...foot, from: 0, to: 0 },
+    { ...foot, start: 0, end: 0 },
     {
       part: lifted,
       kind: "bear",
       load: 0,
-      from: travel / duration,
-      to: release / duration,
+      start: travel / duration,
+      end: release / duration,
       support: { kind: "person", subject: context.subject, bone: knee },
     },
-    { ...foot, from: 1, to: 1 },
+    { ...foot, start: 1, end: 1 },
   );
   return {
     base: entry.base,
-    duration,
+    end: duration,
     events: [
-      { name: "ankleContact", share: travel / duration },
-      { name: "ankleRelease", share: release / duration },
-      { name: "footDown", share: 1 },
+      { name: "ankleContact", time: travel },
+      { name: "ankleRelease", time: release },
+      { name: "footDown", time: duration },
     ],
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const share = Math.max(0, Math.min(seconds, duration - seconds) / travel);
-      if (share === 0) return posture;
-      const phase = Math.min(
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const ratio = Math.max(0, Math.min(t, duration - t) / travel);
+      if (ratio === 0) return posture;
+      const segment = Math.min(
         path.length - 2,
-        Math.floor(share * (path.length - 1)),
+        Math.floor(ratio * (path.length - 1)),
       );
-      const amount = AutoMovieEngineMotionSampling.minimumJerkShare(
-        share * (path.length - 1) - phase,
-      );
-      const posed = fitSeatedAnkleCross.interpolate(
-        path[phase]!,
-        path[phase + 1]!,
-        amount,
-      );
+      const u = share(ratio * (path.length - 1) - segment);
+      const posed = between[segment]!(u);
       return {
         ...posture,
         limbs,

@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * Toe skin from foot-axis observations, with parallel source section planes.
@@ -21,7 +22,7 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
  * frame, not in planes normal to a toe bone. Its plan-affine centre may drift across the
  * foot while the fixed plane owns those original measurements. Station is
  * foot-along distance, so every point of a section has that same foot-along
- * coordinate, including a cap whose centre course is oblique.
+ * coordinate, including a cap whose centre path is oblique.
  *
  * @evidence contracts/common.md#principled-implementation Uses the existing parallel-axis declaration to retain the foot-axis skin observation frame while original origin curves pass through the generating centres and apex.
  * @evidence contracts/common.md#clear-and-simple-design One toe-specific source builder separates foot-axis skin data from a finger's bone-normal walk.
@@ -69,7 +70,7 @@ export namespace AutoMovieHumanToePart {
       return failure;
     }
     const prepared: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteViewPart.define(declaration);
+      AutoMovieHumanSiteDefinition.of(declaration);
     if (prepared.part === null) return prepared;
     const axis = AutoMovieEngineViewParallelAxis.create(
       declaration.origin,
@@ -166,11 +167,8 @@ export namespace AutoMovieHumanToePart {
       stations.length !== points.length ||
       stations[0] !== 0 ||
       input.height <= 0 ||
-      !points.every(
-        (point: AutoMovieVector3Tuple): boolean =>
-          input.vertical === undefined
-            ? point[1] === input.height
-            : point[1] > 0,
+      !points.every((point: AutoMovieVector3Tuple): boolean =>
+        input.vertical === undefined ? point[1] === input.height : point[1] > 0,
       ) ||
       !stations.every(
         (station: number, index: number): boolean =>
@@ -237,15 +235,13 @@ export namespace AutoMovieHumanToePart {
           ],
         };
     }
-    function coordinate(
-      axis: 0 | 1 | 2,
-    ): IAutoMovieViewPart.IOutline {
-      return ({
-      knots: [
-        { site: "hidden start", station: 0, value: first[axis] },
-        { site: "apex", station: total, value: input.apex[axis] },
-      ],
-    });
+    function coordinate(axis: 0 | 1 | 2): IAutoMovieViewPart.IOutline {
+      return {
+        knots: [
+          { site: "hidden start", station: 0, value: first[axis] },
+          { site: "apex", station: total, value: input.apex[axis] },
+        ],
+      };
     }
     const origin: IAutoMovieViewParallelAxis.IOrigin = {
       x: coordinate(0),
@@ -262,10 +258,7 @@ export namespace AutoMovieHumanToePart {
       u: { x: 0, y: 1, z: 0 },
       v: { x: input.along[2], y: 0, z: -input.along[0] },
     };
-    function site(
-      name: string,
-      station: number,
-    ): IAutoMovieHumanSectionSite {
+    function site(name: string, station: number): IAutoMovieHumanSectionSite {
       const law: IAutoMovieHumanDigitWalk.ISiteLaw = input.law(name);
       const vertical: [number, number, number, number] | undefined =
         input.vertical?.at(station);

@@ -18,6 +18,7 @@ import { AutoMovieEngineViewChain } from "./AutoMovieEngineViewChain";
 import { AutoMovieEngineViewConic } from "./AutoMovieEngineViewConic";
 import { AutoMovieEngineViewSectionField } from "./AutoMovieEngineViewSectionField";
 import { AutoMovieEngineViewSectionReading } from "./AutoMovieEngineViewSectionReading";
+import { AutoMovieEngineConicPreparation } from "./AutoMovieEngineConicPreparation";
 
 /**
  * Cartesian readings of the original native scalar generating field. Explicit
@@ -25,7 +26,7 @@ import { AutoMovieEngineViewSectionReading } from "./AutoMovieEngineViewSectionR
  * input getters are not intercepted or reclassified here.
  *
  * A source that declares touch offsets or quarter split points
- * (`IAutoMovieViewPart.ITop`) is read as its conic chain
+ * (`IAutoMovieViewPartTop`) is read as its conic chain
  * (`AutoMovieEngineViewChain`): the guide on support line q stands at its
  * extent along the chart axis and its touch offset across it, with the tangent
  * of that support line; each split point of a quarter stands at its own (u, v)
@@ -209,11 +210,6 @@ interface Direction {
 }
 
 /*
- * A scalar `[value, ds, dss]` in physical station mm.
- */
-type Station = IAutoMovieViewSectionField.IStationJet;
-
-/*
  * A chain's phase reader.
  */
 type Reader = (phi: number) => IAutoMovieViewChain.IReading | null;
@@ -268,7 +264,7 @@ function need<T>(result: IAutoMovieResult<T>): T {
 function valued(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieResult<IAutoMovieViewChain.IFieldInput> {
-  function lift(v: number): Station {
+  function lift(v: number): IAutoMovieViewSectionField.IStationJet {
     return [v, 0, 0];
   }
   const quarters: IAutoMovieResult<(readonly number[][])[] | undefined> = lists(
@@ -280,8 +276,8 @@ function valued(
     inputs.extents.map(lift),
     inputs.shoulders.map(lift),
     inputs.touch?.map(lift),
-    quarters.value?.map((list: readonly number[][]): Station[][] =>
-      list.map((split: number[]): Station[] => split.map(lift)),
+    quarters.value?.map((list: readonly number[][]): IAutoMovieViewSectionField.IStationJet[][] =>
+      list.map((split: number[]): IAutoMovieViewSectionField.IStationJet[] => split.map(lift)),
     ),
   );
 }
@@ -296,10 +292,10 @@ function valued(
  * shoulder for the arc it starts).
  */
 function controls(
-  extents: readonly Station[],
-  shoulders: readonly Station[],
-  touch: readonly Station[] | undefined,
-  quarters: readonly (readonly (readonly Station[])[])[] | undefined,
+  extents: readonly IAutoMovieViewSectionField.IStationJet[],
+  shoulders: readonly IAutoMovieViewSectionField.IStationJet[],
+  touch: readonly IAutoMovieViewSectionField.IStationJet[] | undefined,
+  quarters: readonly (readonly (readonly IAutoMovieViewSectionField.IStationJet[])[])[] | undefined,
 ): IAutoMovieResult<IAutoMovieViewChain.IFieldInput> {
   if (
     extents.length !== 4 ||
@@ -307,8 +303,8 @@ function controls(
     (touch !== undefined && touch.length !== 4) ||
     (quarters !== undefined &&
       (quarters.length !== 4 ||
-        quarters.some((list: readonly (readonly Station[])[]): boolean =>
-          list.some((split: readonly Station[]): boolean => split.length !== 4),
+        quarters.some((list: readonly (readonly IAutoMovieViewSectionField.IStationJet[])[]): boolean =>
+          list.some((split: readonly IAutoMovieViewSectionField.IStationJet[]): boolean => split.length !== 4),
         )))
   )
     return {
@@ -317,7 +313,6 @@ function controls(
         "a chain section needs four extents, shoulders and touch offsets and four quarters of four-role split points",
     };
   type R = IAutoMovieConicFieldJet.IJet;
-  const J = AutoMovieEngineConicFieldJet.fromStation;
   function constant(c: number): R {
     return [c, 0, 0, 0, 0, 0];
   }
@@ -325,13 +320,13 @@ function controls(
     return [-j[0], -j[1], -j[2], -j[3], -j[4], -j[5]];
   }
   function across(q: number): R {
-    return touch === undefined ? constant(0) : J(touch[q]!);
+    return touch === undefined ? constant(0) : AutoMovieEngineConicFieldJet.fromStation(touch[q]!);
   }
   const guides: [R, R][] = [
-    [J(extents[0]!), across(0)],
-    [across(1), J(extents[1]!)],
-    [negate(J(extents[2]!)), across(2)],
-    [across(3), negate(J(extents[3]!))],
+    [AutoMovieEngineConicFieldJet.fromStation(extents[0]!), across(0)],
+    [across(1), AutoMovieEngineConicFieldJet.fromStation(extents[1]!)],
+    [negate(AutoMovieEngineConicFieldJet.fromStation(extents[2]!)), across(2)],
+    [across(3), negate(AutoMovieEngineConicFieldJet.fromStation(extents[3]!))],
   ];
   const lines: [number, number][] = [
     [0, 1],
@@ -345,25 +340,25 @@ function controls(
   for (let q: number = 0; q < 4; ++q) {
     points.push(guides[q]!);
     tangents.push([constant(lines[q]![0]), constant(lines[q]![1])]);
-    pieces.push(J(shoulders[q]!));
+    pieces.push(AutoMovieEngineConicFieldJet.fromStation(shoulders[q]!));
     for (const split of quarters?.[q] ?? []) {
       const [u, v, angle, shoulder] = split as readonly [
-        Station,
-        Station,
-        Station,
-        Station,
+        IAutoMovieViewSectionField.IStationJet,
+        IAutoMovieViewSectionField.IStationJet,
+        IAutoMovieViewSectionField.IStationJet,
+        IAutoMovieViewSectionField.IStationJet,
       ];
 
       // cos and sin of the angle's station jet, by the chain rule.
       const [a, a1, a2] = angle;
       const c: number = Math.cos(a);
       const s: number = Math.sin(a);
-      points.push([J(u), J(v)]);
+      points.push([AutoMovieEngineConicFieldJet.fromStation(u), AutoMovieEngineConicFieldJet.fromStation(v)]);
       tangents.push([
-        J([c, -s * a1, -c * a1 * a1 - s * a2]),
-        J([s, c * a1, -s * a1 * a1 + c * a2]),
+        AutoMovieEngineConicFieldJet.fromStation([c, -s * a1, -c * a1 * a1 - s * a2]),
+        AutoMovieEngineConicFieldJet.fromStation([s, c * a1, -s * a1 * a1 + c * a2]),
       ]);
-      pieces.push(J(shoulder));
+      pieces.push(AutoMovieEngineConicFieldJet.fromStation(shoulder));
     }
   }
   return { success: true, value: { points, tangents, shoulders: pieces } };
@@ -439,7 +434,7 @@ function chainPhase(read: Reader): (phi: number) => IAutoMovieLoftSectionPhase {
 }
 
 /*
- * The direction of an arc point, admitted and away from the course
+ * The direction of an arc point, admitted and away from the path
  * point.
  */
 function towards(point: readonly [number, number]): Direction {
@@ -529,16 +524,14 @@ function pointFrom(
 function prepare(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieViewConic.ICurve {
-  const ops: IAutoMovieConicFieldJet.IAlgebra<number> =
-    AutoMovieEngineConicFieldJet.NUMBER;
   const extents: IAutoMovieLoftViewRead.IValues["extents"] = inputs.extents;
   const shoulders: IAutoMovieLoftViewRead.IValues["shoulders"] =
     inputs.shoulders;
   const curvatures: [number, number, number, number] =
-    AutoMovieEngineViewConic.curvatures(ops, inputs.extents, inputs.shoulders);
+    AutoMovieEngineConicPreparation.curvatures(AutoMovieEngineConicFieldJet.NUMBER, inputs.extents, inputs.shoulders);
   const geometry: IAutoMovieViewConic.ICurve =
-    AutoMovieEngineViewConic.prepareGeometry(
-      ops,
+    AutoMovieEngineConicPreparation.geometry(
+      AutoMovieEngineConicFieldJet.NUMBER,
       extents,
       shoulders,
       curvatures,

@@ -1,8 +1,6 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import type { AutoMovieArchetypeProjectile } from "../AutoMovieArchetypeProjectile";
 import { ProjectileBandsData } from "./internal/ProjectileBandsData";
@@ -19,7 +17,9 @@ export const PROJECTILE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeProjectile.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeProjectile.Dimension, IAutoMovieArchetypeBand>>
+      Partial<
+        Record<AutoMovieArchetypeProjectile.Dimension, IAutoMovieArchetypeBand>
+      >
     >
   >
 > = {
@@ -39,7 +39,11 @@ export const PROJECTILE_BANDS: Readonly<
     ),
   },
   arrow: {
-    length: AutoMovieArchetypeBand.metres(0.715, 0.854, ProjectileBandsData.ARROW),
+    length: AutoMovieArchetypeBand.metres(
+      0.715,
+      0.854,
+      ProjectileBandsData.ARROW,
+    ),
     diameter: AutoMovieArchetypeBand.metres(
       0.011,
       0.013,

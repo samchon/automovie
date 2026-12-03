@@ -1,6 +1,12 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanLongTool,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -203,7 +209,7 @@ export namespace LongToolStroke {
      * The tool at a share of the stroke, from 0 to 1; 0 and 1 are the same
      * pose.
      */
-    pose(share: number): IPose;
+    pose(ratio: number): IPose;
   }
 }
 
@@ -256,11 +262,14 @@ function swing(
   // of the chest (a side chop); the line runs from there to the work.
   const hand: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     hips,
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(f, side ? 0.4 : 0.35), {
-      x: 0,
-      y: side ? 0.35 : 0.05,
-      z: 0,
-    }),
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(f, side ? 0.4 : 0.35),
+      {
+        x: 0,
+        y: side ? 0.35 : 0.05,
+        z: 0,
+      },
+    ),
   );
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(at, hand),
@@ -279,11 +288,17 @@ function swing(
   const raised: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     side
       ? AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(lw, 0.9), AutoMovieEngineVector3.scale(f, -0.4)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(lw, 0.9),
+            AutoMovieEngineVector3.scale(f, -0.4),
+          ),
           AutoMovieEngineVector3.scale(UP, 0.15),
         )
       : AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(UP, 0.9), AutoMovieEngineVector3.scale(f, -0.35)),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(UP, 0.9),
+            AutoMovieEngineVector3.scale(f, -0.35),
+          ),
           AutoMovieEngineVector3.scale(lw, 0.2),
         ),
   );
@@ -295,25 +310,32 @@ function swing(
   );
   const slides: readonly [number, number] =
     props.stroke === "swing" ? [0.55, 0.12] : side ? [0.4, 0.15] : [0.6, 0.1];
-  const pose = (share: number): LongToolStroke.IPose => {
-    const s: number = ((share % 1) + 1) % 1;
+  // The turn about the fixed axis of the stroke, by the angle.
+  const turned: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const gripAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(top, contact);
+  function pose(ratio: number): LongToolStroke.IPose {
+    const s: number = ((ratio % 1) + 1) % 1;
     // Down from the top to the contact, then back up.
     const down: number =
-      s < DOWN
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(s / DOWN)
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((s - DOWN) / (1 - DOWN));
+      s < DOWN ? share(s / DOWN) : 1 - share((s - DOWN) / (1 - DOWN));
     const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(normal, (turn * down * 180) / Math.PI),
+      turned((turn * down * 180) / Math.PI),
       raised,
     );
     return {
-      grip: AutoMovieEngineVector3.lerp(top, contact, down),
+      grip: gripAt(down),
       line,
-      facing: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(normal, line)),
+      facing: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(normal, line),
+      ),
       slide: length * (slides[0] + (slides[1] - slides[0]) * down),
       reach: down,
     };
-  };
+  }
   return {
     marks: [{ name: "contact", share: DOWN }],
     contact,
@@ -327,13 +349,22 @@ function swing(
 function dig(props: LongToolStroke.IProps): IKey[] {
   const { at, forward: f, leadward: lw, hips } = props;
   const steep: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(UP, -0.85), AutoMovieEngineVector3.scale(f, 0.45)),
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(UP, -0.85),
+      AutoMovieEngineVector3.scale(f, 0.45),
+    ),
   );
   const levered: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(UP, -0.45), AutoMovieEngineVector3.scale(f, 0.85)),
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(UP, -0.45),
+      AutoMovieEngineVector3.scale(f, 0.85),
+    ),
   );
   const flat: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(f, 0.95), AutoMovieEngineVector3.scale(UP, -0.15)),
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(f, 0.95),
+      AutoMovieEngineVector3.scale(UP, -0.15),
+    ),
   );
   const away: IAutoMovieVector3 =
     props.to === undefined
@@ -346,7 +377,10 @@ function dig(props: LongToolStroke.IProps): IKey[] {
   const slide: number = props.length * 0.55;
   const poised: IKey = {
     share: 0,
-    face: AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(UP, 0.08)),
+    face: AutoMovieEngineVector3.add(
+      at,
+      AutoMovieEngineVector3.scale(UP, 0.08),
+    ),
     line: steep,
     slide,
     reach: 0.8,
@@ -356,14 +390,20 @@ function dig(props: LongToolStroke.IProps): IKey[] {
     { share: 0.15, face: at, line: steep, slide, reach: 1 },
     {
       share: 0.25,
-      face: AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(UP, -DEPTH)),
+      face: AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineVector3.scale(UP, -DEPTH),
+      ),
       line: steep,
       slide,
       reach: 1,
     },
     {
       share: 0.4,
-      face: AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(UP, -0.8 * DEPTH)),
+      face: AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineVector3.scale(UP, -0.8 * DEPTH),
+      ),
       line: levered,
       slide,
       reach: 1,
@@ -372,7 +412,10 @@ function dig(props: LongToolStroke.IProps): IKey[] {
       share: 0.6,
       face: AutoMovieEngineVector3.add(
         hips,
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(f, 0.55), AutoMovieEngineVector3.scale(UP, -0.15)),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(f, 0.55),
+          AutoMovieEngineVector3.scale(UP, -0.15),
+        ),
       ),
       line: flat,
       slide,
@@ -382,10 +425,16 @@ function dig(props: LongToolStroke.IProps): IKey[] {
       share: 0.75,
       face: AutoMovieEngineVector3.add(
         hips,
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(away, 0.7), AutoMovieEngineVector3.scale(UP, 0.05)),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(away, 0.7),
+          AutoMovieEngineVector3.scale(UP, 0.05),
+        ),
       ),
       line: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(away, 0.9), AutoMovieEngineVector3.scale(UP, 0.1)),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(away, 0.9),
+          AutoMovieEngineVector3.scale(UP, 0.1),
+        ),
       ),
       slide,
       reach: 0,
@@ -401,13 +450,26 @@ function dig(props: LongToolStroke.IProps): IKey[] {
 function rake(props: LongToolStroke.IProps): IKey[] {
   const { at, forward: f } = props;
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(f, 0.85), AutoMovieEngineVector3.scale(UP, -0.53)),
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(f, 0.85),
+      AutoMovieEngineVector3.scale(UP, -0.53),
+    ),
   );
-  const far: IAutoMovieVector3 = AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(f, PULL));
-  const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(f, -PULL));
+  const far: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    at,
+    AutoMovieEngineVector3.scale(f, PULL),
+  );
+  const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    at,
+    AutoMovieEngineVector3.scale(f, -PULL),
+  );
   const slide: number = props.length * 0.5;
-  const up = (p: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(UP, LIFT));
+  function up(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      p,
+      AutoMovieEngineVector3.scale(UP, LIFT),
+    );
+  }
   return [
     { share: 0, face: up(far), line, slide, reach: 1 },
     { share: 0.1, face: far, line, slide, reach: 1 },
@@ -421,7 +483,10 @@ function rake(props: LongToolStroke.IProps): IKey[] {
  * The trailing grip of a key.
  */
 function grip(key: IKey, length: number): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(key.face, AutoMovieEngineVector3.scale(key.line, length));
+  return AutoMovieEngineVector3.subtract(
+    key.face,
+    AutoMovieEngineVector3.scale(key.line, length),
+  );
 }
 
 /*
@@ -432,34 +497,74 @@ function keyed(
   keys: readonly IKey[],
   length: number,
   ref: IAutoMovieVector3,
-): (share: number) => LongToolStroke.IPose {
-  return (share: number): LongToolStroke.IPose => {
-    const s: number = ((share % 1) + 1) % 1;
-    const k: number = Math.max(
-      0,
-      keys.findIndex((key: IKey): boolean => key.share > s) - 1,
-    );
-    const a: IKey = keys[k]!;
+): (ratio: number) => LongToolStroke.IPose {
+  // Each key and the key after it, with the lines between their lines and
+  // their faces.
+  const segments: ISegment[] = keys.map((a: IKey, k: number): ISegment => {
     const b: IKey = keys[Math.min(keys.length - 1, k + 1)]!;
-    const u: number =
-      b.share > a.share
-        ? AutoMovieEngineMotionSampling.minimumJerkShare((s - a.share) / (b.share - a.share))
-        : 0;
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.lerp(a.line, b.line, u),
+    return {
+      a,
+      span: b.share - a.share,
+      slide: b.slide - a.slide,
+      reach: b.reach - a.reach,
+      line: AutoMovieEngineVector3.prepareLerp(a.line, b.line),
+      face: AutoMovieEngineVector3.prepareLerp(a.face, b.face),
+    };
+  });
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const keyBy: (s: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      keys.length,
+      (index: number): number => keys[index]!.share,
     );
-    const face: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(a.face, b.face, u);
+  return (ratio: number): LongToolStroke.IPose => {
+    const s: number = ((ratio % 1) + 1) % 1;
+    // The segment of the last key that does not pass the ratio, the first
+    // when every key does.
+    const after: number = keyBy(s);
+    const segment: ISegment =
+      segments[after === keys.length ? 0 : Math.max(0, after - 1)]!;
+    const { a, span }: ISegment = segment;
+    const u: number = span > 0 ? share((s - a.share) / span) : 0;
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      segment.line(u),
+    );
+    const face: IAutoMovieVector3 = segment.face(u);
     const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(ref, AutoMovieEngineVector3.scale(line, AutoMovieEngineVector3.dot(ref, line))),
+      AutoMovieEngineVector3.subtract(
+        ref,
+        AutoMovieEngineVector3.scale(
+          line,
+          AutoMovieEngineVector3.dot(ref, line),
+        ),
+      ),
     );
     return {
-      grip: AutoMovieEngineVector3.subtract(face, AutoMovieEngineVector3.scale(line, length)),
+      grip: AutoMovieEngineVector3.subtract(
+        face,
+        AutoMovieEngineVector3.scale(line, length),
+      ),
       line,
       facing,
-      slide: a.slide + (b.slide - a.slide) * u,
-      reach: a.reach + (b.reach - a.reach) * u,
+      slide: a.slide + segment.slide * u,
+      reach: a.reach + segment.reach * u,
     };
   };
+}
+
+/*
+ * A key and the key after it: the share, the slide and the reach between them,
+ * and the lines between their lines and between their faces by the ratio of the
+ * segment.
+ */
+interface ISegment {
+  a: IKey;
+  span: number;
+  slide: number;
+  reach: number;
+  line: (ratio: number) => IAutoMovieVector3;
+  face: (ratio: number) => IAutoMovieVector3;
 }
 
 /*

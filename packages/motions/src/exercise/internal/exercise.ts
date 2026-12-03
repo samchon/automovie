@@ -4,8 +4,7 @@ import type {
   IAutoMovieMotionHumanExercise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { exercisePlan } from "./exercisePlan";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
 /*
  * A standing bodyweight exercise counted in repetitions: the squat, the forward
@@ -52,10 +51,12 @@ export namespace exercise {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      exercise: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "exercise", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -105,7 +106,7 @@ export namespace exercise {
     m: IDropM,
     depth: IAutoMovieMotionHumanExercise.Depth,
     extent: number = 1,
-  ): { height: number; forward: number } {
+  ): IBottomResult {
     const alpha: number = ((90 - (90 - THIGH[depth]) * extent) * Math.PI) / 180;
     const radius: number = (m.thigh * Math.cos(alpha)) / m.shank;
     const beta: number = Math.min(
@@ -118,10 +119,11 @@ export namespace exercise {
     };
   }
 
-  /*
-   * exercisePlan, read through this namespace.
-   */
-  export const plan: typeof exercisePlan = exercisePlan;
+  /** The result of `bottom`. */
+  export interface IBottomResult {
+    height: number;
+    forward: number;
+  }
 }
 
 /*

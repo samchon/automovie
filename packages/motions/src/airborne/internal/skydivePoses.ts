@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * The parachute jump's key poses, as whole-body tilt and joint angles in
@@ -66,9 +66,9 @@ export namespace skydivePoses {
    */
   export interface IKey {
     /*
-     * Share of the landing fall.
+     * Ratio of the landing fall.
      */
-    at: number;
+    ratio: number;
 
     /*
      * The pose, its roll toward the left side; the right side mirrors it.
@@ -82,7 +82,7 @@ export namespace skydivePoses {
    */
   export const PLF: readonly IKey[] = [
     {
-      at: 0.2,
+      ratio: 0.2,
       pose: pose(10, -20, {
         leg: [50, 0, 0],
         knee: 70,
@@ -92,7 +92,7 @@ export namespace skydivePoses {
       }),
     },
     {
-      at: 0.4,
+      ratio: 0.4,
       pose: pose(5, -50, {
         leg: [70, 0, 0],
         knee: 90,
@@ -102,7 +102,7 @@ export namespace skydivePoses {
       }),
     },
     {
-      at: 0.6,
+      ratio: 0.6,
       pose: pose(-20, -70, {
         leg: [70, 0, 0],
         knee: 90,
@@ -112,7 +112,7 @@ export namespace skydivePoses {
       }),
     },
     {
-      at: 0.8,
+      ratio: 0.8,
       pose: pose(-40, -88, {
         leg: [50, 0, 0],
         knee: 70,
@@ -184,15 +184,17 @@ export namespace skydivePoses {
     a: IShape,
   ): IAutoMovieMotionHumanLieDown.IPose {
     const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
-      ...HumanHand.shape("left", "fist"),
-      ...HumanHand.shape("right", "fist"),
+      ...HumanHandShape("left", "fist"),
+      ...HumanHandShape("right", "fist"),
     };
-    for (const side of ["left", "right"] as const) {
-      joints[`${side}UpperLeg`] = [...a.leg];
-      joints[`${side}LowerLeg`] = [a.knee, 0, 0];
-      joints[`${side}UpperArm`] = [...a.arm];
-      joints[`${side}LowerArm`] = [a.elbow, 0, 0];
-    }
+    joints.leftUpperLeg = [...a.leg];
+    joints.leftLowerLeg = [a.knee, 0, 0];
+    joints.leftUpperArm = [...a.arm];
+    joints.leftLowerArm = [a.elbow, 0, 0];
+    joints.rightUpperLeg = [...a.leg];
+    joints.rightLowerLeg = [a.knee, 0, 0];
+    joints.rightUpperArm = [...a.arm];
+    joints.rightLowerArm = [a.elbow, 0, 0];
     joints.neck = [a.neck, 0, 0];
     return { pitch, roll, joints };
   }

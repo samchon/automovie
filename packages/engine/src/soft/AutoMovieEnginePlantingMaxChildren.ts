@@ -1,2 +1,2 @@
 /** Children one branch may bear. */
-export const AutoMovieEnginePlantingMaxChildren = 16;
+export const AutoMovieEnginePlantingMaxChildren: number = 16;

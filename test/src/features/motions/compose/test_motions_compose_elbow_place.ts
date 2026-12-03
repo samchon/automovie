@@ -1,26 +1,16 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  motionHumanElbowPlace
-} from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPlace";
-import {
-  motionHumanElbowPole
-} from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPole";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanElbowPlace } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPlace";
+import { prepareHumanElbowPole } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPole";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
@@ -28,12 +18,12 @@ import { nclose } from "../../internal/nclose";
 const ROUNDING: number = 1e-9;
 
 /**
- * An arm's elbow placed toward a pole: `motionHumanElbowPlace` puts
- * the bend where the upper arm and the forearm meet over the shoulder-to-goal
- * line by the law of cosines, on the side the pole points across that line,
- * marked `placed`; `motionHumanElbowPole` puts the pole out along the
- * olecranon, `POLE` of the forearm from the elbow, opposite to where flexing
- * the elbow `FLEX` degrees carries the hand.
+ * An arm's elbow placed toward a pole: `motionHumanElbowPlace` puts the bend
+ * where the upper arm and the forearm meet over the shoulder-to-goal line by
+ * the law of cosines, on the side the pole points across that line, marked
+ * `placed`; `motionHumanElbowPole` puts the pole out along the olecranon,
+ * `POLE` of the forearm from the elbow, opposite to where flexing the elbow
+ * `FLEX` degrees carries the hand.
  *
  * The body is built whole (`humanFixtureBody`) for the arm's measures and rig.
  *
@@ -45,6 +35,10 @@ const ROUNDING: number = 1e-9;
  * 2. A goal past the arm's reach is placed at the line, the arm straight.
  * 3. The pole lies `POLE` of the elbow-to-wrist length from the elbow, against the
  *    hand's travel as the elbow flexes.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names placement on the pole side, straight-arm behavior beyond reach and the elbow pole's distance and direction.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses stored rig measures and synthetic wrist and pole targets to call motionHumanElbowPlace and motionHumanElbowPole. Measures the resulting joint and pole.
+ * @evidence contracts/development/testing.md#independent-expectations Distance to shoulder and wrist must match the two segment lengths. The projected elbow radius points toward +Y, and at full extension that radius vanishes. The pole is the declared forearm-length share in the direction opposing the flexed wrist.
  */
 export async function test_motions_compose_elbow_place(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -56,50 +50,62 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, standing),
-  );
-  const shoulder: IAutoMovieVector3 = bones.get("leftUpperArm")!.worldPosition;
+  const frames = preparePoseBones(body, ["leftUpperArm", "leftLowerArm", "leftHand"]);
+  const resolve = prepareResolveHumanPosture(body);
+  const bones = frames(resolve(standing).pose);
+  const place = prepareHumanElbowPlace(body, "left");
+  const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
     point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: -0.2, z: 0.45 }),
     bend: shoulder,
   };
-  const up = (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 });
+  function up(): IAutoMovieVector3 {
+    return { x: 0, y: 1, z: 0 };
+  }
 
   // 1. The law of cosines.
-  const placed: IAutoMovieHumanLimbGoal = motionHumanElbowPlace(
-    body,
-    standing,
-    "left",
+  const placed: IAutoMovieHumanLimbGoal = place(standing,
     goal,
     up,
   );
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(goal.point, shoulder),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(placed.bend, shoulder);
+  const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    placed.bend,
+    shoulder,
+  );
   TestValidator.predicate(
     "the elbow between the bones, toward the pole",
-    nclose(AutoMovieEngineVector3.length(out), body.measure.upperArm, ROUNDING) &&
+    nclose(
+      AutoMovieEngineVector3.length(out),
+      body.measure.upperArm,
+      ROUNDING,
+    ) &&
       nclose(
         AutoMovieEngineVector3.distance(placed.bend, goal.point),
         body.measure.forearm,
         ROUNDING,
       ) &&
       AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(out, AutoMovieEngineVector3.scale(line, AutoMovieEngineVector3.dot(out, line))),
+        AutoMovieEngineVector3.subtract(
+          out,
+          AutoMovieEngineVector3.scale(
+            line,
+            AutoMovieEngineVector3.dot(out, line),
+          ),
+        ),
         { x: 0, y: 1, z: 0 },
       ) > 0 &&
       placed.elbow === "placed",
   );
 
   // 2. Out of reach.
-  const far: IAutoMovieHumanLimbGoal = motionHumanElbowPlace(
-    body,
-    standing,
-    "left",
-    { ...goal, point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 2 }) },
+  const far: IAutoMovieHumanLimbGoal = place(standing,
+    {
+      ...goal,
+      point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 2 }),
+    },
     up,
   );
   TestValidator.predicate(
@@ -107,7 +113,11 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
     nclose(
       AutoMovieEngineVector3.distance(
         far.bend,
-        AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: body.measure.upperArm }),
+        AutoMovieEngineVector3.add(shoulder, {
+          x: 0,
+          y: 0,
+          z: body.measure.upperArm,
+        }),
       ),
       0,
       1e-3,
@@ -115,28 +125,22 @@ export async function test_motions_compose_elbow_place(): Promise<void> {
   );
 
   // 3. The pole.
-  const elbow: IAutoMovieVector3 = bones.get("leftLowerArm")!.worldPosition;
-  const wrist: IAutoMovieVector3 = bones.get("leftHand")!.worldPosition;
-  const pole: IAutoMovieVector3 = motionHumanElbowPole(
-    body,
-    standing,
-    "leftLowerArm",
-    "leftHand",
+  const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+  const wrist: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const pole: IAutoMovieVector3 = prepareHumanElbowPole(body, "left")(standing,
     wrist,
     elbow,
   );
-  const flexed: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, {
+  const flexed: IAutoMovieVector3 = frames(resolve( {
       ...standing,
-      joints: { leftLowerArm: [motionHumanElbowPole.FLEX, 0, 0] },
-    }),
-  ).get("leftHand")!.worldPosition;
+      joints: { leftLowerArm: [10, 0, 0] },
+    }).pose,
+  )[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   TestValidator.predicate(
     "the pole out along the olecranon",
     nclose(
       AutoMovieEngineVector3.distance(pole, elbow),
-      motionHumanElbowPole.POLE * AutoMovieEngineVector3.distance(wrist, elbow),
+      0.5 * AutoMovieEngineVector3.distance(wrist, elbow),
       ROUNDING,
     ) &&
       AutoMovieEngineVector3.dot(

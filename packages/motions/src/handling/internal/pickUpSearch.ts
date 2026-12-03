@@ -13,171 +13,131 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
+import { humanGripCandidatesTilts } from "../../compose/internal/humanGripCandidatesTilts";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanGrasp } from "./HumanGrasp";
+import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspDemand } from "./HumanGraspDemand";
-import { HumanGraspSearch } from "./HumanGraspSearch";
+import {
+  prepareHumanGraspPlacements,
+  prepareHumanGraspSearch,
+} from "../../compose/internal/HumanGraspSearch";
+import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
+import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { pickUpPosture } from "./pickUpPosture";
 import { PickUpSearchData } from "./PickUpSearchData";
+import { pickUpPosture } from "./pickUpPosture";
 
 /*
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
- * any use's pose its keys (`HumanGrasp.reachable`).
+ * any use's pose its keys (`humanGraspReachable`).
  * Parameter context: The pick up's context.
  * Parameter side: The reaching hand.
  * Parameter lift: How far the prop is lifted, metres.
  * Parameter authored: The grip as the prop declares it.
- * Parameter stance: The body the arm reaches from.
  * Parameter carried: World displacement accumulated before lifting a moving prop,
  * metres.
  * Parameter closure: The prop's world frame at moving grasp closure, or omitted for
  * ordinary pickup.
- * Returns: The chosen grasp, the elbow hint and the stance.
+ * Returns: For the body the arm reaches from, the chosen grasp, the elbow hint
+ * and the stance.
  */
-export function pickUpSearch(
+export function preparePickUpSearch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   lift: number,
   authored: IAutoMovieMotionHumanGrasp.ITarget,
-  stance: pickUpPosture.IStance,
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
-): pickUpSearch.ISearched {
+): (
+  stance: pickUpPosture.IStance,
+  previous?: pickUpSearch.ISearched,
+) => pickUpSearch.ISearched {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const held: IAutoMovieMotionHumanPosture = stance.posture;
-
-  // The same grip must still hold at the top of the lift, so the lifted
-  // pose is a key of the choice.
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    held,
-    side,
-  );
 
   // Without a use, the hand takes the grip as the archetype declares it:
-  // never tilted, and turned about the wrapped axis only as far as the
-  // grip is the same turned (`IAutoMovieAffordance.symmetry`).
-  const goal: (
-    turn: number,
-    tilt: number,
-  ) => IAutoMovieMotionHumanHand.IWrist = (
-    turn: number,
-    tilt: number,
-  ): IAutoMovieMotionHumanHand.IWrist =>
-    HumanGrasp.hand(body, side, HumanGrasp.around(authored, turn), tilt);
-  const declared: readonly number[] =
-    pickUpSearch.TURNS[
-      context
-        .prop(context.params.prop)
-        .prop.affordances?.find(
-          (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
-        )?.symmetry ?? "none"
-    ];
+  // turned about the wrapped axis only as far as the grip is the same turned
+  // (`IAutoMovieAffordance.symmetry`), and tilted only where a round handle
+  // is taken in a power grip, whose handle lies diagonally across the palm
+  // (`humanGripCandidatesTilts`).
+  const handAt: ReturnType<typeof prepareHumanGraspHand> =
+    prepareHumanGraspHand(body, side);
+  const around: ReturnType<typeof prepareHumanGraspReachAround> =
+    prepareHumanGraspReachAround(authored);
+  function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
+    const target = around(turn);
+    return (tilt) => handAt(target, tilt);
+  }
+  const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
+    context
+      .prop(context.params.prop)
+      .prop.affordances?.find(
+        (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
+      )?.symmetry ?? "none";
+  const declared: readonly number[] = pickUpSearch.TURNS[symmetry];
+  const tilted: readonly number[] =
+    symmetry === "round" && authored.grip === "power"
+      ? humanGripCandidatesTilts(body, side)
+      : [0];
 
   // The keys a grip must hold besides the grasp: the lifted pose, any
   // use's pose, and every pose the performer's next action on the prop
   // demands of it (`HumanGraspDemand`), asked from the body the pick up
   // ends in, its stance straightened back up.
-  const demands: IAutoMovieMotionHumanActionContext["demands"] =
-    context.demands;
-  const after: IAutoMovieMotionHumanPosture = stance.at(0);
+  const demands: IAutoMovieMotionHumanActionContext.Demands | undefined =
+    context.prepareDemands?.(context.params.prop, side);
 
   // What a grip must hold: every judged key within its own bound (the
   // demanding action's, or the held tool's for a use), measured as the
   // worst judgement's share of its bound; the grasp's and the lift's are
   // unjudged.
-  const required: Parameters<typeof HumanGrasp.reachable>[8] =
+  const required: Parameters<
+    ReturnType<ReturnType<typeof prepareHumanGraspSearch>>
+  >[4] =
     context.params.use === undefined && demands === undefined
       ? undefined
       : {
           bound: 1,
           measure: (
-            _keys: readonly number[],
-            judged: readonly number[],
-            bounds: readonly number[],
+            keys: readonly IAutoMovieMotionHumanGrasp.IKeyReading[],
           ): number =>
-            judged.reduce(
-              (worst: number, j: number, i: number): number =>
+            keys.reduce(
+              (
+                worst: number,
+                { judged, bound }: IAutoMovieMotionHumanGrasp.IKeyReading,
+              ): number =>
                 Math.max(
                   worst,
-                  j / (bounds[i] === Infinity ? StrikingRoll.MISS : bounds[i]!),
+                  judged / (bound === Infinity ? StrikingRoll.MISS : bound),
                 ),
               0,
             ),
         };
 
-  // The keys of a candidate, built only as the search reaches them: the
-  // lifted pose, any use's pose, then the next action's demands, whose
-  // grip is read for this candidate alone.
-  const stroke: (
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-    shown: IAutoMovieMotionHumanHand.IWrist,
-  ) => Generator<IAutoMovieMotionHumanGrasp.IKey> = function* (
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-    shown: IAutoMovieMotionHumanHand.IWrist,
-  ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
-    if (lift > 0)
-      yield {
-        posture: held,
-
-        // Lifted, the complete position/rotation goal asks the hand to
-        // keep the rotation it shows at the grasp, as the plan does.
-        wrist: {
-          point: {
-            x: wrist.point.x + (carried?.x ?? 0),
-            y: wrist.point.y + lift,
-            z: wrist.point.z + (carried?.z ?? 0),
+  // A use's presentation shares what no candidate wrist changes across every
+  // candidate of this search (`HumanGraspUse.prepare`).
+  const use = context.params.use;
+  const prepareUse: (() => ReturnType<typeof HumanGraspUse.prepare>) | undefined =
+    use === undefined
+      ? undefined
+      : () => HumanGraspUse.prepare(
+          {
+            context,
+            prop: context.params.prop,
+            handle: context.params.handle,
+            side,
+            use,
           },
-          rotation: shown.rotation,
-        },
-        bend,
-      };
-    if (context.params.use !== undefined)
-      yield HumanGraspUse.presented(
-        {
-          context,
-          prop: context.params.prop,
-          handle: context.params.handle,
-          side,
-          // The tool is rigid in the hand the arm shows at the grasp.
-          wrist: shown,
-          use: context.params.use,
-        },
-        closure,
-      );
-    if (demands !== undefined)
-      for (const demand of demands(
-        HumanGraspDemand.grip(
-          context,
-          context.params.prop,
-          side,
-          shown,
-          after,
           closure,
-        ),
-      ))
-        yield HumanGraspDemand.key(body, demand);
-  };
+        );
+  const demanded: ReturnType<typeof HumanGraspDemand.prepareKey> =
+    HumanGraspDemand.prepareKey(body, side);
+  const reachesFrom: ReturnType<typeof pickUpPosture.prepareReaches> =
+    pickUpPosture.prepareReaches(context, side);
 
-  // A grasp whose wrist lies beyond the straight arm is tried only when
-  // every one does: the choice and the refusal below read the same reach,
-  // so a grip a millimetre beyond it is never chosen over one within it for
-  // a cheaper fit. Each turn and tilt is judged on its own; a turn kept
-  // only while all its tilts were within reach fell back to every turn when
-  // none kept all seven, and a glass across the body was refused a grip
-  // 9 mm beyond the arm while others lay within it.
-  const reachable: ReturnType<typeof HumanGraspSearch> = HumanGraspSearch(
-    body,
-    held,
-    side,
-    bend,
-    true,
-  );
-  const reaches: ReturnType<typeof pickUpPosture.reaches> =
-    pickUpPosture.reaches(context, side, held);
   // A grip whose fingertips, open as the hand arrives, would pass under the
   // floor the feet stand on is no grip of a prop resting there: a grasp
   // planner rejects the grasps that collide with the object's support
@@ -194,81 +154,173 @@ export function pickUpSearch(
     );
   const tips: readonly IAutoMovieVector3[] = PickUpSearchData.TIPS.map(
     (surface: IAutoMovieMotionHumanHand.DigitSurface): IAutoMovieVector3 =>
-      HumanHand.offset(body, side, surface).point,
+      HumanHand.prepareOffset(body, side, surface)().point,
   );
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
-  const admits: ReturnType<typeof pickUpPosture.reaches> = (
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-  ): boolean =>
-    reaches(wrist) &&
-    (floor === undefined ||
-      tips.every(
-        (tip: IAutoMovieVector3): boolean =>
-          wrist.point.y + AutoMovieEngineQuaternion.rotateVector(wrist.rotation, tip).y >=
-          floor,
-      ));
-  const search: (
-    tilts: readonly number[],
-    turns: readonly number[],
-  ) => IAutoMovieMotionHumanGrasp.IReach = (
-    tilts: readonly number[],
-    turns: readonly number[],
-  ): IAutoMovieMotionHumanGrasp.IReach =>
-    reachable(
-      goal,
-      tilts,
-      stroke,
-      turns,
-      // A grasp that holds every judged key comes before any that does
-      // not, whatever else each costs.
-      required,
-      admits,
+  // A round handle's power grip, taken at any of its turns and tilts, must
+  // close on the handle without its fingers passing into the object: a turn
+  // that lays the hand's fingers into the box behind a carton's rail is no
+  // grip of that rail (Miller and Allen 2004, the grasps that collide with
+  // the object rejected). Read on the closure itself (`closeHumanGrip`),
+  // every closing digit ending within the contact tolerance of the object.
+  const wraps: boolean = tilted.length > 1;
+  const close: ReturnType<typeof prepareCloseHumanGrip> | undefined = wraps
+    ? prepareCloseHumanGrip(body, side, authored.grip)
+    : undefined;
+  function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
+    const gaps: ReturnType<ReturnType<typeof prepareCloseHumanGrip>>["gaps"] =
+      close!(wrist, authored.colliders).gaps;
+    return [
+      gaps.Index,
+      gaps.Middle,
+      gaps.Ring,
+      gaps.Little,
+      gaps.Thumb,
+    ].every(
+      (gap: number | undefined): boolean =>
+        gap === undefined || gap >= -HUMAN_GRIP_PAD,
     );
+  }
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
+  const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
+    prepareHumanGraspSearch(body, side, true);
+  const declaredWrist = use === undefined
+    ? prepareHumanGraspPlacements(declared, tilted, goal)
+    : undefined;
+  function prepareExpanded(): ReturnType<typeof prepareHumanGraspPlacements> {
+    return prepareHumanGraspPlacements(HumanGraspUse.AROUND, HumanGraspUse.OBLIQUE, goal);
+  }
+  const useWrist = use === undefined ? undefined : prepareExpanded();
+  return (stance, previous): pickUpSearch.ISearched => {
+    const held: IAutoMovieMotionHumanPosture = stance.posture;
 
-  // A use may need the far side of the handle, so it searches every turn
-  // and tilt. A next action's demands are asked of the grip as declared
-  // first, and the search widens only when no declared grip holds them.
-  const chosen: IAutoMovieMotionHumanGrasp.IReach =
-    context.params.use !== undefined
-      ? search(HumanGraspUse.OBLIQUE, HumanGraspUse.AROUND)
-      : ((): IAutoMovieMotionHumanGrasp.IReach => {
-          const first: IAutoMovieMotionHumanGrasp.IReach = search(
-            [0],
-            declared,
+    // The same grip must still hold at the top of the lift, so the lifted
+    // pose is a key of the choice.
+    const bend: IAutoMovieVector3 = hang(held);
+    const after: IAutoMovieMotionHumanPosture = stance.at(0);
+    const gripOf: ReturnType<typeof HumanGraspDemand.prepareGrip> | undefined =
+      demands === undefined
+        ? undefined
+        : HumanGraspDemand.prepareGrip(
+            context,
+            context.params.prop,
+            side,
+            after,
+            closure,
           );
-          return required === undefined ||
-            required.measure(first.keys, first.judged, first.bounds) <=
-              required.bound
-            ? first
-            : search(HumanGraspUse.OBLIQUE, HumanGraspUse.AROUND);
-        })();
-  return { chosen, bend, stance };
+
+    // The keys of a candidate, built only as the search reaches them: the
+    // lifted pose, any use's pose, then the next action's demands, whose
+    // grip is read for this candidate alone.
+    function* lifting(
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+      shown: IAutoMovieMotionHumanHand.IWrist,
+    ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
+      if (lift > 0)
+        yield {
+          posture: held,
+
+          // Lifted, the complete position/rotation goal asks the hand to
+          // keep the rotation it shows at the grasp, as the plan does.
+          wrist: {
+            point: {
+              x: wrist.point.x + (carried?.x ?? 0),
+              y: wrist.point.y + lift,
+              z: wrist.point.z + (carried?.z ?? 0),
+            },
+            rotation: shown.rotation,
+          },
+          bend,
+        };
+    }
+    function* demandedStroke(
+      _wrist: IAutoMovieMotionHumanHand.IWrist,
+      shown: IAutoMovieMotionHumanHand.IWrist,
+    ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
+      if (demands !== undefined && gripOf !== undefined)
+        for (const demand of demands(gripOf(shown))) yield demanded(demand);
+    }
+
+    // A grasp whose wrist lies beyond the straight arm is tried only when
+    // every one does: the choice and the refusal below read the same reach,
+    // so a grip a millimetre beyond it is never chosen over one within it for
+    // a cheaper fit. Each turn and tilt is judged on its own; a turn kept
+    // only while all its tilts were within reach fell back to every turn when
+    // none kept all seven, and a glass across the body was refused a grip
+    // 9 mm beyond the arm while others lay within it.
+    const reachable: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
+      searchFrom(held, bend);
+    const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
+      reachesFrom(held);
+    const admits: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): boolean =>
+      reaches(wrist) &&
+      (floor === undefined ||
+        tips.every(
+          (tip: IAutoMovieVector3): boolean =>
+            wrist.point.y +
+              AutoMovieEngineQuaternion.rotateVector(wrist.rotation, tip).y >=
+            floor,
+        )) &&
+      (!wraps || closes(wrist));
+    function search(
+      placements: ReturnType<typeof prepareHumanGraspPlacements>,
+    ): ReturnType<typeof reachable> {
+      return reachable(
+        placements,
+        [],
+        demandedStroke,
+        [],
+        // A grasp that holds every judged key comes before any that does
+        // not, whatever else each costs.
+        required,
+        admits,
+        {
+          before: lifting,
+          ...(prepareUse === undefined
+            ? {}
+            : { use: { read: previous?.readUse, prepare: prepareUse } }),
+        },
+      );
+    }
+
+    // A use may need the far side of the handle, so it searches every turn
+    // and tilt. A next action's demands are asked of the grip as declared
+    // first, and the search widens only when no declared grip holds them.
+    let expanded = previous?.expanded;
+    let chosen: ReturnType<typeof reachable> = search(useWrist ?? declaredWrist!);
+    if (
+      useWrist === undefined &&
+      required !== undefined &&
+      !(required.measure(chosen.keys) <= required.bound)
+    ) {
+      expanded ??= prepareExpanded();
+      chosen = search(expanded);
+    }
+    const { use: readUse, ...reach } = chosen;
+    return { chosen: reach, bend, stance, readUse, expanded };
+  };
 }
 
 /*
  * The grasp a pick up chooses from a stance (`pickUp`): the grip's turn and
  * tilt the arm reaches best, judged by the fit over the grasp, the lifted pose
  * and any use's pose. Without a use, the grip is taken as the archetype
- * declares it: untilted, and turned only within its declared symmetry
- * (`TURNS`).
+ * declares it: turned only within its declared symmetry (`TURNS`), and tilted
+ * only where a round handle lies diagonally across a power grip's palm
+ * (`humanGripCandidatesTilts`).
  */
 export namespace pickUpSearch {
   /*
    * The turns about the wrapped axis a grip is taken at without a use, degrees,
-   * by its declared symmetry: any side of a round grip, in steps of 15, the two
-   * sides of a half-symmetric one, and only the declared side of the rest.
+   * by its declared symmetry (`HUMAN_GRIP_CANDIDATES_TURNS`).
    */
   export const TURNS: Readonly<
     Record<NonNullable<IAutoMovieAffordance["symmetry"]>, readonly number[]>
-  > = {
-    round: Array.from(
-      { length: 24 },
-      (_: unknown, i: number): number => -180 + 15 * i,
-    ),
-    half: [0, 180],
-    none: [0],
-  };
+  > = HUMAN_GRIP_CANDIDATES_TURNS;
 
   /*
    * A grasp chosen from its actual stance and hanging elbow hint.
@@ -288,5 +340,17 @@ export namespace pickUpSearch {
      * The body the arm reaches from.
      */
     stance: pickUpPosture.IStance;
+
+    /* The use reader once a candidate first reached that key. */
+    readUse: ReturnType<typeof HumanGraspUse.prepare> | undefined;
+
+    /* The wider wrist family once a preceding search needed it. */
+    expanded: ReturnType<typeof prepareHumanGraspPlacements> | undefined;
   }
 }
+
+/*
+ * How deep a closing digit may end in the object it grips, metres: the pad
+ * pulp's own yield against a rigid surface (`HUMAN_GRIP_PAD`, 1.83 mm), within
+ * the 2 mm a rigid surface shows of a finger touching it.
+ */

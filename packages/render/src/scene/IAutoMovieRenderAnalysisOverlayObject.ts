@@ -12,5 +12,16 @@ export interface IAutoMovieRenderAnalysisOverlayObject {
   count: () => number;
 
   /** The value range the colour ramp was normalized over. */
-  range: () => { min: number; max: number };
+  range: () => IAutoMovieRenderAnalysisOverlayObject.IValueRange;
+}
+
+export namespace IAutoMovieRenderAnalysisOverlayObject {
+  /** The metric values the colour ramp spans. */
+  export interface IValueRange {
+    /** The value at the ramp's low end. */
+    min: number;
+
+    /** The value at the ramp's high end. */
+    max: number;
+  }
 }

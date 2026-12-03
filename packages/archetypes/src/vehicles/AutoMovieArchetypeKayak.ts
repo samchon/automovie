@@ -1,32 +1,36 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeKayakData } from "./internal/AutoMovieArchetypeKayakData";
-
 
 /** The canonical producer and authoring contract for a kayak. */
 export namespace AutoMovieArchetypeKayak {
   /**
-   * A sit-inside kayak based on the published Pungo 120 envelope. The bow points
-   * along +Z and Y = 0 is the reference waterline. The cockpit has an opening, a
-   * low seat and separate tilted footbraces. The deck and floor share the same
-   * hull section family. Wall thickness and the installed seat and brace geometry
-   * are staging estimates.
+   * Build a sit-inside kayak with an open cockpit and fixed footbraces.
    *
-   * @param params Optional scene identity and fixed reference dimensions.
-   * @param seed Provenance seed. The reference dimensions are fixed.
-   * @returns One enclosed-deck hull with an open cockpit.
+   * The bow points along local `+Z` and the reference waterline is `Y = 0`. The
+   * `seat` faces the bow. `leftFoot` is on `+X` and `rightFoot` on `-X`, both
+   * tilted inside the cockpit. The dimensions follow the Pungo 120. Wall
+   * thickness, seat installation, and brace geometry are staging estimates.
+   *
+   * @param params Optional scene ID and explicit reference figures, in metres
+   *   or kilograms as listed in {@link UNITS}.
+   * @param seed Optional seed for the factory. The dimension bands are fixed.
+   * @returns The enclosed-deck hull, open cockpit, seat, and footbrace faces.
+   * @throws {AutoMovieArchetypeRefusal} For a value other than the fixed
+   *   figure.
    */
   export function create(
     params: AutoMovieArchetypeKayak.IParams = {},
@@ -46,12 +50,17 @@ export namespace AutoMovieArchetypeKayak {
       draw.dimensions(AutoMovieArchetypeKayak.BANDS);
     const builder: Build = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "plastic",
       name: "sit-inside kayak",
       id: params.id,
       draw,
     });
     hull(builder, dimensions);
-    const seat: IAutoMovieVector3 = AutoMovieArchetypeKayakData.v(0, FLOOR + 0.094, -0.29);
+    const seat: IAutoMovieVector3 = AutoMovieArchetypeKayakData.v(
+      0,
+      FLOOR + 0.094,
+      -0.29,
+    );
     const seatDepth: number = 0.32;
     const seatWidth: number = 0.39;
     builder.box(
@@ -65,8 +74,19 @@ export namespace AutoMovieArchetypeKayak {
     builder.box(
       "seat-back",
       AutoMovieArchetypeKayakData.v(seatWidth * 0.84, 0.17, 0.064),
-      AutoMovieArchetypeKayakData.v(0, seat.y + 0.062, seat.z - seatDepth * 0.48),
-      { color: POLYMER, rotation: AutoMovieEngineQuaternion.fromAxisAngle(AutoMovieArchetypeKayakData.v(1, 0, 0), -9) },
+      AutoMovieArchetypeKayakData.v(
+        0,
+        seat.y + 0.062,
+        seat.z - seatDepth * 0.48,
+      ),
+      {
+        color: POLYMER,
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieArchetypeKayakData.v(1, 0, 0),
+)(
+          -9,
+        ),
+      },
     );
     builder.affordance({
       id: "seat",
@@ -88,12 +108,21 @@ export namespace AutoMovieArchetypeKayak {
   }
 
   /* Fixed dimension sites and the three contact affordance names. */
-  /** The pan and paired footbrace faces. */
+  /**
+   * The affordance ids. The bow points along `+Z`:
+   *
+   * - `seat`: the cockpit's seat, an unrotated seat frame at its front edge
+   *   facing the bow, where the paddler sits.
+   * - `leftFoot`, `rightFoot`: the footbrace faces on `+X` and `-X`, 0.53 m ahead
+   *   of the middle, each tilted back 70 degrees toward the paddler so its `+Y`
+   *   points at the sole, 0.21 m along the toes by 0.105 m across; the
+   *   paddler's feet push on them (see `Brace`).
+   */
   export type Affordance = "seat" | Brace;
 
-  /** The two footbrace faces, one per foot. */
+  /** Foot contact faces. `leftFoot` is on local `+X` and `rightFoot` on `-X`. */
   export type Brace = "leftFoot" | "rightFoot";
-  /** Overall and opening dimensions, and hull mass. */
+  /** Overall and cockpit dimensions in metres and bare hull mass in kilograms. */
   export type Dimension =
     | "length"
     | "beam"
@@ -101,12 +130,12 @@ export namespace AutoMovieArchetypeKayak {
     | "cockpitLength"
     | "cockpitWidth"
     | "mass";
-  /** A scene identifier and explicit fixed reference figures. */
+  /** Optional scene ID and values equal to the fixed figures in {@link BANDS}. */
   export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Scene subject id. */
+    /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
   }
-  /** Units of the catalogue measures. */
+  /** Units of the fixed hull, cockpit and mass figures. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
   > = {
@@ -117,14 +146,39 @@ export namespace AutoMovieArchetypeKayak {
     cockpitWidth: "m",
     mass: "kg",
   };
-  /** Published envelope, cockpit at the coaming and bare hull mass. */
+  /** Fixed Pungo 120 envelope, cockpit opening and bare hull mass. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(3.66, 3.66, AutoMovieArchetypeKayakData.SOURCE),
-    beam: AutoMovieArchetypeBand.metres(0.74, 0.74, AutoMovieArchetypeKayakData.SOURCE),
-    depth: AutoMovieArchetypeBand.metres(0.33, 0.33, AutoMovieArchetypeKayakData.SOURCE),
-    cockpitLength: AutoMovieArchetypeBand.metres(1.45, 1.45, AutoMovieArchetypeKayakData.SOURCE),
-    cockpitWidth: AutoMovieArchetypeBand.metres(0.56, 0.56, AutoMovieArchetypeKayakData.SOURCE),
-    mass: AutoMovieArchetypeBand.of("kg", 22, 22, AutoMovieArchetypeKayakData.SOURCE),
+    length: AutoMovieArchetypeBand.metres(
+      3.66,
+      3.66,
+      AutoMovieArchetypeKayakData.SOURCE,
+    ),
+    beam: AutoMovieArchetypeBand.metres(
+      0.74,
+      0.74,
+      AutoMovieArchetypeKayakData.SOURCE,
+    ),
+    depth: AutoMovieArchetypeBand.metres(
+      0.33,
+      0.33,
+      AutoMovieArchetypeKayakData.SOURCE,
+    ),
+    cockpitLength: AutoMovieArchetypeBand.metres(
+      1.45,
+      1.45,
+      AutoMovieArchetypeKayakData.SOURCE,
+    ),
+    cockpitWidth: AutoMovieArchetypeBand.metres(
+      0.56,
+      0.56,
+      AutoMovieArchetypeKayakData.SOURCE,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      22,
+      22,
+      AutoMovieArchetypeKayakData.SOURCE,
+    ),
   };
 }
 
@@ -144,12 +198,7 @@ function hull(
   const middle: number = d.cockpitLength / 2;
   const rim: number = FLOOR + d.depth;
   const aperture: number = d.cockpitWidth / 2;
-  const stations: readonly {
-    z: number;
-    halfWidth: number;
-    bottom: number;
-    opening: number;
-  }[] = [
+  const stations: readonly IHullStation[] = [
     { z: -half, halfWidth: 0.008, bottom: rim - 0.06, opening: 0 },
     {
       z: -half * 0.7,
@@ -179,10 +228,10 @@ function hull(
     },
     { z: half, halfWidth: 0.008, bottom: rim - 0.05, opening: 0 },
   ];
-  const ring = (
+  function ring(
     s: (typeof stations)[number],
     inner: boolean,
-  ): IAutoMovieVector3[] => {
+  ): IAutoMovieVector3[] {
     const w: number = s.halfWidth * (inner ? 0.93 : 1);
     const bottom: number = s.bottom + (inner ? WALL : 0);
     const chine: number = (s.bottom + rim) * 0.46 + (inner ? WALL : 0);
@@ -194,7 +243,7 @@ function hull(
       AutoMovieArchetypeKayakData.v(w, chine, s.z),
       AutoMovieArchetypeKayakData.v(w * 0.94, rim, s.z),
     ];
-  };
+  }
   const sections = stations.map((s) => ({
     ...s,
     outer: ring(s, false),
@@ -249,25 +298,42 @@ function brace(
   id: AutoMovieArchetypeKayak.Brace,
   sign: number,
 ): void {
-  const at: IAutoMovieVector3 = AutoMovieArchetypeKayakData.v(sign * 0.16, FLOOR + 0.125, 0.53);
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    AutoMovieArchetypeKayakData.v(1, 0, 0),
-    -70,
+  const at: IAutoMovieVector3 = AutoMovieArchetypeKayakData.v(
+    sign * 0.16,
+    FLOOR + 0.125,
+    0.53,
   );
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(
+      AutoMovieArchetypeKayakData.v(1, 0, 0),
+)(
+      -70,
+    );
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
     AutoMovieArchetypeKayakData.v(0, 1, 0),
   );
-  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, AutoMovieArchetypeKayakData.v(0, 0, 1));
-  builder.box(`${id}-plate`, AutoMovieArchetypeKayakData.v(0.105, 0.024, 0.21), at, {
-    color: POLYMER,
+  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
-  });
+    AutoMovieArchetypeKayakData.v(0, 0, 1),
+  );
+  builder.box(
+    `${id}-plate`,
+    AutoMovieArchetypeKayakData.v(0.105, 0.024, 0.21),
+    at,
+    {
+      color: POLYMER,
+      rotation,
+    },
+  );
   builder.affordance({
     id,
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(at, AutoMovieEngineVector3.scale(normal, 0.012)),
+      AutoMovieEngineVector3.add(
+        at,
+        AutoMovieEngineVector3.scale(normal, 0.012),
+      ),
       normal,
       toes,
     ),
@@ -281,3 +347,10 @@ type Build = AutoMovieArchetypeBuilder<
   AutoMovieArchetypeKayak.Affordance,
   AutoMovieArchetypeKayak.Dimension
 >;
+
+interface IHullStation {
+  z: number;
+  halfWidth: number;
+  bottom: number;
+  opening: number;
+}

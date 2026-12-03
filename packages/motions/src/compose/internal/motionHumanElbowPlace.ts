@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,62 +11,81 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The goal with its elbow placed toward a pole.
  * Parameter body: The body.
- * Parameter posture: The posture the goal is written into, read for the shoulder.
  * Parameter side: The arm.
- * Parameter goal: The arm goal; its `point` is the wrist.
- * Parameter pole: The direction the elbow bends toward given the unit
- * shoulder-to-wrist direction, any vector off that line.
- * Returns: The goal with `bend` at the elbow's place and `elbow: "placed"`.
+ * Returns: The goal with `bend` at the elbow's place and `elbow: "placed"`, at
+ * the posture the goal is written into, read for the shoulder, the arm goal,
+ * whose `point` is the wrist, and the direction the elbow bends toward given
+ * the unit shoulder-to-wrist direction, any vector off that line.
  */
-export function motionHumanElbowPlace(
+export function prepareHumanElbowPlace(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
+): (
+  posture: IAutoMovieMotionHumanPosture,
   goal: IAutoMovieHumanLimbGoal,
   pole: (along: IAutoMovieVector3) => IAutoMovieVector3,
-): IAutoMovieHumanLimbGoal {
+) => IAutoMovieHumanLimbGoal {
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftUpperArm" : "rightUpperArm";
-  const shoulder: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, { ...posture, limbs: {} }),
-    undefined,
-    new Set<AutoMovieHumanoidBone>([bone]),
-  ).get(bone)!.worldPosition;
+  const index: number = AutoMovieEngineBoneIndex[bone];
+  const frames: IHumanPoseBones = preparePoseBones(body, [bone]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   const upper: number = body.measure.upperArm;
   const fore: number = body.measure.forearm;
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(goal.point, shoulder);
-  const d: number = Math.min(upper + fore - 1e-6, AutoMovieEngineVector3.length(line));
-  const u: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(line) > 1e-9
-      ? AutoMovieEngineVector3.normalize(line)
-      : { x: 0, y: -1, z: 0 };
-  const toward: IAutoMovieVector3 = pole(u);
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    toward,
-    AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(toward, u)),
-  );
-  const w: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) > 1e-9 ? AutoMovieEngineVector3.normalize(across) : across;
-  const cosine: number = Math.max(
-    -1,
-    Math.min(1, (upper * upper + d * d - fore * fore) / (2 * upper * d)),
-  );
-  return {
-    ...goal,
-    bend: AutoMovieEngineVector3.add(
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieHumanLimbGoal,
+    pole: (along: IAutoMovieVector3) => IAutoMovieVector3,
+  ): IAutoMovieHumanLimbGoal => {
+    const shoulder: IAutoMovieVector3 = frames(
+      resolve({ ...posture, limbs: {} }).pose,
+    )[index]!.worldPosition;
+    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      goal.point,
       shoulder,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(u, upper * cosine),
-        AutoMovieEngineVector3.scale(w, upper * Math.sqrt(1 - cosine * cosine)),
+    );
+    const d: number = Math.min(
+      upper + fore - 1e-6,
+      AutoMovieEngineVector3.length(line),
+    );
+    const u: IAutoMovieVector3 =
+      AutoMovieEngineVector3.length(line) > 1e-9
+        ? AutoMovieEngineVector3.normalize(line)
+        : { x: 0, y: -1, z: 0 };
+    const toward: IAutoMovieVector3 = pole(u);
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      toward,
+      AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(toward, u)),
+    );
+    const w: IAutoMovieVector3 =
+      AutoMovieEngineVector3.length(across) > 1e-9
+        ? AutoMovieEngineVector3.normalize(across)
+        : across;
+    const cosine: number = Math.max(
+      -1,
+      Math.min(1, (upper * upper + d * d - fore * fore) / (2 * upper * d)),
+    );
+    return {
+      ...goal,
+      bend: AutoMovieEngineVector3.add(
+        shoulder,
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(u, upper * cosine),
+          AutoMovieEngineVector3.scale(
+            w,
+            upper * Math.sqrt(1 - cosine * cosine),
+          ),
+        ),
       ),
-    ),
-    elbow: "placed",
+      elbow: "placed",
+    };
   };
 }

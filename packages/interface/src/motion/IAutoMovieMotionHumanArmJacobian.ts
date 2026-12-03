@@ -7,14 +7,13 @@ import type { IAutoMovieMotionHumanJacobian } from "./IAutoMovieMotionHumanJacob
  * riding a segment moves at `v_origin + ω × (p − origin)`.
  *
  * The elbow's and the wrist's coordinates are their joints' clinical angles,
- * whose motions are the rig's own joint axes (`HumanJacobian.of`) read on the
+ * whose motions are the rig's own joint axes read on the
  * planner's placed chain; an angle past the skeleton's range, which forward
- * kinematics clamps (`HumanArmGeometry.rotation`), moves nothing, so its column
- * is zero. The shoulder's three are the swing-twist chart's
- * (`HumanArmGeometry.shoulder`), whose turn per coordinate is the chart's own
- * derivative: the world rotation of the upper arm read at the coordinate a hair
- * either side, the shoulder's point fixed, the forearm and the hand carried
- * with it.
+ * kinematics clamps, moves nothing, so its column
+ * is zero. The shoulder's three are the swing-twist chart's, whose turn per
+ * coordinate is the chart's own derivative: the world rotation of the upper arm
+ * read at the coordinate a hair either side, the shoulder's point fixed, the
+ * forearm and the hand carried with it.
  */
 export namespace IAutoMovieMotionHumanArmJacobian {
   /**
@@ -47,7 +46,7 @@ export namespace IAutoMovieMotionHumanArmJacobian {
    * returned by HumanArmJacobian.read. The coordinates read at, the free ones
    * (a hinge's fixed angle is not), their columns in that order and the chain.
    */
-  export type IReadResult = {
+  export interface IReadResult {
     /**
      * Nine planner coordinates: the shoulder chart's first three coordinates
      * followed by elbow and wrist clinical-degree triples.
@@ -65,5 +64,5 @@ export namespace IAutoMovieMotionHumanArmJacobian {
      * vector; borrowed coordinates must remain stable for the call.
      */
     chain: (c: readonly number[]) => IAutoMovieMotionHumanArmJacobian.IChain;
-  };
+  }
 }

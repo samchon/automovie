@@ -10,47 +10,42 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
  */
 export namespace grappleFront {
   /*
-   * The chest's front ahead of the hips.
+   * Prepare the chest's front ahead of the hips.
    * Parameter body: The body.
-   * Parameter pitch: The trunk's pitch, degrees.
-   * Returns: Metres.
+   * Returns: The reader of the front, metres, by the trunk's pitch, degrees.
    */
-  export function chest(
-    body: {
-      measure: Pick<
-        IAutoMovieMotionHumanBody["measure"],
-        "chestHeight" | "hipHeight" | "chestDepth"
-      >;
-    },
-    pitch: number,
-  ): number {
+  export function prepareChest(body: IChestBody): (pitch: number) => number {
     const m: typeof body.measure = body.measure;
-    return (
-      (m.chestHeight - m.hipHeight) * Math.sin((pitch * Math.PI) / 180) +
-      m.chestDepth / 2
-    );
+    const height: number = m.chestHeight - m.hipHeight;
+    return (pitch: number): number =>
+      height * Math.sin((pitch * Math.PI) / 180) + m.chestDepth / 2;
   }
 
   /*
-   * The head's front ahead of the hips.
+   * Prepare the head's front ahead of the hips.
    * Parameter body: The body.
-   * Parameter pitch: The trunk's pitch, degrees.
-   * Returns: Metres.
+   * Returns: The reader of the front, metres, by the trunk's pitch, degrees.
    */
-  export function head(
-    body: {
-      measure: Pick<
-        IAutoMovieMotionHumanBody["measure"],
-        "headHeight" | "headRadius" | "hipHeight"
-      >;
-    },
-    pitch: number,
-  ): number {
+  export function prepareHead(body: IHeadBody): (pitch: number) => number {
     const m: typeof body.measure = body.measure;
-    return (
-      (m.headHeight - m.headRadius - m.hipHeight) *
-        Math.sin((pitch * Math.PI) / 180) +
-      m.headRadius
-    );
+    const height: number = m.headHeight - m.headRadius - m.hipHeight;
+    return (pitch: number): number =>
+      height * Math.sin((pitch * Math.PI) / 180) + m.headRadius;
+  }
+
+  /** The `body` argument of `chest`. */
+  export interface IChestBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      "chestHeight" | "hipHeight" | "chestDepth"
+    >;
+  }
+
+  /** The `body` argument of `head`. */
+  export interface IHeadBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      "headHeight" | "headRadius" | "hipHeight"
+    >;
   }
 }

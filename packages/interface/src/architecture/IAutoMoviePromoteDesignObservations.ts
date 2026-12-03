@@ -13,9 +13,8 @@ export namespace IAutoMoviePromoteDesignObservations {
    * with a settled frame scale, an `observed` producing analysis, no competing
    * reading or open issue, confidence at the caller's floor and geometric
    * primitives. Other candidates land in `withheld` with the first failing
-   * reason; non-observed analyses land in `skipped` with their `unsupported` or
-   * `not-run` status. The lower-level point mapper remains separately
-   * callable.
+   * reason; failed analyses land in `skipped` with their `unsupported` or
+   * `not-run` type. The lower-level point mapper remains separately callable.
    *
    * The result is therefore never a design. It is a proposal the authored
    * building source may accept, reject, or contradict; the source of truth
@@ -30,7 +29,7 @@ export namespace IAutoMoviePromoteDesignObservations {
    * reference, refused by {@link validateDesignReference}, or a floor outside
    * [0, 1] throws an `Error` naming the first defect.
    */
-  export type IProps = {
+  export interface IProps {
     /** Observed reference whose candidates are judged; validated before use. */
     reference: IAutoMovieDesignReference;
 
@@ -39,5 +38,5 @@ export namespace IAutoMoviePromoteDesignObservations {
      * certain reading promotes unless the caller consciously lowers the bar.
      */
     minimumConfidence?: number;
-  };
+  }
 }

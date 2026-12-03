@@ -6,20 +6,16 @@ import type { IAutoMovieNode } from "../core/IAutoMovieNode";
  *
  * Ids are positional: node `node_{i}` is the document's `i`-th node, clip
  * `clip_{i}` its `i`-th animation, and mesh, camera and skin references are the
- * decimal index of that resource in its root list. The ids are therefore stable
- * for one document revision and never collide when names repeat, but they do
- * not survive a re-export that reorders the lists.
+ * decimal index in its root list. Ids are stable for one document revision but
+ * do not survive a re-export that reorders the lists.
  *
- * `AutoMovieIngestDocument.ingestDocument` owns sampler admission and allocates every returned record
- * and array. The caller may mutate them without changing the SDK document. Node
- * TRS and graph membership remain mapper premises; this result is not a
- * complete model-validity certificate. Current parsed-document callers are
- * tests.
+ * `AutoMovieIngestDocument.ingestDocument` owns sampler admission and allocates
+ * every returned record; the caller may mutate them freely.
  */
 export interface IAutoMovieIngestResult {
   /**
    * Every glTF node in document order as a core node whose `parent` names the
-   * node that lists it as a child, or `null` for a root.
+   * node listing it as a child, or `null` for a root.
    */
   nodes: IAutoMovieNode[];
 

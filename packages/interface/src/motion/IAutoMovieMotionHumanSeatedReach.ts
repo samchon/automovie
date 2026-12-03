@@ -37,7 +37,7 @@ export namespace IAutoMovieMotionHumanSeatedReach {
    * nothing less does. Result returned by HumanSeatedReach.need. The share and
    * the joints it is a share of.
    */
-  export type INeedResult = {
+  export interface INeedResult {
     /**
      * Common share in [0, 1] of every eligible trunk joint's remaining flexion
      * room. Zero is returned when joints is empty, even if the target cannot be
@@ -51,5 +51,5 @@ export namespace IAutoMovieMotionHumanSeatedReach {
      * that the target is reachable.
      */
     joints: IAutoMovieMotionHumanSeatedReach.IJoint[];
-  };
+  }
 }

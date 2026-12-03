@@ -1,22 +1,37 @@
-import { AutoMovieEngineChain, AutoMovieEngineComposition } from "@automovie/engine";
+import {
+  AutoMovieEngineChain,
+  AutoMovieEngineComposition,
+} from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanActionName,
+  AutoMovieMotionHumanActionKey,
   IAutoMovieComposition,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
+  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
 import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
 
 /**
- * The part of a person's chain that knows no action: whose chain it is, how an
- * action is appended by name with that action's own parameter type, and how the
- * last action is cut.
+ * A person's chain of action intents. `play` takes the template function and
+ * the parameters it reads. `until`, `sync` and `over` shape the last act.
  *
- * `AutoMovieMotionHumanChain` is this class with one vocabulary method per action, added by
- * the family classes between them. Each of those methods is `act` under the
- * action's name, so `chain.touch(params)` and `chain.act("touch", params)`
- * append the same intent and are checked against the same parameter type.
+ * A playing may carry an anchor. An anchor is an id, unique in the whole
+ * composition, that names the appended action so
+ * another chain can time itself to it: `sync({ of: anchor })` places an action
+ * on one of its instants, and `until({ type: "anchor-event", of: anchor, event
+ * })` cuts an action when one of its events happens. An anchor already taken by
+ * an earlier action or by a cue track is a `parameter` refusal.
+ *
+ * Appending only records the intent; nothing is planned yet. The parameters are
+ * checked when an `AutoMovieMotionHumanPerformance` is constructed from the
+ * composition, and a value the action cannot perform throws an
+ * `AutoMovieMotionHumanRefusal` there, whose `kind` names what to change. The
+ * template documents the refusals its parameters can raise.
+ * Any action can also meet refusals that depend on the scene: `reach` (a target
+ * the body cannot reach from where it is), `channel` (two movements claim one
+ * body part at one time), `cut` (a cut outside the windows the action allows)
+ * and `base` (the state the action is entered from does not allow it).
  */
 export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   /** The person whose actions this chain appends. */
@@ -34,43 +49,22 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   }
 
   /**
-   * Append an action by name. The parameters are the named action's own, so a
-   * misspelt name, a parameter the action does not take and a wrong value are
-   * refused by the type checker; an action whose parameters are all optional
-   * may be appended without any.
+   * Play a template next.
    *
-   * @param name The action.
-   * @param args Its parameters, then an optional anchor: a stable id another
-   *   chain can align to or cut on.
-   * @returns The chain.
+   * @param playing The template function, its parameters and what the
+   *   composition must know before the motion is prepared.
+   * @returns The chain with the act appended.
    */
-  public act<Name extends AutoMovieMotionHumanActionName>(
-    name: Name,
-    ...args: IAutoMovieMotionHumanChainCore.Arguments<Name>
+  public play<P extends object>(
+    playing: IAutoMovieMotionHumanPlaying<P>,
   ): this {
-    // Both shapes of the argument tuple hold the parameters first and the
-    // anchor second, each possibly absent.
-    const [params, anchor]: readonly [object?, string?] = args;
-    return this.registered(name, params ?? {}, anchor);
-  }
-
-  /**
-   * Append an action a production registered with the performance
-   * (`AutoMovieMotionHumanPerformance.IInput.laws`), by the name its law carries. The
-   * parameters are the registered law's own and are not checked here;
-   * `AutoMovieMotionHumanChain.extend` gives the same action a typed method, which is the way
-   * to call it from code that knows the law.
-   *
-   * @param name The registered law's name.
-   * @param params Its parameters.
-   * @param anchor A stable id another chain can align to or cut on.
-   * @returns The chain.
-   */
-  public registered(name: string, params: object = {}, anchor?: string): this {
+    const subject: string = this.subject;
+    const capability: AutoMovieMotionHumanActionKey = playing.name;
+    const anchor: string | undefined = playing.anchor;
     const intent: IAutoMovieIntent = {
-      subject: this.subject,
-      capability: name,
-      parameters: { params },
+      subject,
+      capability,
+      parameters: { playing },
       ...(anchor === undefined ? {} : { anchor }),
     };
     return this.next(intent);
@@ -121,13 +115,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * (`over`) before syncing it.
    *
    * ```ts
-   * a.stand().gesture({ kind: "beat" }).sync({
-   *   of: "dialogue",
-   *   event: "accent",
-   *   index: 2,
-   *   align: "strokeEnd",
-   * });
-   * b.stand().flinch().sync({ of: "strike" });
+   * chain.play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to } })
+   *   .sync({ of: "dialogue", event: "accent", index: 2 });
    * ```
    *
    * @param sync The instant to meet and which instant of the action meets it.
@@ -149,8 +138,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
     // A drawn latency rides on the synced action's own parameters, as `over`
     // does, and the action is aligned by its start when it names no instant,
     // so the performance's alignment hook places it and adds the draw.
-    const latency = (node: IAutoMovieComposition): IAutoMovieComposition =>
-      node.type === "intent"
+    function latency(node: IAutoMovieComposition): IAutoMovieComposition {
+      return node.type === "intent"
         ? {
             type: "intent",
             intent: {
@@ -164,6 +153,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
               parts: [latency(node.parts[0]!), ...node.parts.slice(1)],
             }
           : node;
+    }
     const align: string | undefined =
       sync.align ?? (sync.latency === undefined ? undefined : "start");
 
@@ -206,7 +196,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * one channel at one time, naming both claims.
    *
    * ```ts
-   * a.walk({ to }).over((u) => u.handToFace({ kind: "phone" }));
+   * chain.play(walk).over((overlay) => overlay.play(headTilt));
    * ```
    *
    * @param build Appends the overlaid actions to an empty chain of this person.
@@ -214,7 +204,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * @throws {Error} When the chain ends in no action, or in one already synced
    *   (put the overlays on it before syncing it).
    */
-  public over(build: (overlay: this) => IAutoMovieMotionHumanChainCore): this {
+  public over(build: (overlay: this) => AutoMovieMotionHumanChainCore): this {
     const parts: readonly IAutoMovieComposition[] =
       this.node.type === "sequence" ? this.node.parts : [this.node];
     const last: IAutoMovieComposition | undefined = parts.at(-1);
@@ -232,7 +222,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
 
     // Every intent of the overlaid chain is marked, so the performance plans
     // it on the carrier instead of after it.
-    const mark = (node: IAutoMovieComposition): IAutoMovieComposition => {
+    function mark(node: IAutoMovieComposition): IAutoMovieComposition {
       switch (node.type) {
         case "intent":
           return {
@@ -248,7 +238,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
         case "at":
           return { ...node, part: mark(node.part) };
       }
-    };
+    }
     const overlay: IAutoMovieComposition = mark(
       build(this.derive({ type: "sequence", parts: [] })).node,
     );

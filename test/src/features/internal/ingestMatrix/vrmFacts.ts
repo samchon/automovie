@@ -8,37 +8,32 @@ import { humanoidResolver } from "./humanoidResolver";
 import { set } from "./set";
 
 /**
- * Register VRM 0.x/1.0 valid mappings, malformed metadata and thumb-name migration cases.
+ * Register VRM 0.x/1.0 valid mappings, malformed metadata and thumb-name
+ * migration cases.
  */
-export const vrmFacts: () => [string, () => boolean][] = (): [
-  string,
-  () => boolean,
-][] => {
-  const inspectVrm: (document: ExternalModelMatrixObject) => unknown = (
-    document: ExternalModelMatrixObject,
-  ): unknown =>
-    AutoMovieIngestExternalModel.inspectBytes({
+export function vrmFacts(): [string, () => boolean][] {
+  function inspectVrm(document: ExternalModelMatrixObject): unknown {
+    return AutoMovieIngestExternalModel.inspectBytes({
       path: "public/models/human.vrm",
       bytes: glb(document, null),
       profile: "vrm-humanoid-v1",
       resolveResource: humanoidResolver,
     });
-  const vrm1: () => ExternalModelMatrixObject =
-    (): ExternalModelMatrixObject => {
-      const document: ExternalModelMatrixObject = humanoidDocument();
-      document.extensions = {
-        VRMC_vrm: { humanoid: { humanBones: { hips: { node: 1 } } } },
-      };
-      return document;
+  }
+  function vrm1(): ExternalModelMatrixObject {
+    const document: ExternalModelMatrixObject = humanoidDocument();
+    document.extensions = {
+      VRMC_vrm: { humanoid: { humanBones: { hips: { node: 1 } } } },
     };
-  const vrm0: () => ExternalModelMatrixObject =
-    (): ExternalModelMatrixObject => {
-      const document: ExternalModelMatrixObject = humanoidDocument();
-      document.extensions = {
-        VRM: { humanoid: { humanBones: [{ bone: "hips", node: 1 }] } },
-      };
-      return document;
+    return document;
+  }
+  function vrm0(): ExternalModelMatrixObject {
+    const document: ExternalModelMatrixObject = humanoidDocument();
+    document.extensions = {
+      VRM: { humanoid: { humanBones: [{ bone: "hips", node: 1 }] } },
     };
+    return document;
+  }
   return [
     ["vrmOne", (): boolean => Boolean(inspectVrm(vrm1()))],
     ["vrmZero", (): boolean => Boolean(inspectVrm(vrm0()))],
@@ -239,4 +234,4 @@ export const vrmFacts: () => [string, () => boolean][] = (): [
         ),
     ],
   ];
-};
+}

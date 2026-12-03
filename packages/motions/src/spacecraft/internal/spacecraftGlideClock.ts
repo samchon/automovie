@@ -3,51 +3,49 @@ import type { IAutoMovieMotionHumanSpacecraftGlide } from "@automovie/interface"
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Admit the three transfer phases and prepare the pure distance course.
+ * Admit the three transfer phases and prepare the pure distance trajectory.
  */
 export function spacecraftGlideClock(
   props: spacecraftGlideClock.IPhases,
 ): spacecraftGlideClock.IClock {
   const { ramp, coast } = props;
   const catchAt: number = ramp + coast;
-  const duration: number = catchAt + ramp;
-  if (
-    !(ramp > 0 && catchAt > ramp && duration > catchAt) ||
-    !Number.isFinite(duration)
-  )
+  const end: number = catchAt + ramp;
+  // Each phase must stay nonempty after the sums round.
+  if (ramp <= 0 || catchAt <= ramp || end <= catchAt)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "clock",
       value: { ramp, coast },
-      reason: "the push, coast and brake require positive finite durations",
-      fix: "give ramp and coast in positive seconds with a finite transfer duration",
+      reason: "the push, coast and brake require positive durations",
+      fix: "give ramp and coast in positive seconds",
     });
 
   return {
     catchAt,
-    duration,
-    prepare: (distance: number): spacecraftGlideClock.ICourse => {
+    end,
+    prepare: (distance: number): spacecraftGlideClock.ITrajectory => {
       const speed: number = distance / catchAt;
       const rampDistance: number = 0.5 * speed * ramp;
       return {
         rampDistance,
-        sample: (seconds: number): spacecraftGlideClock.ISample => {
-          const time: number = Math.max(0, Math.min(duration, seconds));
-          const coastShare: number = Math.max(
+        sample: (t: number): spacecraftGlideClock.ISample => {
+          const time: number = Math.max(0, Math.min(end, t));
+          const ratio: number = Math.max(
             0,
             Math.min(1, (time - ramp) / coast),
           );
           const travel: number =
-            time <= ramp
+            time < ramp
               ? rampDistance * (time / ramp) ** 2
               : time >= catchAt
-                ? distance - rampDistance * ((duration - time) / ramp) ** 2
+                ? distance - rampDistance * ((end - time) / ramp) ** 2
                 : rampDistance + speed * (time - ramp);
           return {
             time,
-            coastShare,
+            ratio,
             travel,
-            open: 16 * coastShare ** 2 * (1 - coastShare) ** 2,
+            open: 16 * ratio ** 2 * (1 - ratio) ** 2,
           };
         },
       };
@@ -77,20 +75,20 @@ export namespace spacecraftGlideClock {
     catchAt: number;
 
     /*
-     * Transfer duration, seconds.
+     * Transfer end, seconds since its start.
      */
-    duration: number;
+    end: number;
 
     /*
      * Prepare travel for the placed rails' separation in metres.
      */
-    prepare(distance: number): ICourse;
+    prepare(distance: number): ITrajectory;
   }
 
   /*
    * Preparation shared by reach admission and time sampling.
    */
-  export interface ICourse {
+  export interface ITrajectory {
     /*
      * Distance covered over each push or brake ramp, metres.
      */
@@ -99,7 +97,7 @@ export namespace spacecraftGlideClock {
     /*
      * Read the pure path at the specified action second.
      */
-    sample(seconds: number): ISample;
+    sample(t: number): ISample;
   }
 
   /*
@@ -112,9 +110,9 @@ export namespace spacecraftGlideClock {
     time: number;
 
     /*
-     * Progress through the coast alone, held at its ends.
+     * The ratio through the coast alone, held at its ends.
      */
-    coastShare: number;
+    ratio: number;
 
     /*
      * Root displacement from departure, metres.

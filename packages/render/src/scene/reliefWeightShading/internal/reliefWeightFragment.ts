@@ -7,9 +7,7 @@ import { AutoMovieRenderReliefWeightTarget } from "../../AutoMovieRenderReliefWe
  * scale. The native chunk is expanded only when still present; a shader with no
  * scale boundary is refused rather than leaving the material unmodified.
  */
-export const reliefWeightFragment: (fragmentShader: string) => string = (
-  fragmentShader: string,
-): string => {
+export function reliefWeightFragment(fragmentShader: string): string {
   const expanded: string = fragmentShader.includes(
     "#include <normal_fragment_maps>",
   )
@@ -31,4 +29,4 @@ export const reliefWeightFragment: (fragmentShader: string) => string = (
       AutoMovieRenderReliefWeightTarget,
       `${AutoMovieRenderReliefWeightTarget}\n\tmapN.xy *= vReliefWeight;`,
     );
-};
+}

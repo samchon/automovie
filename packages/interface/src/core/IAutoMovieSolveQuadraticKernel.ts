@@ -1,25 +1,16 @@
-/** Data and callback contracts shared by the SolveQuadraticKernel operations. */
+/** Input and result of the interior-point quadratic-program kernel. */
 export namespace IAutoMovieSolveQuadraticKernel {
   /**
-   * Solve one admitted interval CSC problem entirely in engine-owned
-   * TypeScript. The public adapter owns semantic admission and original-row
-   * residual checks. This boundary owns equivalent conic expansion, reversible
-   * equilibration and the cold homogeneous interior-point solve. The
-   * compatibility initial vector remains ignored, with no retained factors or
-   * preceding-call warm state.
+   * One interval CSC problem for the interior-point kernel: minimize
+   * 1/2 x^T P x + q^T x subject to lower <= A x <= upper.
    *
-   * Status 1 is Solved, 2/3 are primal/dual infeasibility, 4 is AlmostSolved;
-   * 5/6 are reduced-accuracy infeasibility, 7 is the iteration limit, 9 is
-   * numerical refusal and 10 is insufficient progress. Only status 1 means full
-   * convergence. Zero variables return negative API status with unavailable
-   * diagnostics as NaN. Unsuccessful vectors must not be accepted as geometry.
-   * Historical native transport and bytes remain in repository history, outside
-   * shipped product paths.
+   * The public adapter admits it first. The kernel ignores `initial` and
+   * always starts a cold solve.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Diagonal P coefficients of the convex objective 1/2_xᵀ_P_x + qᵀ_x; the
-     * public adapter admits finite nonnegative coefficients.
+     * public adapter admits nonnegative coefficients.
      */
     diagonal: readonly number[];
     /**
@@ -52,30 +43,23 @@ export namespace IAutoMovieSolveQuadraticKernel {
      * an absent upper side, and equal finite bounds form an equality.
      */
     upper: readonly number[];
-    /**
-     * Optional compatibility vector; the kernel deliberately ignores it and
-     * always starts a cold homogeneous solve.
-     */
+    /** Optional starting vector; the kernel ignores it. */
     initial?: readonly number[];
-  };
+  }
 
   /**
-   * Solve one admitted interval CSC problem entirely in engine-owned
-   * TypeScript. The public adapter owns semantic admission and original-row
-   * residual checks. This boundary owns equivalent conic expansion, reversible
-   * equilibration and the cold homogeneous interior-point solve. The
-   * compatibility initial vector remains ignored, with no retained factors or
-   * preceding-call warm state.
+   * The kernel's status, solution and residuals for one admitted interval CSC
+   * problem.
    *
-   * Status 1 is Solved, 2/3 are primal/dual infeasibility, 4 is AlmostSolved;
-   * 5/6 are reduced-accuracy infeasibility, 7 is the iteration limit, 9 is
-   * numerical refusal and 10 is insufficient progress. Only status 1 means full
-   * convergence. Zero variables return negative API status with unavailable
-   * diagnostics as NaN. Unsuccessful vectors must not be accepted as geometry.
-   * Historical native transport and bytes remain in repository history, outside
-   * shipped product paths.
+   * The kernel expands the problem to an equivalent conic form, equilibrates it
+   * reversibly and runs a cold homogeneous interior-point solve. It keeps no
+   * state between calls.
+   *
+   * Only status 1 means full convergence. Zero variables return a negative
+   * status with unavailable diagnostics as NaN. Never accept the vectors of an
+   * unsuccessful solve as geometry.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * 1 full convergence; 2/3 primal/dual infeasibility; 4 almost solved; 5/6
      * reduced-accuracy infeasibility; 7 iteration limit; 9 numerical refusal;
@@ -118,5 +102,5 @@ export namespace IAutoMovieSolveQuadraticKernel {
      * geometry.
      */
     dual: number[];
-  };
+  }
 }

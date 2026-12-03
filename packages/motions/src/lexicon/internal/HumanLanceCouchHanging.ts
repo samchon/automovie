@@ -6,8 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLanceCouchCarriage } from "./HumanLanceCouchCarriage";
-import { HumanLanceCouchClear } from "./HumanLanceCouchClear";
+import {
+  HumanLanceCouchCarriage,
+  prepareHumanLanceCouchCarriage,
+} from "./HumanLanceCouchCarriage";
+import {
+  HumanLanceCouchClear,
+  prepareHumanLanceCouchClear,
+} from "./HumanLanceCouchClear";
 import { HumanLanceCouchPick } from "./HumanLanceCouchPick";
 import { HumanLanceCouchHangingData } from "./HumanLanceCouchHangingData";
 
@@ -54,6 +60,10 @@ export function HumanLanceCouchHanging(
     shoulder,
     AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(HumanLanceCouchHangingData.UPPER), arm.upperArm),
   );
+  const carriage: ReturnType<typeof prepareHumanLanceCouchCarriage> =
+    prepareHumanLanceCouchCarriage(arm, shoulder, tool);
+  const clear: ReturnType<typeof prepareHumanLanceCouchClear> =
+    prepareHumanLanceCouchClear(horse);
   const options: HumanLanceCouchPick.IOption[] = [];
   let laidCount: number = 0;
   for (
@@ -75,15 +85,9 @@ export function HumanLanceCouchHanging(
       AutoMovieEngineVector3.scale(f, arm.fore),
     );
     try {
-      const laid: HumanLanceCouchCarriage.ICarriage = HumanLanceCouchCarriage(
-        arm,
-        shoulder,
-        tool,
-        grip,
-        d,
-      );
+      const laid: HumanLanceCouchCarriage.ICarriage = carriage(grip, d);
       ++laidCount;
-      if (!HumanLanceCouchClear(horse, laid)) continue;
+      if (!clear(laid)) continue;
       options.push({
         laid,
         turn: AutoMovieEngineQuaternion.angle(laid.hand.rotation, entered),

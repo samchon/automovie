@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineBeat,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConvexSpaceCell,
@@ -34,7 +39,7 @@ export function emitBuildingRoom(
     room.support.anchor.y,
   );
   const world: IAutoMovieTransform = AutoMovieEngineTransform.of(
-    AutoMovieEngineFilm.placeTransformedPoint(root, origin),
+    AutoMovieEngineBeat.placeTransformedPoint(root, origin),
     root.rotation,
   );
   anchors[name] = world;
@@ -42,7 +47,7 @@ export function emitBuildingRoom(
     (ring: IAutoMovieProfilePoint[]): IAutoMovieVector3[] =>
       ring.map(
         (point: IAutoMovieProfilePoint): IAutoMovieVector3 =>
-          AutoMovieEngineFilm.placeTransformedPoint(
+          AutoMovieEngineBeat.placeTransformedPoint(
             root,
             AutoMovieEngineVector3.create(point.x, level.elevation, point.y),
           ),
@@ -77,10 +82,9 @@ export function emitBuildingRoom(
       color,
     ],
   ];
-  const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.fromAxisAngle(
+  const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.create(1, 0, 0),
-    90,
-  );
+  )(90);
   for (const [kind, y, plate, swatch] of slabs) {
     const id: string = `${name}/${kind}`;
     const model: IAutoMovieModel = buildingRegionModel(
@@ -119,7 +123,7 @@ function prismCells(
 ): IAutoMovieConvexSpaceCell[] {
   const points: IAutoMovieVector3[] = region.points.map(
     (point: IAutoMovieProfilePoint): IAutoMovieVector3 =>
-      AutoMovieEngineFilm.placeTransformedPoint(root, AutoMovieEngineVector3.create(point.x, bottom, point.y)),
+      AutoMovieEngineBeat.placeTransformedPoint(root, AutoMovieEngineVector3.create(point.x, bottom, point.y)),
   );
   const y: number = root.translation.y + bottom;
   const cells: IAutoMovieConvexSpaceCell[] = [];

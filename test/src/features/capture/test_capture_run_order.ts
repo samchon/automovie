@@ -9,7 +9,11 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderCaptureFolder, AutoMovieRenderPicture, AutoMovieRenderCapture } from "@automovie/render";
+import {
+  AutoMovieRenderCapture,
+  AutoMovieRenderCaptureFolder,
+  AutoMovieRenderPicture,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as fs from "node:fs/promises";
 
@@ -72,26 +76,23 @@ const SUBJECT: IAutoMovieCaptureSubject = {
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public planner, folder and run against a Map-backed storage and reads the calls, the files and the record; a run that wrote a still before claiming it, wrote the record before the stills, touched a path outside its root, or recorded a hash of other bytes fails.
  * @evidence contracts/development/testing.md#independent-expectations The expected call order is the order `AutoMovieRenderCaptureFolder` documents, the names follow the plan's documented form, and the hash is recomputed from the file's own decoded pixels; the drawn colours are written by this test.
- * @evidence contracts/development/testing.md#distinguishing-cases A fresh folder against one holding a previous capture, a matching folder against one opened for another round. Foreign files are owned by `test_capture_folder_ownership`, failed cells by `test_capture_run_failed_cell`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_run_order`; `node:fs/promises` is only assigned, never called, and no file, browser or process is touched.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 8 numbered scenarios it runs, each naming the input and the behavior it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation The capture checks storage and draw order, canonical records, row pixels and decoded hashes, reuse of a root, wrong-round refusal and sparse diagnostic sampling.
  */
 export async function test_capture_run_order(): Promise<void> {
   const memory: createCaptureMemory.IMemory = createCaptureMemory();
-  const plan: (text: string) => IAutoMovieCapturePlan = (
-    text: string,
-  ): IAutoMovieCapturePlan =>
-    AutoMovieRenderCapture.plan({
-      request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(text)),
+  function plan(text: string): IAutoMovieCapturePlan {
+    return AutoMovieRenderCapture.plan({
+      request: AutoMovieRenderCapture.parsePlanRequest(
+        new URLSearchParams(text),
+      ),
       subject: SUBJECT,
       cuts: [],
     });
+  }
   const drawn: string[] = [];
-  const draw: (
+  async function draw(
     cell: IAutoMovieCaptureCell,
-  ) => Promise<IAutoMovieCaptureDrawing> = async (
-    cell: IAutoMovieCaptureCell,
-  ): Promise<IAutoMovieCaptureDrawing> => {
+  ): Promise<IAutoMovieCaptureDrawing> {
     drawn.push(cell.name);
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(64 * 36 * 4);
     for (let offset: number = 0; offset < pixels.length; offset += 4)
@@ -107,16 +108,11 @@ export async function test_capture_run_order(): Promise<void> {
       camera: "0,1,4:0,1,0",
       repeat: "0,1,4:0,1,0@ortho=0.01",
     };
-  };
-  const capture: (
-    text: string,
-    drawCell?: typeof draw,
-  ) => Promise<
-    Extract<IAutoMovieCaptureRecord, { state: "complete" }>
-  > = async (
+  }
+  async function capture(
     text: string,
     drawCell: typeof draw = draw,
-  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> => {
+  ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
     const planned: IAutoMovieCapturePlan = plan(text);
     return AutoMovieRenderCapture.run({
       plan: planned,
@@ -130,7 +126,7 @@ export async function test_capture_run_order(): Promise<void> {
       revision: "abc123",
       match: "cell",
     });
-  };
+  }
 
   // 1. The order of calls.
   const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
@@ -169,11 +165,11 @@ export async function test_capture_run_order(): Promise<void> {
       record.files,
       record.rows.map((row: IAutoMovieCaptureCellRecord): unknown[] => [
         row.name,
-        row.state,
+        row.success ? "drawn" : "failed",
         row.sheet,
         row.row,
         row.column,
-        row.state === "drawn"
+        row.success
           ? [row.file, row.backend, row.camera, row.repeat, row.resolved]
           : null,
       ]),
@@ -233,7 +229,7 @@ export async function test_capture_run_order(): Promise<void> {
 
   // 4. Hashes and labels.
   for (const row of record.rows) {
-    if (row.state !== "drawn") continue;
+    if (!row.success) continue;
     const still: IAutoMovieRasterImage =
       await AutoMovieRenderPicture.decodeRasterPng(
         memory.files.get(`out/duel/${row.file}`)!,
@@ -243,11 +239,11 @@ export async function test_capture_run_order(): Promise<void> {
       row.hash,
       AutoMovieRenderPicture.hashRasterImage(still),
     );
-    const at: (x: number, y: number) => number[] = (
-      x: number,
-      y: number,
-    ): number[] =>
-      Array.from(still.pixels.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 3));
+    function at(x: number, y: number): number[] {
+      return Array.from(
+        still.pixels.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 3),
+      );
+    }
     TestValidator.equals(
       `${row.name} label boxes start at their anchor, or inside the edge`,
       [at(40, 20), at(57, 27), at(56, 27)[1]],
@@ -317,14 +313,14 @@ export async function test_capture_run_order(): Promise<void> {
         ...(await draw(cell)),
         diagnostics: {
           scope: "shot/duel",
-          time: { filmSeconds: cell.time.seconds },
+          time: { filmTime: cell.time.seconds },
           findings: [],
           coverage: [
             {
               check: "collision",
               key: "hero/prop",
               required: true,
-              status: "checked",
+              success: true,
             },
           ],
         },
@@ -345,9 +341,9 @@ export async function test_capture_run_order(): Promise<void> {
   );
   TestValidator.predicate(
     "the off-grid instant precedes frame six in a sparse audit",
-    nclose(audit.coverage[0]!.first.filmSeconds, 0.55) &&
+    nclose(audit.coverage[0]!.first.filmTime, 0.55) &&
       audit.coverage[0]!.first.outputFrame === undefined &&
-      nclose(audit.coverage[1]!.first.filmSeconds, 0.6) &&
+      nclose(audit.coverage[1]!.first.filmTime, 0.6) &&
       audit.coverage[1]!.first.outputFrame === 6 &&
       audit.expectedOutputFrames === undefined &&
       !audit.unresolvedRequiredCoverage,

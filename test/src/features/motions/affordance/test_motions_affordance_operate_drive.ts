@@ -10,11 +10,9 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  operateDrive
-} from "../../../../../packages/motions/src/affordance/internal/operateDrive";
 import { TestValidator } from "@nestia/e2e";
 
+import { operateDrive } from "../../../../../packages/motions/src/affordance/internal/operateDrive";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -22,17 +20,22 @@ import { vclose } from "../../internal/vclose";
 const ROUNDING: number = 64 * Number.EPSILON * 7;
 
 /**
- * One slider coordinate owns both the visible handle and the published drive.
+ * Check that the operated joint coordinate drives both displayed contact and
+ * authored motion.
  *
  * Scenarios:
  *
- * 1. Find the slider through the handle's parent. A 3/4 stroke from 0.25 m adds
- *    0.375 m to that joint alone and the handle's reads use the requesting film
- *    instant even when progress matches an earlier read.
- * 2. The drive publishes the same slider coordinate along the stroke. The same
- *    chain cannot be used to drive another kind of joint.
- * 3. A grip rides a latch which rides a hinge. Read the hinge at the same second
- *    as the grip, even if the latch has already reached its final travel.
+ * 1. Find the slider under the handle. At three quarter progress add 0.375 m to
+ *    the 0.25 m starting slide, keeping other joints fixed and reading the
+ *    handle at each requesting film second.
+ * 2. Publish the slider's start, end and midpoint drive. Reject driving another
+ *    kind of joint through the same chain.
+ * 3. Read a latch grip below a hinged ancestor at the current second, even after
+ *    the latch reaches its own final travel.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases specify the joint, stroke values and film-time ownership of carried contact.
+ * @evidence contracts/development/testing.md#behavioral-verification The real operated-part and drive readers consume typed articulated hierarchies with exact joint and frame callbacks.
+ * @evidence contracts/development/testing.md#independent-expectations The slide uses the specified fraction of 0.5 m. The nested expected point follows the authored ancestor transform independently.
  */
 export function test_motions_affordance_operate_drive(): void {
   const frame: IAutoMovieAffordance["frame"] = {
@@ -60,10 +63,12 @@ export function test_motions_affordance_operate_drive(): void {
     rides: "drawer",
   };
   const unrelated: IAutoMovieAffordance = { ...slider, id: "other" };
-  const frameAt = (seconds: number): IAutoMovieRigidTransform => ({
-    position: { x: seconds, y: 2, z: 4 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-  });
+  function frameAt(seconds: number): IAutoMovieRigidTransform {
+    return {
+      position: { x: seconds, y: 2, z: 4 },
+      rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    };
+  }
   const reader: IAutoMovieMotionHumanPropReader = {
     frame: frameAt,
     state: (seconds: number): Readonly<Record<string, number>> => {
@@ -95,11 +100,11 @@ export function test_motions_affordance_operate_drive(): void {
     },
   };
   const context: operateDrive.IContext = {
-    start: 4,
+    offset: 4,
     prop: (): IAutoMovieMotionHumanPropReader => reader,
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
+    operateDrive.preparePart(
       context,
       { kind: "prop", subject: "cabinet", point: "pull" },
       0.5,
@@ -118,22 +123,25 @@ export function test_motions_affordance_operate_drive(): void {
       vclose(late.normal, { x: 0, y: 1, z: 0 }, ROUNDING),
   );
   const drive: IAutoMovieMotionPropDrive = operateDrive.drive(part, {
-    duration: 4,
-    at: (name: string): number => (name === "strokeStart" ? 1 : 3),
-    progress: (from: string, to: string, sample: number): number => {
-      if (from !== "strokeStart" || to !== "strokeEnd" || sample !== 2)
-        throw new Error("Expected the authored stroke clock and midpoint");
-      return 0.5;
+    end: 4,
+    time: (name: string): number => (name === "strokeStart" ? 1 : 3),
+    ratio: (from: string, to: string): ((sample: number) => number) => {
+      if (from !== "strokeStart" || to !== "strokeEnd")
+        throw new Error("Expected the authored stroke clock");
+      return (sample: number): number => {
+        if (sample !== 2) throw new Error("Expected the stroke midpoint");
+        return 0.5;
+      };
     },
   });
   TestValidator.predicate(
     "publish the same slider's stroke between the declared clock instants",
     drive.prop === "cabinet" &&
       drive.articulation === "drawer" &&
-      nclose(drive.from, 0.25, ROUNDING) &&
-      nclose(drive.to, 0.75, ROUNDING) &&
+      nclose(drive.start, 0.25, ROUNDING) &&
+      nclose(drive.end, 0.75, ROUNDING) &&
       nclose(drive.travel(2), 0.5, ROUNDING) &&
-      operateDrive.part(
+      operateDrive.preparePart(
         context,
         { kind: "prop", subject: "cabinet", point: "pull" },
         0.5,
@@ -176,9 +184,9 @@ function nested(): void {
     parts: [],
     affordances,
   });
-  const articulate = (
+  function articulate(
     state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPosed => {
+  ): IAutoMovieMotionHumanProp.IPosed {
     const frames = project(new Map(Object.entries(state)));
     return {
       affordances: affordances.map(
@@ -188,7 +196,7 @@ function nested(): void {
         }),
       ),
     };
-  };
+  }
   const reader: IAutoMovieMotionHumanPropReader = {
     prop: {
       subject: "door",
@@ -205,8 +213,8 @@ function nested(): void {
     }),
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
-      { start: 0, prop: (): IAutoMovieMotionHumanPropReader => reader },
+    operateDrive.preparePart(
+      { offset: 0, prop: (): IAutoMovieMotionHumanPropReader => reader },
       { kind: "prop", subject: "door", point: grip.id },
       90,
       "knob",

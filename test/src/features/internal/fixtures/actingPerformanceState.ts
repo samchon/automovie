@@ -1,22 +1,25 @@
 import type {
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
+import { beginHumanTether } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceTether";
+import { composeHumanPerson } from "../../../../../packages/motions/src/perform/internal/composeHumanPerson";
+import { prepareFindSettledHumanSegment } from "../../../../../packages/motions/src/perform/internal/findEnteredHumanSegment";
 import { standingPerformanceState } from "./standingPerformanceState";
 
 /**
  * A performance state among the given props whose person's actions are
  * replaced by the given ones, for unit tests of the readers of placed actions:
- * each action a copy of the standing fixture's first stand at its own placement,
- * its plan's contacts emptied and its given plan fields laid over. The state's
- * prepared grips and writers are cleared, so its readers assemble them from
- * these actions.
+ * each is a copy of the first stand at its own placement, with no inherited
+ * contacts. Props read the replacement actions' writers without admitting them,
+ * so a caller can exercise admission separately.
  *
  * @param props The props.
- * @param actions The actions' placements and plan fields.
+ * @param actions The actions' placements and prepared motion fields.
  * @returns The state.
  */
 export async function actingPerformanceState(
@@ -24,36 +27,53 @@ export async function actingPerformanceState(
   actions: readonly actingPerformanceState.IAction[],
 ): Promise<IAutoMovieMotionHumanPerformanceState> {
   const { state } = await standingPerformanceState(props);
-  const person: IAutoMovieMotionHumanSegment.IPerson =
-    state.people.get("actor")!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const segments: IAutoMovieMotionHumanSegment[] = actions.map(
-    (action: actingPerformanceState.IAction): IAutoMovieMotionHumanSegment => ({
-      ...template,
-      start: action.start,
-      entryTime: action.entryTime ?? action.start,
-      end: action.end,
-      plan: {
-        ...template.plan,
-        contacts: [],
-        duration: action.duration,
-        ...action.plan,
-      },
-    }),
+  person.segments = actions.map(
+    (
+      action: actingPerformanceState.IAction,
+      index: number,
+    ): IAutoMovieMotionHumanSegment => {
+      const segment: IAutoMovieMotionHumanSegment = {
+        ...template,
+        index,
+        entry: index,
+        offset: action.start,
+        entryTime: action.entryTime ?? action.start,
+        end: action.end,
+        motion: {
+          ...template.motion,
+          end: action.duration,
+          contacts: [],
+          ...action.motion,
+        },
+      };
+      delete segment.prepare;
+      return segment;
+    },
   );
-  return {
-    ...state,
-    people: new Map([["actor", { ...person, segments, overlays: [] }]]),
-    grips: new Map(),
-    writers: new Map(),
-  };
+  const intent = person.intended[0]!;
+  person.intended = actions.map(() => intent);
+  person.entered = prepareFindSettledHumanSegment(person.segments);
+  composeHumanPerson(person);
+
+  for (const prop of state.props) {
+    delete prop.grips;
+    const writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
+      HumanPerformanceObject.collect(state, prop.prop);
+    prop.writers = () => writers;
+    prop.travel = (t) => HumanPerformanceObject.provisionalTravel(writers, t);
+    for (const tied of prop.tethered)
+      tied.start = beginHumanTether(state, tied.tether);
+  }
+  return state;
 }
 
 /** Companion types of {@link actingPerformanceState}. */
 export namespace actingPerformanceState {
-  /** One action's placement and plan fields. */
+  /** One action's placement and prepared motion fields. */
   export interface IAction {
-    /** Its plan's zero, film seconds. */
+    /** Its motion's zero, film seconds. */
     start: number;
 
     /** When it entered, film seconds; its start by default. */
@@ -62,10 +82,12 @@ export namespace actingPerformanceState {
     /** Its end, film seconds. */
     end: number;
 
-    /** Its plan's duration, seconds. */
+    /** Its motion's duration, seconds. */
     duration: number;
 
-    /** Plan fields laid over the stand's. */
-    plan?: Partial<IAutoMovieMotionHumanActionPlan>;
+    /** Prepared metadata laid over the stand's. */
+    motion?: Partial<
+      Pick<IAutoMovieMotionHumanPrepared, "contacts" | "drives" | "launches">
+    >;
   }
 }

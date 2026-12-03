@@ -9,36 +9,38 @@ import { namedFacts } from "../internal/predicates";
  * A room schedule says out loud that it states nothing about what encloses a
  * room.
  *
- * A room row carries contents and graph relations without deriving its enclosure.
- * This test checks that the schedule declares that unavailable interpretation
- * explicitly, and confines the declaration to the space subject.
+ * A room row carries contents and graph relations without deriving its
+ * enclosure. This test checks that the schedule declares that unavailable
+ * interpretation explicitly, and confines the declaration to the space
+ * subject.
  *
  * Scenarios:
  *
  * 1. A room schedule declares the enclosure gap, as `unsupported` rather than
- *    `not-run`: this is an undelivered derivation rather than missing author input.
+ *    `not-run`: this is an undelivered derivation rather than missing author
+ *    input.
  * 2. An opening and a connector owe no enclosure gap. They are not enclosed by
- *    boundaries, they *are* the separation or the passage, and widening the gap
+ *    boundaries, they _are_ the separation or the passage, and widening the gap
  *    to every subject would file a gap nothing could ever close.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls deriveDrawingSchedule for space/opening/connector subjects and checks space-enclosure presence/status versus absence for the other two subjects. This catches a missing gap, incorrect not-run status or applying the space policy to every schedule.
  * @evidence contracts/development/testing.md#independent-expectations The expected unsupported status and subject-specific presence are explicit reporting policy, not calculated from schedule output. The authored atelier fixture supplies admitted subject populations; no inferred ceiling kind or rendered enclosure supplies the answer.
- * @evidence contracts/development/testing.md#distinguishing-cases Space must expose the gap while opening and connector must not. This test observes the selected gap only and does not check its reason/remedy text, uniqueness, other gap entries or actual boundary derivation.
- * @evidence contracts/development/testing.md#execution-ownership Uses the existing local drawing fixture and synchronous schedule derivation with no artifact publication, renderer, process, clock, global replacement or additional test host. Its observations do not reproduce historical production failures or certify enclosure completeness.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 2 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A room schedule declares the enclosure gap, as `unsupported` rather than).
+ * @evidence contracts/development/common.md#meaningful-documentation Requires a space schedule to emit the unsupported enclosure gap. Exercises opening and connector schedules as the other subjects and checks that neither carries that gap.
  */
 export function test_drawing_space_enclosure_gap(): void {
-  const gapOf: (
+  function gapOf(
     subject: "space" | "opening" | "connector",
-  ) => IAutoMovieDrawingGap | null = (
-    subject: "space" | "opening" | "connector",
-  ): IAutoMovieDrawingGap | null =>
-    AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule({
-      environment: drawingEnvironment(),
-      subject,
-    }).gaps.find(
-      (gap: IAutoMovieDrawingGap): boolean => gap.subject === "space-enclosure",
-    ) ?? null;
+  ): IAutoMovieDrawingGap | null {
+    return (
+      AutoMovieEngineDrawing.deriveAutoMovieDrawingSchedule({
+        environment: drawingEnvironment(),
+        subject,
+      }).gaps.find(
+        (gap: IAutoMovieDrawingGap): boolean =>
+          gap.subject === "space-enclosure",
+      ) ?? null
+    );
+  }
 
   const enclosure: IAutoMovieDrawingGap | null = gapOf("space");
 

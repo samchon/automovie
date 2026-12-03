@@ -1,8 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { dive } from "./dive";
 
 /*
@@ -16,29 +14,19 @@ import { dive } from "./dive";
  */
 export function diveCrouched(
   prepared: diveCrouched.IPrepared,
-): (
-  seconds: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const { crouch, toeOff, lift, crouchedOn, rolled }: diveCrouched.IPrepared =
     prepared;
-  return (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-  ): IAutoMovieMotionHumanPosture => {
-    const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(seconds / crouch);
-    const toe: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, (seconds - (crouch - toeOff)) / toeOff),
-    );
-    if (!(toe > 0 && (lift.left > 0 || lift.right > 0)))
-      return crouchedOn(share, undefined, resolution, projection);
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rollStart: number = crouch - toeOff;
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const ratio: number = share(t / crouch);
+    const toe: number = share(Math.max(0, (t - rollStart) / toeOff));
+    if (toe <= 0 || (lift.left <= 0 && lift.right <= 0))
+      return crouchedOn(ratio);
     const posture: IAutoMovieMotionHumanPosture = crouchedOn(
-      share,
+      ratio,
       rolled({ left: lift.left * toe, right: lift.right * toe }),
-      resolution,
-      projection,
     );
     // With the heels up the toes bend at their joints and stay on the floor.
     return {
@@ -79,10 +67,8 @@ export namespace diveCrouched {
      * The `crouchedOn` `dive.plan` prepared.
      */
     crouchedOn: (
-      share: number,
+      ratio: number,
       on?: dive.Feet,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
     ) => IAutoMovieMotionHumanPosture;
 
     /*

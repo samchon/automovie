@@ -1,4 +1,7 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
@@ -11,39 +14,31 @@ import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectory
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import {
-  HumanArmTrajectoryContactContinuation
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
-import {
-  HumanArmTrajectoryContext
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import {
-  HumanArmTrajectoryPairs
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
-
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/clampHumanArmJoint";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
+import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import type { IHumanFixture } from "../fixtures/IHumanFixture";
 import { humanFixture } from "../fixtures/humanFixture";
 import { repositoryRoot } from "../repositoryRoot";
+import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
 
 /**
  * An arm-planner problem a law handed the planner, stored once under
  * `armPlanner/` and read back as the planner's own inputs: the body, the knots,
  * the frame grid with each instant's trunk pose and the other bodies' colliders
  * within the arms' reach envelope (each planned shoulder's arm length plus the
- * convex model's contact distance, `HumanArmTrajectoryTerms.CHECK`), each arm's
- * rest, return, goal arm and sites, and the laid course's hold. A collider's
+ * convex model's contact distance, `HUMAN_ARM_TRAJECTORY_CHECK`), each arm's
+ * rest, return, goal arm and sites, and the laid trajectory's hold. A collider's
  * shapes and a pose are stored once and named by index at every instant that
  * reads them.
  */
@@ -58,8 +53,8 @@ export namespace armPlannerFixture {
     problem: (times: readonly number[]) => HumanArmTrajectory.IProblem;
     /** The problem on the whole grid. */
     whole: HumanArmTrajectory.IProblem;
-    /** The laid course the law's arm course hands the solve; none without one. */
-    laid: () => HumanArmTrajectory.IAdmitted | undefined;
+    /** The laid trajectory the law's arm trajectory hands the solve; none without one. */
+    laid: () => HumanArmTrajectoryLaid.IAdmitted | undefined;
   }
 
   /**
@@ -92,21 +87,23 @@ export namespace armPlannerFixture {
       person.skeleton,
       profile,
     );
-    const nearest = (seconds: number): number => {
+    function nearest(seconds: number): number {
       let best: number = 0;
       stored.grid.forEach((g: number, k: number): void => {
         if (Math.abs(g - seconds) < Math.abs(stored.grid[best]! - seconds))
           best = k;
       });
       return best;
-    };
-    const collider = (
+    }
+    function collider(
       c: IStoredCollider,
-    ): IAutoMovieMotionHumanColliders.IPlaced => ({
-      ...c,
-      shapes: stored.shapes[c.shapes]!,
-    });
-    const obstacles = (source: IStoredObstacles): RestoredObstacles => {
+    ): IAutoMovieMotionHumanColliders.IPlaced {
+      return {
+        ...c,
+        shapes: stored.shapes[c.shapes]!,
+      };
+    }
+    function obstacles(source: IStoredObstacles): RestoredObstacles {
       const others: IAutoMovieMotionHumanColliders.IPlaced[] =
         source.others.map(collider);
       const rests: IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
@@ -118,19 +115,19 @@ export namespace armPlannerFixture {
             : others[borrowed]!;
         });
       return { others, ...(rests === undefined ? {} : { rests }) };
-    };
-    const own = (
+    }
+    function own(
       b: IStoredArmBase,
-    ): HumanArmTrajectory.IProblem["bases"][number] => {
+    ): HumanArmTrajectory.IProblem["bases"][number] {
       const { others, rests, restReferences, ...rest }: IStoredArmBase = b;
       return {
         ...rest,
         ...obstacles(b),
       };
-    };
-    const base = (
+    }
+    function base(
       b: IStoredBase,
-    ): HumanArmTrajectory.IProblem["bases"][number] => {
+    ): HumanArmTrajectory.IProblem["bases"][number] {
       const {
         pose,
         others,
@@ -145,8 +142,8 @@ export namespace armPlannerFixture {
         ...obstacles(b),
         ...(arms === undefined ? {} : { arms: arms.map(own) }),
       };
-    };
-    const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => {
+    }
+    function problem(times: readonly number[]): HumanArmTrajectory.IProblem {
       const at: number[] = times.map(nearest);
       return {
         body,
@@ -156,31 +153,31 @@ export namespace armPlannerFixture {
           (arm: IStoredArm): HumanArmTrajectory.IArm => ({
             ...arm,
             sites: at.map(
-              (k: number): HumanArmTrajectory.ISite | undefined =>
+              (k: number): HumanArmTrajectoryModel.ISite | undefined =>
                 arm.sites[k] ?? undefined,
             ),
           }),
         ),
-        share: (seconds: number): number => stored.share[nearest(seconds)]!,
+        ratio: (seconds: number): number => stored.share[nearest(seconds)]!,
       };
-    };
+    }
     const whole: HumanArmTrajectory.IProblem = problem(stored.grid);
-    const course: IStoredCourse | null = stored.course;
-    const laid = (): HumanArmTrajectory.IAdmitted | undefined => {
-      if (course === null) return undefined;
+    const trajectory: IStoredTrajectory | null = stored.trajectory;
+    function laid(): HumanArmTrajectoryLaid.IAdmitted | undefined {
+      if (trajectory === null) return undefined;
       const held: number[] = stored.grid
         .map((_: number, k: number): number => k)
         .filter((k: number): boolean =>
-          course.held.some(
+          trajectory.held.some(
             (arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[]): boolean =>
               arm[k] !== null,
           ),
         );
       return HumanArmTrajectoryContactContinuation(
         held,
-        HumanArmTrajectory.admitted(
+        HumanArmTrajectoryLaid.admitted(
           whole,
-          course.held.map(
+          trajectory.held.map(
             (
               arm: (IAutoMovieMotionHumanArmClearance.IArm | null)[],
             ): (IAutoMovieMotionHumanArmClearance.IArm | undefined)[] =>
@@ -191,12 +188,12 @@ export namespace armPlannerFixture {
                   h ?? undefined,
               ),
           ),
-          course.tempo ?? undefined,
-          course.pace ?? undefined,
+          trajectory.tempo ?? undefined,
+          trajectory.pace ?? undefined,
         ),
-        course.tempo ?? undefined,
+        trajectory.tempo ?? undefined,
       );
-    };
+    }
     return { body, stored, problem, whole, laid };
   }
 
@@ -274,11 +271,12 @@ export namespace armPlannerFixture {
    * What a solution breaks of the planner's contracts, read on the played arms
    * independently of the solve's own verdict: a hold frame's hand outside its
    * site's disc, an instant every 5 ms outside a joint's range to its
-   * resolution (`AutoMovieEngineRomTolerance`), the model's reading of the played grid past
-   * its tolerance (every pair, sweep, site, range and speed), and a knot where
-   * the displayed derivatives disagree. The nonlinear shoulder chart uses
-   * small-step differences. The distal angles use a degree-five stencil exact
-   * on each quintic, with only the arithmetic and clock rounding allowed.
+   * resolution (`AutoMovieEngineRomTolerance`), the model's reading of the
+   * played grid past its tolerance (every pair, sweep, site, range and speed),
+   * and a knot where the displayed derivatives disagree. The nonlinear shoulder
+   * chart uses small-step differences. The distal angles use a degree-five
+   * stencil exact on each quintic, with only the arithmetic and clock rounding
+   * allowed.
    *
    * @param loaded The problem.
    * @param solved Its solution.
@@ -291,22 +289,24 @@ export namespace armPlannerFixture {
     const { body, stored, whole } = loaded;
     const out: string[] = [];
     const c: HumanArmTrajectoryModel.IContext =
-      HumanArmTrajectoryContext.prepare(
+      prepareHumanArmTrajectoryContext(
         body,
         stored.problem.arms.map(
           (arm: IStoredArm): AutoMovieHumanSide => arm.side,
         ),
       )(whole);
-    const played = (
+    function played(
       a: number,
       seconds: number,
-    ): IAutoMovieMotionHumanArmClearance.IArm =>
-      solved.trajectories[a]!(seconds);
-    const x: number[][][] = stored.problem.arms.map(
-      (_: IStoredArm, a: number): number[][] =>
-        stored.grid.map((t: number): number[] =>
-          HumanArmGeometry.encode(c.setups[a]!, played(a, t)),
-        ),
+    ): IAutoMovieMotionHumanArmClearance.IArm {
+      return solved.trajectories[a]!(seconds);
+    }
+    const encode: ReturnType<typeof prepareEncodeHumanArm>[] = c.setups.map(
+      prepareEncodeHumanArm,
+    );
+    const x: number[][][] = encode.map(
+      (read, a: number): number[][] =>
+        stored.grid.map((t: number): number[] => read(played(a, t))),
     );
 
     // The hands on their sites.
@@ -314,53 +314,52 @@ export namespace armPlannerFixture {
       (
         arm: number[][],
         a: number,
-      ): IAutoMovieMotionHumanArmGeometry.IPlaced[] =>
-        arm.map(
+      ): IAutoMovieMotionHumanArmGeometry.IPlaced[] => {
+        const place: ReturnType<typeof preparePlaceHumanArm> =
+          preparePlaceHumanArm(c.setups[a]!);
+        return arm.map(
           (q: number[], g: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-            HumanArmGeometry.placed(c.setups[a]!, c.frames[a]![g]!, q, true),
-        ),
+            place(c.frames[a]![g]!)(q),
+        );
+      },
     );
-    x.forEach((arm: number[][], a: number): void =>
+    x.forEach((arm: number[][], a: number): void => {
+      const locate: ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated> =
+        HumanArmTrajectoryPairs.prepareLocated(c, a);
       arm.forEach((_: number[], g: number): void => {
-        const site: HumanArmTrajectory.ISite | undefined = c.sites[a]![g];
+        const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![g];
         if (site === undefined) return;
         const at: HumanArmTrajectoryPairs.ILocated =
-          HumanArmTrajectoryPairs.located(
-            c,
+          locate(g, site)(
             (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
               placed[b]![g]!,
-            a,
-            g,
-            site,
           );
+        const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
+          HumanArmTrajectoryPairs.preparePad(site.contact);
         const miss: number =
           AutoMovieEngineVector3.distance(
-            HumanArmTrajectoryPairs.pad(placed[a]![g]!, site.contact),
+            pad(placed[a]![g]!),
             at.point,
           ) - site.disc;
-        if (miss > HumanArmTrajectoryModel.TOLERANCE / 1000)
+        if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
           out.push(
             `the ${c.setups[a]!.bones.hand} ${(1000 * miss).toFixed(1)} mm past its disc at ${stored.grid[g]!.toFixed(3)} s`,
           );
-      }),
-    );
+      });
+    });
 
     // The ranges of motion every 5 ms.
     const end: number = stored.grid[stored.grid.length - 1]!;
     stored.problem.arms.forEach((arm: IStoredArm, a: number): void => {
       const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
+      const clampLower: ReturnType<typeof prepareClampHumanArmJoint> =
+        prepareClampHumanArmJoint(setup, setup.bones.lower);
+      const clampHand: ReturnType<typeof prepareClampHumanArmJoint> =
+        prepareClampHumanArmJoint(setup, setup.bones.hand);
       for (let s: number = stored.grid[0]!; s <= end + 1e-9; s += 0.005) {
         const shown: IAutoMovieMotionHumanArmClearance.IArm = played(a, s);
-        const lower: number[] = HumanArmGeometry.clamped(
-          setup,
-          setup.bones.lower,
-          shown.lower,
-        );
-        const hand: number[] = HumanArmGeometry.clamped(
-          setup,
-          setup.bones.hand,
-          shown.hand,
-        );
+        const lower: number[] = clampLower(shown.lower);
+        const hand: number[] = clampHand(shown.hand);
         const excess: number = Math.max(
           ...lower.map((v: number, d: number): number =>
             Math.abs(v - shown.lower[d]!),
@@ -378,8 +377,8 @@ export namespace armPlannerFixture {
 
     // The model's reading of the played grid.
     const reading: HumanArmTrajectoryModel.IEvaluation =
-      HumanArmTrajectoryModel.evaluate(c, x);
-    if (reading.worst.value > HumanArmTrajectoryModel.TOLERANCE)
+      prepareHumanArmTrajectoryEvaluate(c)(x);
+    if (reading.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
       out.push(`the grid reading: ${reading.worst.what}`);
 
     // The first two derivatives must agree across each actual quintic join.
@@ -388,14 +387,13 @@ export namespace armPlannerFixture {
     const clock: readonly number[] = solved.state.times;
     clock.slice(1, -1).forEach((t: number, i: number): void =>
       stored.problem.arms.forEach((_: IStoredArm, a: number): void => {
-        const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
         const shortest: number = Math.min(t - clock[i]!, clock[i + 2]! - t);
         const spacing: number = shortest / 8;
         for (const d of quinticKinks(
           (at: number): number[] => {
             const shown: IAutoMovieMotionHumanArmClearance.IArm = played(a, at);
             return [
-              ...HumanArmGeometry.encode(setup, shown).slice(0, 3),
+              ...encode[a]!(shown).slice(0, 3),
               ...shown.lower,
               ...shown.hand,
             ];
@@ -426,8 +424,8 @@ export namespace armPlannerFixture {
     stretches: boolean;
     /** The reach's share at each grid instant. */
     share: number[];
-    /** The laid course; none where the law lays none. */
-    course: IStoredCourse | null;
+    /** The laid trajectory; none where the law lays none. */
+    trajectory: IStoredTrajectory | null;
     /** The distinct trunk poses. */
     poses: IAutoMoviePose[];
     /** The distinct collider shape lists. */
@@ -441,8 +439,8 @@ export namespace armPlannerFixture {
     };
   }
 
-  /** The laid course's hold, as the law's arm course admits it. */
-  export interface IStoredCourse {
+  /** The laid trajectory's hold, as the law's arm trajectory admits it. */
+  export interface IStoredTrajectory {
     /** The model term that refused it. */
     refused: string;
     /** Each arm's hold at each grid instant, null off it. */
@@ -456,7 +454,7 @@ export namespace armPlannerFixture {
   /** One arm on the grid. */
   export interface IStoredArm extends Omit<HumanArmTrajectory.IArm, "sites"> {
     /** Its site at each grid instant, null off the hold. */
-    sites: (HumanArmTrajectory.ISite | null)[];
+    sites: (HumanArmTrajectoryModel.ISite | null)[];
   }
 
   /** A collider, its shapes by index. */
@@ -523,10 +521,11 @@ function quinticKinks(
   bounds: readonly ([number, number] | null)[],
 ): number[] {
   const zero: readonly number[] = read(t);
-  const side = (sign: number): (readonly number[])[] =>
-    QUINTIC_STENCIL[0]!.map((_, i: number): readonly number[] =>
+  function side(sign: number): (readonly number[])[] {
+    return QUINTIC_STENCIL[0]!.map((_, i: number): readonly number[] =>
       read(t + sign * (i + 1) * h),
     );
+  }
   const left: (readonly number[])[] = side(-1);
   const right: (readonly number[])[] = side(1);
   return zero.flatMap((centre: number, d: number): number[] => {
@@ -547,12 +546,13 @@ function quinticKinks(
     const sample: number =
       scale * (20 * 3 ** 5 * Number.EPSILON + (10 * clockError) / (8 * h));
     return QUINTIC_STENCIL.some((weights, order: number): boolean => {
-      const weighted = (points: (readonly number[])[]): number =>
-        weights.reduce(
+      function weighted(points: (readonly number[])[]): number {
+        return weights.reduce(
           (sum: number, weight: number, i: number): number =>
             sum + weight * (points[i]![d]! - centre),
           0,
         );
+      }
       // The common denominator cancels when comparing the two derivatives.
       // Each point and the shared centre round on both sides.
       const uncertainty: number =

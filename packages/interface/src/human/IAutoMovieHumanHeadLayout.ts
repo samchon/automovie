@@ -131,12 +131,7 @@ export interface IAutoMovieHumanHeadLayout {
    * Separate normal bulk shape priors, calibration mm; neither chord directions
    * nor individual peak targets.
    */
-  lips: {
-    /** Upper lip's separate normal bulk shape prior. */
-    upper: number;
-    /** Lower lip's separate normal bulk shape prior. */
-    lower: number;
-  };
+  lips: IAutoMovieHumanHeadLayout.ILips;
 
   /**
    * Retained multiple of maximum incisal mouth-opening capacity; unused by the
@@ -176,4 +171,15 @@ export interface IAutoMovieHumanHeadLayout {
 
   /** The jaw, once the chin and the ears are placed. */
   mandible?: IAutoMovieHumanHeadMandible;
+}
+
+/** Named shapes of `IAutoMovieHumanHeadLayout`. */
+export namespace IAutoMovieHumanHeadLayout {
+  /** The `lips` of `IAutoMovieHumanHeadLayout`. */
+  export interface ILips {
+    /** Upper lip's separate normal bulk shape prior. */
+    upper: number;
+    /** Lower lip's separate normal bulk shape prior. */
+    lower: number;
+  }
 }

@@ -1,11 +1,13 @@
-import { AutoMovieEngineRandom, AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEngineRandom,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeConvexCell } from "../../core";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
 /*
  * A seeded irregular stone as one convex cell, resting on a flat base at `y =
@@ -32,11 +34,7 @@ import { AutoMovieArchetypeConvexCell } from "../../core";
 export function irregularRockForm(
   seed: string,
   diameter: number,
-): {
-  cell: AutoMovieArchetypeConvexCell.ICell;
-  top: IAutoMovieVector3;
-  side: IAutoMovieVector3;
-} {
+): IIrregularRockFormResult {
   const noise: (x: number, y: number, z: number) => number =
     AutoMovieEngineRandom.createFractalNoise3(seed, OCTAVES, ROUGHNESS);
   const golden: number = Math.PI * (3 - Math.sqrt(5));
@@ -100,7 +98,8 @@ export function irregularRockForm(
   );
   // The cell keeps only the hull's corners: a collider admits no point
   // inside its hull.
-  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(points);
+  const hull: IAutoMoviePhysicalHullFaces.IHull =
+    AutoMovieEnginePhysicalHullFaces.build(points);
   const cell: AutoMovieArchetypeConvexCell.ICell =
     AutoMovieArchetypeConvexCell.of(hull.vertices);
   const top: IAutoMovieVector3 = hull.vertices.reduce(
@@ -161,3 +160,9 @@ const OCTAVES: number = 3;
  * Amplitude ratio between the displacement noise's octaves.
  */
 const ROUGHNESS: number = 0.5;
+
+interface IIrregularRockFormResult {
+  cell: AutoMovieArchetypeConvexCell.ICell;
+  top: IAutoMovieVector3;
+  side: IAutoMovieVector3;
+}

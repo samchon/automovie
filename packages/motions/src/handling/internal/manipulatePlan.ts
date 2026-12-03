@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -7,6 +13,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanManipulate,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -14,13 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { typeText } from "../../everyday/internal/typeText";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { manipulateFacing } from "./manipulateFacing";
-import { manipulateReach } from "./manipulateReach";
-import { manipulateShape } from "./manipulateShape";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Prepare the keyed contacts once and evaluate only each hand's active press.
@@ -58,47 +64,50 @@ export function manipulatePlan(
         press.side === side,
     );
     if (mine.length === 0) continue;
-    const rotation: IAutoMovieQuaternion = manipulateFacing(
-      hold,
-      presses,
-      side,
+    const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing(
+      { side, from: hold.root, point: mine[0]!.site, normal: mine[0]!.normal },
     );
-    const reachAt: ReturnType<typeof manipulateReach.prepare> =
-      manipulateReach.prepare(
-        body,
-        side,
-        rotation,
-        mine.map(
-          (press): IAutoMovieMotionHumanManipulate.Finger => press.digit,
-        ),
-      );
     const handBone: AutoMovieHumanoidBone = `${side}Hand`;
-    const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set([handBone]);
-    const handFrame: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const bones: readonly AutoMovieHumanoidBone[] = [handBone];
+    const handFrame: IHumanPoseBones = preparePoseBones(body, bones);
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       body,
-      bones,
-    );
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      body,
-      hold,
       side,
       0.1,
-    );
+    )(hold);
+    const wristOf: ReturnType<typeof AutoMovieMotionHumanHand.preparePressWrist> =
+      AutoMovieMotionHumanHand.preparePressWrist(body, {
+        side,
+        rotation,
+        hover: typeText.HOVER,
+      });
+    const shapeOf: ReturnType<typeof AutoMovieMotionHumanHand.preparePressShape> =
+      AutoMovieMotionHumanHand.preparePressShape(body, {
+        side,
+        hover: typeText.HOVER,
+      });
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, bones);
     const prepared: IPress[] = mine.map(
       (press: IAutoMovieMotionHumanManipulate.IPress): IPress => {
-        const wrist: IAutoMovieVector3 = reachAt(
-          press.digit,
-          press.site,
-          press.normal,
-          press.depth,
-        );
-        const contact: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(rotation),
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.addScaled(press.site, press.normal, -press.depth),
-            wrist,
-          ),
-        );
+        const wrist: IAutoMovieVector3 = wristOf({
+          digit: `${press.digit}Tip`,
+          point: press.site,
+          normal: press.normal,
+          travel: press.depth,
+        });
+        const contact: IAutoMovieVector3 =
+          AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(rotation),
+            AutoMovieEngineVector3.subtract(
+              AutoMovieEngineVector3.addScaled(
+                press.site,
+                press.normal,
+                -press.depth,
+              ),
+              wrist,
+            ),
+          );
         const goal: IAutoMovieHumanLimbGoal = {
           point: wrist,
           rotation,
@@ -108,27 +117,23 @@ export function manipulatePlan(
         };
         const posed: IAutoMovieMotionHumanPosture = {
           ...hold,
-          limbs: { ...hold.limbs, [`${side}Arm`]: goal },
+          limbs:
+            side === "left"
+              ? { ...hold.limbs, leftArm: goal }
+              : { ...hold.limbs, rightArm: goal },
         };
         const achieved: IAutoMovieResolvedBone = handFrame(
-          resolveHumanPosture.seeded(
-            body,
-            posed,
-            undefined,
-            {},
-            undefined,
-            bones,
-          ).pose,
-        ).get(handBone)!;
-        const shape: ReturnType<typeof manipulateShape> = manipulateShape(
-          body,
-          side,
-          press.digit,
-          achieved.worldPosition,
-          achieved.worldRotation,
-          press.site,
-          press.normal,
-        );
+          resolve(posed).pose,
+        )[AutoMovieEngineBoneIndex[handBone]]!;
+        const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
+          digit: `${press.digit}Tip`,
+          wrist: {
+            point: achieved.worldPosition,
+            rotation: achieved.worldRotation,
+          },
+          point: press.site,
+          normal: press.normal,
+        });
         return {
           press,
           ...shape,
@@ -139,7 +144,7 @@ export function manipulatePlan(
         };
       },
     );
-    const windows: IWindow[] = mine
+    const ordered: IWindow[] = mine
       .map(
         (
           press: IAutoMovieMotionHumanManipulate.IPress,
@@ -148,14 +153,25 @@ export function manipulatePlan(
           from: press.time - reach * span,
           index,
         }),
-      );
-    windows.sort((a: IWindow, b: IWindow): number => a.from - b.from);
+      )
+      .sort((a: IWindow, b: IWindow): number => a.from - b.from);
+    // The last authored contact begun, not the last in time.
+    const windows: IWindow[] = [];
     let latest: number = 0;
-    for (const window of windows) {
+    for (const window of ordered) {
       latest = Math.max(latest, window.index);
-      window.index = latest;
+      windows.push({ from: window.from, index: latest });
     }
-    hands.push({ side, rotation, prepared, windows, bend });
+    hands.push({
+      side,
+      rotation,
+      prepared,
+      wrist: prepared.map(({ wrist }, i) =>
+        AutoMovieEngineVector3.prepareLerp(prepared[Math.max(0, i - 1)]!.wrist, wrist),
+      ),
+      active: prepareActive(windows),
+      bend,
+    });
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = (
     ["leftFoot", "rightFoot"] as const
@@ -163,59 +179,65 @@ export function manipulatePlan(
     (part: ManipulatePlanContactsPart): IAutoMovieMotionHumanContactWindow => ({
       part,
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "ground" },
     }),
   );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
-    duration,
+    end: duration,
     events: presses.map(
       (
         press: IAutoMovieMotionHumanManipulate.IPress,
         index: number,
       ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
         name: `press${index + 1}`,
-        share: press.time / duration,
+        time: press.time,
       }),
     ),
     contacts,
-    posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-      const time: number = Math.min(duration, Math.max(0, seconds));
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...hold.joints };
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...hold.limbs };
       const digits: NonNullable<IAutoMovieMotionHumanPosture["digits"]> = {};
       for (const hand of hands) {
-        const index: number = active(hand.windows, time);
+        const index: number = hand.active(clamped);
         const current: IPress = hand.prepared[index]!;
-        const previous: IPress = hand.prepared[Math.max(0, index - 1)]!;
         const press: IAutoMovieMotionHumanManipulate.IPress = current.press;
         Object.assign(joints, current.joints);
-        Object.assign(digits, current.avoid);
-        const approach: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        Object.assign(digits, current.lifted);
+        const approach: number = share(
           Math.min(
             1,
-            Math.max(0, (time - (press.time - reach * span)) / (reach * span)),
+            Math.max(
+              0,
+              (clamped - (press.time - reach * span)) / (reach * span),
+            ),
           ),
         );
-        limbs[`${hand.side}Arm`] = {
-          point: AutoMovieEngineVector3.lerp(previous.wrist, current.wrist, approach),
+        const goal: IAutoMovieHumanLimbGoal = {
+          point: hand.wrist[index]!(approach),
           rotation: hand.rotation,
           bend: hand.bend,
           elbow: "strain",
           contact: current.contact,
         };
+        if (hand.side === "left") limbs.leftArm = goal;
+        else limbs.rightArm = goal;
         const down: number =
-          time < press.time
+          clamped < press.time
             ? approach * approach
-            : 1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, (time - press.time) / ((1 - reach) * span)),
-              );
+            : 1 - share(Math.min(1, (clamped - press.time) / ((1 - reach) * span)));
         const lift: number =
           typeText.HOVER - (typeText.HOVER + press.depth) * down;
         digits[current.digit] = {
-          point: AutoMovieEngineVector3.add(press.site, AutoMovieEngineVector3.scale(press.normal, lift)),
+          point: AutoMovieEngineVector3.add(
+            press.site,
+            AutoMovieEngineVector3.scale(press.normal, lift),
+          ),
           normal: press.normal,
           surface: "tip",
           contact: lift <= 0,
@@ -243,7 +265,7 @@ interface IPress {
    */
   contact: IAutoMovieVector3;
   joints: IAutoMovieMotionHumanPosture["joints"];
-  avoid: NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
+  lifted: NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
   digit: AutoMovieHumanDigit;
 }
 
@@ -255,7 +277,8 @@ interface IHand {
   rotation: IAutoMovieQuaternion;
   bend: IAutoMovieVector3;
   prepared: readonly IPress[];
-  windows: readonly IWindow[];
+  wrist: readonly ((ratio: number) => IAutoMovieVector3)[];
+  active: (t: number) => number;
 }
 
 /*
@@ -269,13 +292,16 @@ interface IWindow {
 /*
  * Find the last begun approach; the first contact is the pre-approach default.
  */
-function active(windows: readonly IWindow[], time: number): number {
-  let low: number = 0;
-  let high: number = windows.length;
-  while (low < high) {
-    const middle: number = (low + high) >>> 1;
-    if (time >= windows[middle]!.from) low = middle + 1;
-    else high = middle;
-  }
-  return low === 0 ? 0 : windows[low - 1]!.index;
+function prepareActive(
+  windows: readonly IWindow[],
+): (t: number) => number {
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      windows.length,
+      (index: number): number => windows[index]!.from,
+    );
+  return (t: number): number => {
+    const low: number = after(t);
+    return low === 0 ? 0 : windows[low - 1]!.index;
+  };
 }

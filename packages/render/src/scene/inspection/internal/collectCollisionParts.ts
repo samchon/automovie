@@ -1,9 +1,9 @@
-import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionMesh } from "./readCollisionMesh";
@@ -17,61 +17,76 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * around its solver segments, with its drawn tube as the surface. Open surfaces
  * and custom vertex programs remain unsupported with a reason. Each mesh is
  * named by its unique entity path, so identities stay the same from frame to
- * frame.
+ * frame. A jointed body's record (`AutoMovieRenderCollisionSource.bindJointedBody`)
+ * is returned by the identities of its collected parts, read once per
+ * declaring root: each part's body and give, and the never-colliding pairs. A
+ * built model whose parts moved apart since build adds the pairs of its rigid
+ * groups that touched as built (`AutoMovieRenderCollisionSource.assemblyContacts`).
  * Parameter layer: The placed layer and its source-owned identities.
  * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
- * optional part allowance charged per collected part; collection stops when
- * the parts run out.
- * Returns: Parts in traversal order, posed surfaces by part and unsupported
- * reasons by part.
+ * optional part allowance charged per collected part.
+ * Returns: Parts in traversal order, posed surfaces by part, unsupported
+ * reasons by part, whether a part was omitted at the allowance, and the
+ * declared exclusions.
  */
 export function collectCollisionParts(
   layer: collectCollisionParts.ILayer,
-  budget: { posedVertices: number; parts?: number },
+  budget: ICollectCollisionPartsBudget,
 ): collectCollisionParts.IResult {
-  const parts: Collision.IPart[] = [];
-  const surfaces: Map<string, collectCollisionParts.IPartSurface> =
-    new Map();
+  const parts: IAutoMovieSceneCollision.IPart[] = [];
+  const surfaces: Map<string, collectCollisionParts.IPartSurface> = new Map();
   const reasons: Map<string, string> = new Map();
   const frontiers: Map<
     THREE.Object3D,
     ReadonlyMap<string, readonly THREE.Object3D[]>
   > = new Map();
-  const meshes: { mesh: THREE.Mesh; group?: Collision.IGroup }[] = [];
-  const pending: {
-    object: THREE.Object3D;
-    assembly?: { group: Collision.IGroup; parts: ReadonlySet<THREE.Object3D> };
-  }[] = [{ object: layer.root }];
+  const meshes: ICollectCollisionPartsMesh[] = [];
+  const declarations: ICollectCollisionPartsDeclaration[] = [];
+  const hinged: ICollectCollisionPartsHinged[] = [];
+  const pending: ICollectCollisionPartsPendingItem[] = [{ object: layer.root }];
   while (pending.length) {
     const { object, assembly: outer } = pending.pop()!;
     if (!object.visible) continue;
-    const opaque: readonly Collision.IPart[] | undefined =
+    const opaque: readonly IAutoMovieSceneCollision.IPart[] | undefined =
       layer.opaque?.get(object);
     if (opaque !== undefined) {
       for (const part of opaque) parts.push(part);
       continue;
     }
-    // A built rigid model whose parts still hold their built placement owns
-    // its internal pairs; nesting alone never does.
-    const members: ReadonlySet<THREE.Object3D> | undefined =
-      AutoMovieRenderCollisionSource.assembly(object);
-    const assembly:
-      | { group: Collision.IGroup; parts: ReadonlySet<THREE.Object3D> }
-      | undefined =
-      members === undefined
-        ? outer
-        : {
-            group: {
-              id: AutoMovieRenderInspectionPath.entityPathOf({ root: layer.root, object, frontiers }),
-              kind: "rigid-assembly",
-            },
-            parts: members,
-          };
-    if (AutoMovieRenderThreeKind.isMesh(object))
-      meshes.push({
-        mesh: object,
-        ...(assembly?.parts.has(object) ? { group: assembly.group } : {}),
+    const jointed: AutoMovieRenderCollisionSource.IJointedBody | undefined =
+      AutoMovieRenderCollisionSource.jointedBody(object);
+    if (jointed !== undefined) declarations.push({ root: object, jointed });
+    // A built rigid model owns the internal pairs of each group of its parts
+    // that moved together since build (all of them when none moved); nesting
+    // alone never does. The first group keeps the model's path, so a model at
+    // rest is one group as it was built.
+    const grouped: readonly ReadonlySet<THREE.Object3D>[] | undefined =
+      AutoMovieRenderCollisionSource.assemblyGroups(object);
+    if (grouped !== undefined && grouped.length > 1)
+      hinged.push({ root: object, groups: grouped });
+    let assembly: ICollectCollisionPartsAssembly | undefined = outer;
+    if (grouped !== undefined) {
+      const path: string = AutoMovieRenderInspectionPath.entityPathOf({
+        root: layer.root,
+        object,
+        frontiers,
       });
+      const groups: Map<THREE.Object3D, IAutoMovieSceneCollision.IGroup> = new Map();
+      grouped.forEach(
+        (members: ReadonlySet<THREE.Object3D>, k: number): void => {
+          const group: IAutoMovieSceneCollision.IGroup = {
+            id: k === 0 ? path : `${path}#${k}`,
+            kind: "rigid-assembly",
+          };
+          for (const member of members) groups.set(member, group);
+        },
+      );
+      assembly = { groups };
+    }
+    if (AutoMovieRenderThreeKind.isMesh(object)) {
+      const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(object);
+      meshes.push({ mesh: object, ...(group === undefined ? {} : { group }) });
+    }
     for (let i: number = object.children.length - 1; i >= 0; --i)
       pending.push({
         object: object.children[i]!,
@@ -79,10 +94,10 @@ export function collectCollisionParts(
       });
   }
   const declared: Set<string> = new Set(
-    parts.map((part: Collision.IPart): string => part.id),
+    parts.map((part: IAutoMovieSceneCollision.IPart): string => part.id),
   );
   const add: readCollisionMesh.IAdd = (
-    part: Collision.IPart,
+    part: IAutoMovieSceneCollision.IPart,
     surface?: collectCollisionParts.IPartSurface,
     reason?: string,
   ): void => {
@@ -92,12 +107,21 @@ export function collectCollisionParts(
     if (reason !== undefined) reasons.set(part.id, reason);
   };
   let truncated: boolean = false;
+  const identities: Map<THREE.Object3D, string> = new Map();
   for (const { mesh, group } of meshes) {
-    if (budget.parts !== undefined && budget.parts <= 0) {
+    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
+      AutoMovieRenderCollisionSource.cord(mesh);
+    const instances: THREE.InstancedMesh | undefined =
+      cord === undefined && AutoMovieRenderThreeKind.isInstancedMesh(mesh)
+        ? mesh
+        : undefined;
+    const exhausted: boolean = budget.parts !== undefined && budget.parts <= 0;
+    // An ordinary mesh always reports a part. A batch or cord may have none.
+    if (exhausted && cord === undefined && instances === undefined) {
       truncated = true;
       break;
     }
-    const ownership: Omit<Collision.IPart, "geometry"> | undefined =
+    const ownership: Omit<IAutoMovieSceneCollision.IPart, "geometry"> | undefined =
       layer.ownership?.get(mesh);
     const identity: string =
       ownership?.id ??
@@ -106,16 +130,17 @@ export function collectCollisionParts(
         object: mesh,
         frontiers,
       });
-    if (declared.has(identity))
-      throw new Error(
-        `Drawn mesh "${identity}" repeats a path its source already supplied`,
-      );
-    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
-      AutoMovieRenderCollisionSource.cord(mesh);
+    if (!exhausted) {
+      if (declared.has(identity))
+        throw new Error(
+          `Drawn mesh "${identity}" repeats a path its source already supplied`,
+        );
+      identities.set(mesh, identity);
+    }
     if (cord !== undefined)
-      readCollisionCord(mesh, identity, cord, budget, add);
-    else if (AutoMovieRenderThreeKind.isInstancedMesh(mesh))
-      readCollisionInstances(mesh, identity, budget, add);
+      truncated = readCollisionCord(mesh, identity, cord, budget, add);
+    else if (instances !== undefined)
+      truncated = readCollisionInstances(instances, identity, budget, add);
     else
       readCollisionMesh(
         mesh,
@@ -127,9 +152,69 @@ export function collectCollisionParts(
         budget,
         add,
       );
+    if (truncated) break;
   }
   if (budget.parts !== undefined && budget.parts < 0) truncated = true;
-  return { parts, surfaces, reasons, truncated };
+
+  // Each jointed body by the identities of its collected parts: each part's
+  // body and give, and each excluded pair both ways. A part not collected
+  // (hidden, past the part allowance) has nothing to grade, and a body none of
+  // whose parts was collected is not reported.
+  const exclusions: Map<string, Set<string>> = new Map();
+  const owners: Map<string, collectCollisionParts.IOwner> = new Map();
+  const bodies: string[] = [];
+  function exclude(first: string, second: string): void {
+    const set: Set<string> | undefined = exclusions.get(first);
+    if (set === undefined) exclusions.set(first, new Set([second]));
+    else set.add(second);
+  }
+  for (const { root, jointed } of declarations) {
+    const body: string = AutoMovieRenderInspectionPath.entityPathOf({
+      root: layer.root,
+      object: root,
+      frontiers,
+    });
+    let any: boolean = false;
+    for (const part of jointed.parts) {
+      const id: string | undefined = identities.get(part);
+      if (id === undefined) continue;
+      owners.set(id, { body, give: jointed.give });
+      any = true;
+    }
+    for (const [a, b] of jointed.exclusions) {
+      const first: string | undefined = identities.get(a);
+      const second: string | undefined = identities.get(b);
+      if (first === undefined || second === undefined) continue;
+      exclude(first, second);
+      exclude(second, first);
+    }
+    if (any) bodies.push(body);
+  }
+
+  // A built model some of whose parts moved apart (a turned hinge): a pair of
+  // two groups that touched as built stays exempt under MoveIt's default-pose rule.
+  // Every other pair of two groups is checked.
+  for (const { root, groups } of hinged) {
+    const contacts: ReadonlySet<string> | undefined =
+      AutoMovieRenderCollisionSource.assemblyContacts(root);
+    if (contacts === undefined || contacts.size === 0) continue;
+    const members: Map<string, ICollectCollisionPartsMember> = new Map();
+    groups.forEach((set: ReadonlySet<THREE.Object3D>, group: number): void => {
+      for (const part of set) members.set(part.uuid, { part, group });
+    });
+    for (const pair of contacts) {
+      const [u, v] = pair.split("|");
+      const a: ICollectCollisionPartsMember | undefined = members.get(u!);
+      const b: ICollectCollisionPartsMember | undefined = members.get(v!);
+      if (a === undefined || b === undefined || a.group === b.group) continue;
+      const first: string | undefined = identities.get(a.part);
+      const second: string | undefined = identities.get(b.part);
+      if (first === undefined || second === undefined) continue;
+      exclude(first, second);
+      exclude(second, first);
+    }
+  }
+  return { parts, surfaces, reasons, truncated, exclusions, owners, bodies };
 }
 
 /*
@@ -148,13 +233,13 @@ export namespace collectCollisionParts {
     /*
      * Named identities and exemptions given by a model or formation owner.
      */
-    ownership?: ReadonlyMap<THREE.Object3D, Omit<Collision.IPart, "geometry">>;
+    ownership?: ReadonlyMap<THREE.Object3D, Omit<IAutoMovieSceneCollision.IPart, "geometry">>;
 
     /*
      * Roots whose source already supplied placed parts. Their descendants are
      * not scanned.
      */
-    opaque?: ReadonlyMap<THREE.Object3D, readonly Collision.IPart[]>;
+    opaque?: ReadonlyMap<THREE.Object3D, readonly IAutoMovieSceneCollision.IPart[]>;
   }
 
   /*
@@ -200,20 +285,60 @@ export namespace collectCollisionParts {
   }
 
   /*
+   * One lazy surface read: posed, unsupported, or out of vertex budget.
+   */
+  export type ISurfaceRead =
+    | IPosedSurface
+    | IUnsupportedSurface
+    | IExhaustedSurface;
+
+  /*
+   * A surface posed at the current placement.
+   */
+  export interface IPosedSurface {
+    readonly success: true;
+    readonly surface: ISurface;
+  }
+
+  /*
+   * A surface the collector cannot pose, so a search over it is incomplete.
+   */
+  export interface IUnsupportedSurface {
+    readonly success: false;
+    readonly type: "incomplete";
+  }
+
+  /*
+   * A surface whose vertices exceed the remaining posing allowance.
+   */
+  export interface IExhaustedSurface {
+    readonly success: false;
+    readonly type: "budget";
+  }
+
+  /*
    * A lazily posed surface and the part of it a collision part owns.
    */
   export interface IPartSurface {
     /*
-     * The posed surface, null when unsupported, or "budget" when its vertices
-     * exceed the remaining allowance.
+     * The posed surface, an unsupported surface, or exhausted work when its
+     * vertices exceed the remaining allowance.
      */
-    read(): ISurface | null | "budget";
+    read(): ISurfaceRead;
 
     /*
      * Whether a world point of the surface belongs to this part. Omitted for a
      * whole surface.
      */
     owns?: (point: THREE.Vector3) => boolean;
+
+    /*
+     * True when `read` poses the surface from the placement taken at
+     * collection (a rigid mesh's world matrix), so a read after the scene has
+     * been placed at another instant reads the collected one. Absent, `read`
+     * reads the live scene, which must stand at the collected instant.
+     */
+    snapshot?: true;
   }
 
   /*
@@ -223,7 +348,7 @@ export namespace collectCollisionParts {
     /*
      * Parts in traversal order.
      */
-    readonly parts: Collision.IPart[];
+    readonly parts: IAutoMovieSceneCollision.IPart[];
     /*
      * Lazy drawn surfaces by part identity.
      */
@@ -233,9 +358,98 @@ export namespace collectCollisionParts {
      */
     readonly reasons: ReadonlyMap<string, string>;
     /*
-     * Whether the part allowance ran out before every drawn object was
-     * collected.
+     * Whether the part allowance prevented collecting an eligible part.
      */
     readonly truncated: boolean;
+    /*
+     * The parts each part never collides with, by part identity, both ways:
+     * the pairs jointed bodies declared
+     * (`AutoMovieRenderCollisionSource.bindJointedBody`).
+     */
+    readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
+    /*
+     * The jointed body each collected part belongs to and its give, by part
+     * identity.
+     */
+    readonly owners: ReadonlyMap<string, IOwner>;
+    /*
+     * Entity paths of the visible roots of jointed bodies with at least one
+     * collected part, in traversal order.
+     */
+    readonly bodies: readonly string[];
   }
+
+  /*
+   * The jointed body a collected part belongs to.
+   */
+  export interface IOwner {
+    /*
+     * The body root's entity path.
+     */
+    readonly body: string;
+    /*
+     * How far, metres, two of the body's parts may pass into each other and
+     * still rest in contact.
+     */
+    readonly give: number;
+  }
+
+  /*
+   * The give two collected parts share: their body's, when one jointed body
+   * owns both, else zero.
+   * Parameter result: The collection.
+   * Parameter first: One part's identity.
+   * Parameter second: The other's.
+   * Returns: Metres.
+   */
+  export function give(result: IResult, first: string, second: string): number {
+    const a: IOwner | undefined = result.owners.get(first);
+    const b: IOwner | undefined = result.owners.get(second);
+    return a !== undefined && b !== undefined && a.body === b.body ? a.give : 0;
+  }
+}
+
+interface ICollectCollisionPartsBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface ICollectCollisionPartsDeclaration {
+  root: THREE.Object3D;
+  jointed: AutoMovieRenderCollisionSource.IJointedBody;
+}
+
+interface ICollectCollisionPartsMesh {
+  mesh: THREE.Mesh;
+  group?: IAutoMovieSceneCollision.IGroup;
+}
+
+/*
+ * A built model some of whose parts moved apart since build, and its parts'
+ * rigid groups (`AutoMovieRenderCollisionSource.assemblyGroups`).
+ */
+interface ICollectCollisionPartsHinged {
+  root: THREE.Object3D;
+  groups: readonly ReadonlySet<THREE.Object3D>[];
+}
+
+/*
+ * One part of a hinged model and the index of its rigid group.
+ */
+interface ICollectCollisionPartsMember {
+  part: THREE.Object3D;
+  group: number;
+}
+
+interface ICollectCollisionPartsPendingItemAssembly {
+  groups: ReadonlyMap<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
+}
+
+interface ICollectCollisionPartsAssembly {
+  groups: ReadonlyMap<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
+}
+
+interface ICollectCollisionPartsPendingItem {
+  object: THREE.Object3D;
+  assembly?: ICollectCollisionPartsPendingItemAssembly;
 }

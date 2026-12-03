@@ -1,8 +1,8 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
+import { AutoMovieRenderInspectionOverlay } from "../../AutoMovieRenderInspectionOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../IAutoMovieRenderInspectionDiagnosticsProps";
-import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 /*
  * Render one review picture with translucent red wire cubes for confirmed
@@ -19,7 +19,7 @@ export function renderWithInspectionDiagnostics(
   props: IAutoMovieRenderInspectionDiagnosticsProps,
 ): IAutoMovieInspectionLegendEntry[] {
   const overlay: IAutoMovieRenderInspectionDiagnosticOverlay =
-    createInspectionDiagnosticOverlay();
+    AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
   try {
     return overlay.render(props);
   } finally {

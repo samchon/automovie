@@ -1,10 +1,16 @@
+import {
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { humanPolygonTopology as LoftMesh } from "./humanPolygonTopology";
+import { humanPolygonTopology } from "./humanPolygonTopology";
 
 /*
  * Assemble one rigid display module from its already selected sections.
@@ -12,11 +18,12 @@ import { humanPolygonTopology as LoftMesh } from "./humanPolygonTopology";
  * The caller owns shape selection, shared boundaries, materials and every
  * emitted geometry. This module only emits their local mesh and diagnostics,
  * preserving the existing source sequence, zipper, winding and crown cap. A
- * band between two rings is the side of their convex hull: each ring's edges
- * taken in order of direction, each closed on the other ring's vertex that
- * supports it, so the drawn surface is the one the module's collider hull takes
- * from the same ring points. Its front query intersects those same emitted
- * triangles for face attachment.
+ * band between two rings is the side of their convex hull, so the drawn
+ * surface is the one the module's collider hull takes from the same ring
+ * points: between rings in parallel planes, each ring's edges taken in order of
+ * direction, each closed on the other ring's vertex that supports it; between
+ * rings in planes that are not parallel, the hull's own side faces. Its front
+ * query intersects those same emitted triangles for face attachment.
  */
 export function buildHumanPolygonModule(
   bone: IAutoMovieHumanBindBone,
@@ -28,7 +35,7 @@ export function buildHumanPolygonModule(
   axis: THREE.Vector3,
   breadth?: THREE.Vector3,
   topPole?: [number, number, number],
-): { group: THREE.Group; diagnostic: THREE.Group; part: THREE.Mesh } {
+): IBuildHumanPolygonModuleResult {
   const normal: THREE.Vector3 = axis.clone().normalize();
   const u: THREE.Vector3 =
     breadth === undefined
@@ -64,13 +71,13 @@ export function buildHumanPolygonModule(
   const positions: number[] = [];
   const indices: number[] = [];
   // These helpers only connect indices; registered positions stay in metres.
-  const mesh: LoftMesh.IContext = { positions, indices };
+  const mesh: humanPolygonTopology.IContext = { positions, indices };
   const diagnostic: THREE.Group = new THREE.Group();
   const group: THREE.Group = new THREE.Group();
   group.name = `human.polygon.${bone.bone}`;
   diagnostic.name = `${group.name}.sections`;
   for (const ring of rings) {
-    if (!(ring.depth > 0 && ring.breadth > 0))
+    if (ring.depth <= 0 || ring.breadth <= 0)
       throw new Error(`Invalid polygon section: ${bone.bone}`);
     const loop: THREE.Vector3[] = [];
     if (ring.points !== undefined && ring.points.length !== sides)
@@ -109,13 +116,71 @@ export function buildHumanPolygonModule(
    * buffer. Bound retention and release resources: Retains no extra records or
    * native resource.
    */
-  const triangle: (a: number, b: number, c: number) => void = (
-    a: number,
-    b: number,
-    c: number,
-  ): void => {
+  function triangle(a: number, b: number, c: number): void {
     indices.push(a, reverse ? c : b, reverse ? b : c);
-  };
+  }
+  // A band whose two rings lie in planes that are not parallel, as a head's
+  // jaw ring pitched under its level cranial ring, is drawn as the side faces
+  // of the convex hull of its two rings: the collider's surface there, which
+  // the walk by edge direction below meets only between parallel rings. Each
+  // face loop runs counter clockwise seen from outside, so its fan already
+  // faces out. A band the hull does not close over every ring point is left
+  // to the walk.
+  function hullBand(layer: number): boolean {
+    const first: number = layer * sides;
+    const normals: THREE.Vector3[] = [first, first + sides].map(
+      (start: number): THREE.Vector3 => {
+        const area: THREE.Vector3 = new THREE.Vector3();
+        for (let i: number = 0; i < sides; ++i)
+          area.add(vertex(start + i).cross(vertex(start + ((i + 1) % sides))));
+        return area.normalize();
+      },
+    );
+    if (normals[0]!.clone().cross(normals[1]!).length() <= PARALLEL)
+      return false;
+    const points: IAutoMovieVector3[] = Array.from(
+      { length: 2 * sides },
+      (_: unknown, k: number): IAutoMovieVector3 => {
+        const p: THREE.Vector3 = vertex(first + k);
+        return { x: p.x, y: p.y, z: p.z };
+      },
+    );
+    const hull: IAutoMoviePhysicalHullFaces.IHull =
+      AutoMovieEnginePhysicalHullFaces.build(points);
+    function index(p: IAutoMovieVector3): number {
+      const k: number = points.findIndex(
+        (q: IAutoMovieVector3): boolean =>
+          AutoMovieEngineVector3.distance(p, q) <= hull.tolerance,
+      );
+      return k < 0 ? -1 : first + k;
+    }
+    const faces: number[][] = [];
+    const covered: Set<number> = new Set();
+    for (const face of hull.faces) {
+      const loop: number[] = face.loop.map(index);
+      if (loop.some((k: number): boolean => k < 0)) return false;
+      // A ring's own plane is its cap, not the band's side.
+      if (
+        loop.every((k: number): boolean => k < first + sides) ||
+        loop.every((k: number): boolean => k >= first + sides)
+      )
+        continue;
+      faces.push(loop);
+      for (const k of loop) covered.add(k);
+    }
+    if (covered.size !== 2 * sides) return false;
+    for (const loop of faces)
+      for (let i: number = 1; i + 1 < loop.length; ++i)
+        indices.push(loop[0]!, loop[i]!, loop[i + 1]!);
+    return true;
+  }
+  function vertex(k: number): THREE.Vector3 {
+    return new THREE.Vector3(
+      positions[3 * k]!,
+      positions[3 * k + 1]!,
+      positions[3 * k + 2]!,
+    );
+  }
   for (let layer: number = 0; layer < rings.length - 1; ++layer) {
     const lower: readonly number[] | undefined =
       rings[layer]!.displayCoordinates;
@@ -123,7 +188,7 @@ export function buildHumanPolygonModule(
       rings[layer + 1]!.displayCoordinates;
     if (lower !== undefined && upper !== undefined) {
       const start: number = indices.length;
-      LoftMesh.zipper(
+      humanPolygonTopology.zipper(
         mesh,
         Array.from(
           { length: sides },
@@ -139,7 +204,7 @@ export function buildHumanPolygonModule(
       if (!reverse)
         for (let i: number = start; i < indices.length; i += 3)
           [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
-    } else {
+    } else if (!hullBand(layer)) {
       // The band is the side of the convex hull of its two rings, which is
       // the collider. The rings are convex, lie in parallel planes and wind
       // the same way, so each side face of their hull is one ring's edge with
@@ -148,7 +213,7 @@ export function buildHumanPolygonModule(
       // of one index instead is the hull only where the rings' edges run
       // parallel; between rings of different proportions such a joining edge
       // cuts inside the hull, by 2 mm across a chest's shoulder ring.
-      const direction = (from: number, to: number): number => {
+      function direction(from: number, to: number): number {
         const edge: THREE.Vector3 = new THREE.Vector3(
           positions[3 * to]! - positions[3 * from]!,
           positions[3 * to + 1]! - positions[3 * from + 1]!,
@@ -156,12 +221,12 @@ export function buildHumanPolygonModule(
         );
         const angle: number = Math.atan2(edge.dot(v), edge.dot(u));
         return angle < 0 ? angle + 2 * Math.PI : angle;
-      };
+      }
       // Each ring's vertices from the start of its edge of least direction,
       // with the direction of the edge each one starts; at direction zero
       // both rings stand on their first vertex.
-      const walk = (ring: number): { vertex: number; angle: number }[] => {
-        const edges: { vertex: number; angle: number }[] = Array.from(
+      function walk(ring: number): IBuildHumanPolygonModuleWalkResultItem[] {
+        const edges: IBuildHumanPolygonModuleEdge[] = Array.from(
           { length: sides },
           (_: unknown, i: number): { vertex: number; angle: number } => ({
             vertex: ring * sides + i,
@@ -177,9 +242,9 @@ export function buildHumanPolygonModule(
           0,
         );
         return [...edges.slice(first), ...edges.slice(0, first)];
-      };
-      const lower: { vertex: number; angle: number }[] = walk(layer);
-      const upper: { vertex: number; angle: number }[] = walk(layer + 1);
+      }
+      const lower: IBuildHumanPolygonModuleLowerItem[] = walk(layer);
+      const upper: IBuildHumanPolygonModuleUpperItem[] = walk(layer + 1);
       let i: number = 0;
       let j: number = 0;
       while (i < sides || j < sides) {
@@ -220,14 +285,14 @@ export function buildHumanPolygonModule(
       (_: unknown, i: number): number => (rings.length - 1) * sides + i,
     );
     const start: number = indices.length;
-    LoftMesh.cap(mesh, ring, apex, true);
+    humanPolygonTopology.cap(mesh, ring, apex, true);
     if (!reverse)
       for (let i: number = start; i < indices.length; i += 3)
         [indices[i + 1], indices[i + 2]] = [indices[i + 2]!, indices[i + 1]!];
     const spokes: THREE.BufferGeometry =
       new THREE.BufferGeometry().setFromPoints(
         ring.flatMap((index: number): THREE.Vector3[] => [
-          new THREE.Vector3(...LoftMesh.position(mesh, index)),
+          new THREE.Vector3(...humanPolygonTopology.position(mesh, index)),
           pole,
         ]),
       );
@@ -351,3 +416,36 @@ export namespace buildHumanPolygonModule {
  * Explicit polygon LOD, independent of body dimensions.
  */
 const SIDES: number = 8;
+
+/*
+ * The sine of the angle between two rings' planes under which they count as
+ * parallel: the rounding of one rest frame shared by both rings, far below
+ * any pitch a module gives a ring on purpose.
+ */
+const PARALLEL: number = 1e-9;
+
+interface IBuildHumanPolygonModuleResult {
+  group: THREE.Group;
+  diagnostic: THREE.Group;
+  part: THREE.Mesh;
+}
+
+interface IBuildHumanPolygonModuleWalkResultItem {
+  vertex: number;
+  angle: number;
+}
+
+interface IBuildHumanPolygonModuleEdge {
+  vertex: number;
+  angle: number;
+}
+
+interface IBuildHumanPolygonModuleLowerItem {
+  vertex: number;
+  angle: number;
+}
+
+interface IBuildHumanPolygonModuleUpperItem {
+  vertex: number;
+  angle: number;
+}

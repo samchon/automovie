@@ -11,13 +11,13 @@ export namespace IAutoMovieEvaluateSchedule {
     local: number;
 
     /** Share of its duration elapsed, in [0, 1). */
-    phase: number;
+    ratio: number;
   }
 
   /** The schedule at an instant. */
   export interface IInstant {
     /** Film seconds on the schedule's clock. */
-    seconds: number;
+    time: number;
 
     /**
      * Active entries in the supplied schedule's entry order; this reader does

@@ -1,8 +1,5 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core/index";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace AutoMovieArchetypeParallelBarsData {
   /*

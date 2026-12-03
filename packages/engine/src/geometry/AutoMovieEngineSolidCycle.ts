@@ -222,10 +222,10 @@ export namespace AutoMovieEngineSolidCycle {
    * @param cycle A `start` or `end` cycle.
    * @param v The phase.
    * @param period The face's phase period.
-   * @returns The station. Requires a nonempty winding chart and a finite
-   *   positive period. The first crossing wins; if none is found, the first
-   *   vertex's station is returned. Multiple crossings are not resolved into a
-   *   unique station.
+   * @returns The station. Requires a nonempty winding chart and a positive
+   *   period. The first crossing wins; if none is found, the first vertex's
+   *   station is returned. Multiple crossings are not resolved into a unique
+   *   station.
    */
   export function station(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
@@ -257,7 +257,7 @@ export namespace AutoMovieEngineSolidCycle {
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
-   * @returns The foot. Finite representable chart arithmetic is required for a
+   * @returns The foot. Representable chart arithmetic is required for a
    *   meaningful nearest foot. Equal distances keep the earlier segment; a
    *   degenerate segment uses share zero, and an empty chart leaves distance
    *   infinite.
@@ -294,7 +294,7 @@ export namespace AutoMovieEngineSolidCycle {
 
   /**
    * The arithmetic mean of the cycle's stored chart points, with no phase
-   * reduction. Empty charts yield two NaNs; this is not an area centroid.
+   * reduction, over a nonempty chart; this is not an area centroid.
    */
   export function centre(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
@@ -360,10 +360,7 @@ export namespace AutoMovieEngineSolidCycle {
   interface IPrepared {
     /*
      * Lowest and highest unwrapped v of a hole or an island (`span`).
-     */ span?: [
-      number,
-      number,
-    ];
+     */ span?: [number, number];
     /*
      * Original winding endpoint and its integer turn relative to the segment
      * start.

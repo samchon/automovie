@@ -1,5 +1,8 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
-import { type IAutoMovieRenderShadowTextureHost, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderSceneShadow,
+  type IAutoMovieRenderShadowTextureHost,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import type * as ThreeTypes from "three";
 
@@ -21,6 +24,10 @@ import { nclose, throwsError } from "../../internal/predicates";
  *    color or face facts separate retained and prospective phases.
  * 5. Clearing active slots retains planned bounds; disabled policy with cleared
  *    slots reports no rows, and observation never disposes caller depth.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe the actual and prospective shadow targets, light policies, matching profiles and varied attachment storage.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that retained products replace only matching plans, differing profile fields keep actual and prospective phases distinct, and clearing the caller's slots changes observation without disposing their targets.
+ * @evidence contracts/development/testing.md#independent-expectations Uses explicit face, format, extent, depth and policy expectations for directional, spot, variance and point cases, with targeted field differences and a zero-disposal expectation.
  */
 export async function test_render_scene_read_shadow_texture_targets(): Promise<void> {
   const THREE: typeof import("three") = await import("three");
@@ -86,13 +93,14 @@ export async function test_render_scene_read_shadow_texture_targets(): Promise<v
     shadowMap: host.shadowMap,
     capabilities: { maxTextureSize: 5 },
   };
-  const atlas: ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =
-    AutoMovieRenderSceneShadow.readTextureTargets(
-      "atlas",
-      smallHost,
-      new Map([["dir", directional]]),
-      { enabled: true, type: "vsm" },
-    );
+  const atlas: ReturnType<
+    typeof AutoMovieRenderSceneShadow.readTextureTargets
+  > = AutoMovieRenderSceneShadow.readTextureTargets(
+    "atlas",
+    smallHost,
+    new Map([["dir", directional]]),
+    { enabled: true, type: "vsm" },
+  );
   TestValidator.equals(
     "atlas extents clamp viewports before multiplying",
     atlas.map(
@@ -149,16 +157,18 @@ export async function test_render_scene_read_shadow_texture_targets(): Promise<v
   point.shadow.map = pointTarget;
   TestValidator.equals(
     "a matching retained cube replaces its planned product",
-    AutoMovieRenderSceneShadow.readTextureTargets("cube-matching", host, lights).length,
+    AutoMovieRenderSceneShadow.readTextureTargets("cube-matching", host, lights)
+      .length,
     3,
   );
   point.visible = false;
   point.castShadow = false;
-  const mixed: ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =
-    AutoMovieRenderSceneShadow.readTextureTargets("mixed", host, lights, {
-      enabled: true,
-      type: "vsm",
-    });
+  const mixed: ReturnType<
+    typeof AutoMovieRenderSceneShadow.readTextureTargets
+  > = AutoMovieRenderSceneShadow.readTextureTargets("mixed", host, lights, {
+    enabled: true,
+    type: "vsm",
+  });
   TestValidator.equals(
     "VSM active maps and blur plus the hidden retained cube coexist",
     mixed.length,
@@ -184,11 +194,12 @@ export async function test_render_scene_read_shadow_texture_targets(): Promise<v
       "cannot cast a VSM shadow",
     ),
   );
-  const disabled: ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =
-    AutoMovieRenderSceneShadow.readTextureTargets("disabled", host, lights, {
-      enabled: false,
-      type: "vsm",
-    });
+  const disabled: ReturnType<
+    typeof AutoMovieRenderSceneShadow.readTextureTargets
+  > = AutoMovieRenderSceneShadow.readTextureTargets("disabled", host, lights, {
+    enabled: false,
+    type: "vsm",
+  });
   TestValidator.equals(
     "disabled shadows retain only the existing map",
     disabled.length,
@@ -220,7 +231,11 @@ export async function test_render_scene_read_shadow_texture_targets(): Promise<v
     "native VSM fallback shares point refusal",
     throwsError(
       (): ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =>
-        AutoMovieRenderSceneShadow.readTextureTargets("native-invalid", host, lights),
+        AutoMovieRenderSceneShadow.readTextureTargets(
+          "native-invalid",
+          host,
+          lights,
+        ),
       "cannot cast a VSM shadow",
     ),
   );
@@ -269,30 +284,30 @@ export async function test_render_scene_read_shadow_texture_targets(): Promise<v
   const matchedLight: ThreeTypes.DirectionalLight =
     new THREE.DirectionalLight();
   matchedLight.castShadow = true;
-  const makeTarget: () => ThreeTypes.WebGLRenderTarget =
-    (): ThreeTypes.WebGLRenderTarget => {
-      const target: ThreeTypes.WebGLRenderTarget<
-        ThreeTypes.Texture<unknown, ThreeTypes.TextureEventMap>
-      > = new THREE.WebGLRenderTarget(512, 512);
-      target.depthTexture = new THREE.DepthTexture(
-        512,
-        512,
-        THREE.UnsignedIntType,
-      );
-      return target;
-    };
+  function makeTarget(): ThreeTypes.WebGLRenderTarget {
+    const target: ThreeTypes.WebGLRenderTarget<
+      ThreeTypes.Texture<unknown, ThreeTypes.TextureEventMap>
+    > = new THREE.WebGLRenderTarget(512, 512);
+    target.depthTexture = new THREE.DepthTexture(
+      512,
+      512,
+      THREE.UnsignedIntType,
+    );
+    return target;
+  }
   const matched: ThreeTypes.WebGLRenderTarget<
     ThreeTypes.Texture<unknown, ThreeTypes.TextureEventMap>
   > = makeTarget();
   matchedLight.shadow.map = matched;
   let disposals: number = 0;
   matched.addEventListener("dispose", (): number => ++disposals);
-  const matching: ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =
-    AutoMovieRenderSceneShadow.readTextureTargets(
-      "matching",
-      host,
-      new Map([["dir", matchedLight]]),
-    );
+  const matching: ReturnType<
+    typeof AutoMovieRenderSceneShadow.readTextureTargets
+  > = AutoMovieRenderSceneShadow.readTextureTargets(
+    "matching",
+    host,
+    new Map([["dir", matchedLight]]),
+  );
   TestValidator.equals(
     "matching retained product does not add a duplicate plan",
     matching.length,

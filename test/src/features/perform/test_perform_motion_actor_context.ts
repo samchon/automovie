@@ -1,4 +1,9 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineFilm, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePerformance,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieActionCall,
   IAutoMovieActorContext,
@@ -50,11 +55,12 @@ function gaitPeriod(): void {
     duration: "auto",
     to: { kind: "node", node: "unplaced" },
   };
-  const resume = (given: IAutoMovieActorContext): IAutoMovieMotion =>
-    AutoMovieEngineFilm.makeActorSynthesizer(new Map([["runner", given]]), new Map())(
-      call,
-      "runner",
-    )!;
+  function resume(given: IAutoMovieActorContext): IAutoMovieMotion {
+    return AutoMovieEnginePerformance.makeActorSynthesizer(
+      new Map([["runner", given]]),
+      new Map(),
+    )(call, "runner")!;
+  }
   TestValidator.predicate(
     "walk phase maps to the same normalized sprint phase",
     nclose(
@@ -81,10 +87,8 @@ function gaitPeriod(): void {
  *    carries its staged heading.
  * 3. A missing actor or gait omits the clip; duplicate gait names refuse lookup.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Examines generated channels, world frame and gaze.
+ * @evidence contracts/development/testing.md#behavioral-verification Examines generated channels, world frame and gaze. The two actor records separate actor-only travel, world and actor-relative gaze, and missing or duplicate gait inputs.
  * @evidence contracts/development/testing.md#independent-expectations Five metres at unit speed gives five seconds, and a quarter turn transforms local Z to world X.
- * @evidence contracts/development/testing.md#distinguishing-cases Actor-only travel, two gaze frames and missing or duplicate gaits separate ownership.
- * @evidence contracts/development/testing.md#execution-ownership Compiles two small actor records.
  * @evidence contracts/development/common.md#meaningful-documentation Specifies the timing and coordinate observations.
  */
 export function test_perform_motion_actor_context(): void {
@@ -117,7 +121,7 @@ export function test_perform_motion_actor_context(): void {
       ["reader", other.position],
       ["walker", rig.position],
     ]);
-  const make = AutoMovieEngineFilm.makeActorSynthesizer(actors, nodes);
+  const make = AutoMovieEnginePerformance.makeActorSynthesizer(actors, nodes);
   const to = { kind: "node", node: "reader" } as const;
   const walk: IAutoMovieActionCall = {
     verb: "locomote",
@@ -142,7 +146,7 @@ export function test_perform_motion_actor_context(): void {
     start: 0,
     duration: 5,
   };
-  const records = AutoMovieEngineFilm.compilePerformance(
+  const records = AutoMovieEnginePerformance.compilePerformance(
     [
       walk,
       look,
@@ -179,7 +183,7 @@ export function test_perform_motion_actor_context(): void {
   TestValidator.predicate(
     "ambiguous gait name",
     throwsError(() =>
-      AutoMovieEngineFilm.makeActorSynthesizer(
+      AutoMovieEnginePerformance.makeActorSynthesizer(
         new Map([["walker", { ...rig, gaits: [...rig.gaits, ...rig.gaits] }]]),
         nodes,
       )(walk, "walker"),
@@ -188,17 +192,18 @@ export function test_perform_motion_actor_context(): void {
   const root = {
     ...IDENTITY_TRANSFORM,
     translation: { x: 0, y: 0, z: 1 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 45),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      45,
+    ),
   };
   const motion = makeMotion(
     [keyframe(0, makePose([], root)), keyframe(1, makePose([], root))],
     1,
   );
-  const frame = AutoMovieEngineKinematics.resolveActorWorldFrame(
+  const frame = AutoMovieEngineKinematics.prepareResolveActorWorldFrame(
     { ...rig, position: { x: 1, y: 0, z: 2 }, facingDeg: 90 },
     motion,
-    1,
-  )!;
+  )(1)!;
   TestValidator.predicate(
     "world position and facing compose",
     vclose(frame.position, { x: 2, y: 0, z: 2 }, 1e-9) &&
@@ -206,10 +211,10 @@ export function test_perform_motion_actor_context(): void {
   );
   TestValidator.equals(
     "no preliminary frame",
-    AutoMovieEngineKinematics.resolveActorWorldFrame(rig, undefined, 0),
+    AutoMovieEngineKinematics.prepareResolveActorWorldFrame(rig, undefined)(0),
     null,
   );
-  const moving = AutoMovieEngineFilm.makeActorSynthesizer(
+  const moving = AutoMovieEnginePerformance.makeActorSynthesizer(
     actors,
     nodes,
     undefined,
@@ -219,10 +224,13 @@ export function test_perform_motion_actor_context(): void {
       facingDeg: 0,
     }),
   );
-  const off = (time: number) =>
-    AutoMovieEngineMotionSampling.sampleMotion(moving(look, "walker")!, time).pose.joints.find(
-      (j) => j.bone === "head",
-    )!.twist ?? 0;
+  function off(time: number) {
+    return (
+      AutoMovieEngineMotionSampling.prepareSampleMotion(
+        moving(look, "walker")!,
+      )(time).pose.joints.find((j) => j.bone === "head")!.twist ?? 0
+    );
+  }
   TestValidator.predicate(
     "changing observer changes gaze",
     Math.abs(off(4) - off(0)) > 1,

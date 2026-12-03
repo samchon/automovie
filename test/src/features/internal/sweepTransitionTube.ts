@@ -1,5 +1,6 @@
 import type {
   IAutoMovieSurfaceNetwork,
+  IAutoMovieSurfaceNetworkSweepPatch,
   IAutoMovieSweep,
 } from "@automovie/interface";
 
@@ -115,7 +116,7 @@ export function sweepTransitionTube(
     u: IAutoMovieSurfaceNetwork.IParameterRange,
     columns: IAutoMovieSurfaceNetwork.ICounts,
     n: number,
-  ): IAutoMovieSurfaceNetwork.ISweepPatch {
+  ): IAutoMovieSurfaceNetworkSweepPatch {
     return {
       type: "sweep",
       name,

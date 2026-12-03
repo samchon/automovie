@@ -5,8 +5,8 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
  * The support pieces hold for any number of planted contacts
- * (`AutoMovieEnginePhysicalSupportSpanContacts`), with N = 2, 3, 4, 6 and 8 point contacts on
- * a 0.3 m circle about the origin, the first at +x:
+ * (`AutoMovieEnginePhysicalSupportSpanContacts`), with N = 2, 3, 4, 6 and 8
+ * point contacts on a 0.3 m circle about the origin, the first at +x:
  *
  * 1. The hull has the N contacts as its vertices; with two, the segment.
  * 2. Without the first limb the hull loses that vertex.
@@ -16,6 +16,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  * 4. The weight's shares at the centroid are 1/N each; at any pivot they sum to
  *    one, their weighted mean of the contacts is the pivot and none is
  *    negative, with N = 6's pivot 0.01 m inside an edge.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines planted support hull, remaining contacts, reach-limited capture region and supported weight shares.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds support sets with 2, 3, 4, 6 and 8 contacts, removes a limb and reads allocations at center, corners and edges.
+ * @evidence contracts/development/testing.md#independent-expectations Circle vertices and reach discs supply explicit geometry. Center shares are 1/N, nonnegative loaded shares sum to one and their weighted point must reconstruct the requested pivot.
  */
 export function test_engine_physics_physical_support_span_contacts(): void {
   for (const n of [2, 3, 4, 6, 8]) {
@@ -40,17 +44,17 @@ export function test_engine_physics_physical_support_span_contacts(): void {
     if (n >= 3) {
       const polygon = Contacts.remaining(contacts, "limb0");
       const lift = Contacts.hull([contacts[0]!])[0]!;
-      const region = (
+      function region(
         capture: { x: number; y: number },
         reach: Contacts.IReach[],
-      ) =>
-        Contacts.captureRegion({
+      ) {
+        return Contacts.prepareCaptureRegion({
           polygon: n === 3 ? Contacts.hull(contacts) : polygon,
           capture,
           omega: 3.3,
-          remaining: 0.1,
           reach,
-        });
+        })(0.1);
+      }
       const disc: Contacts.IReach = { center: lift, radius: 0.6 };
       TestValidator.predicate(
         `${n}: capture region inside the support`,
@@ -78,7 +82,7 @@ export function test_engine_physics_physical_support_span_contacts(): void {
         0,
       );
     }
-    const even: number[] = Contacts.loads(contacts, { x: 0, z: 0 }).map(
+    const even: number[] = Contacts.prepareLoads(contacts)({ x: 0, z: 0 }).map(
       (load: Contacts.ILoad): number => load.share,
     );
     TestValidator.predicate(
@@ -94,15 +98,16 @@ export function test_engine_physics_physical_support_span_contacts(): void {
         : n === 6
           ? { x: 0.25 * Math.cos(Math.PI / 6), z: 0.25 * Math.sin(Math.PI / 6) }
           : { x: 0.05, z: -0.04 };
-    const shares: number[] = Contacts.loads(contacts, pivot).map(
+    const shares: number[] = Contacts.prepareLoads(contacts)(pivot).map(
       (load: Contacts.ILoad): number => load.share,
     );
-    const at = (key: "x" | "z"): number =>
-      shares.reduce(
+    function at(key: "x" | "z"): number {
+      return shares.reduce(
         (sum: number, share: number, i: number): number =>
           sum + share * contacts[i]!.points[0]![key],
         0,
       );
+    }
     TestValidator.predicate(
       `${n}: shares at the pivot`,
       Math.abs(shares.reduce((a: number, b: number): number => a + b, 0) - 1) <
@@ -134,8 +139,11 @@ export function test_engine_physics_physical_support_span_contacts(): void {
       points: [{ x: x!, z: z! }],
     }),
   );
-  const shares = (pivot: { x: number; z: number }): number[] =>
-    Contacts.loads(corners, pivot).map((load: Contacts.ILoad) => load.share);
+  function shares(pivot: { x: number; z: number }): number[] {
+    return Contacts.prepareLoads(corners)(pivot).map(
+      (load: Contacts.ILoad) => load.share,
+    );
+  }
   TestValidator.predicate(
     "boundary: a corner",
     shares({ x: x0 + 0.03, z: 0.8 }).every(

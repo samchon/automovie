@@ -57,13 +57,14 @@ export namespace AutoMovieHumanEyeGlobe {
    * @returns Derived axial positions in millimetres
    */
   export function derive(): IAutoMovieHumanEyeGlobe.IDerived {
-    const d: typeof dimensions = dimensions;
-    const k: number = Math.sqrt(1 - (d.limbusRadius / d.radial) ** 2);
-    const capOffset: number = Math.sqrt(
-      d.cornealRadius ** 2 - d.limbusRadius ** 2,
+    const k: number = Math.sqrt(
+      1 - (dimensions.limbusRadius / dimensions.radial) ** 2,
     );
-    const sag: number = d.cornealRadius - capOffset;
-    const axial: number = (d.axialLength - sag) / (1 + k);
+    const capOffset: number = Math.sqrt(
+      dimensions.cornealRadius ** 2 - dimensions.limbusRadius ** 2,
+    );
+    const sag: number = dimensions.cornealRadius - capOffset;
+    const axial: number = (dimensions.axialLength - sag) / (1 + k);
     const limbus: number = axial * k;
     const apex: number = limbus + sag;
     return {
@@ -71,7 +72,7 @@ export namespace AutoMovieHumanEyeGlobe {
       limbus,
       cornealCentre: limbus - capOffset,
       apex,
-      pupil: apex - d.anteriorChamberDepth,
+      pupil: apex - dimensions.anteriorChamberDepth,
     };
   }
 
@@ -84,12 +85,13 @@ export namespace AutoMovieHumanEyeGlobe {
    *   beyond the globe's radial semi-axis, where no anterior surface stands
    */
   export function anterior(rho: number): number | null {
-    const d: typeof dimensions = dimensions;
     const g: IAutoMovieHumanEyeGlobe.IDerived = derive();
-    if (rho <= d.limbusRadius)
-      return g.cornealCentre + Math.sqrt(d.cornealRadius ** 2 - rho ** 2);
-    if (rho >= d.radial) return null;
-    return g.axial * Math.sqrt(1 - (rho / d.radial) ** 2);
+    if (rho <= dimensions.limbusRadius)
+      return (
+        g.cornealCentre + Math.sqrt(dimensions.cornealRadius ** 2 - rho ** 2)
+      );
+    if (rho >= dimensions.radial) return null;
+    return g.axial * Math.sqrt(1 - (rho / dimensions.radial) ** 2);
   }
 
   /**

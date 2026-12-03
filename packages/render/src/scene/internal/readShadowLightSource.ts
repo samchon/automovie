@@ -8,13 +8,10 @@ import type * as THREE from "three";
  * Other scene objects and non-punctual lights return null rather than a
  * fabricated shadow source. Admission and allocation formulas stay in Engine.
  */
-export const readShadowLightSource: (
+export function readShadowLightSource(
   id: string,
   object: THREE.Object3D,
-) => Pick<IAutoMovieLight, "id" | "type" | "castShadow"> | null = (
-  id: string,
-  object: THREE.Object3D,
-): Pick<IAutoMovieLight, "id" | "type" | "castShadow"> | null => {
+): Pick<IAutoMovieLight, "id" | "type" | "castShadow"> | null {
   const light: THREE.Object3D = object;
   const type: "point" | "directional" | "spot" | null =
     light.isPointLight === true
@@ -25,4 +22,4 @@ export const readShadowLightSource: (
           ? "spot"
           : null;
   return type === null ? null : { id, type, castShadow: light.castShadow };
-};
+}

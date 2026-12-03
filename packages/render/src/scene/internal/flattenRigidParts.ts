@@ -1,9 +1,9 @@
-import * as THREE from "three";
 import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
+import * as THREE from "three";
 
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieInstancedGeometry } from "../IAutoMovieInstancedGeometry";
-import { reportResourceRetirement } from "./reportResourceRetirement";
 
 /*
  * Clone rigid parts into world-rest geometry in their shared traversal order.
@@ -14,13 +14,10 @@ import { reportResourceRetirement } from "./reportResourceRetirement";
  * the untransferred merged geometry and preserves all causes.
  */
 
-export const flattenRigidParts: (
+export function flattenRigidParts(
   parts: readonly THREE.Mesh[],
   owner: string,
-) => IAutoMovieInstancedGeometry = (
-  parts: readonly THREE.Mesh[],
-  owner: string,
-): IAutoMovieInstancedGeometry => {
+): IAutoMovieInstancedGeometry {
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
   let merged: THREE.BufferGeometry | undefined;
@@ -136,7 +133,7 @@ export const flattenRigidParts: (
     if (geometry === null || materials.length === 0)
       throw new Error(`${owner} cannot be flattened for instancing.`);
   } catch (error) {
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       [
         ...geometries.map(
           (geometry: THREE.BufferGeometry): (() => void) =>
@@ -150,7 +147,7 @@ export const flattenRigidParts: (
     throw error;
   }
   try {
-    reportResourceRetirement(
+    AutoMovieRenderSceneResource.reportRetirement(
       geometries.map(
         (geometry: THREE.BufferGeometry): (() => void) =>
           (): void =>
@@ -158,10 +155,10 @@ export const flattenRigidParts: (
       ),
     );
   } catch (error) {
-    reportResourceRetirement([(): void => merged!.dispose()], {
+    AutoMovieRenderSceneResource.reportRetirement([(): void => merged!.dispose()], {
       error,
     });
     throw error;
   }
   return { geometry: merged!, materials };
-};
+}

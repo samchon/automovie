@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieSequenceEntry,
   IAutoMovieShot,
@@ -26,20 +26,26 @@ import { hasViolation, nclose } from "../../internal/predicates";
  *    `$shots[1].duration`.
  * 4. A frame rate of 0 with no entries is refused with a range finding at
  *    `$input.fps` and a type finding at `$input.entries`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the source shots, trim and overlap for the successful cut and the indexed findings for malformed shots and edit plans.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls cutSequence on the authored shot records and observes timeline identity, shot order, rate and runtime. It submits duplicate identities, a zero-duration shot and an empty edit with a zero rate separately.
+ * @evidence contracts/development/testing.md#independent-expectations Three authored play lengths of 3, 2 and 3 seconds overlap for 0.5 seconds, giving 7.5 seconds in order. The duplicate and zero durations follow from the supplied records, and the empty zero-fps case owes one finding at each corresponding input field.
  */
 export function test_engine_film_cut_sequence(): void {
-  const shot = (id: string, duration: number): IAutoMovieShot => ({
-    id,
-    name: null,
-    scene: "scene-duel",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration,
-  });
+  function shot(id: string, duration: number): IAutoMovieShot {
+    return {
+      id,
+      name: null,
+      scene: "scene-duel",
+      camera: "cam-main",
+      cameraMotion: null,
+      performances: [],
+      objectMotions: [],
+      duration,
+    };
+  }
 
-  const cut = AutoMovieEngineFilm.cutSequence(
+  const cut = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-duel", name: "the duel" },
       fps: 24,
@@ -75,7 +81,7 @@ export function test_engine_film_cut_sequence(): void {
     TestValidator.predicate("runtime", nclose(cut.runtime, 7.5, 1e-12));
   }
 
-  const duplicate = AutoMovieEngineFilm.cutSequence(
+  const duplicate = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-duplicate-shot", name: "ambiguous source shots" },
       fps: 24,
@@ -99,7 +105,7 @@ export function test_engine_film_cut_sequence(): void {
   );
 
   const empty = shot("shot:zero", 0);
-  const zero = AutoMovieEngineFilm.cutSequence(
+  const zero = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-bad-shot-duration", name: "bad source shots" },
       fps: 24,
@@ -118,7 +124,7 @@ export function test_engine_film_cut_sequence(): void {
     zero.success === false && hasViolation(zero, "range", "$shots[1].duration"),
   );
 
-  const nothing = AutoMovieEngineFilm.cutSequence(
+  const nothing = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "seq-empty", name: "nothing" },
       fps: 0,

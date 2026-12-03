@@ -1,9 +1,9 @@
 import {
+  AutoMovieEnginePhysicalStanceBalance,
   AutoMovieEnginePhysicalTracking,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineXpbdArticulation,
   AutoMovieEngineXpbdSupportRows,
-  AutoMovieEngineQuaternion,
-  AutoMovieEnginePhysicalStanceBalance,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJointAxis,
@@ -51,6 +51,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  * 7. A bound's room never goes below nothing: an impact the contact passes already
  *    gave past the bound is the floor's, not taken back through the other
  *    supports (Herzog et al. 2016, Section 5.3; unilateral contact).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains constrained sole yaw friction, landing allowance and heading servo saturation.
+ * @evidence contracts/development/testing.md#behavioral-verification Steps a free 10 kg body under yaw with four and one sole, toggles requested moment and landing cap, and advances the heading servo.
+ * @evidence contracts/development/testing.md#independent-expectations The sole capacity is 0.8 × 0.15 × 98.1 = 11.77 N·m. Free and fully canceled yaw, bounded slip, quarter weight entry and the 2 s settling limit distinguish the cases.
  */
 export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
   const findings: string[] = [];
@@ -65,8 +69,9 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
     { x: 0.35, y: 0, z: -0.3 },
     { x: -0.35, y: 0, z: -0.3 },
   ];
-  const torsion = (program: IProgram, solution: number[]): number[] =>
-    program.torsions.map((r: number): number => solution[r]!);
+  function torsion(program: IProgram, solution: number[]): number[] {
+    return program.torsions.map((r: number): number => solution[r]!);
+  }
 
   // 1. Four soles that cannot turn apart solve, cancelling the moment.
   const cancelled: IProgram = program(four, 5, -5, 0, undefined);
@@ -167,12 +172,10 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
     }),
   );
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const yawMoment = (degrees: number, rate: number): number => {
-    const current: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      degrees,
-    );
-    return AutoMovieEnginePhysicalTracking.torque(
+  function yawMoment(degrees: number, rate: number): number {
+    const current: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
+    return AutoMovieEnginePhysicalTracking.prepareTorque(axes, h)(
       current,
       AutoMovieEnginePhysicalStanceBalance.saturate(
         current,
@@ -180,12 +183,10 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
         AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
       ),
       { x: 0, y: rate, z: 0 },
-      axes,
       { x: 0.2, y: 0.2, z: 0.2 },
-      h,
       1,
     ).torque.y;
-  };
+  }
   let angle: number = 10;
   let rate: number = 0;
   let lowest: number = angle;
@@ -205,7 +206,8 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
     findings.push(
       `the heading servo ends at ${angle} degrees, lowest ${lowest}, rising ${rising}`,
     );
-  const limit: number = (AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR * 180) / Math.PI;
+  const limit: number =
+    (AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR * 180) / Math.PI;
   if (
     !(
       Math.abs(yawMoment(30, 0) - yawMoment(limit, 0)) <
@@ -234,7 +236,10 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
   );
   if (!(Math.abs(open - 4 * 0.15) < PhysicalTolerance.ROUNDING))
     findings.push(`four loaded corners hold ${open} against 0.6`);
-  if (AutoMovieEngineXpbdSupportRows.capacity([{ x: 0, y: 0, z: 0 }], t, [5]) !== 0)
+  if (
+    AutoMovieEngineXpbdSupportRows.capacity([{ x: 0, y: 0, z: 0 }], t, [5]) !==
+    0
+  )
     findings.push("a patch pressed at one point has torsional capacity");
   if (AutoMovieEngineXpbdSupportRows.capacity(corners, t, [0, 0, 0, 0]) !== 0)
     findings.push(
@@ -247,16 +252,14 @@ export function test_engine_physics_solve_xpbd_support_cascade_torsion(): void {
   // - 0.5.
   const substep: number = 1 / 480;
   if (
-    AutoMovieEngineXpbdArticulation.room({
+    AutoMovieEngineXpbdArticulation.prepareRoom(substep)({
       force: 0,
-      h: substep,
       given: 2849 * substep,
     }) !== 0
   )
     findings.push("a landing impact past its bound is taken back");
-  const left: number = AutoMovieEngineXpbdArticulation.room({
+  const left: number = AutoMovieEngineXpbdArticulation.prepareRoom(substep)({
     force: 700,
-    h: substep,
     given: 0.5,
   });
   if (!(Math.abs(left - (700 * substep - 0.5)) < PhysicalTolerance.ROUNDING))
@@ -338,26 +341,30 @@ function program(
   });
   // Each sole's response to a spatial impulse about its own centre: its own
   // tilt and translation, and the yaw every sole shares.
-  const respond = (
+  function respond(
     impulse: readonly number[],
     on: number,
-  ): AutoMovieEngineXpbdArticulation.IResponse => ({
-    change: centres.map((_: IAutoMovieVector3, state: number): number[] =>
-      state === on
-        ? [
-            impulse[0]! / inertia.x,
-            impulse[1]! / inertia.y,
-            impulse[2]! / inertia.z,
-            impulse[3]! / mass,
-            impulse[4]! / mass,
-            impulse[5]! / mass,
-          ]
-        : [0, impulse[1]! / inertia.y, 0, 0, 0, 0],
-    ),
-    rates: [],
-  });
+  ): AutoMovieEngineXpbdArticulation.IResponse {
+    return {
+      change: centres.map((_: IAutoMovieVector3, state: number): number[] =>
+        state === on
+          ? [
+              impulse[0]! / inertia.x,
+              impulse[1]! / inertia.y,
+              impulse[2]! / inertia.z,
+              impulse[3]! / mass,
+              impulse[4]! / mass,
+              impulse[5]! / mass,
+            ]
+          : [0, impulse[1]! / inertia.y, 0, 0, 0, 0],
+      ),
+      rates: [],
+    };
+  }
   const responses: AutoMovieEngineXpbdArticulation.IResponse[] = rows.map(
-    (row: AutoMovieEngineXpbdSupportRows.IRow): AutoMovieEngineXpbdArticulation.IResponse =>
+    (
+      row: AutoMovieEngineXpbdSupportRows.IRow,
+    ): AutoMovieEngineXpbdArticulation.IResponse =>
       respond(AutoMovieEngineXpbdSupportRows.impulse(row), row.state),
   );
   const free: AutoMovieEngineXpbdArticulation.IResponse = {
@@ -374,32 +381,35 @@ function program(
   return {
     input: {
       k: rows.map((row: AutoMovieEngineXpbdSupportRows.IRow): number[] =>
-        responses.map((response: AutoMovieEngineXpbdArticulation.IResponse): number =>
-          AutoMovieEngineXpbdSupportRows.along(row, response),
+        responses.map(
+          (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
+            AutoMovieEngineXpbdSupportRows.along(row, response),
         ),
       ),
       u: rows.map((row: AutoMovieEngineXpbdSupportRows.IRow): number =>
         AutoMovieEngineXpbdSupportRows.along(row, free),
       ),
       // The wrench about the body's centre: each sole's rows at its place.
-      columns: rows.map((row: AutoMovieEngineXpbdSupportRows.IRow): number[] => {
-        const impulse: number[] = AutoMovieEngineXpbdSupportRows.impulse({
-          ...row,
-          point: {
-            x: row.point.x + centres[row.state]!.x,
-            y: row.point.y,
-            z: row.point.z + centres[row.state]!.z,
-          },
-        });
-        return [
-          impulse[3]!,
-          impulse[4]!,
-          impulse[5]!,
-          impulse[0]!,
-          impulse[1]!,
-          impulse[2]!,
-        ];
-      }),
+      columns: rows.map(
+        (row: AutoMovieEngineXpbdSupportRows.IRow): number[] => {
+          const impulse: number[] = AutoMovieEngineXpbdSupportRows.impulse({
+            ...row,
+            point: {
+              x: row.point.x + centres[row.state]!.x,
+              y: row.point.y,
+              z: row.point.z + centres[row.state]!.z,
+            },
+          });
+          return [
+            impulse[3]!,
+            impulse[4]!,
+            impulse[5]!,
+            impulse[0]!,
+            impulse[1]!,
+            impulse[2]!,
+          ];
+        },
+      ),
       target: [0, mass * 9.81 * h, 0, 0, asked * h, 0],
       set: { rows, patches },
       actuators: [],

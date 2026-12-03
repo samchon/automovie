@@ -1,20 +1,20 @@
-import { AutoMovieEngineLoftChain as Loft } from "@automovie/engine";
+import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanFootCourse,
+  IAutoMovieHumanFootPath,
   IAutoMovieHumanFootSurface,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootCourse } from "./AutoMovieHumanFootCourse";
+import { AutoMovieHumanFootPath } from "./AutoMovieHumanFootPath";
 
 /**
- * Source courses for the original rigid polygon foot, sampled from the same
+ * Source paths for the original rigid polygon foot, sampled from the same
  * published construction curves as the skin. No skin mesh is built. The foot's
- * material stations run from the heel toward the toes. Its course at the
+ * material stations run from the heel toward the toes. Its path at the
  * existing Midfoot joint's longitudinal coordinate belongs to both rigid
  * modules; the forefoot continues on that same source chain. Rigid articulation
  * can open this seam, as in the original display. Named plantar samples
@@ -23,17 +23,17 @@ import { AutoMovieHumanFootCourse } from "./AutoMovieHumanFootCourse";
 export namespace AutoMovieHumanFootSurface {
   /**
    * Sample final calibrated curves once without retaining body/input state.
-   * Every principal foot station survives, with a shared source course at
+   * Every principal foot station survives, with a shared source path at
    * Midfoot and eight uniform phases plus named and footprint-extremum phases.
    * Source extrema use 64 phase brackets and 40 bounded golden-section steps;
-   * the landmark definition is limited to these retained source courses. No
+   * the landmark definition is limited to these retained source paths. No
    * point is lowered to a floor, fitted to a target or inferred from girth.
    *
    * @evidence contracts/common.md#principled-implementation Reads the published heel-to-toe foot curve and skeleton; source stations and phases survive the one physical-unit conversion.
-   * @evidence contracts/common.md#clear-and-simple-design Partitions one source chain at the existing Midfoot joint; bounded sampling belongs to FootCourse.
+   * @evidence contracts/common.md#clear-and-simple-design Partitions one source chain at the existing Midfoot joint; bounded sampling belongs to FootPath.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts No old forefoot assembly, projected point, synthetic floor contact or skin readback defines construction.
    * @evidence contracts/common.md#meaningful-documentation Distinguishes sampled support from a whole-foot clearance claim and states retained source identity.
-   * @evidence contracts/performance.md#efficient-algorithms Uses bounded phase queries over source courses and emits small rings rather than a dense skin.
+   * @evidence contracts/performance.md#efficient-algorithms Uses bounded phase queries over source paths and emits small rings rather than a dense skin.
    * @evidence contracts/performance.md#reuse-equivalent-work One frozen bilateral descriptor is shared by the prepared skeleton's evaluations.
    * @evidence contracts/performance.md#bound-retention-and-release-resources Owns only frozen samples and addresses, without retaining the calibration or query closures.
    */
@@ -57,18 +57,12 @@ export namespace AutoMovieHumanFootSurface {
 /*
  * Exact source chain and material address used before a display ring exists.
  */
-type IAddress = IAutoMovieHumanFootCourse.IAddress;
+type IAddress = IAutoMovieHumanFootPath.IAddress;
 
 /*
- * A bounded phase search result on one actual source course.
+ * A bounded phase search result on one actual source path.
  */
-type IMinimum = IAutoMovieHumanFootCourse.IMinimum;
-
-/*
- * The display reader shares bounded searches and source ring evaluation.
- */
-const { minimum, course }: typeof AutoMovieHumanFootCourse =
-  AutoMovieHumanFootCourse;
+type IMinimum = IAutoMovieHumanFootPath.IMinimum;
 
 /*
  * Prepare rising source stations; each ball is the closest retained plantar
@@ -134,9 +128,9 @@ function side(
 
   // The heel is plantar skin posterior to the ankle, not an ankle-tube vertex.
   let heel: ISideHeel | undefined;
-  for (let course: number = 0; course < hind.length; course++) {
-    const address: IAddress = hind[course]!;
-    const result: IMinimum = minimum(
+  for (let path: number = 0; path < hind.length; path++) {
+    const address: IAddress = hind[path]!;
+    const result: IMinimum = AutoMovieHumanFootPath.minimum(
       address,
       (point: AutoMovieVector3Tuple): number =>
         along(point) <= 0 ? point[1] : Infinity,
@@ -145,18 +139,16 @@ function side(
       Math.abs(result.score) !== Infinity &&
       (heel === undefined || result.score < heel.result.score)
     )
-      heel = { course, result };
+      heel = { path, result };
   }
   if (heel === undefined)
     throw new Error(`Canonical ${own} foot has no posterior plantar sample`);
   // A ball belongs to the nearest retained plantar source point beneath its
   // own MTP, not to an obsolete forefoot chain ordinal or reversed end ring.
-  function plantar(
-    centre: AutoMovieVector3Tuple,
-  ): ISidePlantarResult {
+  function plantar(centre: AutoMovieVector3Tuple): ISidePlantarResult {
     let best: ISideBest | undefined;
     for (let index: number = 0; index < front.length; index++) {
-      const result: IMinimum = minimum(
+      const result: IMinimum = AutoMovieHumanFootPath.minimum(
         front[index]!,
         (point: AutoMovieVector3Tuple): number =>
           point[1] <= centre[1]
@@ -164,10 +156,10 @@ function side(
             : Infinity,
       );
       if (best === undefined || result.score < best.result.score)
-        best = { course: index, result };
+        best = { path: index, result };
     }
     if (best === undefined)
-      throw new Error(`Canonical ${own} foot has no forefoot courses`);
+      throw new Error(`Canonical ${own} foot has no forefoot paths`);
     return best;
   }
   const medialPoint: ISideMedialPoint = plantar(
@@ -176,11 +168,14 @@ function side(
   const lateralPoint: ISideLateralPoint = plantar(
     joint("Toe5Proximal").position,
   );
-  const medialCourse: number = medialPoint.course;
-  const lateralCourse: number = lateralPoint.course;
+  const medialPath: number = medialPoint.path;
+  const lateralPath: number = lateralPoint.path;
   const medial: IMinimum = medialPoint.result;
   const lateral: IMinimum = lateralPoint.result;
-  if (Math.abs(medial.score) === Infinity || Math.abs(lateral.score) === Infinity)
+  if (
+    Math.abs(medial.score) === Infinity ||
+    Math.abs(lateral.score) === Infinity
+  )
     throw new Error(`Canonical ${own} foot lacks plantar metatarsal samples`);
   const heelResult: ISideHeelResult = heel;
 
@@ -194,7 +189,10 @@ function side(
   ]) {
     let best: IMinimum | undefined;
     for (const address of [...hind, ...front]) {
-      const candidate: IMinimum = minimum(address, objective);
+      const candidate: IMinimum = AutoMovieHumanFootPath.minimum(
+        address,
+        objective,
+      );
       if (best === undefined || candidate.score < best.score) best = candidate;
     }
     extrema.push(best!);
@@ -225,35 +223,35 @@ function side(
       (item: number): boolean => Math.abs(item - normalized) <= 1e-12,
     );
     if (found < 0)
-      throw new Error("Foot landmark phase is absent from its emitted course");
+      throw new Error("Foot landmark phase is absent from its emitted path");
     return found;
   }
-  const hindCourses: IAutoMovieHumanFootSurface.ICourse[] = hind.map(
-    (address: IAddress): IAutoMovieHumanFootSurface.ICourse =>
-      course(address, phases, scale),
+  const hindPaths: IAutoMovieHumanFootSurface.IPath[] = hind.map(
+    (address: IAddress): IAutoMovieHumanFootSurface.IPath =>
+      AutoMovieHumanFootPath.path(address, phases, scale),
   );
-  const frontCourses: IAutoMovieHumanFootSurface.ICourse[] = front.map(
-    (address: IAddress): IAutoMovieHumanFootSurface.ICourse =>
-      course(address, phases, scale),
+  const frontPaths: IAutoMovieHumanFootSurface.IPath[] = front.map(
+    (address: IAddress): IAutoMovieHumanFootSurface.IPath =>
+      AutoMovieHumanFootPath.path(address, phases, scale),
   );
-  frontCourses[0] = structuredClone(hindCourses[hindCourses.length - 1]!);
+  frontPaths[0] = structuredClone(hindPaths[hindPaths.length - 1]!);
   const landmarks: Record<
     IAutoMovieHumanFootSurface.Landmark,
     IAutoMovieHumanFootSurface.ILandmark
   > = {
     plantarHeel: {
       module: "hindfoot",
-      course: heelResult.course,
+      path: heelResult.path,
       point: indexOf(heelResult.result.phase),
     },
     medialBall: {
       module: "forefoot",
-      course: medialCourse,
+      path: medialPath,
       point: indexOf(medial.phase),
     },
     lateralBall: {
       module: "forefoot",
-      course: lateralCourse,
+      path: lateralPath,
       point: indexOf(lateral.phase),
     },
   };
@@ -263,13 +261,13 @@ function side(
   > = {
     hindfoot: {
       bone: `${own}Subtalar`,
-      axis: unit(sub(hindCourses.at(-1)!.centre, hindCourses[0]!.centre)),
-      courses: hindCourses,
+      axis: unit(sub(hindPaths.at(-1)!.centre, hindPaths[0]!.centre)),
+      paths: hindPaths,
     },
     forefoot: {
       bone: `${own}Midfoot`,
-      axis: unit(sub(frontCourses.at(-1)!.centre, frontCourses[0]!.centre)),
-      courses: frontCourses,
+      axis: unit(sub(frontPaths.at(-1)!.centre, frontPaths[0]!.centre)),
+      paths: frontPaths,
     },
   };
   const heights: Record<IAutoMovieHumanFootSurface.Landmark, number> = {
@@ -280,17 +278,15 @@ function side(
   for (const name of ["plantarHeel", "medialBall", "lateralBall"] as const) {
     const address: IAutoMovieHumanFootSurface.ILandmark = landmarks[name];
     heights[name] =
-      modules[address.module].courses[address.course]!.points[
-        address.point
-      ]![1];
+      modules[address.module].paths[address.path]!.points[address.point]![1];
   }
   return {
     ...modules,
     landmarks,
     support: {
       minimumHeight: Math.min(
-        ...[...hindCourses, ...frontCourses].flatMap(
-          (item: IAutoMovieHumanFootSurface.ICourse): number[] =>
+        ...[...hindPaths, ...frontPaths].flatMap(
+          (item: IAutoMovieHumanFootSurface.IPath): number[] =>
             item.points.map((point: AutoMovieVector3Tuple): number => point[1]),
         ),
       ),
@@ -310,13 +306,13 @@ function crossing(
   for (let index: number = 0; index + 1 < chain.layers.length; index++) {
     let low: number = chain.layers[index]!.y;
     let high: number = chain.layers[index + 1]!.y;
-    const left: number = along(Loft.axis(chain, low)) - target;
-    const right: number = along(Loft.axis(chain, high)) - target;
+    const left: number = along(AutoMovieEngineLoftChain.axis(chain, low)) - target;
+    const right: number = along(AutoMovieEngineLoftChain.axis(chain, high)) - target;
     if (left === 0) return low;
     if (left * right > 0) continue;
     for (let step: number = 0; step < 48; step++) {
       const middle: number = (low + high) / 2;
-      if ((along(Loft.axis(chain, middle)) - target) * left > 0) low = middle;
+      if ((along(AutoMovieEngineLoftChain.axis(chain, middle)) - target) * left > 0) low = middle;
       else high = middle;
     }
     return (low + high) / 2;
@@ -363,14 +359,32 @@ function freeze<T extends object>(value: T): T {
   return value;
 }
 
-interface ISideHeel { course: number; result: IMinimum }
+interface ISideHeel {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISidePlantarResult { course: number; result: IMinimum }
+interface ISidePlantarResult {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideBest { course: number; result: IMinimum }
+interface ISideBest {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideMedialPoint { course: number; result: IMinimum }
+interface ISideMedialPoint {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideLateralPoint { course: number; result: IMinimum }
+interface ISideLateralPoint {
+  path: number;
+  result: IMinimum;
+}
 
-interface ISideHeelResult { course: number; result: IMinimum }
+interface ISideHeelResult {
+  path: number;
+  result: IMinimum;
+}

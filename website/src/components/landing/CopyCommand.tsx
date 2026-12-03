@@ -32,12 +32,12 @@ export function CopyCommand(props: { command: string }): ReactElement {
     [],
   );
 
-  const show: (next: Outcome) => void = (next: Outcome): void => {
+  function show(next: Outcome): void {
     setOutcome(next);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout((): void => setOutcome("idle"), 2000);
-  };
-  const copy: () => void = (): void => {
+  }
+  function copy(): void {
     // A page served over plain http has no clipboard at all.
     if (navigator.clipboard === undefined) {
       show("refused");
@@ -47,7 +47,7 @@ export function CopyCommand(props: { command: string }): ReactElement {
       .writeText(props.command)
       .then((): void => show("copied"))
       .catch((): void => show("refused"));
-  };
+  }
   return (
     <div className="am-command">
       <code>

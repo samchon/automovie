@@ -1,8 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanActionContext,
@@ -11,12 +14,13 @@ import type {
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionPropDrive,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The holding hand's digits kept on the moving contacts of a held prop's driven
@@ -47,18 +51,26 @@ export function heldDigits(
   drive: readonly IAutoMovieMotionHumanHeldWork.IDrive[],
   drives: readonly IAutoMovieMotionPropDrive[],
 ): (
-  seconds: number,
+  t: number,
 ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> {
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(context.body, context.entry.pose);
-  const hand: IAutoMovieResolvedBone = bones.get(`${held.side}Hand`)!;
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    context.entry.pose,
+  );
+  const hand: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex[`${held.side}Hand`]]!;
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+    context.body,
+    held.side,
+    "grip",
+  )().point;
   const worked: IWorked[] = [];
   drive.forEach((d: IAutoMovieMotionHumanHeldWork.IDrive, k: number): void => {
     if (d.by === undefined) return;
-    const find: (id: string) => IAutoMovieAffordance | undefined = (
-      id: string,
-    ): IAutoMovieAffordance | undefined =>
-      held.affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
+    function find(id: string): IAutoMovieAffordance | undefined {
+      return held.affordances.find(
+        (a: IAutoMovieAffordance): boolean => a.id === id,
+      );
+    }
     const joint: IAutoMovieAffordance = find(d.articulation)!;
     const site: IAutoMovieAffordance | undefined = find(d.by.site);
     if (
@@ -83,12 +95,11 @@ export function heldDigits(
       });
     const digit: AutoMovieHumanDigit = DIGITS[held.side][d.by.digit];
     // The pad's place in the hand's frame as the work begins.
-    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
+    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareFrame(
       context.body,
-      bones,
       held.side,
       PADS[d.by.digit],
-    );
+    )(bones);
     const pad: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(hand.worldRotation),
       AutoMovieEngineVector3.subtract(surface.point, hand.worldPosition),
@@ -96,16 +107,19 @@ export function heldDigits(
     // The joint's pivot and its axis (a turn's `+Y`, a slide's `+X`) in the
     // hand's frame, from the hand bone's origin as the pad is.
     const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        HumanHand.offset(context.body, held.side, "grip").point,
-        held.frame.position,
+      AutoMovieEngineVector3.add(grip, held.frame.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        held.frame.rotation,
+        joint.frame.translation,
       ),
-      AutoMovieEngineQuaternion.rotateVector(held.frame.rotation, joint.frame.translation),
     );
     const turning: boolean = joint.kind === "hinge";
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(held.frame.rotation, joint.frame.rotation),
+        AutoMovieEngineQuaternion.multiply(
+          held.frame.rotation,
+          joint.frame.rotation,
+        ),
         turning ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 },
       ),
     );
@@ -115,12 +129,13 @@ export function heldDigits(
       pad,
       pivot,
       axis,
+      turn: AutoMovieEngineQuaternion.prepareAxisAngle(axis),
       turning,
       start: drives[k]!.travel(0),
     });
   });
   return (
-    seconds: number,
+    t: number,
   ): Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> => {
     const goals: Partial<
       Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>
@@ -128,17 +143,20 @@ export function heldDigits(
     for (const w of worked) {
       // The pad rides the contact rigidly from where it is as the work
       // begins: turned about the hinge with it, or slid with it.
-      const travel: number = w.drive.travel(seconds) - w.start;
+      const travel: number = w.drive.travel(t) - w.start;
       goals[w.digit] = {
         point: w.turning
           ? AutoMovieEngineVector3.add(
               w.pivot,
               AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.fromAxisAngle(w.axis, travel),
+                w.turn(travel),
                 AutoMovieEngineVector3.subtract(w.pad, w.pivot),
               ),
             )
-          : AutoMovieEngineVector3.add(w.pad, AutoMovieEngineVector3.scale(w.axis, travel)),
+          : AutoMovieEngineVector3.add(
+              w.pad,
+              AutoMovieEngineVector3.scale(w.axis, travel),
+            ),
         surface: "pad",
         on: `${held.side}Hand`,
         contact: true,
@@ -159,51 +177,51 @@ export namespace heldDigits {
    * `+X` by it in metres.
    * Parameter joint: The articulation the contact rides.
    * Parameter site: The contact.
-   * Parameter travel: The articulation's travel.
-   * Returns: Prop-local metres.
+   * Returns: The contact's place at an articulation's travel, prop-local metres.
    */
-  export function posed(
+  export function preparePosed(
     joint: IAutoMovieAffordance,
     site: IAutoMovieAffordance,
-    travel: number,
-  ): IAutoMovieVector3 {
+  ): (travel: number) => IAutoMovieVector3 {
     const rest: IAutoMovieVector3 = site.frame.translation;
     const pivot: IAutoMovieVector3 = joint.frame.translation;
-    return TURNING.has(joint.kind)
-      ? AutoMovieEngineVector3.add(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, {
-                x: 0,
-                y: 1,
-                z: 0,
-              }),
-              travel,
-            ),
-            AutoMovieEngineVector3.subtract(rest, pivot),
-          ),
-        )
-      : AutoMovieEngineVector3.add(
-          rest,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, { x: 1, y: 0, z: 0 }),
-            travel,
-          ),
+    // The articulation kinds whose travel is a turn about the frame's `+Y`,
+    // degrees; every other moves along `+X`.
+    if (
+      joint.kind === "hinge" ||
+      joint.kind === "wheel" ||
+      joint.kind === "knob" ||
+      joint.kind === "crank"
+    ) {
+      const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+        AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineQuaternion.rotateVector(joint.frame.rotation, {
+            x: 0,
+            y: 1,
+            z: 0,
+          }),
         );
+      const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        rest,
+        pivot,
+      );
+      return (travel: number): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.add(
+          pivot,
+          AutoMovieEngineQuaternion.rotateVector(turn(travel), lever),
+        );
+    }
+    const slide: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      joint.frame.rotation,
+      { x: 1, y: 0, z: 0 },
+    );
+    return (travel: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        rest,
+        AutoMovieEngineVector3.scale(slide, travel),
+      );
   }
 }
-
-/*
- * The articulation kinds whose travel is a turn about the frame's `+Y`,
- * degrees; every other moves along `+X`.
- */
-const TURNING: ReadonlySet<string> = new Set([
-  "hinge",
-  "wheel",
-  "knob",
-  "crank",
-]);
 
 /*
  * Each hand's digits by name.
@@ -259,6 +277,11 @@ interface IWorked {
    * frame.
    */
   axis: IAutoMovieVector3;
+
+  /*
+   * The turn of a hinge by a travel in degrees about `axis`.
+   */
+  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
 
   /*
    * Whether the articulation turns (a hinge) rather than slides.

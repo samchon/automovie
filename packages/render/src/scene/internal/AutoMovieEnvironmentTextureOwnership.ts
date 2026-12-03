@@ -14,7 +14,7 @@ export namespace AutoMovieEnvironmentTextureOwnership {
    * Parameter texture: The environment image's texture.
    * Parameter colorSpace: The colour space its image is decoded in.
    */
-  export function prepare(
+  export function configure(
     texture: THREE.Texture,
     colorSpace: THREE.ColorSpace,
   ): void {

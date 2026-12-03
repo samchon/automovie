@@ -6,29 +6,42 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { projectPhysicalTargets } from "./projectPhysicalTargets";
-import { rebasePhysicalTargets } from "./rebasePhysicalTargets";
+import { prepareProjectPhysicalTargets } from "./projectPhysicalTargets";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Project a body's authored joint limits and place the coherent tree at its
  * actual root.
  */
-export function initialPhysicalContactTargets(
-  input: IAutoMoviePlanPhysicalContactTargets.IInput,
-): Record<string, IAutoMovieRigidTransform> {
-  const profile: IAutoMoviePhysicalProfile = input.profiles[input.body]!;
-  const root: string = profile.segments.find(
-    (segment: IAutoMoviePhysicalSegment): boolean =>
-      !profile.joints.some(
-        (joint: IAutoMoviePhysicalJoint): boolean =>
-          joint.child === segment.bone,
-      ),
-  )!.bone;
-  const coherent: Record<string, IAutoMovieRigidTransform> =
-    projectPhysicalTargets(profile, input.targets).targets;
-  return rebasePhysicalTargets(
-    coherent,
-    root,
-    input.actual[input.body]![root]!,
-  );
+export function prepareInitialPhysicalContactTargets(
+  profile: IAutoMoviePhysicalProfile,
+  body: string,
+): (
+  moment: Pick<
+    IAutoMoviePlanPhysicalContactTargets.IInput,
+    "targets" | "actual"
+  >,
+) => Record<string, IAutoMovieRigidTransform> {
+  try {
+    const root: string = profile.segments.find(
+      (segment: IAutoMoviePhysicalSegment): boolean =>
+        !profile.joints.some(
+          (joint: IAutoMoviePhysicalJoint): boolean =>
+            joint.child === segment.bone,
+        ),
+    )!.bone;
+    const project: ReturnType<typeof prepareProjectPhysicalTargets> =
+      prepareProjectPhysicalTargets(profile);
+    const rebase = AutoMovieEnginePhysics.prepareRebasePhysicalTargets(root);
+    return ({ targets, actual }) =>
+      rebase(
+        project(targets).targets,
+        actual[body]![root]!,
+      );
+  } catch (error) {
+    // Preserve the planner's earlier admission checks before replaying this fault.
+    return (): never => {
+      throw error;
+    };
+  }
 }

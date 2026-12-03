@@ -1,13 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { createScenicContainer } from "./createScenicContainer";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { ScenicContainerRecipe } from "./ScenicContainerRecipe";
+import type { createScenicContainer } from "./createScenicContainer";
 
 /*
  * Scenic container shells and their supported placement surfaces or cargo
@@ -134,7 +133,9 @@ export namespace ScenicContainerConstruction {
       id: "mount",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
       extent: null,
     });
     return builder.build(mass);
@@ -168,11 +169,6 @@ const OCTAGON: readonly (readonly [number, number])[] = [
 ];
 
 /*
- * Shorthand for constructing a point or box size in model coordinates.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-/*
  * Draw the four dimensions for the selected shape before building its solids.
  */
 function draw<Id extends DrawContact>(
@@ -183,14 +179,16 @@ function draw<Id extends DrawContact>(
   const session: AutoMovieArchetypeDrawSession<createScenicContainer.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "scenicContainer",
-      createScenicContainer.UNITS,
+      ScenicContainerRecipe.UNITS,
       seed,
       params,
     );
   const dimensions: Record<createScenicContainer.Dimension, number> =
-    session.dimensions(createScenicContainer.BANDS[kind]);
+    session.dimensions(ScenicContainerRecipe.BANDS[kind]);
   const builder: Builder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic:
+      kind === "moldedCrate" || kind === "cargoPod" ? "plastic" : "wood",
     id: params.id,
     name: NAMES[kind],
     draw: session,
@@ -205,7 +203,7 @@ function draw<Id extends DrawContact>(
 function outline(width: number, depth: number, y: number): IAutoMovieVector3[] {
   return OCTAGON.map(
     ([x, z]: readonly [number, number]): IAutoMovieVector3 =>
-      v((x * width) / 2, y, (z * depth) / 2),
+      AutoMovieEngineVector3.create((x * width) / 2, y, (z * depth) / 2),
   );
 }
 
@@ -223,12 +221,14 @@ function surface<Id extends createScenicContainer.Affordance>(
   builder.affordance({
     id,
     kind: "stack-top",
-    frame: AutoMovieArchetypeFrame.upright(v(0, y, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, y, 0),
+    ),
     extent: [
-      v(-width / 2, 0, -depth / 2),
-      v(width / 2, 0, -depth / 2),
-      v(width / 2, 0, depth / 2),
-      v(-width / 2, 0, depth / 2),
+      AutoMovieEngineVector3.create(-width / 2, 0, -depth / 2),
+      AutoMovieEngineVector3.create(width / 2, 0, -depth / 2),
+      AutoMovieEngineVector3.create(width / 2, 0, depth / 2),
+      AutoMovieEngineVector3.create(-width / 2, 0, depth / 2),
     ],
   });
 }
@@ -356,13 +356,18 @@ function coffer(
   for (const [index, color] of ["#72543b", "#927051", "#816043"].entries())
     builder.box(
       `plank-${index}`,
-      v(width * 0.94, plank, depth * 0.9),
-      v(0, plank * (index + 0.5), 0),
+      AutoMovieEngineVector3.create(width * 0.94, plank, depth * 0.9),
+      AutoMovieEngineVector3.create(0, plank * (index + 0.5), 0),
       { color },
     );
-  builder.box("lid", v(width, lid, depth), v(0, height - lid / 2, 0), {
-    color: "#614834",
-  });
+  builder.box(
+    "lid",
+    AutoMovieEngineVector3.create(width, lid, depth),
+    AutoMovieEngineVector3.create(0, height - lid / 2, 0),
+    {
+      color: "#614834",
+    },
+  );
   surface(builder, "top", height, width, depth);
 }
 
@@ -383,20 +388,25 @@ function crate(
   const stride: number = 5;
   const insideDepth: number = depth - 2 * wall;
 
-  builder.box("floor", v(width, floor, depth), v(0, floor / 2, 0), { color });
+  builder.box(
+    "floor",
+    AutoMovieEngineVector3.create(width, floor, depth),
+    AutoMovieEngineVector3.create(0, floor / 2, 0),
+    { color },
+  );
   for (const sign of [-1, 1]) {
     const x: number = (sign * (width - wall)) / 2;
     const z: number = (sign * (depth - wall)) / 2;
     builder.box(
       `rim-x-${sign}`,
-      v(width, rail, wall),
-      v(0, height - rail / 2, z),
+      AutoMovieEngineVector3.create(width, rail, wall),
+      AutoMovieEngineVector3.create(0, height - rail / 2, z),
       { color },
     );
     builder.box(
       `rim-z-${sign}`,
-      v(wall, rail, insideDepth),
-      v(x, height - rail / 2, 0),
+      AutoMovieEngineVector3.create(wall, rail, insideDepth),
+      AutoMovieEngineVector3.create(x, height - rail / 2, 0),
       { color },
     );
     for (let step: number = 0; step <= stride; step++) {
@@ -404,15 +414,15 @@ function crate(
       const y: number = floor + insideHeight / 2;
       builder.box(
         `rib-x-${sign}-${step}`,
-        v(wall, insideHeight, wall),
-        v(across * (width - wall), y, z),
+        AutoMovieEngineVector3.create(wall, insideHeight, wall),
+        AutoMovieEngineVector3.create(across * (width - wall), y, z),
         { color },
       );
       if (step !== 0 && step !== stride)
         builder.box(
           `rib-z-${sign}-${step}`,
-          v(wall, insideHeight, wall),
-          v(x, y, across * (depth - wall)),
+          AutoMovieEngineVector3.create(wall, insideHeight, wall),
+          AutoMovieEngineVector3.create(x, y, across * (depth - wall)),
           { color },
         );
     }

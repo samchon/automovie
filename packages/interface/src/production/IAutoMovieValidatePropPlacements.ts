@@ -39,7 +39,7 @@ export namespace IAutoMovieValidatePropPlacements {
    * these rules, read off the deterministic proxy `propOccupancyBounds`
    * measures and the affordances its own spec declares.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Source-owned registry whose exact node and target identities are
      * retained.
@@ -54,5 +54,5 @@ export namespace IAutoMovieValidatePropPlacements {
 
     /** Built environments that relation targets may reference. */
     builtEnvironments: readonly IAutoMovieBuiltEnvironment[];
-  };
+  }
 }

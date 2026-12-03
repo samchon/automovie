@@ -9,15 +9,14 @@ import type {
  * the named `surface` contact of a fixed, still, unarticulated prop whose
  * contact faces straight up at the action's start, within rounding.
  * Parameter read: The struck prop's reader.
- * Parameter seconds: The action's start, film seconds.
  * Parameter id: The surface's contact id.
- * Returns: The surface, or none when the prop does not admit a stroke.
+ * Returns: A reader of the surface, or of none when the prop does not admit a
+ * stroke, at the action's start, film seconds.
  */
-export function struckSurface(
+export function prepareStruckSurface(
   read: IAutoMovieMotionHumanPropReader,
-  seconds: number,
   id: string,
-): IAutoMovieAffordance | undefined {
+): (t: number) => IAutoMovieAffordance | undefined {
   const surface: IAutoMovieAffordance | undefined = read.prop.affordances?.find(
     (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === "surface",
   );
@@ -26,13 +25,18 @@ export function struckSurface(
     read.prop.fixed !== true ||
     read.prop.motion !== undefined ||
     read.prop.point !== undefined ||
-    (read.prop.hasArticulations ?? read.prop.articulate !== undefined) ||
+    (read.prop.hasArticulations ?? read.prop.articulate !== undefined)
+  )
+    return (): undefined => undefined;
+  return (t: number): IAutoMovieAffordance | undefined =>
     AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(read.frame(seconds).rotation, surface.frame.rotation),
+      AutoMovieEngineQuaternion.multiply(
+        read.frame(t).rotation,
+        surface.frame.rotation,
+      ),
       { x: 0, y: 1, z: 0 },
     ).y <
-      1 - 1e-9
-  )
-    return undefined;
-  return surface;
+    1 - 1e-9
+      ? undefined
+      : surface;
 }

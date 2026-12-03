@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
@@ -35,12 +38,13 @@ export namespace AutoMovieHumanFootHost {
     transverse: number,
   ): IAutoMovieHumanFootPart.IInput {
     const L: number = d.length;
-    const T: typeof AutoMovieHumanReferenceOutlines =
-      AutoMovieHumanReferenceOutlines;
     function read(column: string, share: number): number {
       return (
-        T.at(T.FOOT, column, share) *
-        (column === "lateral" || column === "medial" ? transverse : L)
+        AutoMovieHumanReferenceOutlines.at(
+          AutoMovieHumanReferenceOutlines.FOOT,
+          column,
+          share,
+        ) * (column === "lateral" || column === "medial" ? transverse : L)
       );
     }
 
@@ -53,26 +57,25 @@ export namespace AutoMovieHumanFootHost {
 
     // Each site's box about the axis, its sides in the law's order (up,
     // lateral, down, medial).
-    const sites: ICreateSite[] =
-      kept.map(
-        ([site, s]: [string, number]): {
-          site: string;
-          law: IAutoMovieHumanFootPart.ISiteLaw;
-        } => ({
-          site,
-          law: {
-            share: s,
-            edges: [
-              read("dorsum", s) - height,
-              read("lateral", s),
-              -height,
-              -read("medial", s),
-            ],
-            fullness: { type: "shoulder", shoulder: Math.SQRT2 - 1 },
-            plantarJet: { first: 0, second: 0 },
-          },
-        }),
-      );
+    const sites: ICreateSite[] = kept.map(
+      ([site, s]: [string, number]): {
+        site: string;
+        law: IAutoMovieHumanFootPart.ISiteLaw;
+      } => ({
+        site,
+        law: {
+          share: s,
+          edges: [
+            read("dorsum", s) - height,
+            read("lateral", s),
+            -height,
+            -read("medial", s),
+          ],
+          fullness: { type: "shoulder", shoulder: Math.SQRT2 - 1 },
+          plantarJet: { first: 0, second: 0 },
+        },
+      }),
+    );
 
     // A standing central sole is planar between its contact sites. Shared
 
@@ -155,8 +158,6 @@ export namespace AutoMovieHumanFootHost {
     d: IAutoMovieHumanFootFrame.IDimensions,
     plan: IAutoMovieHumanFootHost.IPlan,
   ): IAutoMovieHumanFootHost.ITransverse {
-    const T: typeof AutoMovieHumanReferenceOutlines =
-      AutoMovieHumanReferenceOutlines;
     function supportOf(column: string): number {
       const knots: IAutoMovieViewPart.IKnot[] = [
         { site: "bottom pole", station: 0, value: 0 },
@@ -164,7 +165,11 @@ export namespace AutoMovieHumanFootHost {
           ([site, share]: [string, number]): IAutoMovieViewPart.IKnot => ({
             site,
             station: share * d.length,
-            value: T.at(T.FOOT, column, share),
+            value: AutoMovieHumanReferenceOutlines.at(
+              AutoMovieHumanReferenceOutlines.FOOT,
+              column,
+              share,
+            ),
           }),
         ),
         { site: "top pole", station: plan.end * d.length, value: 0 },
@@ -175,7 +180,9 @@ export namespace AutoMovieHumanFootHost {
           { bottom: 0, top: plan.end * d.length },
         );
       if (!sourceResult.success)
-        throw new Error(`The foot's ${column} source failed: ${sourceResult.detail}`);
+        throw new Error(
+          `The foot's ${column} source failed: ${sourceResult.detail}`,
+        );
       const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
       const from: number = plan.fifth * d.length;
       const to: number = plan.first * d.length;
@@ -188,10 +195,7 @@ export namespace AutoMovieHumanFootHost {
       ];
       return Math.max(
         ...stations.map((station: number): number => {
-          const valueResult = AutoMovieEngineViewOutline.value(
-            source,
-            station,
-          );
+          const valueResult = AutoMovieEngineViewOutlineRead.value(source, station);
           if (!valueResult.success)
             throw new Error(
               `The foot's ${column} source support failed: ${valueResult.reason}`,
@@ -270,5 +274,8 @@ export namespace AutoMovieHumanFootHost {
     return { named: kept, end, first, fifth };
   }
 
-  interface ICreateSite { site: string; law: IAutoMovieHumanFootPart.ISiteLaw }
+  interface ICreateSite {
+    site: string;
+    law: IAutoMovieHumanFootPart.ISiteLaw;
+  }
 }

@@ -14,7 +14,7 @@ export namespace IAutoMoviePointSubjectBox {
    * zero-width shape test also routes measured vertical segments here without
    * distinguishing them from unmeasured stand-ins.
    */
-  export type IExtent = {
+  export interface IExtent {
     /**
      * Lower Y offset in metres relative to the point, preserving a floor that
      * does not coincide with the model origin.
@@ -25,5 +25,5 @@ export namespace IAutoMoviePointSubjectBox {
      * >= min; equality describes a point-height extent.
      */
     max: number;
-  };
+  }
 }

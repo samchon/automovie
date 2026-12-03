@@ -28,11 +28,11 @@ export namespace AutoMovieHumanArmGuides {
   ];
 
   /**
-   * The normalised section at any walk length.
+   * Prepare the station splines for the normalized sections of these spans.
    *
    * @param pieces The spans, proximal to distal.
    */
-  export function shape(
+  export function prepareShape(
     pieces: readonly IAutoMovieHumanArmPiece[],
   ): IAutoMovieHumanArmGuides.ShapeResult {
     const rows: IAutoMovieHumanArmPiece.IRow[] = [];

@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
+} from "@automovie/engine";
 import type {
   IAutoMoviePolarSector,
   IAutoMovieViewSection,
@@ -166,7 +169,7 @@ export function test_engine_geometry_conic_fidelity(): void {
   TestValidator.equals("bare girth", asymmetric.girth, 0);
   TestValidator.equals(
     "bare geometry admission",
-    AutoMovieEngineViewSection.geometryFault(asymmetric),
+    AutoMovieEngineViewSectionConic.geometryFault(asymmetric),
     null,
   );
   const length: number | null = AutoMovieEngineViewSection.length(asymmetric);
@@ -177,12 +180,12 @@ export function test_engine_geometry_conic_fidelity(): void {
   };
   TestValidator.equals(
     "same source measured admission",
-    AutoMovieEngineViewSection.fault(measured),
+    AutoMovieEngineViewSectionConic.fault(measured),
     null,
   );
   for (const girth of [0, -1, Infinity])
     TestValidator.predicate(
       `reject measured girth ${girth}`,
-      AutoMovieEngineViewSection.fault({ ...measured, girth }) !== null,
+      AutoMovieEngineViewSectionConic.fault({ ...measured, girth }) !== null,
     );
 }

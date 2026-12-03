@@ -1,16 +1,19 @@
 import type {
   AutoMovieRecoveryOperator,
-  IAutoMovieRecoveryCameraSceneAdmissionOperation,
+  IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
-  IAutoMovieRecoveryCameraSetObservationOperation,
+  IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
-import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
-import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
+import { AutoMovieRecoveryCameraMap } from "../AutoMovieRecoveryCameraMap";
+import { AutoMovieRecoveryObservation } from "../AutoMovieRecoveryObservation";
 
 /*
  * Estimate one bounded sparse component from fixed calibrated RGB images. Views
@@ -38,18 +41,15 @@ export function estimateRecoveryCameraScene(
   cancellation.name = "RecoverySceneCancellation";
   let admitted: boolean = false,
     callback: boolean = false;
+  const polling: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
-    const probe: typeof options.cancelled = options.cancelled;
-    const observer: typeof options.onProgress = options.onProgress;
-    const cancelled: () => boolean = (): boolean => {
-      callback = true;
-      const requested: boolean = probe?.() === true;
-      callback = false;
-      return requested;
-    };
-    if (cancelled()) throw cancellation;
-    const charts: ReturnType<IAutoMovieRecoveryCameraSceneAdmissionOperation.Operation> =
-      admitRecoveryCameraScene(input);
+    if (pollRecoveryCancellation(polling)) throw cancellation;
+    const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
+      AutoMovieRecoveryCameraMap.admitCameraScene(input);
     const stable: IAutoMovieRecoveryCameraSceneInput = {
       ...input,
       seedPolicy: { ...input.seedPolicy },
@@ -68,15 +68,11 @@ export function estimateRecoveryCameraScene(
       ),
     };
     admitted = true;
-    const checkpoint: (
-      phase: string,
-      completed: number,
-      total: number,
-    ) => void = (phase: string, completed: number, total: number): void => {
-      if (cancelled()) throw cancellation;
+    function checkpoint(phase: string, completed: number, total: number): void {
+      if (pollRecoveryCancellation(polling)) throw cancellation;
       callback = true;
       try {
-        observer?.(phase, completed, total);
+        options.onProgress?.(phase, completed, total);
       } catch (error: unknown) {
         const failure: Error = new Error(
           error instanceof Error ? error.message : String(error),
@@ -85,10 +81,10 @@ export function estimateRecoveryCameraScene(
         throw failure;
       }
       callback = false;
-      if (cancelled()) throw cancellation;
-    };
-    const observed: ReturnType<IAutoMovieRecoveryCameraSetObservationOperation.Operation> =
-      observeRecoveryCameraSet(
+      if (pollRecoveryCancellation(polling)) throw cancellation;
+    }
+    const observed: IAutoMovieRecoveryCameraSetObservation =
+      AutoMovieRecoveryObservation.observeCameraSet(
         stable.views,
         stable.seedPolicy,
         stable.seedBudget,
@@ -97,7 +93,7 @@ export function estimateRecoveryCameraScene(
           checkpoint(`scene-${phase}`, completed, total),
       );
     const value: IAutoMovieRecoveryCameraSceneEstimate =
-      createRecoveryCameraScene(
+      AutoMovieRecoveryCameraMap.createCameraScene(
         stable,
         observed.features,
         charts,
@@ -108,7 +104,8 @@ export function estimateRecoveryCameraScene(
     checkpoint("camera-scene-ready", 1, 1);
     return {
       operator,
-      status: "partial",
+      success: true,
+      type: "partial",
       value,
       diagnostics: [
         `Conditional sparse component: ${value.registeredViews.length}/${stable.views.length} images; ${value.stopReason}`,
@@ -117,15 +114,17 @@ export function estimateRecoveryCameraScene(
       ],
     };
   } catch (error: unknown) {
-    if (error === cancellation && !callback)
+    if (error === cancellation && !callback && !polling.callback)
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: [cancellation.message],
       };
     return {
       operator,
-      status: admitted || callback ? "failed" : "refused",
+      success: false,
+      type: admitted || callback || polling.callback ? "failed" : "refused",
       diagnostics: [error instanceof Error ? error.message : String(error)],
     };
   }

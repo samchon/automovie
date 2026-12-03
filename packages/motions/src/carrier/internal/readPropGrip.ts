@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -19,19 +20,17 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Parameter context: The action's context.
  * Parameter on: The prop's subject id.
  * Parameter id: The point's id.
- * Parameter seconds: Film seconds.
  * Parameter axis: The refusal axis naming the parameter that chose the point.
- * Returns: The grip in world metres.
+ * Returns: A reader of the grip in world metres at a film second.
  * When the prop declares no such point.
  */
-export function readPropGrip(
-  context: readPropGrip.IContext,
+export function prepareReadPropGrip(
+  context: prepareReadPropGrip.IContext,
   on: string,
   id: string,
-  seconds: number,
   axis: string,
-): IAutoMovieMotionHumanMountRider.IHoldGrip {
-  const support: readPropGrip.IReader = context.prop(on);
+): (t: number) => IAutoMovieMotionHumanMountRider.IHoldGrip {
+  const support: prepareReadPropGrip.IReader = context.prop(on);
   if (!Object.hasOwn(support.prop.points, id))
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -44,35 +43,38 @@ export function readPropGrip(
       reason: `${on} has no point named ${id}`,
       fix: "name one of the prop's points",
     });
-  const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.aim(
-    { kind: "prop", subject: on, point: id },
-    seconds,
-  );
+  const target: IAutoMovieMotionTarget = { kind: "prop", subject: on, point: id };
   const affordance: IAutoMovieAffordance | undefined =
     support.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,
     );
-  const rotation: IAutoMovieQuaternion | undefined =
-    affordance === undefined
-      ? undefined
-      : AutoMovieEngineQuaternion.multiply(
-          support.frame(seconds).rotation,
-          affordance.frame.rotation,
-        );
-  return {
-    point: placed.point,
-    normal: placed.normal,
-    radius: (affordance?.aperture ?? 0) / 2,
-    ...(rotation === undefined
-      ? {}
-      : { axis: AutoMovieEngineQuaternion.rotateVector(rotation, HANDLE) }),
+  const radius: number = (affordance?.aperture ?? 0) / 2;
+  const aim: ReturnType<typeof context.prepareAim> =
+    context.prepareAim(target);
+  return (t: number): IAutoMovieMotionHumanMountRider.IHoldGrip => {
+    const placed: IAutoMovieMotionHumanProp.IPlacedPoint = aim(t);
+    const rotation: IAutoMovieQuaternion | undefined =
+      affordance === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.multiply(
+            support.frame(t).rotation,
+            affordance.frame.rotation,
+          );
+    return {
+      point: placed.point,
+      normal: placed.normal,
+      radius,
+      ...(rotation === undefined
+        ? {}
+        : { axis: AutoMovieEngineQuaternion.rotateVector(rotation, HANDLE) }),
+    };
   };
 }
 
 /*
  * What a prop's grip is read from.
  */
-export namespace readPropGrip {
+export namespace prepareReadPropGrip {
   /*
    * The action's prop readers and aim.
    */
@@ -85,7 +87,7 @@ export namespace readPropGrip {
     /*
      * A target's displayed point and normal at a film second.
      */
-    aim: IAutoMovieMotionHumanActionContext["aim"];
+    prepareAim: IAutoMovieMotionHumanActionContext["prepareAim"];
   }
 
   /*
@@ -100,7 +102,7 @@ export namespace readPropGrip {
     /*
      * The prop's frame at a film second.
      */
-    frame(seconds: number): Pick<IAutoMovieRigidTransform, "rotation">;
+    frame(t: number): Pick<IAutoMovieRigidTransform, "rotation">;
   }
 }
 

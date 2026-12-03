@@ -32,10 +32,14 @@ export namespace AutoMovieEngineSolidJoinClamp {
         ? { curve: input.curve, diagnostics: [] }
         : AutoMovieEngineSolidIntersection.trace(input);
     const curve: IAutoMovieSolidIntersection.ICurve | null = traced.curve;
-    if (curve === null || typeof input.width.part !== "function")
-      return compose(input);
-    const part: (t: number) => number = input.width.part;
-    const host: (t: number) => number = input.width.host;
+    const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
+    const part: ((t: number) => number) | null =
+      typeof width === "function"
+        ? (t: number): number => width.call(input.width, t)
+        : width.type === "sampled"
+          ? (t: number): number => width.width(t)
+          : null;
+    if (curve === null || part === null) return compose(input);
     const n: number = curve.points.length;
     const start: number = curve.points[0]!.t;
     const reach: number = Math.max(2, Math.round(n / SPREAD));
@@ -57,14 +61,22 @@ export namespace AutoMovieEngineSolidJoinClamp {
       const coefficients: number[] = AutoMovieEngineSplineCurve.interpolate(
         factors.map((x: number): [number, number] => [x, 0]),
       );
-      const factor = (t: number): number =>
-        AutoMovieEngineSplineCurve.evaluate(coefficients, n, t - start)[0];
+      function factor(t: number): number {
+        return AutoMovieEngineSplineCurve.evaluate(
+          coefficients,
+          n,
+          t - start,
+        )[0];
+      }
       result = compose({
         ...input,
         curve,
         width: {
-          part: (t: number): number => part(t) * factor(t),
-          host: (t: number): number => host(t) * factor(t),
+          part: {
+            type: "sampled",
+            width: (t: number): number => part(t) * factor(t),
+          },
+          host: (t: number): number => input.width.host(t) * factor(t),
           lean: factor,
         },
       });

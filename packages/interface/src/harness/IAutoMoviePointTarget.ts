@@ -6,8 +6,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * the target is a thing in the scene.
  *
  * `resolveTargetPoint` returns the point itself, and `performShot` refuses a
- * missing point or one with a non-finite coordinate. A camera framing a point
- * frames a stand-in figure of default height standing on it.
+ * missing point. A camera framing a point frames a stand-in figure of default
+ * height standing on it.
  */
 export interface IAutoMoviePointTarget {
   /** Selects a fixed world-space point as the target representation. */

@@ -1,8 +1,7 @@
 import type { IAutoMoviePose } from "@automovie/interface";
-import {
-  HumanGrip
-} from "../../../../../packages/motions/src/handling/internal/HumanGrip";
 import { TestValidator } from "@nestia/e2e";
+
+import { prepareHumanGripFingers } from "../../../../../packages/motions/src/compose/internal/humanGripFingers";
 
 /**
  * Pin the clinical finger angles that a performed hold forwards at a cut.
@@ -12,6 +11,10 @@ import { TestValidator } from "@nestia/e2e";
  *    abduction and twist. A neutral clinical axis becomes numeric zero.
  * 2. The opposite hand and wrist are not grip channels. Moving the wrist
  *    before the next act does not change the retained finger angles.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines which side's clinical finger channels carry through a held pose and how null axes read.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads explicit right thumb and index joints from one pose, changes its wrist and reads the same held side again.
+ * @evidence contracts/development/testing.md#independent-expectations Typed input values yield index [35, −4, 0] and thumb [14, 8, −3]. Opposite hand and wrist are excluded independently of later wrist position.
  */
 export function test_motions_handling_grip_fingers(): void {
   const closed: IAutoMoviePose = {
@@ -24,23 +27,25 @@ export function test_motions_handling_grip_fingers(): void {
       { bone: "rightHand", flexion: 12, abduction: null, twist: null },
     ],
   };
-  const expected: ReturnType<typeof HumanGrip.fingers> = {
+  const read = prepareHumanGripFingers("right");
+  const expected: ReturnType<typeof read> = {
     rightIndexProximal: [35, -4, 0],
     rightThumbProximal: [14, 8, -3],
   };
-  TestValidator.equals("the held hand's exact finger angles", HumanGrip.fingers(closed, "right"), expected);
+  TestValidator.equals(
+    "the held hand's exact finger angles",
+    read(closed),
+    expected,
+  );
   TestValidator.equals(
     "a later wrist placement keeps the grasp",
-    HumanGrip.fingers(
-      {
-        ...closed,
-        joints: [
-          ...closed.joints.filter((joint) => joint.bone !== "rightHand"),
-          { bone: "rightHand", flexion: -6, abduction: 2, twist: null },
-        ],
-      },
-      "right",
-    ),
+    read({
+      ...closed,
+      joints: [
+        ...closed.joints.filter((joint) => joint.bone !== "rightHand"),
+        { bone: "rightHand", flexion: -6, abduction: 2, twist: null },
+      ],
+    }),
     expected,
   );
 }

@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-
-import { walk } from "../../gait/internal/walk";
+import { prepareHumanGaitStyled } from "./HumanGaitStyled";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
  * The race walk: a walk driven to a run's speed without a flight. World
@@ -56,24 +54,23 @@ export namespace HumanRaceGait {
     swing: 10,
   };
 
-  /*
-   * A race walk: a walk at a run's pace, one foot always down, the arms
-   * pumping.
+  /**
+   * Walks quickly toward a world floor point with one foot always down.
+   *
+   * Its short double support and bent-elbow swing are specified in its
+   * gait. Its speed scales with hip height and is about 2.9 m/s at a 0.93 m
+   * hip. Skill and seed vary ordinary step timing while preserving the
+   * route and contacts. For competition choreography, specify the advancing
+   * leg's straight-knee requirement separately.
    */
   export const raceWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    {
-      name: "raceWalk",
-      family: walk.name,
-      interrupts: walk.interrupts,
-      yields: walk.yields,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-      ): IAutoMovieMotionHumanActionPlan =>
-        walk.locomote(context, {
-          ...walk.walking(FROUDE),
-          swing: SWING,
-          bob: { ...BOB },
-          arms: { ...ARMS },
-        }),
-    };
+    prepareHumanGaitStyled(
+      "raceWalk",
+      (): IAutoMovieMotionHumanWalkGait => ({
+        ...walkWalking(FROUDE),
+        swing: SWING,
+        bob: { ...BOB },
+        arms: { ...ARMS },
+      }),
+    );
 }

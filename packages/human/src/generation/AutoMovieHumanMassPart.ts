@@ -1,4 +1,7 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineConstruction,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanMassPart,
@@ -13,6 +16,7 @@ import type {
 import { AutoMovieHumanConstructionView } from "./AutoMovieHumanConstructionView";
 import { AutoMovieHumanMassSource } from "./AutoMovieHumanMassSource";
 import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
 
 /**
  * A mass that rises from its host along the host's outward normal (a breast on
@@ -107,7 +111,8 @@ export namespace AutoMovieHumanMassPart {
     let j: IAutoMovieSolidSurface.IJet;
     if (input.originalSource === undefined) {
       const host = input.host?.jet(input.centre[0], input.centre[1]);
-      if (host === undefined) return fail("The mass has no actual parent world2 reader");
+      if (host === undefined)
+        return fail("The mass has no actual parent world2 reader");
       j = host;
     } else {
       const original = AutoMovieEngineConstruction.loftViewWorldJet(
@@ -123,29 +128,40 @@ export namespace AutoMovieHumanMassPart {
       input.originalSource?.orientation ?? input.host?.orientation;
     if (orientation === undefined)
       return fail("The actual parent has no outward chart orientation");
-    const raw: AutoMovieVector3Tuple | null = unit(cross(j.u, j.v));
+    const raw: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.cross(j.u, j.v),
+    );
     if (raw === null)
       return fail(
         `the host's chart degenerates at [${input.centre.join(", ")}]`,
       );
-    const normal: AutoMovieVector3Tuple = scale(raw, orientation);
+    const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      raw,
+      orientation,
+    );
     const levelled: AutoMovieVector3Tuple | null =
       input.sourceFrame !== undefined
-        ? unit(input.sourceFrame.normal)
+        ? AutoMovieEngineSolidVector.unit(input.sourceFrame.normal)
         : input.level === true
-          ? unit([normal[0], 0, normal[2]])
+          ? AutoMovieEngineSolidVector.unit([normal[0], 0, normal[2]])
           : normal;
     if (levelled === null)
       return fail("the requested mass axis has no nonzero direction");
     const n: AutoMovieVector3Tuple = levelled;
     const origin: AutoMovieVector3Tuple = input.sourceFrame?.origin ?? j.p;
-    const u: AutoMovieVector3Tuple | null = unit(
-      sub(input.up, scale(n, dot(input.up, n))),
+    const u: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.sub(
+        input.up,
+        AutoMovieEngineSolidVector.scale(
+          n,
+          AutoMovieEngineSolidVector.dot(input.up, n),
+        ),
+      ),
     );
     if (u === null)
       return fail("the up direction lies along the host's normal");
-    const v: AutoMovieVector3Tuple = cross(u, n);
-    const lean: number = dot(v, input.lateral);
+    const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(u, n);
+    const lean: number = AutoMovieEngineSolidVector.dot(v, input.lateral);
     if (lean === 0)
       return fail(
         "the lateral direction lies square to the footprint's plane across",
@@ -168,7 +184,8 @@ export namespace AutoMovieHumanMassPart {
       const p: IAutoMovieHumanMassPart.IInput["profile"][number] =
         input.profile[k]!;
       if (
-        p.at <= 0 || p.at >= 1 ||
+        p.at <= 0 ||
+        p.at >= 1 ||
         (k > 0 && p.at <= input.profile[k - 1]!.at) ||
         !p.shares.every((s: number): boolean => s > 0 && s <= 1)
       )
@@ -185,45 +202,53 @@ export namespace AutoMovieHumanMassPart {
     // chart components (a, b) solve the first fundamental form
     // [[E, F], [F, G]] (a, b) = (d . S_u, d . S_v), and
     // kappa = N . S_dd / |S_d|^2 along it.
-    const facing: number = dot(n, normal);
+    const facing: number = AutoMovieEngineSolidVector.dot(n, normal);
     if (facing <= 0)
       return fail("the axis turns away from the host's outward side");
-    const E: number = dot(j.u, j.u);
-    const F: number = dot(j.u, j.v);
-    const G: number = dot(j.v, j.v);
+    const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
+    const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
+    const G: number = AutoMovieEngineSolidVector.dot(j.v, j.v);
     const det: number = E * G - F * F;
     if (det <= 0)
       return fail(
         `the host's first fundamental form is singular at [${input.centre.join(", ")}]`,
       );
     const sagitta: number = Math.max(
-      ...[u, v, scale(u, -1), scale(v, -1)].map(
-        (d: AutoMovieVector3Tuple, q: number): number => {
-          const du: number = dot(d, j.u);
-          const dv: number = dot(d, j.v);
-          const a: number = (G * du - F * dv) / det;
-          const b: number = (E * dv - F * du) / det;
-          const along: AutoMovieVector3Tuple = add(
-            scale(j.u, a),
-            scale(j.v, b),
-          );
-          const second: AutoMovieVector3Tuple = add(
-            add(scale(j.uu, a * a), scale(j.uv, 2 * a * b)),
-            scale(j.vv, b * b),
-          );
-          const length2: number = dot(along, along);
-          const kappa: number =
-            length2 > 0 ? Math.abs(dot(normal, second)) / length2 : 0;
-          const tilt: number = Math.max(
-            0,
-            (footprint[q]! * dot(d, normal)) / facing,
-          );
-          if (kappa <= 0) return tilt;
-          const R: number = 1 / kappa;
-          const e: number = Math.min(footprint[q]!, R);
-          return tilt + R - Math.sqrt(R * R - e * e);
-        },
-      ),
+      ...[
+        u,
+        v,
+        AutoMovieEngineSolidVector.scale(u, -1),
+        AutoMovieEngineSolidVector.scale(v, -1),
+      ].map((d: AutoMovieVector3Tuple, q: number): number => {
+        const du: number = AutoMovieEngineSolidVector.dot(d, j.u);
+        const dv: number = AutoMovieEngineSolidVector.dot(d, j.v);
+        const a: number = (G * du - F * dv) / det;
+        const b: number = (E * dv - F * du) / det;
+        const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(j.u, a),
+          AutoMovieEngineSolidVector.scale(j.v, b),
+        );
+        const second: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(j.uu, a * a),
+            AutoMovieEngineSolidVector.scale(j.uv, 2 * a * b),
+          ),
+          AutoMovieEngineSolidVector.scale(j.vv, b * b),
+        );
+        const length2: number = AutoMovieEngineSolidVector.dot(along, along);
+        const kappa: number =
+          length2 > 0
+            ? Math.abs(AutoMovieEngineSolidVector.dot(normal, second)) / length2
+            : 0;
+        const tilt: number = Math.max(
+          0,
+          (footprint[q]! * AutoMovieEngineSolidVector.dot(d, normal)) / facing,
+        );
+        if (kappa <= 0) return tilt;
+        const R: number = 1 / kappa;
+        const e: number = Math.min(footprint[q]!, R);
+        return tilt + R - Math.sqrt(R * R - e * e);
+      }),
     );
     const embed: number = sagitta + input.amplitude / 10;
 
@@ -269,12 +294,15 @@ export namespace AutoMovieHumanMassPart {
     const poleJets: NonNullable<IAutoMovieHumanSectionSource["poleJets"]> =
       radialJets(sites, top);
     const definition: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteViewPart.define({
+      AutoMovieHumanSiteDefinition.of({
         name: input.name,
         axis: {
           type: "straight",
           origin: AutoMovieHumanConstructionView.point(
-            sub(origin, scale(n, embed)),
+            AutoMovieEngineSolidVector.sub(
+              origin,
+              AutoMovieEngineSolidVector.scale(n, embed),
+            ),
           ),
           u: AutoMovieHumanConstructionView.direction(u),
           v: AutoMovieHumanConstructionView.direction(v),
@@ -368,15 +396,3 @@ export namespace AutoMovieHumanMassPart {
     return { top: jets.at(-1)! };
   }
 }
-
-const {
-  add,
-  cross,
-  dot,
-  scale,
-  sub,
-  unit,
-}: Pick<
-  typeof AutoMovieEngineSolidVector,
-  "add" | "cross" | "dot" | "scale" | "sub" | "unit"
-> = AutoMovieEngineSolidVector;

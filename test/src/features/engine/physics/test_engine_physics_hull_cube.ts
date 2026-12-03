@@ -5,8 +5,8 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose, throwsError } from "../../internal/predicates";
 
 /**
- * `physicalHullMass` and `physicalHullSegment` read the unit cube [0, 1]^3
- * given by its eight corners.
+ * `hullMass` and the reader from `preparePhysicalHullSegment` query the unit
+ * cube [0, 1]^3 given by its eight corners.
  *
  * Scenarios:
  *
@@ -15,11 +15,17 @@ import { nclose, throwsError } from "../../internal/predicates";
  * 2. The segment from (-1, 1/2, 1/2) to (2, 1/2, 1/2) is deepest at its middle,
  *    parameter 1/2.
  * 3. Four coplanar points span no volume and are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies the unit cube mass and segment-read contracts and includes the refusal for a coplanar hull.
+ * @evidence contracts/development/testing.md#behavioral-verification Supplies cube corners directly to hullMass and preparePhysicalHullSegment, queries the prepared reader with segment endpoints, and checks a flat four-corner set through hullMass.
+ * @evidence contracts/development/testing.md#independent-expectations The unit cube has volume 1, center (1/2, 1/2, 1/2) and moments 1/6. Its centered crossing gives segment parameter 1/2.
  */
 export function test_engine_physics_hull_cube(): void {
   const corners: IAutoMovieVector3[] = [];
   for (const x of [0, 1])
     for (const y of [0, 1]) for (const z of [0, 1]) corners.push({ x, y, z });
+  const deepestOnSegment =
+    AutoMovieEnginePhysics.preparePhysicalHullSegment(corners);
   const mass = AutoMovieEnginePhysics.hullMass(corners);
   TestValidator.predicate("volume", nclose(mass.volume, 1, 1e-12));
   TestValidator.predicate(
@@ -37,11 +43,7 @@ export function test_engine_physics_hull_cube(): void {
   TestValidator.predicate(
     "deepest",
     nclose(
-      AutoMovieEnginePhysics.physicalHullSegment(
-        corners,
-        { x: -1, y: 0.5, z: 0.5 },
-        { x: 2, y: 0.5, z: 0.5 },
-      ),
+      deepestOnSegment({ x: -1, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 }),
       0.5,
       1e-9,
     ),

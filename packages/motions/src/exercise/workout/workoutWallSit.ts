@@ -1,13 +1,37 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanWorkout, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWorkout,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanMaterialContact } from "../../posture/internal/HumanMaterialContact";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WorkoutWallSitData } from "./internal/WorkoutWallSitData";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 
 /*
  * Fit the held wall sit to its named fixed face and verify the floor friction
@@ -23,10 +47,10 @@ export function workoutWallSit(
   const on: IAutoMovieMotionHumanWorkout.IParams["on"] = context.params.on;
   if (context.params.kind !== "wallSit" || on === undefined) return plan;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
-  const site: HumanMaterialContact.ISite | undefined =
-    HumanMaterialContact.prepare(reader, on.affordance, context.start);
+  const site: IHumanMaterialContactSite | undefined =
+    prepareHumanMaterialContact(reader, on.affordance)(context.offset);
   const source: IAutoMovieMotionHumanPosture = plan.posture(ready);
-  const face: HumanMaterialContact.IFace | undefined = site?.at(context.start);
+  const face: IHumanMaterialContactFace | undefined = site?.at(context.offset);
   if (
     site === undefined ||
     face === undefined ||
@@ -34,71 +58,71 @@ export function workoutWallSit(
     reader.prop.hasArticulations === true ||
     reader.prop.mounted !== undefined
   )
-    throw refusal(on.affordance, "a wall sit needs a fixed finite wall face");
+    throw refusal(on.affordance, "a wall sit needs a fixed wall face");
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   if (
     Math.abs(normal.y) > 1e-6 ||
-    AutoMovieEngineVector3.dot(normal, HumanFrame.forward(source.yaw)) < 0.99
+    AutoMovieEngineVector3.dot(normal, humanFrameForward(source.yaw)) < 0.99
   )
     throw refusal(
       on.affordance,
       "the wall must be upright and face the sitter's back",
     );
-  const measure: ReturnType<typeof HumanMaterialContact.preparePosture> =
-    HumanMaterialContact.preparePosture(context.body, WorkoutWallSitData.TORSO);
+  const measure: ReturnType<typeof prepareHumanMaterialContactPosture> =
+    prepareHumanMaterialContactPosture(context.body, site, WorkoutWallSitData.TORSO);
   const approach: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    measure(source, face);
+    measure(source, face.frame);
   if (approach === undefined)
-    throw refusal(on.affordance, "the sitter's back misses the finite wall");
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -approach.clearance);
-  const fit = (
-    posture: IAutoMovieMotionHumanPosture,
-    blend: number,
-  ): IAutoMovieMotionHumanPosture => ({
-    ...posture,
-    root: AutoMovieEngineVector3.add(posture.root, AutoMovieEngineVector3.scale(delta, blend)),
-  });
+    throw refusal(on.affordance, "the sitter's back misses the wall");
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    normal,
+    -approach.clearance,
+  );
+  const fit: ReturnType<typeof prepareFit> = prepareFit(delta);
   const held: IAutoMovieMotionHumanPosture = fit(source, 1);
-  const original: ReturnType<typeof poseBones> = poseBones(
+  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
-    resolveHumanPosture(context.body, source),
   );
-  const shown: ReturnType<typeof poseBones> = poseBones(
-    context.body,
-    resolveHumanPosture(context.body, held),
-  );
-  for (const bone of ["leftFoot", "rightFoot"] as const) {
-    const a: IAutoMovieResolvedBone = original.get(bone)!;
-    const b: IAutoMovieResolvedBone = shown.get(bone)!;
-    if (AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) > HumanFoot.BEARING)
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const original: IAutoMovieResolvedBones = readBones(resolve(source).pose);
+  const shown: IAutoMovieResolvedBones = readBones(resolve(held).pose);
+  for (const index of [
+    AutoMovieEngineBoneIndex.leftFoot,
+    AutoMovieEngineBoneIndex.rightFoot,
+  ]) {
+    const a: IAutoMovieResolvedBone = original[index]!;
+    const b: IAutoMovieResolvedBone = shown[index]!;
+    if (
+      AutoMovieEngineVector3.distance(a.worldPosition, b.worldPosition) >
+      HUMAN_FOOT_BEARING
+    )
       throw refusal(
         on.affordance,
         "the sitter cannot reach the wall with both feet planted",
       );
   }
   const bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    measure(held, face);
+    measure(held, face.frame);
   if (bearing === undefined || Math.abs(bearing.clearance) > 1e-5)
     throw refusal(on.affordance, "the held back misses the wall");
-  const center: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-    context.body.massModel,
+  const center: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      context.body.massModel,
+    )(shown);
+  const floor: IAutoMovieVector3[] = prepareReadHumanFoot(context.body)(
     shown,
-  );
-  const floor: IAutoMovieVector3[] = HumanFoot.base(context.body, shown, [
-    "left",
-    "right",
-  ]);
+  ).base(["left", "right"]);
   const foot: readonly [number, number] | undefined = pressureRange(
     floor,
     center,
     normal,
   );
   const lever: number = foot === undefined ? Infinity : Math.max(0, foot[0]);
-  const touch: IAutoMovieVector3 = HumanMaterialContact.world(
-    face,
+  const touch: IAutoMovieVector3 = prepareHumanMaterialContactWorld(face)(
     bearing.point,
   );
   const floorHeight: number = Math.min(
@@ -110,47 +134,48 @@ export function workoutWallSit(
     0,
     touch.y - floorHeight,
   );
-  if (
-    !Number.isFinite(friction) ||
-    friction < 0 ||
-    foot === undefined ||
-    lever > foot[1] ||
-    !Number.isFinite(ratio) ||
-    ratio > friction
-  )
+  if (friction < 0 || foot === undefined || lever > foot[1] || ratio > friction)
     throw refusal(
       on.affordance,
       "the wall sit exceeds available floor friction or support",
     );
 
-  const duration: number = plan.duration;
-  return {
-    ...plan,
-    contacts: [
-      ...plan.contacts,
-      {
-        part: "back",
-        kind: "bear",
-        region: bearing.bone === "hips" ? "lowerBack" : "upperBack",
-        from: ready / duration,
-        to: release / duration,
-        support: site.support,
-        material: bearing,
-        load: 0,
-      },
-    ],
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const time: number = args[0];
-      const envelope: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(ready > 0 ? time / ready : 1) *
-        (release >= duration
-          ? 1
-          : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((time - release) / (duration - release)));
-      return fit(plan.posture(...args), envelope);
-    },
+  const duration: number = plan.end;
+
+  // The share of the offset carried at a second: in over the ready, out over
+  // the release to the end.
+  const tail: number = duration - release;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const envelope: (t: number) => number = (t: number): number =>
+    share(ready > 0 ? t / ready : 1) *
+    (release >= duration ? 1 : 1 - share((t - release) / tail));
+  const contact: IAutoMovieMotionHumanContactWindow = {
+    part: "back",
+    kind: "bear",
+    region: bearing.bone === "hips" ? "lowerBack" : "upperBack",
+    start: ready / duration,
+    end: release / duration,
+    support: site.support,
+    material: bearing,
+    load: 0,
   };
+  function wrap(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) =>
+      fit(read(t, projection, evaluation), envelope(t));
+  }
+  return mapHumanActionPlan(plan, (source) => ({
+    ...source,
+    contacts: [...source.contacts, contact],
+    posture: wrap(source.posture.bind(source)),
+    preparePosture: (channels) => {
+      const read: IAutoMovieMotionHumanActionPlan.Read =
+        source.preparePosture?.(channels) ?? source.posture.bind(source);
+      return channels.includes("root") ? wrap(read) : read;
+    },
+  }));
 }
 
 /*
@@ -183,13 +208,18 @@ function pressureRange(
   normal: IAutoMovieVector3,
 ): readonly [number, number] | undefined {
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    HumanMaterialContact.NORMAL,
+    HUMAN_MATERIAL_CONTACT_NORMAL,
     normal,
   );
-  const ring: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([...floor]);
+  const ring: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()([
+    ...floor,
+  ]);
   const projected: IAutoMovieVector3[] = ring.map(
     (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, center);
+      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        point,
+        center,
+      );
       return {
         x: AutoMovieEngineVector3.dot(delta, normal),
         y: 0,
@@ -208,6 +238,30 @@ function pressureRange(
   return bounds.length === 0
     ? undefined
     : [Math.min(...bounds), Math.max(...bounds)];
+}
+
+/*
+ * Prepare the posture carried toward the wall.
+ * Parameter delta: The root's offset that puts the back on the wall, metres.
+ * Returns: The reader of the posture with its root carried by a share of the
+ * offset.
+ */
+function prepareFit(
+  delta: IAutoMovieVector3,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  blend: number,
+) => IAutoMovieMotionHumanPosture {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    blend: number,
+  ): IAutoMovieMotionHumanPosture => ({
+    ...posture,
+    root: AutoMovieEngineVector3.add(
+      posture.root,
+      AutoMovieEngineVector3.scale(delta, blend),
+    ),
+  });
 }
 
 /*

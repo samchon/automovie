@@ -27,6 +27,10 @@ const INTEGRAL_ROUNDING: number = 1e-15;
  *    cm holds a longer one to 1 cm along itself; a K_i under 1e-10 zeroes it.
  * 7. `reset` keeps the integral and clears the flag; a new integrator is not stuck
  *    with a zero integral.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines stuck detection, reset by moving plan, leak, integral saturation and the small-gain boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Advances the integrator over moving and still plans, slow and fast centers, disabled smart integration, leakage, clamping and reset.
+ * @evidence contracts/development/testing.md#independent-expectations At gain 2 and dt 0.01 the first change is 0.02e. A per-second leak of 0.25 halves an existing integral over 0.5 s and clamping limits its norm to 1 cm.
  */
 export function test_engine_physics_physical_angular_momentum_integrator(): void {
   const integrator = AutoMovieEnginePhysicalAngularMomentumIntegrator;
@@ -34,25 +38,32 @@ export function test_engine_physics_physical_angular_momentum_integrator(): void
   const slow = { x: 0.03, y: 0.02 };
   const fast = { x: 0.1, y: 0 };
   const error = { x: 0.02, y: -0.01 };
-  const step = (
+  function step(
     state: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState,
     desiredVelocity: { x: number; y: number },
     velocity: { x: number; y: number },
     e: { x: number; y: number } = error,
     gains: Partial<AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains> = {},
     dt: number = 0.01,
-  ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState =>
-    integrator.advance({ state, desiredVelocity, velocity, error: e, dt, gains });
-  const close = (
+  ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState {
+    return integrator.prepareAdvance({ dt, gains })({
+      state,
+      desiredVelocity,
+      velocity,
+      error: e,
+    });
+  }
+  function close(
     title: string,
     actual: { x: number; y: number },
     expected: { x: number; y: number },
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       `${title}: ${JSON.stringify(actual)} vs ${JSON.stringify(expected)}`,
       Math.abs(actual.x - expected.x) < INTEGRAL_ROUNDING &&
         Math.abs(actual.y - expected.y) < INTEGRAL_ROUNDING,
     );
+  }
 
   // 1. A moving plan clears everything.
   const held: AutoMovieEnginePhysicalAngularMomentumIntegrator.IState = {

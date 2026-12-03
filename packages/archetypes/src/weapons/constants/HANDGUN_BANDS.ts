@@ -1,11 +1,9 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
 import { AutoMovieArchetypeFirearm } from "../internal/AutoMovieArchetypeFirearm";
 import { HANDGUN_MODELS } from "./HANDGUN_MODELS";
-import type { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
 import { HandgunBandsData } from "./internal/HandgunBandsData";
 
 /*
@@ -16,7 +14,11 @@ import { HandgunBandsData } from "./internal/HandgunBandsData";
 export const HANDGUN_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHandgun.Frame,
-    Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<
+        Record<AutoMovieArchetypeHandgun.Dimension, IAutoMovieArchetypeBand>
+      >
+    >
   >
 > = {
   fullSize: HandgunBandsData.SHARED,
@@ -40,8 +42,14 @@ export const HANDGUN_BANDS: Readonly<
       `borrowed from ${HandgunBandsData.GP100} and the Single Action Army's, because Ruger's Vaquero 5104 sheet gives none (searched: Ruger's spec sheets and manual; records-firearms-revolver.md)`,
       true,
     ),
-    triggerTravel: borrowed(HandgunBandsData.SHARED.triggerTravel, "trigger travel"),
-    gripDepth: borrowed(HandgunBandsData.SHARED.gripDepth, "grip depth estimate"),
+    triggerTravel: borrowed(
+      HandgunBandsData.SHARED.triggerTravel,
+      "trigger travel",
+    ),
+    gripDepth: borrowed(
+      HandgunBandsData.SHARED.gripDepth,
+      "grip depth estimate",
+    ),
     muzzleVelocity: AutoMovieArchetypeBand.of(
       "m/s",
       725 * AutoMovieArchetypeUnits.FOOT,
@@ -52,9 +60,18 @@ export const HANDGUN_BANDS: Readonly<
     lockTime: AutoMovieArchetypeFirearm.BORROWED,
   },
   flintlock: {
-    triggerReach: borrowed(HandgunBandsData.SHARED.triggerReach, "trigger reach"),
-    triggerTravel: borrowed(HandgunBandsData.SHARED.triggerTravel, "trigger travel"),
-    gripDepth: borrowed(HandgunBandsData.SHARED.gripDepth, "grip depth estimate"),
+    triggerReach: borrowed(
+      HandgunBandsData.SHARED.triggerReach,
+      "trigger reach",
+    ),
+    triggerTravel: borrowed(
+      HandgunBandsData.SHARED.triggerTravel,
+      "trigger travel",
+    ),
+    gripDepth: borrowed(
+      HandgunBandsData.SHARED.gripDepth,
+      "grip depth estimate",
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       1.16,

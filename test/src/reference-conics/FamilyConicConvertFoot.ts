@@ -1,4 +1,4 @@
-import path from "node:path";
+import nodePath from "node:path";
 import { ConicPaperInput as I } from "./ConicPaperInput";
 import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
@@ -22,12 +22,12 @@ export namespace FamilyConicConvertFoot {
 
   /** Convert the eight loops at the layout tolerance and the ladder, at the foot's own fairing cutoff, and write the tables. */
   export async function main(): Promise<void> {
-    const packet: I.Packet = await I.load(path.resolve(process.cwd(), ".."));
+    const packet: I.Packet = await I.load(nodePath.resolve(process.cwd(), ".."));
     const sections: T.ISection[] = SECTIONS.map((index: number): T.ISection => {
       const loop: I.Loop | undefined = packet.loops.find((l: I.Loop): boolean => l.section === index && REGIONS.includes(l.region));
       if (loop === undefined) throw new Error("No left-foot loop in the pack's section " + index);
       const points: C.P[] = loop.curve.spans.flatMap((span: I.Span): C.P[] => Array.from({ length: PER_SPAN }, (_: unknown, k: number): C.P => [...I.value(span, k / PER_SPAN, 0)] as C.P));
-      // The area centroid, the course point the section is read about.
+      // The area centroid, the path point the section is read about.
       let area: number = 0, cx: number = 0, cz: number = 0;
       points.forEach((p: C.P, k: number): void => {
         const q: C.P = points[(k + 1) % points.length]!;

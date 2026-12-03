@@ -1,12 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
+import { prepareGymnasticsFrame } from "../internal/prepareGymnasticsFrame";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Fit the pole end to the floor with the vault's original wrist-height secant
@@ -23,42 +36,38 @@ import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 export function preparePoleVaultPlant(
   props: IPreparePoleVaultPlantProps,
 ): IPreparePoleVaultPlantResult {
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(props.body);
-  const readGrip: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+  const projection: IAutoMovieMotionHumanPosture.Projection =
+    props.body.projection;
+  const readGrip: IHumanPoseBones = preparePoseBones(
     props.body,
     HumanHand.frameBones(props.body, props.side, "grip"),
   );
-  const trial: (height: number) => ITrial = (height: number): ITrial => {
-    const posture: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
-      props.body,
-      props.posture(height, read, projection),
-      read,
-      projection,
+  const freeze: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
+    GymnasticsFlight.prepareFrozen(props.body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(props.body);
+  const gripFrame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(props.body, props.side, "grip");
+  function trial(height: number): ITrial {
+    const posture: IAutoMovieMotionHumanPosture = freeze(
+      props.posture(height, projection),
     );
-    const pose: IAutoMoviePose = resolveHumanPosture.seeded(
-      props.body,
-      posture,
-      undefined,
-      undefined,
-      read,
-      undefined,
-      projection,
-    ).pose;
-    return { posture, pose, bones: readGrip(pose, read()) };
-  };
-  const endOf: (bones: ITrial["bones"]) => IAutoMovieVector3 = (
-    bones: ITrial["bones"],
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      HumanHand.frame(props.body, bones, props.side, "grip").point,
+    const pose: IAutoMoviePose = resolve(posture).pose;
+    return { posture, pose, bones: readGrip(pose) };
+  }
+  const hand: number =
+    props.side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
+  function endOf(bones: ITrial["bones"]): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      gripFrame(bones).point,
       AutoMovieEngineQuaternion.rotateVector(
-        bones.get(`${props.side}Hand`)!.worldRotation,
+        bones[hand]!.worldRotation,
         props.end,
       ),
     );
+  }
   let height: number = props.height;
   let shown: ITrial = trial(height);
   let last: IPreparePoleVaultPlantLast | undefined;
@@ -73,19 +82,18 @@ export function preparePoleVaultPlant(
     height = height - miss / slope;
     shown = trial(height);
   }
-  const requested: Set<AutoMovieHumanoidBone> = new Set();
-  for (const segment of props.model.segments) requested.add(segment.bone);
-  const bones: ReturnType<typeof poseBones> = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     props.body,
-    shown.pose,
-    read(),
-    requested,
-  );
+    prepareGymnasticsFrame.requested([], props.model),
+  )(shown.pose);
   return {
+    height,
     posture: shown.posture,
     tip: endOf(shown.bones),
-    grip: HumanHand.frame(props.body, shown.bones, props.side, "grip").point,
-    centre: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(props.model, bones),
+    grip: gripFrame(shown.bones).point,
+    centre: AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      props.model,
+    )(bones),
   };
 }
 
@@ -98,6 +106,7 @@ type IPreparePoleVaultPlantLast = { y: number; miss: number };
  * The record of `IPreparePoleVaultPlantResult`'s site.
  */
 type IPreparePoleVaultPlantResult = {
+  height: number;
   posture: IAutoMovieMotionHumanPosture;
   tip: IAutoMovieVector3;
   grip: IAutoMovieVector3;
@@ -116,8 +125,7 @@ type IPreparePoleVaultPlantProps = {
   passes: number;
   posture: (
     height: number,
-    resolution: ReturnType<typeof prepareHumanPoseResolution>,
-    projection: ReturnType<typeof prepareHumanPostureProjection>,
+    projection: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture;
 };
 
@@ -139,5 +147,5 @@ interface ITrial {
    * Only actual grip/hand frames; canonical ancestry is handled by the body
    * producer.
    */
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  bones: IAutoMovieResolvedBones;
 }

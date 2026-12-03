@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanPosture,
@@ -12,7 +15,7 @@ import { sprintStartSet } from "./sprintStartSet";
 /*
  * The sprint start's root and trunk primitive: the pelvis and the spine's share
  * of the trunk's tilt brought in by the into-set share and pushed forward by
- * the square of the drive, the root placed under the hips' course.
+ * the square of the drive, the root placed under the hips' trajectory.
  *
  * Part of `athletics.plan`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
@@ -32,37 +35,42 @@ export function athleticsSetPrimitives(
     push,
     hipsRest,
   }: athleticsSetPrimitives.IPrepared = prepared;
+  const pitchDrive: number = 0.25 * target.pitch;
   return [
     {
       channels: ["root", "trunk"],
       reads: ["root", "trunk"],
-      from: 0,
-      to: clock.duration,
+      start: 0,
+      end: clock.end,
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieMotionHumanPosture => {
-        const w: number = into(seconds);
-        const t: number = drive(seconds);
+        const w: number = into(t);
+        const d: number = drive(t);
+        const flexion: number = w - 0.2 * d * d;
         // The spine's share of the trunk's tilt comes in with the pelvis's.
         const pitched: IAutoMovieMotionHumanPosture = {
           ...posture,
-          pitch: posture.pitch + pitchDelta * w - 0.25 * target.pitch * t * t,
+          pitch: posture.pitch + pitchDelta * w - pitchDrive * d * d,
           joints: {
             ...posture.joints,
-            spine: flexed(posture.joints, "spine", w - 0.2 * t * t),
-            chest: flexed(posture.joints, "chest", w - 0.2 * t * t),
+            spine: flexed.spine(posture.joints, flexion),
+            chest: flexed.chest(posture.joints, flexion),
           },
         };
         const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           hipsAt(w),
-          AutoMovieEngineVector3.scale(push, t * t),
+          AutoMovieEngineVector3.scale(push, d * d),
         );
         return {
           ...pitched,
           root: AutoMovieEngineVector3.subtract(
             hips,
-            AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(pitched), hipsRest),
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading(pitched),
+              hipsRest,
+            ),
           ),
         };
       },
@@ -91,12 +99,12 @@ export namespace athleticsSetPrimitives {
     /*
      * The `into` `athletics.plan` prepared.
      */
-    into: (seconds: number) => number;
+    into: (t: number) => number;
 
     /*
      * The `drive` `athletics.plan` prepared.
      */
-    drive: (seconds: number) => number;
+    drive: (t: number) => number;
 
     /*
      * The `pitchDelta` `athletics.plan` prepared.
@@ -109,13 +117,17 @@ export namespace athleticsSetPrimitives {
     target: ReturnType<typeof sprintStartSet>;
 
     /*
-     * The `flexed` `athletics.plan` prepared.
+     * The `flexed` `athletics.plan` prepared, by trunk joint.
      */
-    flexed: (
-      joints: IAutoMovieMotionHumanPosture["joints"],
-      bone: PlanFlexedBone,
-      share: number,
-    ) => readonly [number, number, number];
+    flexed: Readonly<
+      Record<
+        PlanFlexedBone,
+        (
+          joints: IAutoMovieMotionHumanPosture["joints"],
+          ratio: number,
+        ) => readonly [number, number, number]
+      >
+    >;
 
     /*
      * The `hipsAt` `athletics.plan` prepared.

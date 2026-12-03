@@ -1,3 +1,4 @@
+import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** A carried band and its correspondence to the child. */
@@ -16,4 +17,24 @@ export interface IAutoMovieConstructionBandEdge {
    * the inverse of the monotone correspondence.
    */
   clock: (phase: number) => number;
+}
+
+/** Loop jets read along a band edge. */
+export namespace IAutoMovieConstructionBandEdge {
+  /**
+   * A band loop's own curve at one band clock, with its clock derivatives.
+   *
+   * It replaces the strip's loop edge so two bands that read one seam share its
+   * points and tangents between columns as well as at them.
+   */
+  export interface ILoopJet {
+    /** The loop curve's point at the clock, mm. */
+    p: AutoMovieVector3Tuple;
+
+    /** First derivative of the point in the band clock, mm per radian. */
+    d1: AutoMovieVector3Tuple;
+
+    /** Second derivative in the band clock, mm per squared radian. */
+    d2: AutoMovieVector3Tuple;
+  }
 }

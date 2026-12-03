@@ -35,8 +35,8 @@ export namespace IAutoMovieMeasureModelCrossings {
    * part, on a mesh part whose index buffer is malformed, and passes on the
    * crossing measure's own refusals.
    */
-  export type IOptions = {
+  export interface IOptions {
     /** Also count each part against itself. */
     withinParts?: boolean;
-  };
+  }
 }

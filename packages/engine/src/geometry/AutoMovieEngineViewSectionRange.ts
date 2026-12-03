@@ -57,27 +57,26 @@ export namespace AutoMovieEngineViewSectionRange {
       );
     }
     let range: IAutoMovieViewSectionRange.IFamily["range"] = null;
-    const ellipse: number = viewSectionEllipse;
-    if (allowed(ellipse)) {
-      const anchor: IAutoMovieViewSectionRange.ITrial = at(ellipse);
+    if (allowed(viewSectionEllipse)) {
+      const anchor: IAutoMovieViewSectionRange.ITrial = at(viewSectionEllipse);
       if (anchor.fault === null) {
         if (Math.abs(anchor.source.girth - girth) <= TOLERANCE)
           return { range: null, accepted: anchor, at };
         const probe: number =
-          girth < anchor.source.girth ? ellipse / 2 : (ellipse + 1) / 2;
+          girth < anchor.source.girth ? viewSectionEllipse / 2 : (viewSectionEllipse + 1) / 2;
         if (allowed(probe)) {
           const other: IAutoMovieViewSectionRange.ITrial = at(probe);
           const low: IAutoMovieViewSectionRange.ITrial =
-            probe < ellipse ? other : anchor;
+            probe < viewSectionEllipse ? other : anchor;
           const high: IAutoMovieViewSectionRange.ITrial =
-            probe < ellipse ? anchor : other;
+            probe < viewSectionEllipse ? anchor : other;
           if (
             other.fault === null &&
             low.source.girth <= girth &&
             girth <= high.source.girth
           )
             range = {
-              shoulder: probe < ellipse ? [probe, ellipse] : [ellipse, probe],
+              shoulder: probe < viewSectionEllipse ? [probe, viewSectionEllipse] : [viewSectionEllipse, probe],
               girth: [low.source.girth, high.source.girth],
             };
         }

@@ -5,9 +5,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeConvexCell } from "../AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMass } from "../AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../IAutoMovieArchetypeProps";
+import type { IAutoMovieArchetypeRecord } from "../IAutoMovieArchetypeRecord";
 
 /*
  * Replace posed parts and, when supplied, every declared contact's frame.
@@ -16,6 +18,9 @@ import type { IAutoMovieArchetypeProps } from "../IAutoMovieArchetypeProps";
  * Parameter parts: Independently posed model parts.
  * Parameter frames: Complete contact-frame bindings, or absent to preserve rest
  * contacts without a material owner. A material site follows its posed part.
+ * Parameter reshape: The producer's record at a changed shape and the convex
+ * cells it generates, replacing the rest cells of the same part ids; absent for
+ * a pose that only moves parts.
  * Returns: New props retaining the producer's closed contact id vocabulary.
  * For incomplete or unknown contact-frame bindings.
  */
@@ -26,15 +31,13 @@ export function reposeArchetype<
 >(
   rest: IAutoMovieArchetypeProps<Id, Dimension, Physical>,
   parts: IAutoMovieModelPart[],
-  frames?: ReadonlyMap<string, IAutoMovieTransform>,
+  frames?: readonly IAutoMovieTransform[],
+  reshape?: {
+    record: IAutoMovieArchetypeRecord;
+    cells: AutoMovieArchetypeConvexCell.Table;
+  },
 ): IAutoMovieArchetypeProps<Id, Dimension, Physical> {
-  if (
-    frames !== undefined &&
-    (frames.size !== rest.affordances.length ||
-      rest.affordances.some(
-        (contact: IAutoMovieAffordance): boolean => !frames.has(contact.id),
-      ))
-  )
+  if (frames !== undefined && frames.length !== rest.affordances.length)
     throw new RangeError(
       "A reposed contact frame map must bind every declared contact exactly once",
     );
@@ -43,13 +46,21 @@ export function reposeArchetype<
       ? rest.affordances.map(
           (
             contact: IAutoMovieAffordance & { id: Id },
+            index: number,
           ): IAutoMovieAffordance & { id: Id } => ({
             ...contact,
-            frame: frames.get(contact.id)!,
+            frame: frames[index]!,
           }),
         )
       : materialSites(rest, parts);
-  return { ...rest, parts, affordances };
+  if (reshape === undefined) return { ...rest, parts, affordances };
+  return {
+    ...rest,
+    parts,
+    affordances,
+    record: reshape.record,
+    cells: new Map([...(rest.cells ?? new Map()), ...reshape.cells]),
+  };
 }
 
 /*

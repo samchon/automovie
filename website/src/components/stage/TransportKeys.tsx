@@ -24,9 +24,9 @@ export function TransportKeys(props: {
   children: ReactNode;
 }): ReactElement {
   const { clock }: typeof props = props;
-  const keys: (event: KeyboardEvent<HTMLElement>) => void = (
+  function keys(
     event: KeyboardEvent<HTMLElement>,
-  ): void => {
+  ): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const target: EventTarget = event.target;
     if (target instanceof Element && target.closest(CONTROLS) !== null) return;
@@ -46,7 +46,7 @@ export function TransportKeys(props: {
     if (action === undefined) return;
     event.preventDefault();
     action();
-  };
+  }
   return (
     <section className="am-player" aria-label={props.label} onKeyDown={keys}>
       {props.children}

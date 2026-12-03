@@ -1,41 +1,41 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
-import { StickBuild } from "./internal/StickBuild";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
 import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
+import { StickBuild } from "./internal/StickBuild";
 
 /** Constructs the stick archetype from its recipe. */
 export namespace AutoMovieArchetypeStick {
-/**
- * Reads a saved stick recipe using its canonical producer.
- *
- * @param params The saved kind, optional identifier and any dimensions or
- *   choices the author supplied.
- * @param seed The seed used by the selected producer.
- * @returns The original model and its contacts.
- * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or dimension
- *   cannot be realized.
- */
-export function create(
-  params: AutoMovieArchetypeStick.IParams,
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeStick.Affordance, AutoMovieArchetypeStick.Dimension> {
-  const kind: AutoMovieArchetypeStick.Kind = ArchetypeDraw.choice(
-    "stick",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStick.KINDS,
-  );
-  return AutoMovieArchetypeStick.PRODUCERS[kind](params, seed);
-}
+  /**
+   * Reads a saved stick recipe using its canonical producer.
+   *
+   * @param params The saved kind, optional identifier and any dimensions or
+   *   choices the author supplied.
+   * @param seed The seed used by the selected producer.
+   * @returns The original model and its contacts.
+   * @throws {AutoMovieArchetypeRefusal} When the saved kind, choice or
+   *   dimension cannot be realized.
+   */
+  export function create(
+    params: AutoMovieArchetypeStick.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStick.Affordance,
+    AutoMovieArchetypeStick.Dimension
+  > {
+    const kind: AutoMovieArchetypeStick.Kind = params.kind;
+    return AutoMovieArchetypeStick.PRODUCERS[kind](params, seed);
+  }
 
-  /** The kinds of stick. */
+  /**
+   * The kinds of stick, each built by its own producer:
+   *
+   * - `iceHockey`: an ice hockey stick, `AutoMovieArchetypeIceHockeyStick`.
+   * - `fieldHockey`: a field hockey stick, `AutoMovieArchetypeFieldHockeyStick`.
+   * - `lacrosse`: a lacrosse crosse, `AutoMovieArchetypeLacrosseCrosse`.
+   * - `cricketBat`: a cricket bat, `AutoMovieArchetypeCricketBat`.
+   */
   export type Kind = "iceHockey" | "fieldHockey" | "lacrosse" | "cricketBat";
 
   /** Every kind, for a caller that reads one at run time. */

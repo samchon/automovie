@@ -10,19 +10,17 @@ export function sameInspectionShotClock(
   if (left.shot === undefined || right.shot === undefined)
     return left.shot === right.shot;
   if (left.shot.path !== right.shot.path) return false;
-  const a: number = left.filmSeconds - left.shot.seconds;
-  const b: number = right.filmSeconds - right.shot.seconds;
+  const a: number = left.filmTime - left.shot.time;
+  const b: number = right.filmTime - right.shot.time;
   return (
-    Number.isFinite(a) &&
-    Number.isFinite(b) &&
     Math.abs(a - b) <=
-      2 *
-        Number.EPSILON *
-        Math.max(
-          Math.abs(left.filmSeconds),
-          Math.abs(right.filmSeconds),
-          Math.abs(left.shot.seconds),
-          Math.abs(right.shot.seconds),
-        )
+    2 *
+      Number.EPSILON *
+      Math.max(
+        Math.abs(left.filmTime),
+        Math.abs(right.filmTime),
+        Math.abs(left.shot.time),
+        Math.abs(right.shot.time),
+      )
   );
 }

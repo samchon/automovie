@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 
-import { formatInspectionView } from "./formatInspectionView";
+import { AutoMovieRenderInspectionRequest } from "../../AutoMovieRenderInspectionRequest";
 
 /*
  * Write the view text that draws a resolved camera again: a fixed view at its
@@ -47,7 +47,7 @@ export function formatInspectionCameraView(
       (value: number, axis: number): boolean =>
         Math.abs(value / size - recorded[axis]! / norm) <= SAME,
     );
-  return formatInspectionView({
+  return AutoMovieRenderInspectionRequest.formatView({
     type: "fixed",
     position: { ...camera.position },
     target: { ...camera.target },

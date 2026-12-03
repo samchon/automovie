@@ -1,5 +1,10 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
-import { type IAutoMovieRenderApplyInspectionProps, type IAutoMovieRenderDrawScene, type IAutoMovieRenderInspectionHandle, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  type IAutoMovieRenderApplyInspectionProps,
+  type IAutoMovieRenderDrawScene,
+  type IAutoMovieRenderInspectionHandle,
+} from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorSceneHost } from "../IAutoMovieViewerInspectorSceneHost";
 
@@ -9,7 +14,22 @@ import type { IAutoMovieViewerInspectorSceneHost } from "../IAutoMovieViewerInsp
  * it. It throws what `applyInspection` refuses, leaving the scene as
  * it was, so the mount can keep or fall back to another request.
  */
-export function inspectInspectorRequest(props: {
+export function inspectInspectorRequest(
+  props: IInspectInspectorRequestProps,
+): IAutoMovieRenderInspectionHandle {
+  return AutoMovieRenderInspection.apply({
+    scene: props.instance.scene,
+    request: props.request.inspection,
+    renderer: props.renderer,
+    ...(props.marks === undefined ? {} : { marks: props.marks }),
+    markKinds: props.instance.markKinds ?? [],
+    ...(props.instance.references === undefined
+      ? {}
+      : { references: props.instance.references }),
+  });
+}
+
+interface IInspectInspectorRequestProps {
   /*
    * The created subject.
    */
@@ -29,12 +49,4 @@ export function inspectInspectorRequest(props: {
    * The marks of the placed second; absent applies none.
    */
   marks: IAutoMovieRenderApplyInspectionProps["marks"] | undefined;
-}): IAutoMovieRenderInspectionHandle {
-  return AutoMovieRenderInspection.apply({
-    scene: props.instance.scene,
-    request: props.request.inspection,
-    renderer: props.renderer,
-    ...(props.marks === undefined ? {} : { marks: props.marks }),
-    markKinds: props.instance.markKinds ?? [],
-  });
 }

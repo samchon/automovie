@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
-  type IAutoMovieRenderDrawScene,
   AutoMovieRenderInspectionCamera,
+  type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
@@ -15,10 +15,13 @@ import * as THREE from "three";
  * 1. A 262,144-triangle sphere reaching 0.25 m in front of the near plane leaves
  *    its required near-clip check deferred in the Viewer, whose
  *    200,000-triangle cap it exceeds, and is confirmed clipped with a checked
- *    row in capture and in delivery. Moved across the right edge at depth 5 m,
- *    its frame-edge surface check is deferred with a candidate cut in the
- *    Viewer, while its framing row stays checked, and is checked with a
- *    confirmed cut in capture and delivery.
+ *    row in capture and in delivery. Reaching inside 1 m, it also leaves the
+ *    frame's near-surface check deferred past the Viewer's 50,000-triangle
+ *    snapshot cap, and checked, as the excluded subject, in capture and
+ *    delivery. Moved across the right edge at depth 5 m, its frame-edge surface
+ *    check is deferred with a candidate cut in the Viewer, while its framing
+ *    row stays checked, and is checked with a confirmed cut in capture and
+ *    delivery.
  * 2. A dense opaque sphere of 32,768 triangles hides a box. The optional sparse
  *    occlusion check is deferred in the Viewer, past its 3,000-triangle ray
  *    cap, and finds the blocker as a candidate with a checked row in capture
@@ -27,6 +30,10 @@ import * as THREE from "three";
  *    every host, never deferred.
  * 4. A required pixel ratio stays deferred in a delivery sample whose host
  *    supplies no renderer audit, the case only a portable caller produces.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases identify camera hosts, scene sizes, triangle thresholds, unsupported geometry, and the absent renderer audit control.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that the Viewer defers expensive near-plane, surface-edge and occlusion checks, that capture and delivery complete them, and that unsupported data and missing renderer receipts remain distinguishable.
+ * @evidence contracts/development/testing.md#independent-expectations Uses fixture triangle counts 262,144 and 32,768 against the stated caps, plus a line and a missing renderer audit to expect distinct coverage statuses.
  */
 export function test_render_scene_observe_placed_camera(): void {
   const scene: THREE.Scene = new THREE.Scene();
@@ -47,19 +54,18 @@ export function test_render_scene_observe_placed_camera(): void {
   type IPacket = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** Source requirements active in the sample. */
-  type ITargets = Parameters<typeof AutoMovieRenderInspectionCamera.observePlaced>[0]["targets"];
-  const observe: (
+  type ITargets = Parameters<
+    typeof AutoMovieRenderInspectionCamera.observePlaced
+  >[0]["targets"];
+  function observe(
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     targets: ITargets,
-  ) => IPacket = (
-    mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-    targets: ITargets,
-  ): IPacket => {
+  ): IPacket {
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
     return AutoMovieRenderInspectionCamera.observePlaced({
       sample: {
-        time: { filmSeconds: 0 },
+        time: { filmTime: 0 },
         scene,
         camera,
         width: 100,
@@ -68,20 +74,21 @@ export function test_render_scene_observe_placed_camera(): void {
       },
       targets,
     });
-  };
-  const status: (packet: IPacket, check: string) => string | undefined = (
-    packet: IPacket,
-    check: string,
-  ): string | undefined =>
-    packet.coverage.find(
-      (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
-        row.check === check,
-    )?.status;
-  const codes: (packet: IPacket) => string[] = (packet: IPacket): string[] =>
-    packet.findings.map(
+  }
+  function status(packet: IPacket, check: string): string | undefined {
+    const row: IAutoMovieInspectionDiagnostics.ICoverage | undefined =
+      packet.coverage.find(
+        (candidate: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
+          candidate.check === check,
+      );
+    return row === undefined ? undefined : row.success ? "checked" : row.type;
+  }
+  function codes(packet: IPacket): string[] {
+    return packet.findings.map(
       (finding: IAutoMovieInspectionDiagnostics.IFinding): string =>
         `${finding.code}:${finding.confidence}`,
     );
+  }
 
   // 1. A dense subject cut by the near plane.
   const denseGeometry: THREE.SphereGeometry = new THREE.SphereGeometry(
@@ -98,6 +105,7 @@ export function test_render_scene_observe_placed_camera(): void {
   dense.position.set(0, 0, -1.25);
   scene.add(dense);
   const clipStatuses: (string | undefined)[] = [];
+  const nearStatuses: (string | undefined)[] = [];
   const clipCodes: string[][] = [];
   for (const mode of modes) {
     const packet: Pick<
@@ -105,11 +113,17 @@ export function test_render_scene_observe_placed_camera(): void {
       "findings" | "coverage"
     > = observe(mode, [{ path: "hero", target: dense }]);
     clipStatuses.push(status(packet, "camera-near-clip"));
+    nearStatuses.push(status(packet, "camera-near-surface"));
     clipCodes.push(codes(packet));
   }
   TestValidator.equals(
     "near clip is budgeted only in the Viewer",
     clipStatuses,
+    ["deferred", "checked", "checked"],
+  );
+  TestValidator.equals(
+    "the near-surface snapshot is budgeted only in the Viewer",
+    nearStatuses,
     ["deferred", "checked", "checked"],
   );
   TestValidator.equals(
@@ -205,7 +219,9 @@ export function test_render_scene_observe_placed_camera(): void {
   TestValidator.equals(
     "unbounded subject is unsupported in every host",
     modes.map(
-      (mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"]): string | undefined =>
+      (
+        mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
+      ): string | undefined =>
         status(
           observe(mode, [{ path: "hidden", target: hidden }]),
           "camera-framing",

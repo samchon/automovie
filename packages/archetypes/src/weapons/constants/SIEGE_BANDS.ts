@@ -1,8 +1,6 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSiegeEngine } from "../AutoMovieArchetypeSiegeEngine";
 import { SiegeBandsData } from "./internal/SiegeBandsData";
 
@@ -13,7 +11,9 @@ export const SIEGE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeSiegeEngine.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, IAutoMovieArchetypeBand>>
+      Partial<
+        Record<AutoMovieArchetypeSiegeEngine.Dimension, IAutoMovieArchetypeBand>
+      >
     >
   >
 > = {

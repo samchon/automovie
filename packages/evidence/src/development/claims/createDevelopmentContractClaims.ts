@@ -4,8 +4,8 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import type { IAutoMovieEvidenceDevelopmentProps } from "../IAutoMovieEvidenceDevelopmentProps";
 import { SKILLS_ROOT } from "../../internal/SKILLS_ROOT";
+import type { IAutoMovieEvidenceDevelopmentProps } from "../IAutoMovieEvidenceDevelopmentProps";
 
 /*
  * Creates the claims of the enabled production-specific development contracts.
@@ -20,9 +20,10 @@ import { SKILLS_ROOT } from "../../internal/SKILLS_ROOT";
  * practice, the studied laws answer cites the observations used to coordinate
  * even installed actions. A study can also serve the screenplay alone. Scenes
  * answer `composition.md` and cite the screenplay scene file, or the sections
- * and beats of it they realize, and every H2 section and H3 beat must be
- * realized; screenplay films answer `films.md` and cite each scene file they
- * order, and every scene file must belong to a film. A selected catalog's cases
+ * and beats of it they realize. Require coverage of every H2 section and H3
+ * beat for authored text. For fixed text, a shared source claim lets scenes
+ * cite scene files and films cite or exclude them. The film claim still requires
+ * every scene file independently. A selected catalog's cases
  * and review film answer `catalog.md`. With `instructions`, the composition and
  * entities must also realize every instruction section, which no narrative
  * layer then cites, with no exclusion. The public configuration adds coverage
@@ -37,6 +38,9 @@ export function createDevelopmentContractClaims(
      */
     skills?: string;
 
+    /* Whether the supplied text must keep its original section structure. */
+    fixedScreenplay?: boolean;
+
     /*
      * Whether, with an enabled composition stage, the composition and entities
      * must also realize every instruction section, as under narrative mode
@@ -47,14 +51,15 @@ export function createDevelopmentContractClaims(
   } = {},
 ): IEvidenceClaim[] {
   const screenplay: string[] = ["docs/body/screenplay/**/*.md"];
-  const populations: {
-    stage: keyof IAutoMovieEvidenceDevelopmentProps;
-    name: string;
-    checklist: string;
-    files: string[];
-    symbol: EvidenceProgrammingSymbol[];
-    cited?: IEvidenceMarkdownReference;
-  }[] = [
+  const scenes: string[] = [
+    "src/composition/scenes/**/*.ts",
+    "!src/composition/scenes/catalog/**",
+  ];
+  const films: string[] = [
+    "src/composition/films/**/*.ts",
+    "!src/composition/films/catalog.ts",
+  ];
+  const populations: ICreateDevelopmentContractClaimsPopulation[] = [
     {
       stage: "entities",
       name: "entities",
@@ -77,21 +82,19 @@ export function createDevelopmentContractClaims(
       stage: "composition",
       name: "scenes",
       checklist: "composition",
-      files: [
-        "src/composition/scenes/**/*.ts",
-        "!src/composition/scenes/catalog/**",
-      ],
+      files: scenes,
       symbol: ["function"],
-      cited: { type: "markdown", files: screenplay, symbol: ["h2", "h3"] },
+      ...(props.fixedScreenplay
+        ? {}
+        : {
+            cited: { type: "markdown", files: screenplay, symbol: ["h2", "h3"] },
+          }),
     },
     {
       stage: "composition",
       name: "films",
       checklist: "films",
-      files: [
-        "src/composition/films/**/*.ts",
-        "!src/composition/films/catalog.ts",
-      ],
+      files: films,
       symbol: ["function"],
       cited: { type: "markdown", files: screenplay, symbol: "file" },
     },
@@ -126,6 +129,14 @@ export function createDevelopmentContractClaims(
         ],
       }),
     );
+  if (props.fixedScreenplay && props.composition === "evidence")
+    claims.push({
+      name: "fixed screenplay sources",
+      type: "typescript",
+      files: [...scenes, ...films],
+      symbol: "function",
+      reference: { type: "markdown", files: screenplay, symbol: "file" },
+    });
   if (props.instructions === true && props.composition === "evidence")
     claims.push({
       name: "the code realizes every instruction section",
@@ -145,4 +156,13 @@ export function createDevelopmentContractClaims(
       },
     });
   return claims;
+}
+
+interface ICreateDevelopmentContractClaimsPopulation {
+  stage: keyof IAutoMovieEvidenceDevelopmentProps;
+  name: string;
+  checklist: string;
+  files: string[];
+  symbol: EvidenceProgrammingSymbol[];
+  cited?: IEvidenceMarkdownReference;
 }

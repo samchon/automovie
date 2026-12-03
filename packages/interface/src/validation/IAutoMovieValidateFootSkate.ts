@@ -11,7 +11,7 @@ export namespace IAutoMovieValidateFootSkate {
    * Sample admitted contact windows, resolve FK and warn when adjacent foot XZ
    * displacement divided by elapsed seconds exceeds the declared speed.
    */
-  export type IProps = {
+  export interface IProps {
     /** Motion clip to sample. */
     motion: IAutoMovieMotion;
 
@@ -41,5 +41,5 @@ export namespace IAutoMovieValidateFootSkate {
      * errors.
      */
     physicsIntent?: string;
-  };
+  }
 }

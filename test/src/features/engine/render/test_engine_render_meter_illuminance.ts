@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineExposure } from "@automovie/engine";
+import {
+  AutoMovieEngineExposure,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieColor,
   IAutoMovieLight,
@@ -18,19 +21,13 @@ const ROUNDING: number = 1e-12;
 const WHITE: IAutoMovieColor = { r: 1, g: 1, b: 1, a: null, hex: null };
 
 /** A light of a type at a place facing a rotation. */
-const light: (
-  type: "point" | "directional" | "spot",
-  intensity: number,
-  place: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-  color?: IAutoMovieColor,
-) => IAutoMovieLight = (
+function light(
   type: "point" | "directional" | "spot",
   intensity: number,
   place: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
   color: IAutoMovieColor = WHITE,
-): IAutoMovieLight => {
+): IAutoMovieLight {
   const transform: IAutoMovieLight["transform"] = {
     translation: place,
     rotation,
@@ -49,26 +46,27 @@ const light: (
           range: 0,
           coneAngle: 30,
         };
-};
+}
 
 /** The illuminance on a surface at the origin facing +Y. */
-const lux: (lights: IAutoMovieLight[], point?: IAutoMovieVector3) => number = (
+function lux(
   lights: IAutoMovieLight[],
   point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
-): number =>
-  AutoMovieEngineExposure.meterAutoMovieIlluminance({ lights, point, normal: { x: 0, y: 1, z: 0 } })
-    .lux;
+): number {
+  return AutoMovieEngineExposure.meterAutoMovieIlluminance({
+    lights,
+    point,
+    normal: { x: 0, y: 1, z: 0 },
+  }).lux;
+}
 
 /** Facing straight down, -Y. */
-const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-  { x: 1, y: 0, z: 0 },
-  -90,
-);
+const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90);
 
 /**
- * `meterIlluminance` sums the illuminance a set of lights puts on a
- * surface: intensity times luminance (0.2126, 0.7152, 0.0722) times the
- * incidence (inverse square and cosine for a point or spot, cosine alone for a
+ * `meterIlluminance` sums the illuminance a set of lights puts on a surface:
+ * intensity times luminance (0.2126, 0.7152, 0.0722) times the incidence
+ * (inverse square and cosine for a point or spot, cosine alone for a
  * directional light).
  *
  * Scenarios, on a surface at the origin facing +Y:
@@ -81,6 +79,10 @@ const DOWN: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
  * 4. A spot facing down with a 30 degree cone gives 25 on its axis and nothing 5 m
  *    to the side.
  * 5. Two lights sum, each reported under its id; a zero normal is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names incidence and distance, directional color, spot bounds, summed contributions and a zero-normal refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public exposure meter on a fixed surface with synthetic lamps and reads measured lux, contributing ids and the invalid-normal diagnostic.
+ * @evidence contracts/development/testing.md#independent-expectations A point at 2 m contributes 100/4. The oblique sample uses distance squared 8 and cosine 1/sqrt(2). A red channel weights 100 by 0.2126, and the vertical point and directional results add to 105.
  */
 export function test_engine_render_meter_illuminance(): void {
   const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
@@ -127,14 +129,15 @@ export function test_engine_render_meter_illuminance(): void {
     nclose(lux([spot]), 25, ROUNDING) &&
       lux([spot], { x: 5, y: 0, z: 0 }) === 0,
   );
-  const both: IAutoMovieMeterIlluminance.IResult = AutoMovieEngineExposure.meterAutoMovieIlluminance({
-    lights: [
-      light("point", 100, { x: 0, y: 2, z: 0 }, identity),
-      light("directional", 80, { x: 0, y: 5, z: 0 }, DOWN),
-    ],
-    point: { x: 0, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-  });
+  const both: IAutoMovieMeterIlluminance.IResult =
+    AutoMovieEngineExposure.meterAutoMovieIlluminance({
+      lights: [
+        light("point", 100, { x: 0, y: 2, z: 0 }, identity),
+        light("directional", 80, { x: 0, y: 5, z: 0 }, DOWN),
+      ],
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+    });
   TestValidator.predicate(
     "the sum and its parts",
     nclose(both.lux, 105, ROUNDING) &&

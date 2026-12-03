@@ -5,7 +5,7 @@ import type { IAutoMoviePoseVelocity } from "./IAutoMoviePoseVelocity";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGraspUse";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 
@@ -21,7 +21,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  */
 export interface IAutoMovieMotionHumanEntryState {
   /** Film second of the entry. */
-  seconds: number;
+  time: number;
 
   /** The displayed pose at the entry. */
   pose: IAutoMoviePose;
@@ -136,7 +136,7 @@ export namespace IAutoMovieMotionHumanEntryState {
     kind: IAutoMovieMotionHumanContactWindow["kind"];
 
     /** The frame it bears on. */
-    support: IAutoMovieMotionHumanContactWindow.Support;
+    support: IAutoMovieMotionHumanContactWindow.ISupport;
   }
 
   /** The interrupted action. */
@@ -150,11 +150,11 @@ export namespace IAutoMovieMotionHumanEntryState {
     /** Its parameters. */
     params: object;
 
-    /** Its plan. */
-    plan: IAutoMovieMotionHumanActionPlan;
+    /** Its prepared motion, on its own seconds. */
+    motion: IAutoMovieMotionHumanPrepared;
 
     /** Film second of its time zero. */
-    start: number;
+    offset: number;
 
     /** The share of it at which it was cut. */
     share: number;

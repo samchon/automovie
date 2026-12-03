@@ -3,9 +3,10 @@ import type {
   IAutoMovieCaptureLayout,
   IAutoMovieRasterImage,
 } from "@automovie/interface";
-import { AutoMovieRenderRasterSheet, AutoMovieRenderCapture } from "@automovie/render";
+import { AutoMovieRenderRasterSheet } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
+import { planCaptureLayout } from "../../../../packages/render/src/capture/internal/planCaptureLayout";
 import { throwsError } from "../internal/throwsError";
 
 /**
@@ -45,25 +46,18 @@ const READER: IAutoMovieCaptureBudget = {
  *    cells; the strip holds every line of the longest, and the sheet still
  *    stays within the longest edge with cells at least 200 px.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Computes layouts through the public planner and checks the sheet and cell sizes they imply; a layout with a fixed 320 px cell, a fixed column count, or one that let a sheet exceed the budget fails.
- * @evidence contracts/development/testing.md#independent-expectations The bounds are the budget's own numbers, from the Claude vision guide the issue cites; sheet extent is columns times cell width and rows times cell height plus strip, computed here; the 1280 by 720 case's 366 by 206 cells follow by hand: seven rows share 1568 px as 224 px each, and 206 px plus its 18 px strip (two font pixels per 90 cell pixels, nine strip pixels per font pixel) is the tallest cell that fits.
- * @evidence contracts/development/testing.md#distinguishing-cases Landscape against portrait, one sheet against many, a large still against a small one, grouped against ungrouped cells, the elongated still where the two bounds conflict, and the computed layout against a sheet actually filled with it. Sheet pixels are owned by `test_capture_sheet_nearest` and `test_capture_run_order`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_layout_budget`; it computes and fills a sheet in memory.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 9 numbered scenarios it runs, each naming the input and the behavior it pins.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public layout planner with typed sizes and groups, computes the implied sheet extents, fills a planned sheet and reads pixels across its picture and caption-strip boundaries.
+ * @evidence contracts/development/testing.md#independent-expectations The 1,568 px limit and prescribed caption geometry bound the computed sheet extents. Seven rows give 224 px each, so the 1,280 by 720 fixture fits 366 by 206 px cells with 18 px strips. Four columns occupy 1,464 px.
+ * @evidence contracts/development/common.md#meaningful-documentation Landscape, portrait, grouped, elongated and small stills check sheet capacity and scale. Filled-sheet pixels and long captions exercise the layout's actual output sizes.
  */
 export function test_capture_layout_budget(): void {
-  const layout: (
-    width: number,
-    height: number,
-    count: number,
-    group?: number,
-  ) => IAutoMovieCaptureLayout = (
+  function layout(
     width: number,
     height: number,
     count: number,
     group: number = 1,
-  ): IAutoMovieCaptureLayout =>
-    AutoMovieRenderCapture.planLayout({
+  ): IAutoMovieCaptureLayout {
+    return planCaptureLayout({
       width,
       height,
       count,
@@ -71,10 +65,8 @@ export function test_capture_layout_budget(): void {
       budget: READER,
       captions: [],
     });
-  const within: (title: string, sheet: IAutoMovieCaptureLayout) => void = (
-    title: string,
-    sheet: IAutoMovieCaptureLayout,
-  ): void => {
+  }
+  function within(title: string, sheet: IAutoMovieCaptureLayout): void {
     TestValidator.predicate(
       `${title}: the sheet is within the longest edge`,
       sheet.columns * sheet.cell.width <= READER.longest &&
@@ -88,7 +80,7 @@ export function test_capture_layout_budget(): void {
       `${title}: a sheet holds its cells`,
       sheet.columns * sheet.rows >= sheet.perSheet,
     );
-  };
+  }
 
   // 1. Landscape.
   const wide: IAutoMovieCaptureLayout = layout(1280, 720, 50);
@@ -177,10 +169,9 @@ export function test_capture_layout_budget(): void {
   for (let index: number = 0; index < wide.perSheet; index++)
     sheet.add(still, "f30 1.000s");
   const filled: IAutoMovieRasterImage = sheet.finish();
-  const red: (x: number, y: number) => number = (
-    x: number,
-    y: number,
-  ): number => filled.pixels[(y * filled.width + x) * 4]!;
+  function red(x: number, y: number): number {
+    return filled.pixels[(y * filled.width + x) * 4]!;
+  }
   TestValidator.equals(
     "the filled sheet stays within the longest edge",
     [
@@ -199,7 +190,7 @@ export function test_capture_layout_budget(): void {
   // 9. Long captions wrap and the strip grows, still within the budget.
   const long: string =
     "f8 0.250s r toeoff1 three-quarter-back@ortho@follow depth neighbours hero_arm not drawn";
-  const captioned: IAutoMovieCaptureLayout = AutoMovieRenderCapture.planLayout({
+  const captioned: IAutoMovieCaptureLayout = planCaptureLayout({
     width: 1280,
     height: 720,
     count: 50,

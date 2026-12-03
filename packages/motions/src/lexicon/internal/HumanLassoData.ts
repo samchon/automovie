@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export namespace HumanLassoData {
   /*
@@ -21,9 +24,7 @@ export namespace HumanLassoData {
   /*
    * The bone whose joint the entry holds the hand at: the right hand.
    */
-  export const HAND: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
-    ["rightHand"],
-  );
+  export const HAND: readonly AutoMovieHumanoidBone[] = ["rightHand"];
 
   /*
    * The world up.

@@ -1,21 +1,19 @@
 ---
 name: video-diffusion
-description: Chooses the video model, how it takes the hint, and its prompts.
+description: Generates and finishes a film using a staged motion hint.
 ---
 
 # Video diffusion
 
-How a production drives the video model it chose with the user and recorded in [project context](../../production/project-context.md).
+Use the motion hint to guide generated picture and the commissioned sound.
 
 | Read | To |
 | --- | --- |
-| [Video models](models.md) | Compare current models and how each takes the hint |
+| [Workflow](workflow.md) | Plan, generate and finish the commissioned film |
+| [Models](models.md) | Choose a model and how it takes the hint |
 | [Hints](hints.md) | Choose how the hint reaches the model |
-| [Continuity](continuity.md) | Continue a take across requests and keep the film consistent |
+| [Requests](requests.md) | Plan intervals, inputs and cue coverage |
 | [Prompts](prompts.md) | Write a request's prompt |
-
-## Model documentation
-
-Confirm the chosen model's lengths, frame rate and grid, sizes, controls, references, adherence, continuation, prompts, seed and audio languages from its documentation. Ask the user for any required value you cannot verify.
-
-When the model's output size or frame rate differs from the [delivery profile](../../production/project-context.md), ask the user whether to change the profile or to [upscale or conform](../finishing.md) the takes, and by which method, and record the answer in project context.
+| [Continuity](continuity.md) | Continue a take or match it across cuts |
+| [Generation](generation.md) | Submit, inspect and adopt takes |
+| [Finishing](finishing.md) | Repair, conform or composite adopted takes |

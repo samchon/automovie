@@ -13,9 +13,9 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
    * a dimensionless explicit response multiplier. The native binding builds
    * this borrowed surface record; solvePhysicalCompliantContacts combines
    * material pairs and applies their response gains separately.
-   * Material/profile admission owns finite nonnegative values and permitted
-   * gains. Zero compliance alone does not initiate a soft pair; body identity
-   * prevents duplicate same-owner soft response.
+   * Material/profile admission owns nonnegative values and permitted gains.
+   * Zero compliance alone does not initiate a soft pair; body identity prevents
+   * duplicate same-owner soft response.
    */
   export interface ISurface {
     /** Scene owner; self-contact policy remains owned by the profile adapter. */
@@ -55,7 +55,7 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
     other: number;
 
     /** Local completed native-step second assigned by the simulation caller. */
-    seconds: number;
+    time: number;
 
     /** World application point in metres, in world metres. */
     point: IAutoMovieVector3;
@@ -77,7 +77,7 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
   }
 
   /** The appliedImpulse object of {@link IMeasurement}. */
-  export type IMeasurementAppliedImpulse = {
+  export interface IMeasurementAppliedImpulse {
     /**
      * Normal impulse actually transferred to handle's dynamic parent in N s
      * after gain; zero without a dynamic parent.
@@ -89,5 +89,5 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
      * after its gain; may differ from a.
      */
     b: number;
-  };
+  }
 }

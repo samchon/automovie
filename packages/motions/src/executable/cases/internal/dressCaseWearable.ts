@@ -3,6 +3,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -46,7 +47,7 @@ export function dressCaseWearable(
     subject: "item",
     frame: {
       position: at,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, hat ? 0 : 180),
+      rotation: FACING(hat ? 0 : 180),
     },
     points: {},
     shapes: [
@@ -74,6 +75,12 @@ export function dressCaseWearable(
     ],
   };
 }
+
+/*
+ * The turn about the vertical an item faces by, degrees to its quaternion.
+ */
+const FACING: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * The items' wear sockets.

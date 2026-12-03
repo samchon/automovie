@@ -1,5 +1,5 @@
 import type { IAutoMovieHumanSegmentJoint, AutoMovieVector3Tuple } from "@automovie/interface";
-import { AutoMovieHumanF1Placing as T } from "../AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1Placing } from "../AutoMovieHumanF1Placing";
 
 export namespace AutoMovieHumanF1SegmentLengthsData {
   /*
@@ -8,7 +8,7 @@ export namespace AutoMovieHumanF1SegmentLengthsData {
   export const FINGERS: readonly string[] = ["index", "middle", "ring", "pinky", "thumb"];
 
   export function joint(name: string): IAutoMovieHumanSegmentJoint {
-    const found: IAutoMovieHumanSegmentJoint | undefined = T.CHAIN.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === name);
+    const found: IAutoMovieHumanSegmentJoint | undefined = AutoMovieHumanF1Placing.CHAIN.find((j: IAutoMovieHumanSegmentJoint): boolean => j.name === name);
     if (found === undefined) throw new Error("f1's chain has no joint " + name);
     return found;
   }

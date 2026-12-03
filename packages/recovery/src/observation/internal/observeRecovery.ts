@@ -10,7 +10,11 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
-import { convertRecoveryCurves } from "../../curves/internal/convertRecoveryCurves";
+import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
+import {
+  type IRecoveryCancellation,
+  pollRecoveryCancellation,
+} from "../../internal/pollRecoveryCancellation";
 import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections";
 
 /*
@@ -25,9 +29,7 @@ import { AutoMovieRecoveryMeshSections } from "../AutoMovieRecoveryMeshSections"
  * enter the source-free result. Observer exceptions fail the operation, and
  * cooperative cancellation stops further delivery.
  */
-export function observeRecovery<
-  Format extends AutoMovieRecoveryCurveFormat,
->(
+export function observeRecovery<Format extends AutoMovieRecoveryCurveFormat>(
   input: IAutoMovieRecoveryInput,
   options: IAutoMovieRecoveryObservationOptions<Format>,
 ): IAutoMovieRecoveryResult<
@@ -55,20 +57,17 @@ export function observeRecovery(
 ): IAutoMovieRecoveryResult<unknown> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] =
     "legacy-contour-v1";
-  let cancellationRequested: boolean = false;
-  let probe: (() => boolean) | undefined;
-  const cancelled: () => boolean = (): boolean => {
-    const requested: boolean | undefined = probe?.();
-    cancellationRequested = requested === true;
-    return cancellationRequested;
+  const cancellation: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
   };
   try {
-    probe = options.cancelled;
-
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before observation"],
       };
 
@@ -76,22 +75,26 @@ export function observeRecovery(
       AutoMovieRecoveryMeshSections.extract(
         input,
         (phase: string, completed: number, total: number): void => {
-          if (cancelled()) throw new Error("Observation cancelled");
+          if (pollRecoveryCancellation(cancellation))
+            throw new Error("Observation cancelled");
           options.onProgress?.(phase, completed, total);
         },
         options.sectionLimit,
         options.onSourceLineage === undefined
           ? undefined
           : (observation: IAutoMovieRecoverySourceLineage): void => {
-              if (cancelled()) throw new Error("Observation cancelled");
+              if (pollRecoveryCancellation(cancellation))
+                throw new Error("Observation cancelled");
               options.onSourceLineage!(observation);
-              if (cancelled()) throw new Error("Observation cancelled");
+              if (pollRecoveryCancellation(cancellation))
+                throw new Error("Observation cancelled");
             },
       );
-    if (cancelled())
+    if (pollRecoveryCancellation(cancellation))
       return {
         operator,
-        status: "cancelled",
+        success: false,
+        type: "cancelled",
         diagnostics: ["Cancelled before publication"],
       };
     const partial: boolean =
@@ -106,17 +109,19 @@ export function observeRecovery(
       );
     return {
       operator,
-      status: partial ? "partial" : "complete",
+      success: true,
+      type: partial ? "partial" : "complete",
       value:
         options.curveFormat === undefined || options.curveFormat === "bezier"
           ? value
-          : convertRecoveryCurves(value, options.curveFormat),
+          : AutoMovieRecoveryCurveConversion.convertBundle(value, options.curveFormat),
       diagnostics: value.diagnostics.slice(),
     };
   } catch (failure: unknown) {
     return {
       operator,
-      status: cancellationRequested ? "cancelled" : "failed",
+      success: false,
+      type: cancellation.requested ? "cancelled" : "failed",
       diagnostics: [
         failure instanceof Error ? failure.message : String(failure),
       ],

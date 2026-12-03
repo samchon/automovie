@@ -26,7 +26,7 @@ export namespace IAutoMovieResolvePoseKeypoints {
    * conventions, and these numerical outputs establish no observed rendered
    * pixels.
    */
-  export type IProps = {
+  export interface IProps {
     /** The actor's pose at this instant. */
     pose: IAutoMoviePose;
 
@@ -70,14 +70,14 @@ export namespace IAutoMovieResolvePoseKeypoints {
      * skipped.
      */
     joints?: readonly AutoMovieHumanoidBone[];
-  };
+  }
 
   /** The node object of {@link IProps}. */
-  export type IPropsNode = {
+  export interface IPropsNode {
     /**
      * Borrowed actor model-to-world TRS; translation is metres, scale is
      * dimensionless and rotation uses the scene quaternion convention.
      */
     transform: IAutoMovieTransform;
-  };
+  }
 }

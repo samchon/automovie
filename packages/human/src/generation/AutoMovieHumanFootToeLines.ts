@@ -33,10 +33,7 @@ export namespace AutoMovieHumanFootToeLines {
     frame: IAutoMovieHumanFootFrame.IFrame,
     heads: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanFootToeLines.ILine[] {
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
-
-    return prior.toes.map(
+    return AutoMovieHumanFootPrior.PRIOR.toes.map(
       (
         t: IAutoMovieHumanFootPrior.IToe,
         k: number,
@@ -62,8 +59,8 @@ export namespace AutoMovieHumanFootToeLines {
           2 *
           half *
           t.depth *
-          (1 - prior.toeDorsal) *
-          AutoMovieHumanFootToeTaper.at(k, length, shaft, PAD * length)[1];
+          (1 - AutoMovieHumanFootPrior.PRIOR.toeDorsal) *
+          AutoMovieHumanFootToeTaper.prepareTaper(k, length, shaft)(PAD * length)[1];
         const joint: number = t.joints[t.joints.length - 1]! * length;
         const middle: number = (joint + length) / 2;
         const plantar: number =

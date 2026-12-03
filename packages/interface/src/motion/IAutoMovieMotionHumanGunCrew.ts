@@ -2,13 +2,13 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
  * One field gun's crew serving one load and fire: the duties of the National
- * Park Service's drill for the 12-pounder Napoleon, each role's rows
- * (`HumanGunDrill`) in its own chain, every duty synced to the end of the one
- * before it in the drill's order, so the crew interlocks as the drill says: the
- * vent covered before the sponge goes in, the charge passed, placed and rammed,
- * the vent pricked, the gun laid, the primer hooked, the crew clear of the
- * wheels and the muzzle, and the lanyard pulled on the gunner's command, a cue
- * track instant and no motion.
+ * Park Service's drill for the 12-pounder Napoleon, each role's rows in its own
+ * chain, every duty synced to the end of the one before it in the drill's
+ * order, so the crew interlocks as the drill says: the vent covered before the
+ * sponge goes in, the charge passed, placed and rammed, the vent pricked, the
+ * gun laid, the primer hooked, the crew clear of the wheels and the muzzle, and
+ * the lanyard pulled on the gunner's command, a cue track instant and no
+ * motion.
  *
  * Roles are performers with their own bodies and seeds; nothing here is written
  * for a body. Each duty's duration is its law's, provisional, so the cycle's
@@ -85,10 +85,10 @@ export namespace IAutoMovieMotionHumanGunCrew {
   }
 
   /** The command object of {@link IScene}. */
-  export type ISceneCommand = {
+  export interface ISceneCommand {
     /** Performance cue-track id containing the gunner's command. */
     of: string;
     /** Cue event name giving the gunner's firing command. */
     event: string;
-  };
+  }
 }

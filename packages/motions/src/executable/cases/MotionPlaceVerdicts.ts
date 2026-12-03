@@ -3,14 +3,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { AutoMovieMotionHumanTargetGrid } from "../../compose/internal/AutoMovieMotionHumanTargetGrid";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { prepareHumanTargetGridNearest } from "../../compose/internal/humanTargetGridNearest";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Checks that a captured point is at the place a law names.
@@ -39,29 +40,26 @@ export namespace MotionPlaceVerdicts {
     posture: Pick<IAutoMovieMotionHumanPosture, AtPosture>,
     side: AutoMovieHumanSide,
     point: IAutoMovieVector3,
-    expected: IAutoMovieMotionHumanTargetGrid.IGrid,
+    expected: IAutoMovieMotionHumanTargetGridGrid,
   ): IMotionCaptureCase.IVerdict {
-    const found = AutoMovieMotionHumanTargetGrid.nearest(
-      body,
-      posture,
-      side,
-      point,
-    );
+    const found = prepareHumanTargetGridNearest(body, side)(posture, point);
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { x: posture.root.x, y: 0, z: posture.root.z },
       yaw: posture.yaw,
     };
-    const local: IAutoMovieVector3 = HumanFrame.local(frame, point);
-    const named: IAutoMovieVector3 = HumanFrame.local(
-      frame,
-      AutoMovieMotionHumanTarget.fallback(
+    const toLocal: ReturnType<typeof prepareHumanFrameLocal> =
+      prepareHumanFrameLocal(frame);
+    const local: IAutoMovieVector3 = toLocal(point);
+    const named: IAutoMovieVector3 = toLocal(
+      prepareHumanTargetFallback(
         body,
-        posture,
-        AutoMovieMotionHumanTargetGrid.place(body, side, expected),
-      ).point,
+        preparePlaceHumanTargetGrid(body, side)(expected),
+      )(posture).point,
     );
     const arm: number = body.measure.upperArm + body.measure.forearm;
-    const share = (value: number): string => (value / arm).toFixed(2);
+    function share(value: number): string {
+      return (value / arm).toFixed(2);
+    }
     return {
       name,
       passed:

@@ -16,11 +16,11 @@ export namespace IAutoMovieResolveProductionFrameRate {
    * an explicit numerator and denominator, because a decimal such as `29.97`
    * does not identify `30000/1001`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Display frames per second; must equal the exact rate when one is given. */
     fps: number;
 
     /** Exact rate; omitted for an integer `fps`. */
     frameRate?: IAutoMovieProductionFrameRate;
-  };
+  }
 }

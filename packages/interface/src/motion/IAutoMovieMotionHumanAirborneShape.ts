@@ -1,9 +1,8 @@
 /**
  * The body shapes held in flight: tuck, pike, layout, straddle and the twisting
  * arm sets, each a layer laid over a jump's flight window, so the flight pass
- * (`HumanPerformanceFlight`) reads the composed shape and turns the body by it:
- * a tuck turns faster than a layout by the ratio of their moments about the
- * somersault axis.
+ * reads the composed shape and turns the body by it: a tuck turns faster than a
+ * layout by the ratio of their moments about the somersault axis.
  *
  * Each shape holds clinical joint angles for the channels it claims, set over
  * what the flight holds there; a goal the flight holds on a limb the shape
@@ -21,12 +20,11 @@
  */
 export namespace IAutoMovieMotionHumanAirborneShape {
   /** A shape as a layer. One shape. */
-  export type Shape = (readonly [
-    "tuck",
-    "pike",
-    "layout",
-    "straddle",
-    "armsIn",
-    "armsUp",
-  ])[number];
+  export type Shape =
+    | "tuck"
+    | "pike"
+    | "layout"
+    | "straddle"
+    | "armsIn"
+    | "armsUp";
 }

@@ -52,19 +52,19 @@ export default function ObjectsMovie(props: IObjectsProps): ReactElement {
   const query: string = params.get("q") ?? "";
   if (params.has("subject")) return <GalleryMovie uses={props.uses} />;
 
-  const change: (next: string) => void = (next: string): void => {
+  function change(next: string): void {
     const address: URL = new URL(window.location.href);
     if (next === "") address.searchParams.delete("q");
     else address.searchParams.set("q", next);
     window.history.replaceState(null, "", address);
-  };
+  }
   const words: string[] = query
     .toLowerCase()
     .split(/\s+/)
     .filter((w: string): boolean => w !== "");
-  const matches: (subject: IGalleryCatalogue.ISubject) => boolean = (
+  function matches(
     subject: IGalleryCatalogue.ISubject,
-  ): boolean => {
+  ): boolean {
     const text: string = [
       subject.label,
       subject.group,
@@ -73,7 +73,7 @@ export default function ObjectsMovie(props: IObjectsProps): ReactElement {
       .join(" ")
       .toLowerCase();
     return words.every((w: string): boolean => text.includes(w));
-  };
+  }
   const groups: IShownGroup[] = props.catalogue.groups.map(
     (group: IGalleryCatalogue.IGroup): IShownGroup => ({
       group,
@@ -84,8 +84,9 @@ export default function ObjectsMovie(props: IObjectsProps): ReactElement {
     (sum: number, g: IShownGroup): number => sum + g.shown.length,
     0,
   );
-  const title: (name: string) => string = (name: string): string =>
-    name[0]!.toUpperCase() + name.slice(1);
+  function title(name: string): string {
+    return name[0]!.toUpperCase() + name.slice(1);
+  }
 
   return (
     <main className="am-app am-catalogue">

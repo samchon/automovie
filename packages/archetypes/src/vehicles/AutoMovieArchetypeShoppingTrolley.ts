@@ -1,21 +1,23 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createShoppingTrolley } from "./cart/createShoppingTrolley";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartTrolley } from "./internal/buildCartTrolley";
 
 /** Canonical producer and authoring contract for Shopping Trolley. */
 export namespace AutoMovieArchetypeShoppingTrolley {
   /**
    * Shopping trolley.
    *
-   * A four-castor basket carrier pushed from the rear bar at −Z. The basket floor
-   * supports upright cargo.
+   * A four-castor basket carrier pushed from the rear bar at −Z. The basket
+   * floor supports upright cargo.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeShoppingTrolley.IParams = {},
@@ -24,7 +26,7 @@ export namespace AutoMovieArchetypeShoppingTrolley {
     AutoMovieArchetypeShoppingTrolley.Affordance,
     AutoMovieArchetypeShoppingTrolley.Dimension
   > {
-    return createShoppingTrolley(params, seed);
+    return buildCartConstruction("trolley", params, seed, buildCartTrolley);
   }
 
   /**
@@ -41,8 +43,9 @@ export namespace AutoMovieArchetypeShoppingTrolley {
     | "width";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds handle, load.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds the push bar's
+   * `handle` and the basket's `load`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 

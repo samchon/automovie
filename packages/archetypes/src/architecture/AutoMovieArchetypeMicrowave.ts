@@ -1,5 +1,8 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createMicrowave as createMicrowaveImplementation } from "./internal/createMicrowave";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { FixtureDraw } from "./internal/FixtureDraw";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
+import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
+import { ApplianceConstruction } from "./internal/ApplianceConstruction";
 
 /** Public operations for Auto Movie Archetype Microwave. */
 export namespace AutoMovieArchetypeMicrowave {
@@ -18,11 +21,41 @@ export namespace AutoMovieArchetypeMicrowave {
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
-  export function create(params?: AutoMovieArchetypeMicrowave.IParams, seed?: number): AutoMovieArchetype<AutoMovieArchetypeMicrowave.Affordance, AutoMovieArchetypeMicrowave.Dimension> {
-    return createMicrowaveImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeMicrowave.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeMicrowave.Affordance,
+    AutoMovieArchetypeMicrowave.Dimension
+  > {
+    return FixtureDraw.installed<
+      AutoMovieArchetypeMicrowave.Affordance,
+      AutoMovieArchetypeAppliance.Dimension
+    >(
+      "appliance",
+      "microwave",
+      FixtureDraw.appliance,
+      APPLIANCE_BANDS.microwave,
+      APPLIANCE_BANDS,
+      params,
+      seed,
+      ApplianceConstruction.microwave,
+    );
   }
 
-  /** The named contacts built by this producer. */
+  /**
+   * The affordance ids. The microwave faces `+Z` with its back at `Z = 0`, the
+   * cavity on the `-X` side and the control panel on the `+X` side:
+   *
+   * - `door`: the door's hinge on the front's `-X` edge, halfway up, its `+Y` the
+   *   vertical axis and its `+X` along the leaf toward `+X`. It states no
+   *   travel, since the maker gives no opening angle, so the door stays shut.
+   * - `floor`: the cavity's floor at its centre, a stack-top where a dish is set
+   *   inside, unrotated with `+Y` up, its footprint the cavity's width
+   *   (`cavityWidth`) by depth (`cavityDepth`).
+   * - `top`: the cabinet's top at its centre, a stack-top where something is set
+   *   on the microwave, its footprint the whole `width` by `depth`.
+   */
   export type Affordance = "door" | "floor" | "top";
 
   /** The dimensions the author may fix inside the producer's bands. */
@@ -39,4 +72,5 @@ export namespace AutoMovieArchetypeMicrowave {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** A unique scene identifier, defaulting to the saved family name. */
     id?: string;
-  }}
+  }
+}

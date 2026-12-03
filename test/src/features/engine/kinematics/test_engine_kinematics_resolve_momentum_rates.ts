@@ -1,9 +1,24 @@
-import { AutoMovieEngineKinematics, type AutoMovieEngineKinematicsTypes } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieBodyMomentum, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  type AutoMovieEngineKinematicsTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMovieBodyMomentum,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { airbornePlaced } from "../../internal/airbornePlaced";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+
+type Rate = AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate;
+
+type Rates = (Rate | undefined)[];
 
 /**
  * Instantaneous centroidal momentum from explicit SI bone-origin derivatives.
@@ -29,18 +44,18 @@ import { vclose } from "../../internal/vclose";
  *    offset gives COM velocity z=1 m/s and P_z=2 kg m/s.
  * 5. An additional zero-mass part with I_z=2 and omega_z=3 contributes spin H_z=6
  *    without changing the existing mass, COM or P.
- * 6. Missing bones/rates, nonfinite rates/COM, nonpositive total mass,
- *    inconsistent part counts/masses/total and finite-input overflow throw.
+ * 6. Missing bones or rates, nonpositive total mass and inconsistent ordered
+ *    part counts, part masses or total mass throw.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers instantaneous linear and angular momentum, frame shifts, anisotropic inertia, zero-mass spin and malformed quantities.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls prepareResolveAutoMovieMomentumRates with named posed bodies and explicit SI bone-origin derivatives, then exercises invalid body and rates data.
+ * @evidence contracts/development/testing.md#independent-expectations The written cross products determine the lever-arm terms and the opposite point-mass motions give angular momentum 48 with zero net linear motion. Known translations, scale factors and inertia axes distinguish each independent contribution.
  */
 export function test_engine_kinematics_resolve_momentum_rates(): void {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const frame: IAutoMovieResolvedBone = {
-    bone: "hips",
-    localRotation: identity,
-    worldPosition: zero,
-    worldRotation: identity,
-  };
+  const placeSingle = airbornePlaced(["hips"]);
+  const placePair = airbornePlaced(["hips", "spine"]);
   const model: IAutoMovieResolveCenterOfMass.IModel = {
     mass: 2,
     segments: [
@@ -53,25 +68,19 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
       },
     ],
   };
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
-    ["hips", frame],
-  ]);
-  const rate: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate = {
+  const bones: IAutoMovieResolvedBones = placeSingle([zero]);
+  const rate: Rate = {
     linear: { x: 7, y: 0, z: 0 },
     angular: { x: 0, y: 0, z: 5 },
   };
-  const rates: Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate> =
-    new Map([["hips", rate]]);
-  const posed: AutoMovieEngineKinematics.IPosedBody = AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(
-    model,
-    bones,
-  );
-  const single: IAutoMovieBodyMomentum = AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-    model,
-    posed,
-    bones,
-    rates,
-  );
+  const rates: Rates = [];
+  rates[AutoMovieEngineBoneIndex.hips] = rate;
+  const pose =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(model);
+  const readSingle =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(model);
+  const posed: AutoMovieEngineKinematics.IPosedBody = pose(bones);
+  const single: IAutoMovieBodyMomentum = readSingle(posed, bones, rates);
   expectMomentum("off-centre spin", single, {
     centre: { x: 1, y: 0, z: 0 },
     velocity: { x: 7, y: 5, z: 0 },
@@ -90,7 +99,7 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
   TestValidator.predicate(
     "an edited result cannot change the next momentum",
     vclose(
-      AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(model, posed, bones, rates).angular,
+      readSingle(posed, bones, rates).angular,
       { x: 0, y: 0, z: 20 },
       1e-12,
     ),
@@ -103,54 +112,50 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
       { bone: "spine", mass: 3, point: zero, inertia: zero, axes: identity },
     ],
   };
-  const pairBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-    [
-      ["hips", { ...frame, worldPosition: { x: -2, y: 0, z: 0 } }],
-      [
-        "spine",
-        { ...frame, bone: "spine", worldPosition: { x: 2, y: 0, z: 0 } },
-      ],
-    ],
+  const pairBones: IAutoMovieResolvedBones = placePair([
+    { x: -2, y: 0, z: 0 },
+    { x: 2, y: 0, z: 0 },
+  ]);
+  const pairRates: Rates = [];
+  pairRates[AutoMovieEngineBoneIndex.hips] = {
+    linear: { x: 0, y: -4, z: 0 },
+    angular: zero,
+  };
+  pairRates[AutoMovieEngineBoneIndex.spine] = {
+    linear: { x: 0, y: 4, z: 0 },
+    angular: zero,
+  };
+  const posePair =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(pair);
+  const readPair =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(pair);
+  expectMomentum(
+    "point-mass orbit",
+    readPair(posePair(pairBones), pairBones, pairRates),
+    {
+      centre: zero,
+      velocity: zero,
+      linear: zero,
+      angular: { x: 0, y: 0, z: 48 },
+    },
   );
-  const pairRates: Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate> =
-    new Map([
-      ["hips", { linear: { x: 0, y: -4, z: 0 }, angular: zero }],
-      ["spine", { linear: { x: 0, y: 4, z: 0 }, angular: zero }],
-    ]);
-  expectMomentum("point-mass orbit", read(pair, pairBones, pairRates), {
-    centre: zero,
-    velocity: zero,
-    linear: zero,
-    angular: { x: 0, y: 0, z: 48 },
-  });
 
-  const translatedBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    new Map();
-  const translatedRates: Map<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  > = new Map();
-  for (const [name, bone] of pairBones)
-    translatedBones.set(name, {
-      ...bone,
-      worldPosition: {
-        x: bone.worldPosition.x + 13,
-        y: bone.worldPosition.y + 17,
-        z: bone.worldPosition.z - 19,
-      },
-    });
-  for (const [name, current] of pairRates)
-    translatedRates.set(name, {
-      angular: current.angular,
-      linear: {
-        x: current.linear.x + 5,
-        y: current.linear.y - 7,
-        z: current.linear.z + 11,
-      },
-    });
+  const translatedBones: IAutoMovieResolvedBones = placePair([
+    { x: 11, y: 17, z: -19 },
+    { x: 15, y: 17, z: -19 },
+  ]);
+  const translatedRates: Rates = [];
+  translatedRates[AutoMovieEngineBoneIndex.hips] = {
+    linear: { x: 5, y: -11, z: 11 },
+    angular: zero,
+  };
+  translatedRates[AutoMovieEngineBoneIndex.spine] = {
+    linear: { x: 5, y: -3, z: 11 },
+    angular: zero,
+  };
   expectMomentum(
     "translated orbit",
-    read(pair, translatedBones, translatedRates),
+    readPair(posePair(translatedBones), translatedBones, translatedRates),
     {
       centre: { x: 13, y: 17, z: -19 },
       velocity: { x: 5, y: -7, z: 11 },
@@ -158,31 +163,21 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
       angular: { x: 0, y: 0, z: 48 },
     },
   );
-  const shiftedSingleBones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    new Map([
-      [
-        "hips",
-        {
-          ...frame,
-          worldPosition: { x: 13, y: 17, z: -19 },
-        },
-      ],
-    ]);
-  const shiftedSingleRates: Map<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  > = new Map([
-    [
-      "hips",
-      {
-        linear: { x: 12, y: -7, z: 11 },
-        angular: rate.angular,
-      },
-    ],
+  const shiftedSingleBones: IAutoMovieResolvedBones = placeSingle([
+    { x: 13, y: 17, z: -19 },
   ]);
+  const shiftedSingleRates: Rates = [];
+  shiftedSingleRates[AutoMovieEngineBoneIndex.hips] = {
+    linear: { x: 12, y: -7, z: 11 },
+    angular: rate.angular,
+  };
   expectMomentum(
     "translated bone-origin spin",
-    read(model, shiftedSingleBones, shiftedSingleRates),
+    readSingle(
+      pose(shiftedSingleBones),
+      shiftedSingleBones,
+      shiftedSingleRates,
+    ),
     {
       centre: { x: 14, y: 17, z: -19 },
       velocity: { x: 12, y: -2, z: 11 },
@@ -191,22 +186,21 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
     },
   );
 
-  const halfRates: Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate> =
-    new Map([
-      [
-        "hips",
-        {
-          linear: { x: 3.5, y: 0, z: 0 },
-          angular: { x: 0, y: 0, z: 2.5 },
-        },
-      ],
-    ]);
-  expectMomentum("twice the physical duration", read(model, bones, halfRates), {
-    centre: { x: 1, y: 0, z: 0 },
-    velocity: { x: 3.5, y: 2.5, z: 0 },
-    linear: { x: 7, y: 5, z: 0 },
-    angular: { x: 0, y: 0, z: 10 },
-  });
+  const halfRates: Rates = [];
+  halfRates[AutoMovieEngineBoneIndex.hips] = {
+    linear: { x: 3.5, y: 0, z: 0 },
+    angular: { x: 0, y: 0, z: 2.5 },
+  };
+  expectMomentum(
+    "twice the physical duration",
+    readSingle(posed, bones, halfRates),
+    {
+      centre: { x: 1, y: 0, z: 0 },
+      velocity: { x: 3.5, y: 2.5, z: 0 },
+      linear: { x: 7, y: 5, z: 0 },
+      angular: { x: 0, y: 0, z: 10 },
+    },
+  );
   const massive: IAutoMovieResolveCenterOfMass.IModel = {
     mass: 8,
     segments: [
@@ -230,28 +224,12 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
     z: Math.SQRT1_2,
     w: Math.SQRT1_2,
   };
-  const turned: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map([
-    [
-      "hips",
-      {
-        ...frame,
-        localRotation: quarter,
-        worldRotation: quarter,
-      },
-    ],
-  ]);
-  const turnedRates: Map<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  > = new Map([
-    [
-      "hips",
-      {
-        linear: zero,
-        angular: { x: 1, y: 0, z: 0 },
-      },
-    ],
-  ]);
+  const turned: IAutoMovieResolvedBones = placeSingle([zero], quarter);
+  const turnedRates: Rates = [];
+  turnedRates[AutoMovieEngineBoneIndex.hips] = {
+    linear: zero,
+    angular: { x: 1, y: 0, z: 0 },
+  };
   const principalTurned: IAutoMovieResolveCenterOfMass.IModel = {
     ...model,
     segments: [{ ...model.segments[0]!, axes: quarter }],
@@ -268,7 +246,7 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
   );
   expectMomentum(
     "rotated anisotropic principal frame",
-    read(model, turned, turnedRates),
+    readSingle(pose(turned), turned, turnedRates),
     {
       centre: { x: 0, y: 1, z: 0 },
       velocity: { x: 0, y: 0, z: 1 },
@@ -290,18 +268,23 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
       },
     ],
   };
-  const withSpine: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-    bones,
-  );
-  withSpine.set("spine", { ...frame, bone: "spine" });
-  const withSpineRates: Map<
-    AutoMovieHumanoidBone,
-    AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate
-  > = new Map(rates);
-  withSpineRates.set("spine", { linear: zero, angular: { x: 0, y: 0, z: 3 } });
+  const withSpine: IAutoMovieResolvedBones = placePair([zero, zero]);
+  const withSpineRates: Rates = rates.slice();
+  withSpineRates[AutoMovieEngineBoneIndex.spine] = {
+    linear: zero,
+    angular: { x: 0, y: 0, z: 3 },
+  };
+  const posedWithSpine: AutoMovieEngineKinematics.IPosedBody =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(masslessSpin)(
+      withSpine,
+    );
+  const readMasslessSpin =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(
+      masslessSpin,
+    );
   expectMomentum(
     "zero-mass intrinsic spin is retained",
-    read(masslessSpin, withSpine, withSpineRates),
+    readMasslessSpin(posedWithSpine, withSpine, withSpineRates),
     {
       centre: { x: 1, y: 0, z: 0 },
       velocity: { x: 7, y: 5, z: 0 },
@@ -310,66 +293,51 @@ export function test_engine_kinematics_resolve_momentum_rates(): void {
     },
   );
 
-  refused("missing posed bone", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-      model,
-      posed,
-      new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>(),
-      rates,
-    ),
-  );
-  refused("missing bone rate", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-      model,
-      posed,
-      bones,
-      new Map<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate>(),
-    ),
-  );
+  refused("missing posed bone", (): unknown => readSingle(posed, [], rates));
+  refused("missing bone rate", (): unknown => readSingle(posed, bones, []));
   refused("missing zero-mass part's spin rate", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-      masslessSpin,
-      AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(masslessSpin, withSpine),
-      withSpine,
-      rates,
-    ),
+    readMasslessSpin(posedWithSpine, withSpine, rates),
   );
   refused("zero total mass", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates({ ...model, mass: 0 }, posed, bones, rates),
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates({
+      ...model,
+      mass: 0,
+    })(posed, bones, rates),
   );
   refused("inconsistent ordered total mass", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates({ ...model, mass: 3 }, posed, bones, rates),
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates({
+      ...model,
+      mass: 3,
+    })(posed, bones, rates),
   );
   refused("missing posed part", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(model, { ...posed, parts: [] }, bones, rates),
+    readSingle({ ...posed, parts: [] }, bones, rates),
   );
   refused("part mass differs from model", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-      model,
+    readSingle(
       { ...posed, parts: [{ ...posed.parts[0]!, mass: 3 }] },
       bones,
       rates,
     ),
   );
   refused("negative part mass", (): unknown =>
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-      { ...model, segments: [{ ...model.segments[0]!, mass: -2 }] },
-      { ...posed, parts: [{ ...posed.parts[0]!, mass: -2 }] },
-      bones,
-      rates,
-    ),
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates({
+      ...model,
+      segments: [{ ...model.segments[0]!, mass: -2 }],
+    })({ ...posed, parts: [{ ...posed.parts[0]!, mass: -2 }] }, bones, rates),
   );
 }
 
-/** Prepare only the public posed input; no two-pose momentum supplies an oracle. */
+/** Read one instant of a distinct mass model. */
 function read(
   model: IAutoMovieResolveCenterOfMass.IModel,
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  rates: ReadonlyMap<AutoMovieHumanoidBone, AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsBoneRate>,
+  bones: IAutoMovieResolvedBones,
+  rates: Rates,
 ): IAutoMovieBodyMomentum {
-  return AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-    model,
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(model, bones),
+  const pose =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(model);
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(model)(
+    pose(bones),
     bones,
     rates,
   );

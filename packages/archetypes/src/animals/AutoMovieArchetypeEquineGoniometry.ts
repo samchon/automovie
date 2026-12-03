@@ -84,12 +84,17 @@ export namespace AutoMovieArchetypeEquineGoniometry {
         "The equine measurement plane needs a nonzero normal",
       );
 
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(input.planeNormal);
+    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      input.planeNormal,
+    );
     const first: IAutoMovieVector3 = project(input.markers[0]);
     const second: IAutoMovieVector3 = project(input.markers[2]);
     const signedDegrees: number =
       Math.atan2(
-        AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.cross(first, second)),
+        AutoMovieEngineVector3.dot(
+          normal,
+          AutoMovieEngineVector3.cross(first, second),
+        ),
         AutoMovieEngineVector3.dot(first, second),
       ) *
       (180 / Math.PI);
@@ -120,14 +125,24 @@ export namespace AutoMovieArchetypeEquineGoniometry {
         marker,
         input.markers[1],
       );
-      const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(displacement);
+      // Detects overflow of the marker difference, which leaves no ray.
+      if (
+        Math.abs(displacement.x) === Infinity ||
+        Math.abs(displacement.y) === Infinity ||
+        Math.abs(displacement.z) === Infinity
+      )
+        throw new RangeError(
+          "An equine marker difference exceeds binary64 range",
+        );
+      const direction: IAutoMovieVector3 =
+        AutoMovieEngineVector3.normalize(displacement);
       const projected: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
         normal,
         AutoMovieEngineVector3.cross(direction, normal),
       );
 
       // An overflowing marker displacement cannot produce a nonzero ray.
-      if (!(AutoMovieEngineVector3.length(projected) > 0))
+      if (AutoMovieEngineVector3.length(projected) <= 0)
         throw new RangeError(
           "An equine marker ray has no nonzero planar projection",
         );

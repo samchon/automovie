@@ -1,21 +1,28 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionProfile,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieMotionProfile,
+  IAutoMovieMotionProp,
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeAssembly,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeTrack,
-} from "../../core";
-import { AutoMovieArchetypeArmour, AutoMovieArchetypeCannon, AutoMovieArchetypeProjectile, AutoMovieArchetypeSiegeEngine } from "../../weapons";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
 /*
- * Museum armour pieces, both siege engines/arm throws and a field-gun launch.
+ * Museum armour pieces, both siege engines/arm swings and a field-gun launch.
  * Armour remains an unworn static model; there is no Human or Motion consumer.
  * The siege's arm/release is shown without substituting a hand-thrown stone for
  * its differently sized projectile. Cannon flight is explicitly drag-free.
@@ -36,55 +43,67 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     archetypeCaptureSubject.kinds(
       "armour",
       AutoMovieArchetypeArmour.KINDS,
-      (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype => AutoMovieArchetypeArmour.create({ kind }),
+      (kind: AutoMovieArchetypeArmour.Kind): AutoMovieArchetype =>
+        AutoMovieArchetypeArmour.create({ kind }),
     );
   const subjects: Record<string, archetypeCaptureCatalog.ISubject> = {
     "siege-engines": archetypeCaptureSubject.still(engines),
     "armour-pieces": archetypeCaptureSubject.still(armour),
   };
   for (const kind of AutoMovieArchetypeSiegeEngine.KINDS) {
-    const engine: ReturnType<typeof AutoMovieArchetypeSiegeEngine.create> = AutoMovieArchetypeSiegeEngine.create({
-      kind,
-    });
-    const thrown: AutoMovieArchetypeSiegeEngine.IThrow = AutoMovieArchetypeSiegeEngine.throwAt(
-      engine,
-      0.5,
-    );
-    const pin: AutoMovieArchetypeTrack.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
-      AutoMovieArchetypeTrack.ease(engine, "pin", {
-        start: 0,
-        seconds: thrown.track.start,
+    const engine: ReturnType<typeof AutoMovieArchetypeSiegeEngine.create> =
+      AutoMovieArchetypeSiegeEngine.create({
+        kind,
+      });
+    // The pin is drawn over half a second on the minimum-jerk profile, then
+    // the arm swings for one exact period of its pendulum.
+    const release: number = 0.5;
+    const swing: IAutoMovieMotionProp.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
+      AutoMovieArchetypeSiegeEngine.swing(engine, release);
+    const arm: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare(swing.profile);
+    const pin: IAutoMovieMotionProfile.IPlan =
+      AutoMovieEngineMotionProfile.prepare({
+        type: "minimum-jerk",
         from: 0,
         to: engine.affordance("pin").travel!,
+        start: 0,
+        end: release,
       });
+    if (swing.profile.type !== "pendulum")
+      throw new RangeError("A siege engine's arm swings as a pendulum.");
+    const end: number =
+      release + AutoMovieEngineMotionProfile.prepare(swing.profile).period;
     subjects[`siege-${kind}-throw`] = {
-      duration: thrown.track.end,
+      duration: end,
       instants: [
-        { seconds: thrown.track.start, label: "pin-release" },
-        { seconds: thrown.second, label: "projectile-release" },
-        { seconds: thrown.track.end, label: "arm-track-end" },
+        { time: release, label: "pin-release" },
+        { time: end, label: "swing-period-end" },
       ],
       members: [
         {
           name: `${kind}-arm`,
-          at: (seconds: number): { archetype: AutoMovieArchetype } => ({
+          at: (t: number): IArchetypeCaptureExtendedArmouryAtResult => ({
             archetype: engine.articulate({
-              arm: thrown.track.travel(seconds),
-              pin: pin.travel(seconds),
+              arm: arm.at(t).value,
+              pin: pin.at(t).value,
             }),
           }),
         },
       ],
     };
   }
-  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> = AutoMovieArchetypeCannon.create({
-    kind: "fieldGun",
-  }).articulate({ elevation: 5 });
-  const shot: ReturnType<typeof AutoMovieArchetypeProjectile.create> = AutoMovieArchetypeProjectile.create({
-    kind: "roundShot",
-    model: "sixPounder",
-  });
-  const launch: AutoMovieArchetypeCannon.ILaunch = AutoMovieArchetypeCannon.launch(gun);
+  const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> =
+    AutoMovieArchetypeCannon.create({
+      kind: "fieldGun",
+    }).articulate({ elevation: 5 });
+  const shot: ReturnType<typeof AutoMovieArchetypeProjectile.create> =
+    AutoMovieArchetypeProjectile.create({
+      kind: "roundShot",
+      model: "sixPounder",
+    });
+  const launch: AutoMovieArchetypeCannon.ILaunch =
+    AutoMovieArchetypeCannon.launch(gun);
   if (shot.dimensions.diameter !== launch.calibre)
     throw new RangeError(
       "The canonical shot must match the actual six-pounder muzzle launch calibre",
@@ -95,20 +114,23 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
   };
   const fire: number = 0.1;
+  const shotAt: (t: number) => IAutoMovieProjectileState =
+    AutoMovieEngineAir.prepareProjectile(flight);
   subjects["cannon-launch"] = {
     duration: fire + 0.04,
     instants: [
-      { seconds: 0, label: "aimed" },
-      { seconds: fire, label: "muzzle-release" },
-      { seconds: fire + 0.04, label: "drag-free-window-end" },
+      { time: 0, label: "aimed" },
+      { time: fire, label: "muzzle-release" },
+      { time: fire + 0.04, label: "drag-free-window-end" },
     ],
     members: [
       {
         name: "field-gun-and-shot",
-        at: (seconds: number): { archetype: AutoMovieArchetype } => {
-          const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-            flight,
-            Math.max(0, seconds - fire),
+        at: (
+          t: number,
+        ): IArchetypeCaptureExtendedArmouryAtResultShape => {
+          const state: IAutoMovieProjectileState = shotAt(
+            Math.max(0, t - fire),
           );
           return {
             archetype: AutoMovieArchetypeAssembly.of(
@@ -140,4 +162,12 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     ],
   };
   return subjects;
+}
+
+interface IArchetypeCaptureExtendedArmouryAtResult {
+  archetype: AutoMovieArchetype;
+}
+
+interface IArchetypeCaptureExtendedArmouryAtResultShape {
+  archetype: AutoMovieArchetype;
 }

@@ -1,13 +1,16 @@
 import { AutoMovieEngineSolidClip } from "@automovie/engine";
-import type { IAutoMovieSolidClip } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieSolidClip,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { ConstructionBlendFixture as Fixture } from "../../internal/construction/ConstructionBlendFixture";
 import { nclose } from "../../internal/predicates";
 
 /**
- * `AutoMovieEngineSolidClip.rail` lists the host rail of a join and `trim` cuts the
- * host faces along it.
+ * `AutoMovieEngineSolidClip.rail` lists the host rail of a join and `trim` cuts
+ * the host faces along it.
  *
  * Fixture (`ConstructionBlendFixture`, millimetres): a beam of radius 30 mm
  * (face 0) and a post of radius 15 mm (face 1) merged once with rails 6 mm
@@ -27,15 +30,18 @@ import { nclose } from "../../internal/predicates";
  *    beam through the rail's 48 vertices in order, with 48 chart points and 48
  *    neighbours, and none into the post or the blend face.
  * 5. With the post standing on the junction of two beams continued end to end,
+ *    rail returns 50 points: 48 columns and the two crossings from one beam to
+ *    the other, at the phases pi / 2 and 3 pi / 2. Each crossing names both
+ *    beams, and its two charts evaluate to one point on the junction (x = 0),
+ *    30 mm from the axis; 24 points lie on the left beam alone.
  *
- * Ail returns 50 points: 48 columns and the two crossings from one beam to the
- * other, at the phases pi / 2 and 3 pi / 2. Each crossing names both beams, and
- * its two charts evaluate to one point on the junction (x = 0), 30 mm from the
- * axis; 24 points lie on the left beam alone.
+ * @evidence contracts/development/common.md#meaningful-documentation Names rail point placement, host-only hole trimming and crossing both continued beams.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes the blend body, obtains the rail, reads its host charts and trims through the returned rail vertices, including the two-beam fixture.
+ * @evidence contracts/development/testing.md#independent-expectations The beam radius is 30 mm, and its first point is 15 + 6 mm along the beam. The junction adds two crossing phases beyond the original 48 columns.
  */
 export function test_engine_geometry_solid_clip(): void {
   const fixture: Fixture.IFixture = Fixture.create();
-  const rail: IAutoMovieSolidClip.IRailPoint[] | string =
+  const readRail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
     AutoMovieEngineSolidClip.rail(
       fixture.body,
       fixture.join,
@@ -43,7 +49,8 @@ export function test_engine_geometry_solid_clip(): void {
       fixture.index,
       fixture.count,
     );
-  if (typeof rail === "string") throw new Error(`rail: ${rail}`);
+  if (!readRail.success) throw new Error(`rail: ${readRail.reason}`);
+  const rail: IAutoMovieSolidClip.IRailPoint[] = readRail.value;
   TestValidator.equals("points", rail.length, 48);
   rail.forEach((point: IAutoMovieSolidClip.IRailPoint, k: number): void => {
     TestValidator.equals(`faces ${k}`, point.faces, [0]);
@@ -85,8 +92,13 @@ export function test_engine_geometry_solid_clip(): void {
   });
   TestValidator.equals(
     "trim",
-    AutoMovieEngineSolidClip.trim(fixture.body, rail, 2, fixture.blend.host.kind),
-    null,
+    AutoMovieEngineSolidClip.trim(
+      fixture.body,
+      rail,
+      2,
+      fixture.blend.host.kind,
+    ).success,
+    true,
   );
   TestValidator.equals("beam cycles", fixture.body.faces[0]!.cycles.length, 1);
   const cycle = fixture.body.faces[0]!.cycles[0]!;
@@ -102,7 +114,7 @@ export function test_engine_geometry_solid_clip(): void {
   TestValidator.equals("blend cycles", fixture.body.faces[2]!.cycles.length, 0);
   // 5. A rail across two faces.
   const across: Fixture.IFixture = Fixture.create(true);
-  const crossing: IAutoMovieSolidClip.IRailPoint[] | string =
+  const readCrossing: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[]> =
     AutoMovieEngineSolidClip.rail(
       across.body,
       across.join,
@@ -110,7 +122,9 @@ export function test_engine_geometry_solid_clip(): void {
       across.index,
       across.count,
     );
-  if (typeof crossing === "string") throw new Error(`rail across: ${crossing}`);
+  if (!readCrossing.success)
+    throw new Error(`rail across: ${readCrossing.reason}`);
+  const crossing: IAutoMovieSolidClip.IRailPoint[] = readCrossing.value;
   TestValidator.equals("across points", crossing.length, 50);
   const forks: IAutoMovieSolidClip.IRailPoint[] = crossing.filter(
     (point: IAutoMovieSolidClip.IRailPoint): boolean =>
@@ -132,7 +146,9 @@ export function test_engine_geometry_solid_clip(): void {
     );
     TestValidator.equals(
       "both faces",
-      [...fork.chart.keys()].sort((left: number, right: number): number => left - right),
+      [...fork.chart.keys()].sort(
+        (left: number, right: number): number => left - right,
+      ),
       [0, 1],
     );
     TestValidator.predicate(
@@ -172,8 +188,13 @@ export function test_engine_geometry_solid_clip(): void {
   });
   TestValidator.equals(
     "trim across",
-    AutoMovieEngineSolidClip.trim(across.body, crossing, 3, across.blend.host.kind),
-    null,
+    AutoMovieEngineSolidClip.trim(
+      across.body,
+      crossing,
+      3,
+      across.blend.host.kind,
+    ).success,
+    true,
   );
   const left = across.body.faces[0]!.cycles;
   const right = across.body.faces[1]!.cycles;
@@ -201,13 +222,14 @@ export function test_engine_geometry_solid_clip(): void {
     ],
     [75, 75, 75],
   );
-  const faces = (
+  function faces(
     cycle: { neighbours: { face: number }[] },
     face: number,
-  ): number =>
-    cycle.neighbours.filter(
+  ): number {
+    return cycle.neighbours.filter(
       (neighbour: { face: number }): boolean => neighbour.face === face,
     ).length;
+  }
   TestValidator.equals(
     "left neighbours",
     [faces(left[0]!, 1), faces(left[0]!, 3)],

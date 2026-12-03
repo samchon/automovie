@@ -90,7 +90,10 @@ const NUMBERED_FILE: RegExp = /^[0-9]{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/u;
 const KEBAB_FILE: RegExp = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/u;
 
 /*
- * Code-unit order, independent of locale.
+ * Code-unit order, independent of locale: the order of the engine's
+ * `AutoMovieEngineText.compareCodeUnits`. This package declares no package
+ * dependencies, so it keeps this one local copy rather than import the
+ * engine's.
  */
 function compare(left: string, right: string): 1 | -1 | 0 {
   return left < right ? -1 : left > right ? 1 : 0;

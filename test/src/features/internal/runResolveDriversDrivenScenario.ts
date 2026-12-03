@@ -31,17 +31,14 @@ import { throwsError } from "./throwsError";
  * 7. Node TRS and nonscalar pointer outputs reject a scalar write.
  */
 export function runResolveDriversDrivenScenario(): void {
-  const run: (driver: IAutoMovieDrivenDriver, source?: number) => number[] = (
-    driver: IAutoMovieDrivenDriver,
-    source?: number,
-  ): number[] => {
+  function run(driver: IAutoMovieDrivenDriver, source?: number): number[] {
     const sampled: Map<string, IAutoMovieSampledChannel> =
       source === undefined
         ? seed([])
         : seed([["ptr:/in", ptr("/in"), [source]]]);
     AutoMovieEngineResolve.resolveDrivers([driver], sampled, new Map());
     return sampled.get("ptr:/out")!.value;
-  };
+  }
   TestValidator.predicate(
     "present source remaps",
     sameValues(run(driven({}), 5), [50]),

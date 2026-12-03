@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanOperate } from "./IAutoMovieMotionHumanOperate";
+import type { IAutoMovieMotionHumanOperateMechanismHinge } from "./IAutoMovieMotionHumanOperateMechanismHinge";
 
 /**
  * The part an operation moves on a prop that articulates, and the drive the
@@ -62,14 +63,14 @@ export namespace IAutoMovieMotionHumanOperateDrive {
      * is shown at a film second: a held prop that moves meanwhile (a bow raised
      * while it is drawn) carries its part with it.
      *
-     * @param progress 0 at the stroke's start, 1 at its end.
-     * @param seconds The film second the prop is read at; the operation's start
+     * @param ratio 0 at the stroke's start, 1 at its end.
+     * @param t The film second the prop is read at; the operation's start
      *   when absent.
      * @returns The point and outward normal.
      */
     place(
-      progress: number,
-      seconds?: number,
+      ratio: number,
+      t?: number,
     ): IAutoMovieMotionHumanOperateDrive.IPlace;
 
     /**
@@ -97,7 +98,7 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * of operateDrive.amount. The mechanism, not an insertion.
    */
   export type IAmountMechanism = Exclude<
-    IAutoMovieMotionHumanOperate.Mechanism,
+    IAutoMovieMotionHumanOperate.IMechanism,
     {
       /**
        * Exclusion pattern removing insertion from the amount calculation;
@@ -113,11 +114,5 @@ export namespace IAutoMovieMotionHumanOperateDrive {
    * however it lies: a gun cock's cross pin. Input mechanism of
    * operateDrive.hinge. The hinge mechanism.
    */
-  export type IHingeMechanism = Extract<
-    IAutoMovieMotionHumanOperate.Mechanism,
-    {
-      /** Selects rotation of the operated object about its hinge. */
-      kind: "hinge";
-    }
-  >;
+  export type IHingeMechanism = IAutoMovieMotionHumanOperateMechanismHinge;
 }

@@ -11,7 +11,7 @@ import fs from "node:fs";
 /** How many pages are written at once. */
 const OPEN_FILES: number = 64;
 
-const queue = (): void => {
+function queue(): void {
   const write: typeof fs.promises.writeFile = fs.promises.writeFile;
   const waiting: (() => void)[] = [];
   let open: number = 0;
@@ -28,9 +28,9 @@ const queue = (): void => {
       waiting.shift()?.();
     }
   }) as typeof fs.promises.writeFile;
-};
+}
 
-const main = async (): Promise<void> => {
+async function main(): Promise<void> {
   queue();
   const td = await import("typedoc");
   const app = await td.Application.bootstrapWithPlugins({}, [
@@ -42,7 +42,7 @@ const main = async (): Promise<void> => {
   if (project === undefined || app.logger.hasErrors()) process.exit(1);
   await app.generateOutputs(project);
   if (app.logger.hasErrors()) process.exit(1);
-};
+}
 main().catch((error: unknown): never => {
   console.error(error);
   process.exit(1);

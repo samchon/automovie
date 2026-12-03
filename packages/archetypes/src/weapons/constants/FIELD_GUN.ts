@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { FieldGunData } from "./internal/FieldGunData";
 
 /*
@@ -208,7 +208,7 @@ export namespace FIELD_GUN {
    * Ordnance Manuals, Gibbon 1860, Benton 1862, the 1845 and 1863 Instruction
    * for Field Artillery, Roberts 1861; records/elevating-screw.md).
    */
-  export const SCREW: Readonly<{ bar: number; pitch: number }> = {
+  export const SCREW: Readonly<IScrew> = {
     bar: 2 * FieldGunData.IN,
     pitch: FieldGunData.IN / 10,
   };
@@ -225,18 +225,7 @@ export namespace FIELD_GUN {
    * its wire 3.4 inches (p. 298); the trail handspike, 53 inches long (p.
    * 137).
    */
-  export const SERVICE: Readonly<{
-    shot: number;
-    shotMass: number;
-    velocity: number;
-    recoil: Readonly<{ least: number; most: number }>;
-    lanyard: number;
-    line: number;
-    toggle: Readonly<{ diameter: number; length: number }>;
-    tube: number;
-    wire: number;
-    handspike: number;
-  }> = {
+  export const SERVICE: Readonly<IService> = {
     shot: 3.58 * FieldGunData.IN,
     shotMass: 6.1 * AutoMovieArchetypeUnits.POUND,
     velocity: 1439 * AutoMovieArchetypeUnits.FOOT,
@@ -277,4 +266,36 @@ export namespace FIELD_GUN {
     naveLength: 3,
     handspike: 0.5,
   };
+
+  /** The `SCREW`. */
+  export interface IScrew {
+    bar: number;
+    pitch: number;
+  }
+
+  /** The `recoil` of `SERVICE`. */
+  export interface IServiceRecoil {
+    least: number;
+    most: number;
+  }
+
+  /** The `toggle` of `SERVICE`. */
+  export interface IServiceToggle {
+    diameter: number;
+    length: number;
+  }
+
+  /** The `SERVICE`. */
+  export interface IService {
+    shot: number;
+    shotMass: number;
+    velocity: number;
+    recoil: Readonly<IServiceRecoil>;
+    lanyard: number;
+    line: number;
+    toggle: Readonly<IServiceToggle>;
+    tube: number;
+    wire: number;
+    handspike: number;
+  }
 }

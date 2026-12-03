@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The borne body of a coupled carry placed on its bearer: the carry's key
@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
     body: IAutoMovieMotionHumanBody;
 
     /** Its displayed bones at the instant. */
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
   }
 
   /**
@@ -53,7 +53,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
    * The two holds, each the held region's point and outward normal in that
    * bearer's anchor frame, and the anchor bone.
    */
-  export type IHoldsResult = {
+  export interface IHoldsResult {
     /** Bone anchoring the coupled body's carried pose. */
     anchor: AutoMovieHumanoidBone;
     /**
@@ -64,7 +64,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
       IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null,
       IAutoMovieMotionHumanCarriedCouplingPose.IGrip | null,
     ];
-  };
+  }
 
   /**
    * A bearer at the origin in the performer's actual standing posture
@@ -75,7 +75,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
    * of HumanCarriedCouplingPose.stance. The stance: the trunk's forward
    * inclination, degrees, and the lowering, a share of a squat's drop.
    */
-  export type IStanceBent = {
+  export interface IStanceBent {
     /** Forward trunk inclination in degrees. */
     incline: number;
     /**
@@ -83,14 +83,14 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
      * standing alignment.
      */
     depth: number;
-  };
+  }
 
   /**
    * A bearer's bones in its planted stance (`stance`), including at zero: every
    * trial is resolved by the same whole-body kinematics. Input bent of
    * HumanCarriedCouplingPose.stood. The stance.
    */
-  export type IStoodBent = {
+  export interface IStoodBent {
     /** Forward trunk inclination in degrees. */
     incline: number;
     /**
@@ -98,5 +98,5 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
      * standing alignment.
      */
     depth: number;
-  };
+  }
 }

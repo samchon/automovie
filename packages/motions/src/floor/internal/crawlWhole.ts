@@ -1,14 +1,15 @@
 import type {
   IAutoMovieMotionClock,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { crawl } from "./crawl";
+import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
-import { floorEntry } from "./floorEntry";
+import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
+import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -34,6 +35,16 @@ export function crawlWhole(
     clock,
     standing,
   }: crawlWhole.IPrepared = prepared;
+  const write = down === null
+    ? prepareFloorEntryDown(
+        body,
+        entered,
+        CrawlData.DOWN,
+        clock.ratio("start", "down"),
+        crawling,
+        standing,
+      )
+    : prepareDescent(down, downAt, window, crawling);
   return {
     channels: [
       "root",
@@ -46,33 +57,22 @@ export function crawlWhole(
       "leftArm",
       "rightArm",
     ],
-    from: 0,
-    to: duration,
-    write:
-      down !== null
-        ? (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanPosture =>
-            seconds < downAt
-              ? down.write(
-                  posture,
-                  seconds,
-                  window?.by === "hips"
-                    ? HumanPhysics.weightAt(window, seconds)
-                    : 0,
-                )
-              : crawling(posture, seconds)
-        : floorEntry.down(
-            body,
-            entered,
-            crawl.DOWN,
-            (seconds: number): number =>
-              clock.progress("start", "down", seconds),
-            crawling,
-            standing,
-          ),
+    start: 0,
+    end: duration,
+    write,
   };
+}
+
+/* The standing entry's descent and stride, with hip balance on its window. */
+function prepareDescent(
+  down: crawlDown.IDown,
+  downAt: number,
+  window: IAutoMovieMotionHumanBalance.Window,
+  crawl: crawlWhole.IPrepared["crawling"],
+): IAutoMovieMotionHumanPrimitive["write"] {
+  const weight = HumanPhysics.prepareWeightAt(window?.by === "hips" ? window : null);
+  return (posture, t): IAutoMovieMotionHumanPosture =>
+    t < downAt ? down.write(posture, t, weight(t)) : crawl(posture, t);
 }
 
 /*
@@ -101,14 +101,14 @@ export namespace crawlWhole {
     /*
      * The `window` `crawl.plan` prepared.
      */
-    window: HumanPhysics.Window;
+    window: IAutoMovieMotionHumanBalance.Window;
 
     /*
      * The `crawling` `crawl.plan` prepared.
      */
     crawling: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => IAutoMovieMotionHumanPosture;
 
     /*
@@ -119,7 +119,7 @@ export namespace crawlWhole {
     /*
      * The `entered` `crawl.plan` prepared.
      */
-    entered: floorEntry.IStart["entered"];
+    entered: IFloorEntryStart["entered"];
 
     /*
      * The `clock` `crawl.plan` prepared.

@@ -1,6 +1,6 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createInfusionStand as createInfusionStandImplementation } from "./internal/createInfusionStand";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
+import { MobilityAidConstruction } from "./internal/MobilityAidConstruction";
 
 /** Public operations for Auto Movie Archetype Infusion Stand. */
 export namespace AutoMovieArchetypeInfusionStand {
@@ -9,16 +9,20 @@ export namespace AutoMovieArchetypeInfusionStand {
    *
    * @param params The optional identifier, the admitted settings and any fixed
    *   dimensions in the inherited units.
-   * @param seed Draws remaining dimensions and any model choice. Omit it for the
-   *   first model and band midpoints.
+   * @param seed Draws remaining dimensions and any model choice. Omit it for
+   *   the first model and band midpoints.
    * @returns The generated model and its named local contacts.
-   * @throws {AutoMovieArchetypeRefusal} For a setting this producer cannot admit.
+   * @throws {AutoMovieArchetypeRefusal} For a setting this producer cannot
+   *   admit.
    */
-  export function create(params?: AutoMovieArchetypeInfusionStand.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeInfusionStand.Affordance,
-  AutoMovieArchetypeInfusionStand.Dimension
-> {
-    return createInfusionStandImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeInfusionStand.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeInfusionStand.Affordance,
+    AutoMovieArchetypeInfusionStand.Dimension
+  > {
+    return MobilityAidConstruction.infusionStand(params, seed);
   }
 
   /**
@@ -27,11 +31,24 @@ export namespace AutoMovieArchetypeInfusionStand {
    */
   export type Dimension = "diameter" | "height" | "mass" | "width";
 
-  /** The contact IDs declared by this producer. */
+  /**
+   * The affordance ids. The stand rolls on five castors with its tube up `+Y`:
+   *
+   * - `grip`: the outer tube above the leg hub, a handle one hand holds in a
+   *   power grip round the tube's `diameter` to push the stand, the outer
+   *   tube's length long. Its frame sits on the axis at the tube's middle, with
+   *   `+X` up the tube and `+Y` toward `-Z`; any turn about it is the same
+   *   grasp.
+   * - `hook`: the top of the inner tube at the stand's `height`, an unrotated
+   *   frame with `+Y` up, where an infusion bag hangs.
+   * - `tip`: the floor reference at the model's origin under the hub, a surface
+   *   whose `+Y` points down onto the floor.
+   */
   export type Affordance = "grip" | "hook" | "tip";
 
   /** The admitted settings and optional model ID. */
   export type IParams = Pick<
     AutoMovieArchetypeMobilityAid.IParams,
     "id" | "height" | "diameter" | "width" | "mass"
-  >;}
+  >;
+}

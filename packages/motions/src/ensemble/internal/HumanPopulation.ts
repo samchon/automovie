@@ -15,8 +15,10 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanFormation } from "./HumanFormation";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareFindEnteredHumanSegment } from "../../perform/internal/findEnteredHumanSegment";
 
 /*
  * Background members handed to the instanced population layer: their places as
@@ -70,7 +72,7 @@ export namespace HumanPopulation {
         fix: "give the ensemble a formation and declare its background members `population`",
       });
     const origin: IDesignOrigin = HumanFormation.prepare(formation).frame(
-      props.seconds ?? 0,
+      props.time ?? 0,
     );
     return {
       id: props.id,
@@ -128,35 +130,31 @@ export namespace HumanPopulation {
         (s: HumanPopulation.ISegment): boolean =>
           s.entryTime <= from && from < s.end,
       );
-    const strikes: ICycleStrikesItem[] = (segment?.plan.events ?? [])
+    const strikes: ICycleNextS[] = (segment?.motion.events ?? [])
       .filter((e: IAutoMovieMotionEvent): boolean =>
         /^(left|right)HeelStrike\d+$/.test(e.name),
       )
       .map(
-        (e: IAutoMovieMotionEvent): ICycleStrikesResult => ({
-          seconds: segment!.start + e.share * segment!.plan.duration,
+        (e: IAutoMovieMotionEvent): ICycleNextS => ({
+          time: segment!.offset + e.time,
           side: e.name.startsWith("left") ? "left" : "right",
         }),
       )
       .filter(
-        (s: ICycleStrikesS): boolean =>
-          s.seconds >= from && s.seconds <= segment!.end,
+        (s: ICycleStrikesB): boolean =>
+          s.time >= from && s.time < segment!.end,
       )
-      .sort(
-        (a: ICycleStrikesA, b: ICycleStrikesB): number => a.seconds - b.seconds,
-      );
-    const start: ICycleStart | undefined = strikes[0];
-    const next: ICycleNext | undefined = strikes.find(
+      .sort((a: ICycleStrikesB, b: ICycleStrikesB): number => a.time - b.time);
+    const start: ICycleNextS | undefined = strikes[0];
+    const next: ICycleNextS | undefined = strikes.find(
       (s: ICycleNextS): boolean =>
-        start !== undefined &&
-        s.side === start.side &&
-        s.seconds > start.seconds,
+        start !== undefined && s.side === start.side && s.time > start.time,
     );
     if (
       segment === undefined ||
       start === undefined ||
       next === undefined ||
-      !(samples > 0)
+      samples <= 0
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -171,9 +169,10 @@ export namespace HumanPopulation {
       });
 
     // The poses over the stride, moved to the origin facing +Z with the travel taken out.
-    const period: number = next.seconds - start.seconds;
-    const first: IAutoMoviePose = performance.pose(template, start.seconds);
-    const last: IAutoMoviePose = performance.pose(template, next.seconds);
+    const period: number = next.time - start.time;
+    const shown: (t: number) => IAutoMoviePose = performance.pose(template);
+    const first: IAutoMoviePose = shown(start.time);
+    const last: IAutoMoviePose = shown(next.time);
     const origin: IAutoMovieVector3 = first.root?.translation ?? {
       x: 0,
       y: 0,
@@ -183,38 +182,22 @@ export namespace HumanPopulation {
     const stride: number = Math.hypot(end.x - origin.x, end.z - origin.z);
     const heading: number =
       stride > 1e-9 ? Math.atan2(end.x - origin.x, end.z - origin.z) : 0;
-    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
       { x: 0, y: 1, z: 0 },
-      (-heading * 180) / Math.PI,
+    )((-heading * 180) / Math.PI);
+    const travelled: ReturnType<typeof prepareTravelled> = prepareTravelled(
+      origin,
+      back,
+      stride,
     );
     const poses: IAutoMoviePose[] = [];
     for (let i: number = 0; i < samples; ++i) {
-      const u: number = i / samples;
-      const pose: IAutoMoviePose = performance.pose(
-        template,
-        start.seconds + u * period,
-      );
-      if (pose.root === null) {
-        poses.push(pose);
-        continue;
-      }
-      const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(back, {
-        x: pose.root.translation.x - origin.x,
-        y: pose.root.translation.y,
-        z: pose.root.translation.z - origin.z,
-      });
-      poses.push({
-        ...pose,
-        root: {
-          ...pose.root,
-          translation: { x: moved.x, y: moved.y, z: moved.z - u * stride },
-          rotation: AutoMovieEngineQuaternion.multiply(back, pose.root.rotation),
-        },
-      });
+      const ratio: number = i / samples;
+      poses.push(travelled(ratio, shown(start.time + ratio * period)));
     }
     return {
       gait: segment.name,
-      periodSeconds: period,
+      period: period,
       strideMeters: stride,
       poses,
     };
@@ -242,7 +225,7 @@ export namespace HumanPopulation {
     from: number,
     samples: number,
   ): IAutoMovieMotionHumanPopulation.ICycle {
-    if (!(samples > 0 && samples < 2 ** 32))
+    if (!Number.isInteger(samples) || samples <= 0 || samples >= 2 ** 32)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         performer: template,
@@ -253,28 +236,30 @@ export namespace HumanPopulation {
       });
     const segments: readonly HumanPopulation.ISegment[] =
       performance.segments(template);
-    const segment: HumanPopulation.ISegment | undefined = segments.find(
-      (s: HumanPopulation.ISegment): boolean =>
-        s.entryTime <= from && from < s.end,
-    );
+    const terminal: HumanPopulation.ISegment | undefined = segments.at(-1);
+    const entered = prepareFindEnteredHumanSegment(segments);
+    const selected: HumanPopulation.ISegment | undefined = entered(from);
+    const segment: HumanPopulation.ISegment | undefined =
+      selected !== undefined && (from < selected.end || (selected === terminal && from === selected.end))
+        ? selected
+        : undefined;
     const settled: IAutoMovieMotionEvent | undefined =
-      segment?.plan.events.find(
+      segment?.motion.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "settled",
       );
-    const at: number =
+    const t: number | null =
       segment === undefined || settled === undefined
-        ? Number.NaN
-        : segment.start + settled.share * segment.plan.duration;
-    // Display treats a successor at the settled instant as the active action,
-    // within the same placement tolerance used by HumanSegmentPose.displayed.
+        ? null
+        : segment.offset + settled.time;
+    // A successor entering at the event takes over the display. The last
+    // segment can still supply its exact ending pose.
     if (
       segment?.name !== "stand" ||
-      !(segment.entryTime <= at && at <= segment.end) ||
-      segments.some(
-        (next: HumanPopulation.ISegment): boolean =>
-          next.index > segment.index && next.entryTime <= at + 1e-12,
-      ) ||
-      segment.plan.contacts.some(
+      t === null ||
+      t < segment.entryTime ||
+      t > segment.end ||
+      entered(t) !== segment ||
+      segment.motion.contacts.some(
         (contact: IAutoMovieMotionHumanContactWindow): boolean =>
           contact.support.kind !== "ground",
       )
@@ -288,7 +273,7 @@ export namespace HumanPopulation {
         fix: "select a stand whose settled pose is displayed on ground",
       });
 
-    const pose: IAutoMoviePose = performance.pose(template, at);
+    const pose: IAutoMoviePose = performance.pose(template)(t);
     const floor: number = HumanSupportFrame.floor(
       segment.context.body,
       segment.context.entry,
@@ -302,14 +287,14 @@ export namespace HumanPopulation {
               ...pose.root,
               translation: { x: 0, y: pose.root.translation.y - floor, z: 0 },
               rotation: AutoMovieEngineQuaternion.multiply(
-                HumanFrame.turn(-HumanFrame.heading(pose.root.rotation)),
+                humanFrameTurn(-humanFrameHeading(pose.root.rotation)),
                 pose.root.rotation,
               ),
             },
           };
     return {
       gait: "stand",
-      periodSeconds: segment.end - segment.entryTime,
+      period: segment.end - segment.entryTime,
       strideMeters: 0,
       poses: new Array<IAutoMoviePose>(samples).fill(held),
     };
@@ -325,9 +310,9 @@ export namespace HumanPopulation {
     segments(subject: string): readonly ISegment[];
 
     /*
-     * The displayed pose at a film second.
+     * Prepare the subject's displayed pose, read by a film second.
      */
-    pose(subject: string, seconds: number): IAutoMoviePose;
+    pose(subject: string): (t: number) => IAutoMoviePose;
   }
 
   /*
@@ -336,55 +321,65 @@ export namespace HumanPopulation {
    */
   export type ISegment = Pick<
     IAutoMovieMotionHumanSegment,
-    "index" | "name" | "start" | "entryTime" | "end"
+    "index" | "name" | "offset" | "entryTime" | "end"
   > & {
-    plan: Pick<
-      IAutoMovieMotionHumanSegment["plan"],
-      "events" | "duration" | "contacts"
+    motion: Pick<
+      IAutoMovieMotionHumanSegment["motion"],
+      "events" | "end" | "contacts"
     >;
     context: Pick<IAutoMovieMotionHumanSegment["context"], "body" | "entry">;
   };
 }
 
 /*
+ * Prepare to move a pose of a stride to the origin facing +Z with the travel
+ * taken out.
+ * Parameter origin: The stride's first root, world metres.
+ * Parameter back: The turn that takes the stride's heading to +Z.
+ * Parameter stride: The stride's travel, metres.
+ * Returns: The pose moved, by its share of the stride and the pose.
+ */
+function prepareTravelled(
+  origin: IAutoMovieVector3,
+  back: IAutoMovieQuaternion,
+  stride: number,
+): (ratio: number, pose: IAutoMoviePose) => IAutoMoviePose {
+  return (ratio: number, pose: IAutoMoviePose): IAutoMoviePose => {
+    if (pose.root === null) return pose;
+    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      back,
+      {
+        x: pose.root.translation.x - origin.x,
+        y: pose.root.translation.y,
+        z: pose.root.translation.z - origin.z,
+      },
+    );
+    return {
+      ...pose,
+      root: {
+        ...pose.root,
+        translation: { x: moved.x, y: moved.y, z: moved.z - ratio * stride },
+        rotation: AutoMovieEngineQuaternion.multiply(back, pose.root.rotation),
+      },
+    };
+  };
+}
+
+/*
  * The record of `ICycleNextS`'s site.
  */
-type ICycleNextS = { seconds: number; side: string };
+type ICycleNextS = { time: number; side: string };
 
-/*
- * The record of `ICycleNext`'s site.
- */
-type ICycleNext = { seconds: number; side: string };
 
-/*
- * The record of `ICycleStart`'s site.
- */
-type ICycleStart = { seconds: number; side: string };
 
 /*
  * The record of `ICycleStrikesB`'s site.
  */
-type ICycleStrikesB = { seconds: number };
+type ICycleStrikesB = { time: number };
 
-/*
- * The record of `ICycleStrikesA`'s site.
- */
-type ICycleStrikesA = { seconds: number };
 
-/*
- * The record of `ICycleStrikesS`'s site.
- */
-type ICycleStrikesS = { seconds: number };
 
-/*
- * The record of `ICycleStrikesResult`'s site.
- */
-type ICycleStrikesResult = { seconds: number; side: string };
 
-/*
- * The record of `ICycleStrikesItem`'s site.
- */
-type ICycleStrikesItem = { seconds: number; side: string };
 
 /*
  * The record of `IDesignResult`'s site.

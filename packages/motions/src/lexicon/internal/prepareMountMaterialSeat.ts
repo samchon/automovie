@@ -1,15 +1,34 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSeated, IAutoMoviePhysicalShape, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanSeated,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanMountOnFrame } from "./HumanMountOnFrame";
-import { prepareMountSeat } from "./prepareMountSeat";
 import { PrepareMountMaterialSeatData } from "./PrepareMountMaterialSeatData";
+import { prepareMountSeat } from "./prepareMountSeat";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Prepare the seat goal of an astride mount whose two actual stirrup treads
@@ -114,24 +133,32 @@ export namespace prepareMountMaterialSeat {
    * Parameter source: The body and its prop reader.
    * Parameter seat: The authored seat and its named treads.
    * Parameter final: The intended terminal pelvis frame.
+   * Parameter state: Travels to pose the carrier's articulations at, over
+   * those it holds at the mount's start, such as its irons swung out by the
+   * rider's legs (`prepareMountHang`); the carrier as it stands when absent.
    * Returns: The bound geometry, or undefined for unqualified seats.
    */
   export function context(
     source: MountContext,
     seat: IAutoMovieMotionHumanSeated.ISeat,
     final: () => HumanMountOnFrame.Frame,
+    state?: Readonly<Record<string, number>>,
   ): IContext | undefined {
-    const body: IBound | undefined = bind(source, seat, final, true);
+    const body: IBound | undefined = bind(source, seat, final, true, state);
     if (body === undefined) return undefined;
     const frame: IAutoMovieRigidTransform =
-      body.frame ?? HumanPropFrame.parent(body.seat.frame, body.named);
-    const site = (affordance: IAutoMovieAffordance): ISite => ({
-      affordance,
-      frame: HumanPropFrame.compose(frame, {
-        position: affordance.frame.translation,
-        rotation: affordance.frame.rotation,
-      }),
-    });
+      body.frame ??
+      AutoMovieEngineRigidTransform.prepareParent(body.named)(body.seat.frame);
+    const compose = AutoMovieEngineRigidTransform.prepareCompose(frame);
+    function site(affordance: IAutoMovieAffordance): ISite {
+      return {
+        affordance,
+        frame: compose({
+          position: affordance.frame.translation,
+          rotation: affordance.frame.rotation,
+        }),
+      };
+    }
     return {
       subject: body.subject,
       frame,
@@ -153,6 +180,7 @@ function bind(
   seat: IAutoMovieMotionHumanSeated.ISeat,
   final: () => HumanMountOnFrame.Frame,
   shared: boolean = false,
+  state?: Readonly<Record<string, number>>,
 ): IBound | undefined {
   const carrier: string | undefined = seat.carrier;
   const name: string | undefined = seat.point;
@@ -169,25 +197,48 @@ function bind(
     return undefined;
 
   const prop: IAutoMovieMotionHumanPropReader = context.prop(carrier);
-  const site: IAutoMovieMotionHumanPropReader["site"] = prop.site;
+  const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
+    prop.prepareSite;
   const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
-    prop.snapshot?.(context.start);
+    prop.snapshot?.(context.offset);
   if (
     snapshot === undefined &&
-    (site === undefined ||
+    (prepareSite === undefined ||
       prop.prop.hasArticulations === true ||
       (shared && prop.prop.point !== undefined))
   )
     return undefined;
-  const { affordances, shapes } = snapshot?.posed ?? prop.prop;
+  // Stated travels re-pose the carrier over the travels it holds at the start;
+  // a carrier that cannot be posed has no material at them.
+  const posed:
+    | {
+        affordances?: readonly IAutoMovieAffordance[];
+        shapes?: readonly IAutoMoviePhysicalShape[];
+      }
+    | undefined =
+    state === undefined
+      ? (snapshot?.posed ?? prop.prop)
+      : prop.prop.articulate?.({
+          ...(prop.state?.(context.offset) ?? {}),
+          ...state,
+        });
+  const affordances: readonly IAutoMovieAffordance[] | undefined =
+    posed?.affordances;
+  const shapes: readonly IAutoMoviePhysicalShape[] | undefined = posed?.shapes;
   if (affordances === undefined || shapes === undefined) return undefined;
 
   const surface: IAutoMovieAffordance | undefined = affordances.find(
     (item: IAutoMovieAffordance): boolean =>
       item.id === name && item.kind === "seat" && item.astride === true,
   );
-  const leftTread: IAutoMovieAffordance | undefined = stirrup(affordances, left);
-  const rightTread: IAutoMovieAffordance | undefined = stirrup(affordances, right);
+  const leftTread: IAutoMovieAffordance | undefined = stirrup(
+    affordances,
+    left,
+  );
+  const rightTread: IAutoMovieAffordance | undefined = stirrup(
+    affordances,
+    right,
+  );
   if (
     surface?.width === undefined ||
     surface.depth === undefined ||
@@ -200,46 +251,45 @@ function bind(
     position: surface.frame.translation,
     rotation: surface.frame.rotation,
   };
-  const local: IAutoMovieRigidTransform = HumanPropFrame.relative(named, PrepareMountMaterialSeatData.MODEL);
+  const local: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareRelative(named)(
+      PrepareMountMaterialSeatData.MODEL,
+    );
+  const onDeck = AutoMovieEngineRigidTransform.prepareCompose(local);
   const halfWidth: number = surface.width / 2;
   const depth: number = surface.depth;
   const deck: SeatBox | undefined = shapes.find(
     (shape: IAutoMoviePhysicalShape): shape is SeatBox =>
-      shape.kind === "box" && top(local, shape, halfWidth, depth),
+      shape.kind === "box" &&
+      top(onDeck(shape.transform), shape, halfWidth, depth),
   );
   if (deck === undefined) return undefined;
 
   const world: IAutoMovieRigidTransform =
     snapshot === undefined
-      ? site!.call(prop, name, context.start)
-      : HumanPropFrame.compose(snapshot.frame, named);
+      ? prepareSite!.call(prop, name)(context.offset)
+      : AutoMovieEngineRigidTransform.prepareCompose(snapshot.frame)(named);
   const posture: IAutoMovieMotionHumanPosture = { ...final(), limbs: {} };
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.sockets.seat;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(
-      context.body,
-      resolveHumanPosture(context.body, posture),
-      undefined,
-      new Set<AutoMovieHumanoidBone>([socket.bone]),
+  const resolved = prepareResolveHumanPosture(context.body)(posture).pose;
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [socket.bone])(resolved);
+  const point: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      bones[AutoMovieEngineBoneIndex[socket.bone]]!,
     );
-  const point: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-    socket,
-    bones.get(socket.bone)!,
-  );
   const basis: IAutoMovieRigidTransform = {
     position: point,
     rotation: world.rotation,
   };
-  const pelvis: prepareMountSeat.ISolid[] = HumanColliders.placed(
+  const relative = AutoMovieEngineRigidTransform.prepareRelative(basis);
+  const pelvis: prepareMountSeat.ISolid[] = prepareHumanColliderPlacement(
     context.body,
-    bones,
-  ).flatMap(
-    (part: IAutoMovieMotionHumanColliders.IPlaced): prepareMountSeat.ISolid[] => {
-      const pose: IAutoMovieRigidTransform = HumanPropFrame.relative(
-        basis,
-        part.pose,
-      );
+  )(bones).flatMap(
+    (
+      part: IAutoMovieMotionHumanColliders.IPlaced,
+    ): prepareMountSeat.ISolid[] => {
+      const pose: IAutoMovieRigidTransform = relative(part.pose);
       return part.shapes.map(
         (shape: IAutoMoviePhysicalShape): prepareMountSeat.ISolid => ({
           pose,
@@ -283,7 +333,10 @@ function bind(
     shapes,
     goal: AutoMovieEngineVector3.add(
       target,
-      AutoMovieEngineVector3.subtract(seated.socket(context.body, posture), point),
+      AutoMovieEngineVector3.subtract(
+        seated.prepareSocket(context.body)(posture),
+        point,
+      ),
     ),
   };
 }
@@ -308,15 +361,11 @@ function stirrup(
  * Match the actual upper face in the named front-edge frame.
  */
 function top(
-  local: IAutoMovieRigidTransform,
+  pose: IAutoMovieRigidTransform,
   shape: SeatBox,
   halfWidth: number,
   depth: number,
 ): boolean {
-  const pose: IAutoMovieRigidTransform = HumanPropFrame.compose(
-    local,
-    shape.transform,
-  );
   // Only bound rounding in the composed rigid transform and the corner
   // projections. The named plane gains no clearance or physical thickness.
   const roundoff: number =
@@ -324,7 +373,13 @@ function top(
     Number.EPSILON *
     Math.max(1, depth, halfWidth, AutoMovieEngineVector3.length(pose.position));
   if (
-    AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(pose.rotation, PrepareMountMaterialSeatData.UP), PrepareMountMaterialSeatData.UP) > roundoff
+    AutoMovieEngineVector3.distance(
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        PrepareMountMaterialSeatData.UP,
+      ),
+      PrepareMountMaterialSeatData.UP,
+    ) > roundoff
   )
     return false;
   const half: IAutoMovieVector3 = shape.halfExtents;
@@ -332,7 +387,11 @@ function top(
     for (const z of [-half.z, half.z]) {
       const corner: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, { x, y: half.y, z }),
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, {
+          x,
+          y: half.y,
+          z,
+        }),
       );
       if (
         Math.abs(corner.y) > roundoff ||
@@ -349,13 +408,13 @@ function top(
  */
 type MountContext = Pick<
   IAutoMovieMotionHumanActionContext,
-  "body" | "prop" | "start"
+  "body" | "prop" | "offset"
 >;
 
 /*
  * The finite bearing box whose top face matches the named seat.
  */
-type SeatBox = Extract<IAutoMoviePhysicalShape, { kind: "box" }>;
+type SeatBox = IAutoMoviePhysicalShapeBox;
 
 /*
  * The site declarations before their common carrier frame places them.

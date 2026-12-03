@@ -2,6 +2,7 @@ import {
   AutoMovieEngineViewCurves,
   AutoMovieEngineViewLoft,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanNeckConstruction,
@@ -87,7 +88,7 @@ export namespace AutoMovieHumanNeckConstruction {
       prepared: IAutoMovieViewOutline.IOutline,
     ): IAutoMovieViewPart.IOutline {
       function read(station: number): IAutoMovieViewOutline.IReading {
-        const valueResult = AutoMovieEngineViewOutline.at(prepared, station);
+        const valueResult = AutoMovieEngineViewOutlineRead.at(prepared, station);
         if (!valueResult.success)
           throw new Error(`Neck interval source: ${valueResult.reason}`);
         return valueResult.value;

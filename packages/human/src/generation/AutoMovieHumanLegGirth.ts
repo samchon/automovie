@@ -180,7 +180,6 @@ export namespace AutoMovieHumanLegGirth {
       k.at,
       k.value,
     ]);
-    return (s: number): number =>
-      AutoMovieHumanMonotoneCubic.interpolate(joined, s);
+    return AutoMovieHumanMonotoneCubic.prepareInterpolate(joined);
   }
 }

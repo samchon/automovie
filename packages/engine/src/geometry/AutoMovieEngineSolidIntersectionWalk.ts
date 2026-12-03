@@ -1,6 +1,7 @@
 import type {
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidIntersectionWalk,
@@ -10,9 +11,9 @@ import type {
 
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidTraceLaw } from "./AutoMovieEngineSolidTraceLaw";
-import { AutoMovieSolidTraceObservation as Observation } from "./construction/AutoMovieSolidTraceObservation";
 import { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
 
 /**
  * Original arc-mode loop preparation, separate from parameterized trace
@@ -50,35 +51,31 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     walkSteps: number,
     walkPoints: number,
     _closingSteps: number,
-  ): IAutoMovieSolidIntersectionWalk.IWalk | string {
+  ): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk> {
     /*
      * Read the two original surface jets and consistently orient their
      * cross-normal tangent.
      */
-    const tangent: (
-      p: IPoint,
-      along: Vec3 | null,
-      observation?: Observation.IState,
-    ) => Vec3 | null = (
-      p: IPoint,
-      along: Vec3 | null,
-      observation?: Observation.IState,
-    ): Vec3 | null => {
+    function tangent(
+      p: IAutoMovieSolidIntersection.IPoint,
+      along: AutoMovieVector3Tuple | null,
+      observation?: AutoMovieEngineSolidTraceSolve.IObservation,
+    ): AutoMovieVector3Tuple | null {
       /*
        * Part partials at this accepted preimage.
        */
-      const a: IJet | null = AutoMovieEngineSolidDomain.jet(part, p.s, p.phi);
+      const a: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, p.s, p.phi);
 
       /*
        * Current host-face partials at the same meeting.
        */
-      const b: IJet | null = AutoMovieEngineSolidDomain.jet(
+      const b: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
         host.faces[p.face]!,
         p.y,
         p.theta,
       );
       if (a === null || b === null)
-        return Observation.fail(
+        return AutoMovieSolidTraceObservation.fail(
           observation,
           a === null ? "part-jet-unavailable" : "host-jet-unavailable",
           [p.s, p.phi, p.y, p.theta],
@@ -89,33 +86,32 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * Original normalized intersection tangent, absent at degeneracy.
        */
-      const t: Vec3 | null = AutoMovieEngineSolidVector.unit(
-        cross(cross(a.u, a.v), cross(b.u, b.v)),
+      const t: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+        AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(a.u, a.v), AutoMovieEngineSolidVector.cross(b.u, b.v)),
       );
       if (t === null)
-        return Observation.fail(
+        return AutoMovieSolidTraceObservation.fail(
           observation,
           "singular-tangent",
           [p.s, p.phi, p.y, p.theta],
           p.face,
           { part: a, host: b },
         );
-      return along !== null && dot(t, along) < 0 ? scale(t, -1) : t;
-    };
+      return along !== null && AutoMovieEngineSolidVector.dot(t, along) < 0 ? AutoMovieEngineSolidVector.scale(t, -1) : t;
+    }
 
     /*
      * The original affine plane equation for a pseudo-arclength correction.
      */
-    const across: (c: Vec3, m: Vec3) => IAutoMovieSolidTraceLaw.ILaw = (
-      c: Vec3,
-      m: Vec3,
-    ): IAutoMovieSolidTraceLaw.ILaw => ({
-      g: (p: Vec3): number => dot(sub(p, c), m),
-      grad: (): [Vec3, number] => [m, 0],
-      gt: (): number => 0,
-      extra: (): number => 0,
-      angle: (): number => 0,
-    });
+    function across(c: AutoMovieVector3Tuple, m: AutoMovieVector3Tuple): IAutoMovieSolidTraceLaw.ILaw {
+      return {
+        g: (p: AutoMovieVector3Tuple): number => AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, c), m),
+        grad: (): [AutoMovieVector3Tuple, number] => [m, 0],
+        gt: (): number => 0,
+        extra: (): number => 0,
+        angle: (): number => 0,
+      };
+    }
 
     // The seed refined on the plane through it square to the curve.
 
@@ -137,31 +133,35 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
     /*
      * Part jet used by the original seed plane and initial chord.
      */
-    const a0: IJet | null = AutoMovieEngineSolidDomain.jet(part, x0[0], x0[1]);
+    const a0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(part, x0[0], x0[1]);
 
     /*
      * Host jet used by the seed-plane tangent.
      */
-    const b0: IJet | null = AutoMovieEngineSolidDomain.jet(
+    const b0: IAutoMovieSolidSurface.IJet | null = AutoMovieEngineSolidDomain.jet(
       host.faces[face0]!,
       x0[2],
       x0[3],
     );
     if (a0 === null || b0 === null)
-      return "the seed has no owned regular surface chart";
+      return {
+        success: false,
+        reason: "the seed has no owned regular surface chart",
+      };
 
     /*
      * Original seed tangent before the existing correction solve.
      */
-    const t0: Vec3 | null = AutoMovieEngineSolidVector.unit(
-      cross(cross(a0.u, a0.v), cross(b0.u, b0.v)),
+    const t0: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
+      AutoMovieEngineSolidVector.cross(AutoMovieEngineSolidVector.cross(a0.u, a0.v), AutoMovieEngineSolidVector.cross(b0.u, b0.v)),
     );
-    if (t0 === null) return "the surfaces touch at the seed";
+    if (t0 === null)
+      return { success: false, reason: "the surfaces touch at the seed" };
 
     /*
      * Seed corrected on the original tangent-normal plane.
      */
-    const start: IPoint | null = AutoMovieEngineSolidTraceSolve.solve(
+    const seed: IAutoMovieSolidIntersection.IPoint | null = AutoMovieEngineSolidTraceSolve.solve(
       part,
       host,
       across(a0.p, t0),
@@ -170,12 +170,15 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       face0,
       tolerance,
     );
-    if (start === null) return "no meeting near the seed";
+    if (seed === null)
+      return { success: false, reason: "no meeting near the seed" };
+    // Bound after the refusal, so the hoisted walks below see a present start.
+    const start: IAutoMovieSolidIntersection.IPoint = seed;
 
     /*
      * The same corrected tangent with its existing seed-tangent fallback.
      */
-    const T0: Vec3 = tangent(start, t0) ?? t0;
+    const T0: AutoMovieVector3Tuple = tangent(start, t0) ?? t0;
 
     // One step of length h from a point along its tangent.
 
@@ -183,25 +186,18 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * Original tangent prediction and correction, including its branch-distance
      * acceptance.
      */
-    const step: (
-      p: IPoint,
-      T: Vec3,
+    function step(
+      p: IAutoMovieSolidIntersection.IPoint,
+      T: AutoMovieVector3Tuple,
       h: number,
-      previous: IPoint | null,
-      observation?: Observation.IState,
-      halving?: number,
-    ) => IPoint | null = (
-      p: IPoint,
-      T: Vec3,
-      h: number,
-      previous: IPoint | null,
-      observation?: Observation.IState,
+      previous: IAutoMovieSolidIntersection.IPoint | null,
+      observation?: AutoMovieEngineSolidTraceSolve.IObservation,
       halving: number = 0,
-    ): IPoint | null => {
+    ): IAutoMovieSolidIntersection.IPoint | null {
       /*
        * World tangent prediction at the requested mm chord.
        */
-      const predicted: Vec3 = add(p.point, scale(T, h));
+      const predicted: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(p.point, AutoMovieEngineSolidVector.scale(T, h));
 
       /*
        * Accepted preimages before the original secant guess.
@@ -212,7 +208,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       const previousChord: number =
         previous === null || previous.face !== p.face
           ? 0
-          : norm(sub(p.point, previous.point));
+          : AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p.point, previous.point));
       const advance: number = previousChord === 0 ? 0 : h / previousChord;
 
       /** Same-face secant in the requested chord's scale. */
@@ -240,7 +236,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       /*
        * Meeting corrected using the original predicted plane.
        */
-      const next: IPoint | null = AutoMovieEngineSolidTraceSolve.solve(
+      const next: IAutoMovieSolidIntersection.IPoint | null = AutoMovieEngineSolidTraceSolve.solve(
         part,
         host,
         across(predicted, T),
@@ -251,7 +247,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         observation,
       );
       if (next === null) return null;
-      const distance: number = norm(sub(next.point, predicted));
+      const distance: number = AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, predicted));
       const allowance: number = 0.25 * h + 10 * tolerance;
       if (observation?.step !== undefined && observation.step !== null) {
         observation.step.distance = distance;
@@ -259,13 +255,13 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       }
       return distance <= allowance
         ? next
-        : Observation.fail(
+        : AutoMovieSolidTraceObservation.fail(
             observation,
             "branch-distance",
             [next.s, next.phi, next.y, next.theta],
             next.face,
           );
-    };
+    }
 
     // The walk and its accumulated physical length.
 
@@ -274,55 +270,50 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
      * halvings.
      */
     const n: number = walkPoints * count;
-    const stride: number = (norm(a0.v) * 2 * Math.PI) / count;
+    const stride: number = (AutoMovieEngineSolidVector.norm(a0.v) * 2 * Math.PI) / count;
 
     /*
-     * The first walk round the loop from the seed, along `T0` times `sense`:
-     * the loop's length, or why it failed. A closed loop is the same curve
-     * walked either way, and a point where the two surfaces nearly touch can be
-     * passed from one side when it loses the walk from the other: an ear's
-     * mirrored hollow lost its walk at the point its twin passes, the twin
-     * walking it the other way round.
+     * The walk round the loop from the seed, along `T0` times `sense`: its
+     * accepted points and their accumulated chord distances, or why it failed.
+     * A closed loop is the same curve walked either way, and a point where the
+     * two surfaces nearly touch can be passed from one side when it loses the
+     * walk from the other: an ear's mirrored hollow lost its walk at the point
+     * its twin passes, the twin walking it the other way round.
      */
-    const directions: Observation.IDirection[] = [];
-    const around: (
-      sense: 1 | -1,
-    ) => { points: Vec3[]; distances: number[] } | string = (
-      sense: 1 | -1,
-    ): { points: Vec3[]; distances: number[] } | string => {
+    const directions: AutoMovieEngineSolidTraceSolve.IDirection[] = [];
+    function around(sense: 1 | -1): IAutoMovieResult<IAdaptiveWalk> {
       let h: number = stride;
-      const points: Vec3[] = [start.point];
+      const points: AutoMovieVector3Tuple[] = [start.point];
       const distances: number[] = [0];
 
       /*
        * Current accepted point of the first length walk.
        */
-      let p: IPoint = start;
+      let p: IAutoMovieSolidIntersection.IPoint = start;
 
       /*
        * Current consistently directed tangent.
        */
-      let T: Vec3 = scale(T0, sense);
+      let T: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(T0, sense);
 
       /*
        * Previous first-walk iterate used by the existing predictor.
        */
-      let previous: IPoint | null = null;
+      let previous: IAutoMovieSolidIntersection.IPoint | null = null;
 
       /*
        * Accumulated world chords of the first walk, mm.
        */
       let length: number = 0;
-      let attempt: Observation.IState | null = null;
+      let attempt: AutoMovieEngineSolidTraceSolve.IObservation | null = null;
 
       /*
        * Detach only a terminal accepted/attempted pair before the other
        * direction runs.
        */
-      const retain: (reason: Observation.Reason) => void = (
-        reason: Observation.Reason,
-      ): void => {
-        const tried: Observation.IDirection["step"] = attempt?.step ?? null;
+      function retain(reason: AutoMovieEngineSolidTraceSolve.Reason): void {
+        const tried: AutoMovieEngineSolidTraceSolve.IDirection["step"] =
+          attempt?.step ?? null;
         directions.push({
           sense,
           reason,
@@ -343,28 +334,28 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
                 },
           solve: attempt?.failure ?? null,
         });
-      };
+      }
       for (let k: number = 0; k < walkSteps * count; k++) {
         /*
          * Displacement from the current point back toward its start.
          */
-        const ahead: Vec3 = sub(start.point, p.point);
-        const closing: number = norm(ahead);
+        const ahead: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(start.point, p.point);
+        const closing: number = AutoMovieEngineSolidVector.norm(ahead);
         if (
           k > 2 &&
           closing <= CLOSING * h &&
-          dot(ahead, T) > 0 &&
-          dot(T0, T) * sense > 0
+          AutoMovieEngineSolidVector.dot(ahead, T) > 0 &&
+          AutoMovieEngineSolidVector.dot(T0, T) * sense > 0
         ) {
           points.push(start.point);
           distances.push(length + closing);
-          return { points, distances };
+          return { success: true, value: { points, distances } };
         }
 
         /*
          * Candidate retained through the original failed-halving loop.
          */
-        let next: IPoint | null = null;
+        let next: IAutoMovieSolidIntersection.IPoint | null = null;
         for (
           let halving: number = 0;
           halving < AutoMovieEngineSolidTraceSolve.HALVINGS && next === null;
@@ -376,9 +367,12 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         }
         if (next === null) {
           retain(attempt?.failure?.reason ?? "walk-step-failed");
-          return `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`;
+          return {
+            success: false,
+            reason: `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`,
+          };
         }
-        length += norm(sub(next.point, p.point));
+        length += AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(next.point, p.point));
         points.push(next.point);
         distances.push(length);
         previous = p;
@@ -391,56 +385,73 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         /*
          * Continue the first walk with the same tangent orientation.
          */
-        const t: Vec3 | null = tangent(p, T, attempt ?? undefined);
+        const t: AutoMovieVector3Tuple | null = tangent(p, T, attempt ?? undefined);
         if (t === null) {
           retain(attempt?.failure?.reason ?? "singular-tangent");
-          return `the surfaces touch ${length} mm along the walk`;
+          return {
+            success: false,
+            reason: `the surfaces touch ${length} mm along the walk`,
+          };
         }
         T = t;
       }
       retain("walk-step-limit");
-      return `the walk does not return to its start in ${walkSteps * count} steps`;
-    };
+      return {
+        success: false,
+        reason: `the walk does not return to its start in ${walkSteps * count} steps`,
+      };
+    }
 
     /*
      * The way round the loop the walks go: along `T0`, or against it where the
      * walk along it was lost and the other way round closes.
      */
     let sense: 1 | -1 = 1;
-    const forth = around(1);
-    let adaptive: Exclude<ReturnType<typeof around>, string>;
-    if (typeof forth === "string") {
-      const back = around(-1);
-      if (typeof back === "string")
-        return Observation.format(forth, directions);
+    const forth: IAutoMovieResult<IAdaptiveWalk> = around(1);
+    let adaptive: IAdaptiveWalk;
+    if (!forth.success) {
+      const back: IAutoMovieResult<IAdaptiveWalk> = around(-1);
+      if (!back.success)
+        return {
+          success: false,
+          reason: AutoMovieSolidTraceObservation.format(forth.reason, directions),
+        };
       sense = -1;
-      adaptive = back;
-    } else adaptive = forth;
+      adaptive = back.value;
+    } else adaptive = forth.value;
 
     // Interpolate the accepted loop by length. Each spline plane then
     // determines its own point on the actual surface intersection.
-    const { points, distances } = adaptive;
+    const points: AutoMovieVector3Tuple[] = adaptive.points;
+    const distances: number[] = adaptive.distances;
     const length: number = distances.at(-1)!;
     let edge: number = 1;
-    const p0: Vec3[] = Array.from({ length: n }, (_, k: number): Vec3 => {
-      const target: number = (length * k) / n;
-      while (distances[edge]! <= target && edge + 1 < distances.length) edge++;
-      const share: number =
-        (target - distances[edge - 1]!) /
-        (distances[edge]! - distances[edge - 1]!);
-      return add(
-        points[edge - 1]!,
-        scale(sub(points[edge]!, points[edge - 1]!), share),
-      );
-    });
+    const p0: AutoMovieVector3Tuple[] = Array.from(
+      { length: n },
+      (_: unknown, k: number): AutoMovieVector3Tuple => {
+        const target: number = (length * k) / n;
+        while (distances[edge]! <= target && edge + 1 < distances.length)
+          edge++;
+        const share: number =
+          (target - distances[edge - 1]!) /
+          (distances[edge]! - distances[edge - 1]!);
+        return AutoMovieEngineSolidVector.add(
+          points[edge - 1]!,
+          AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.sub(points[edge]!, points[edge - 1]!), share),
+        );
+      },
+    );
 
     // Walked against `T0`, the points are read back in its order from the seed, so the parameter still increases along `n_part x n_host`.
-    const ordered: Vec3[] =
+    const ordered: AutoMovieVector3Tuple[] =
       sense === 1 ? p0 : [p0[0]!, ...p0.slice(1).reverse()];
     return {
-      law: AutoMovieEngineSolidTraceLaw.arc(ordered),
-      x: [start.s, start.phi, start.y, start.theta],
-      face: start.face,
+      success: true,
+      value: {
+        law: AutoMovieEngineSolidTraceLaw.arc(ordered),
+        x: [start.s, start.phi, start.y, start.theta],
+        face: start.face,
+      },
     };
   }
 }
@@ -453,20 +464,16 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
 const CLOSING: number = 1.25;
 
 /*
- * World-vector operations for the original tangent and predictor equations.
+ * One accepted adaptive walk round the loop, closed back at its start.
  */
-const { add, cross, dot, norm, scale, sub }: typeof AutoMovieEngineSolidVector =
-  AutoMovieEngineSolidVector;
-/*
- * World point or direction used by the original predictor.
- */
-type Vec3 = AutoMovieVector3Tuple;
-/*
- * Surface partials used to construct the intersection tangent.
- */
-type IJet = IAutoMovieSolidSurface.IJet;
+interface IAdaptiveWalk {
+  /*
+   * Accepted world points from the seed, ending again at the seed, mm.
+   */
+  points: AutoMovieVector3Tuple[];
 
-/*
- * The unchanged public meeting-point result.
- */
-type IPoint = IAutoMovieSolidIntersection.IPoint;
+  /*
+   * Accumulated chord distance at each point, from 0 to the loop's length, mm.
+   */
+  distances: number[];
+}

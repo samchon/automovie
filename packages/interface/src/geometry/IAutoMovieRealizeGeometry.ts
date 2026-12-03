@@ -18,7 +18,7 @@ export namespace IAutoMovieRealizeGeometry {
    * indirect framing and drawing callers. Only an explicit complete-processing
    * query refuses partial output; display never opts into that gate.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Renderable metre mesh; an explicit mesh recipe returns the same object,
      * while primitive and atlas recipes allocate geometry. Borrowed mesh
@@ -39,5 +39,5 @@ export namespace IAutoMovieRealizeGeometry {
      * false.
      */
     diagnostics: string[];
-  };
+  }
 }

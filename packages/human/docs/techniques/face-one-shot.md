@@ -2,7 +2,7 @@
 
 F1 tests named below belong to the original investigation. Recheck the captured skin and neighbouring parts on the current build before resuming a fit. [Human verification](../../../../.agents/skills/human/verification.md).
 
-The investigation that precedes one implementation batch for the whole head of the f1 figure: the skull's wall, the forehead and brows, the eyes with their lids, the cheeks, the nose, the mouth, the chin and jaw, the auricle, and how each of them meets its neighbours. [Every joint in one shot](joints-one-shot.md) holds the body's joints and the kernel's operators with their premises, and [Centres and courses](centres-and-courses.md) holds how a course follows a person. This note does not repeat them.
+The investigation that precedes one implementation batch for the whole head of the f1 figure: the skull's wall, the forehead and brows, the eyes with their lids, the cheeks, the nose, the mouth, the chin and jaw, the auricle, and how each of them meets its neighbours. [Every joint in one shot](joints-one-shot.md) holds the body's joints and the kernel's operators with their premises, and [Centres and paths](centres-and-paths.md) holds how a path follows a person. This note does not repeat them.
 
 **State of this note.** The face's fit queue runs in the fit tool. Nothing of the figure is changed: no family is stored in the figure, no node of the tree is declared, and no shared file but the Human package's barrel (seven export lines) is edited. What exists is the instrument, its readings, pure modules with unit tests and this plan; [State at the pause](#state-at-the-pause) lists it with what is unfinished and the first steps on resumption. Every statement carries how it was obtained, and what is not measured is said where it stands and collected under [Risks](#risks).
 
@@ -35,7 +35,7 @@ The head has no family. It is the top of the trunk family: level sections of a `
 | `trunk.eyes` | 792 to 826 (1572 to 1606) | -0.8 to 0.8 | 20 by 73 | 1.8 by about 2.3 | -X |
 | `trunk.chin` | 690 to 734 (1470 to 1514) | -0.8 to 0.8 | 33 by 41 | 1.4 by about 4 | 45 degrees up and back |
 
-Two things are parts. The nose is one family on a course along +X at 1,556 mm from 108 to 132 mm, joined by a port on a recorded loop with a recorded rail and four recorded depth profiles, with a cutter for each nostril. The ear is a plate, two tubes and a cutter (joints).
+Two things are parts. The nose is one family on a path along +X at 1,556 mm from 108 to 132 mm, joined by a port on a recorded loop with a recorded rail and four recorded depth profiles, with a cutter for each nostril. The ear is a plate, two tubes and a cutter (joints).
 
 The frame tree gives the head an origin at the bitragion midpoint with axes parallel to the thorax's, the nose a frame at subnasale and the ear one at tragion. No eye, mouth or mandible has a centre or a frame.
 
@@ -49,7 +49,7 @@ One instrument, tracked: `test/src/reference-conics/FamilyConicFace.ts`. It read
 | `--outer` | Only skin that sees the outside along one of 64 directions past the skin and both eyeballs, so the mouth's lining, the vestibules and the sockets are left out |
 | `--profile` | The front profile in a sagittal plane and its local extremes |
 | `--cast` | Parallel rays on a grid: how many times each enters the skin within a depth, and whether its first face stands within 15 degrees of it |
-| `--radial` | Rays square to a trial course: whether each meets the skin once, the star-shape of [Lofting](../../../../.agents/skills/3d-modeling/crafting/lofting.md#one-section-family) |
+| `--radial` | Rays square to a trial path: whether each meets the skin once, the star-shape of [Lofting](../../../../.agents/skills/3d-modeling/crafting/lofting.md#one-section-family) |
 | `--wedge` | The skin's turn across every fold of a plane cut, at 3, 6 and 12 mm |
 | `--stills` | The reference in clay with the rims and typed marks and lines over it |
 
@@ -136,11 +136,11 @@ At 6 mm either side of the fold's floor, in the plane named (tool `o-wedge-sagit
 
 f1 has no nasolabial fold and no upper lid crease as a fold: both are slopes under 15 degrees. The sulcus under the lower lip stands 4.9 mm behind the line from labrale inferius to pogonion (profile), inside Legan and Burstone's 4 +- 2 mm (source).
 
-### Star-shape of every candidate course
+### Star-shape of every candidate path
 
-A ray square to the course from a course point should meet the outer skin once. Counts are rays that meet it more often, by where they are.
+A ray square to the path from a path point should meet the outer skin once. Counts are rays that meet it more often, by where they are.
 
-| Part | Course tried | Folded rays | Where |
+| Part | Path tried | Folded rays | Where |
 | --- | --- | --- | --- |
 | Wall | Today's vertical line `x = 0` (`o-radial-wall-trunk.txt`) | 111 and 109; 11; a few | Ears; one station under the chin, 1,478 mm, phases -10 to 10 degrees; lid margins, nostrils |
 | Wall | Vertical through the head's origin, `x = 20` (`radial-wall-origin.txt`) | The same pattern, 15 at 1,478 | - |
@@ -149,7 +149,7 @@ A ray square to the course from a course point should meet the outer skin once. 
 | Eye | Through the globe's centre along endocanthion to exocanthion, `[-0.240, 0.194, 0.951]` (`o-radial-eye-canthal-left.txt`) | 143 of 5,929, all within the fissure's window, cover to 1.9 mm | The margins' own thickness; outside the fissure every ray meets the lids once |
 | Eye | Through the globe's centre along Z (`o-radial-eye-z-left.txt`) | 163, 78, 24 | The same and the lateral end |
 | Lips | The transverse line `[100, 1520.5, z]`, z to +-38 mm, phases -95 to 45 degrees (`o-radial-muzzle.txt`) | 76 of 10,857 | At 41 to 45 degrees, the nose's base, outside the lips |
-| Nose | Today's course along +X (`o-radial-nose-forward.txt`) | 122 and 122 | Both alae, stations 9 to 19, phases 96 to 140 degrees |
+| Nose | Today's path along +X (`o-radial-nose-forward.txt`) | 122 and 122 | Both alae, stations 9 to 19, phases 96 to 140 degrees |
 | Nose | From `[109, 1538, 0]` along subnasale to nasion (`o-radial-nose-frame.txt`) | 96 and 95 | Only the nostrils' cavities, stations 8 to 16 |
 | Nose | Vertical through `x = 110` (`o-radial-nose-vertical.txt`) | 108 and 104 | Only the nostrils' cavities |
 | Nose | Transverse through the alae (`o-radial-nose-transverse.txt`) | 531, 290, 281 | Almost everywhere |
@@ -163,14 +163,14 @@ Frames are `<region>.<view>.<pass>.png` of round `08-45-34`, each beside its `re
 
 | Part or connection | Kind | Today: representation, whose skin | Where its form lives | How its border is obtained | Defect seen (frame) | Cause, measured | Orthodox construction | Hypothesis: a function of |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Vault, scalp | Wall | Trunk hull, `trunk.head`, `trunk.head.back`, `trunk.crown` | Net grids | Net windows by station | Level lines across the back of the vault, px 180-330 x 150-330 of `head.left.clay` | Level stations 4.9 mm apart on a hull | One closed surface, pole on the scalp (Birn, source) | The head's course and frame |
+| Vault, scalp | Wall | Trunk hull, `trunk.head`, `trunk.head.back`, `trunk.crown` | Net grids | Net windows by station | Level lines across the back of the vault, px 180-330 x 150-330 of `head.left.clay` | Level stations 4.9 mm apart on a hull | One closed surface, pole on the scalp (Birn, source) | The head's path and frame |
 | Forehead, glabella, brow ridge | Wall with ridges | `trunk.face` | Net grid | The same | Brow reads as a soft step, px 250-650 x 330-380 of `head.front.clay` | A net 2.5 by 3.5 mm | Brow ridge as a named curve (Katina, source) | Head frame; the orbit's upper rim |
 | Temple, zygoma, cheek | Wall | `trunk.face`, `trunk.head` | Net grid | The same | Facets on the cheek's side, px 100-250 x 380-560 of `mouth.front.clay` and `eyes.front.clay` | One cast along -X at phases to 69 degrees: 1,539 grazing first faces | Cheek surfaces follow the skin's contour between the rings (Inspired 3D, source) | Head frame; zygion, gonion |
 | Orbit, lids, canthi | Sheet over a globe, with an opening | `trunk.eyes` | Net grid | Window 792 to 826 | A relief with no margin and no fissure, px 130-340 x 430-520 of `eyes.front.clay`; reference px 150-350 x 440-530 has both | 85 rays enter twice; margin 1.9 mm against a 1.8 by 2.3 mm net | A ring round the opening; lids ride the globe and pivot at its centre (MPFB2, source) | The globe's centre and the canthal line |
 | Fissure, lid margins | Opening | None | - | - | Absent | No operator | Edge of an opening (Katina's lid curves cross at the canthi) | Two margin phases about the canthal line |
 | Lid to cheek, lid to brow, medial hollow | Borders of the eye's unit | Inside `trunk.eyes` and `trunk.face` | Net grids | - | Smeared | Turns of 11 to 39 degrees under the net's spacing | Unit borders: orbicularis retaining ligament below, supratarsal fold above (Kirwan, source) | The orbit's rim, fixed in the head |
-| Nose: dorsum, sidewalls, tip, columella | Mound | `nose` family on a +X course | 20 fields, 3 nets | Recorded loop, rail, profiles | Straight flank, px 250-420 x 250-560 of `nose.low-oblique.clay` | The course's sections fold at the alae (244 rays) | Nine subunits bordered by ridges and valleys (Burget and Menick, source, abstract) | Nose frame: nasion, subnasale, pronasale |
-| Alae, alar groove, soft triangles | Shell with a fold | The same family; the groove a band's depth profile | Recorded profiles | Recorded | No wing, no groove; reference px 760-800 x 400-560 | As above; the groove is a strip's profile (joints) | The groove at the junction of lateral crus and lobule (source, snippet) | The nose's own lines along its course |
+| Nose: dorsum, sidewalls, tip, columella | Mound | `nose` family on a +X path | 20 fields, 3 nets | Recorded loop, rail, profiles | Straight flank, px 250-420 x 250-560 of `nose.low-oblique.clay` | The path's sections fold at the alae (244 rays) | Nine subunits bordered by ridges and valleys (Burget and Menick, source, abstract) | Nose frame: nasion, subnasale, pronasale |
+| Alae, alar groove, soft triangles | Shell with a fold | The same family; the groove a band's depth profile | Recorded profiles | Recorded | No wing, no groove; reference px 760-800 x 400-560 | As above; the groove is a strip's profile (joints) | The groove at the junction of lateral crus and lobule (source, snippet) | The nose's own lines along its path |
 | Nostrils, rims, sills | Opening | Cutter drawn in by its rim | Cutter family | Traced | A ledge, px 410-580 x 455-580 | A fixed-chord blend on 48 columns (joints) | Radial curves round the nostril | The nostril's axis in the nose frame |
 | Nose to forehead, cheek, lip | Mound's border | Port band | Recorded | Recorded | Collar lines px 380-480 x 620-760 | A strip between unshared curves (joints) | Lateral aesthetic line, alar crease, sill (Kirwan) | A surface through nasion, alar bases, subnasale in the head frame |
 | Upper lip, philtrum, cupid's bow | Roll on a ring | `trunk.mouth`, `trunk.face` | Net grid | Window 722 to 758 | A level slab, facets, px 180-750 x 330-470 of `mouth.front.clay`; reference bow px 380-520 x 400-470 | Net 1.8 by 2.9 mm; the edge is a ridge of 42 degrees | Ring of orbicularis oris; philtrum ridges and labial seal as named curves (Katina) | The muzzle line through both modioli |
@@ -178,7 +178,7 @@ Frames are `<region>.<view>.<pass>.png` of round `08-45-34`, each beside its `re
 | Lips' line, corners | Opening between two sheets | None: a slot of the net, px 180-750 x 470-530 | Net grid | - | Straight level slot; the reference's line is bowed with corners at px 190 and 720 | Two sheets in contact, air 0 to 1.2 mm: one height a ray | The skin opens along the contact line (the package's `IAutoMovieHumanMouthExpression`) | The line's phase about the muzzle line; maxilla and mandible |
 | Labiomental sulcus | Fold | `trunk.chin`, `trunk.mouth` | Net grids | - | Present, soft | 58 degrees within 6 mm on a 1.4 to 1.8 mm net | Unit border between lower lip and chin (Kirwan) | The lips' lower border |
 | Chin, jaw line, jaw angle | Wall on the mandible | Hull, `trunk.chin`, `trunk.collar` | Net grids | - | Close to the reference in `head.left.clay`, `head.front.clay` | - | Mandible curve, a ridge across the lower jaw (Katina) | Mandible frame |
-| Floor under the jaw, head to neck | Sheet between two frames | Level sections | Hull and `trunk.collar` | - | A level line under the jaw (joints) | A level floor in level sections: one station folds, 11 rays | Neck as its own column (joints) | The neck's course continued into the head |
+| Floor under the jaw, head to neck | Sheet between two frames | Level sections | Hull and `trunk.collar` | - | A level line under the jaw (joints) | A level floor in level sections: one station folds, 11 rays | Neck as its own column (joints) | The neck's path continued into the head |
 | Auricle: rim, scapha, antihelix, bowl, tragus, lobule | Folded sheet | Plate, tubes, cutter | Families and traces | Traced | Hook px 520-560 x 260-390 of `ear.left.clay`, shards, saw-toothed lobule | Tubes on a plate (joints) | One surface for the ear's centre, detail radiating (Inspired 3D) | The ear's frame and plane |
 | Ear's root | Mound with a fold | Traced merge | - | Traced | joints | joints | - | Kept by the joints batch |
 | Globe in its socket | Rigid part in contact | None | - | - | None in the figure | - | A sphere under the lids (UMBC, MPFB2) | The globe's centre |
@@ -188,12 +188,12 @@ Frames are `<region>.<view>.<pass>.png` of round `08-45-34`, each beside its `re
 
 | Repeated cause | Rows | One answer |
 | --- | --- | --- |
-| A form that folds back, or two sheets in contact, is carried as one height a ray | Lids, fissure, lips' line, nostrils, auricle | The part is a family on a course it is star-shaped about, and its opening is a cut by a cutter on the opening's own axis whose rim is a fold of stated radius |
-| A line the eye reads (a margin, the lips' line, a vermilion edge, the alar groove) lies across a net coarser than the line is sharp | Lids, lips, alae, labiomental sulcus | The family's course runs along those lines, so each is a longitudinal control curve: an outline, an inflection line or a declared crease |
+| A form that folds back, or two sheets in contact, is carried as one height a ray | Lids, fissure, lips' line, nostrils, auricle | The part is a family on a path it is star-shaped about, and its opening is a cut by a cutter on the opening's own axis whose rim is a fold of stated radius |
+| A line the eye reads (a margin, the lips' line, a vermilion edge, the alar groove) lies across a net coarser than the line is sharp | Lids, lips, alae, labiomental sulcus | The family's path runs along those lines, so each is a longitudinal control curve: an outline, an inflection line or a declared crease |
 | One cast direction serves a window that turns through 138 degrees | Cheeks, flanks of the nose | The wall is fitted to the skin itself; what relief remains is moved along its own region's normal |
 | A part has no centre and no frame | Eyes, mouth, mandible | Centres first: the globe's centre and canthal line, the modioli, the condylar line, each in the head's frame |
 | A border is recorded, or is a window in the trunk's stations | Nose's loop and profiles, every net window | The border is the host's skin cut by a surface fixed in the head's frame through published landmarks |
-| A level section meets a level floor | Floor under the jaw | The head's wall on the neck's course, to which that floor stands at 17 degrees |
+| A level section meets a level floor | Floor under the jaw | The head's wall on the neck's path, to which that floor stands at 17 degrees |
 
 ## Centres and frames
 
@@ -203,14 +203,14 @@ All in the head's frame, each placed from published measures. f1's values are th
 | --- | --- | --- | --- |
 | Head origin | Bitragion midpoint | `[20, 1563, 0]` (code; tragion read at the tragus's crest) | Exists |
 | Frankfort axes | From tragion and the skin's orbitale | Not measured: the lid to cheek valley `[103.4, 1579.8, 31]` stands 9 degrees above the level through tragion | See [Risks](#risks) |
-| Neck and head course | The line from the neck's base centre through the head's origin, continued to the crown | Leans 17.2 degrees forward (joints: 0.31 mm a millimetre) | joints |
-| Ring to the neck | The plane square to that course through the cervical point, the corner of the floor under the jaw and the neck's front (Legan and Burstone's C) | Station -71 from the origin | Tool: the front reach starts to grow at station -70 |
+| Neck and head path | The line from the neck's base centre through the head's origin, continued to the crown | Leans 17.2 degrees forward (joints: 0.31 mm a millimetre) | joints |
+| Ring to the neck | The plane square to that path through the cervical point, the corner of the floor under the jaw and the neck's front (Legan and Burstone's C) | Station -71 from the origin | Tool: the front reach starts to grow at station -70 |
 | Globe centre | Interpupillary breadth apart; corneal apex a Hertel distance ahead of the lateral orbital rim; radius half the axial length | `[90.8, 1594.0, 31.5]`, radius 15.1 (the reference's eyeball is 30 mm across) | Interpupillary 61.7 +- 3.6 (ANSUR II women); Hertel 15.4 (white women); axial 23.5 (sources) |
 | Canthal line | Through the globe's centre along endocanthion to exocanthion | Direction `[-0.240, 0.194, 0.951]`: 11.5 degrees up, 14 degrees back | Fissure 29.7 +- 1.6 by 11.6 +- 1.0 mm (Gao 2025); tilt 4.1 degrees (Rhee, via Faderani) |
 | Muzzle line | The transverse line through the incisors' front, which stands the lips' margin tissue behind stomion; it reaches each side to cheilion's station | `[100.65, 1522, z]` by the rule; measured star-shaped at `[100, 1520.5, z]`; cheilion `[104.3, 1519.3, 22.1]` | Tissue 12.0 and 13.5 mm at the upper and lower lip margins (Hona and Stephan 2024); modiolus (snippet, provisional) |
 | Mandible frame | Origin the midpoint of the condylar line, Z along it | Not placed | Opening is about 24 degrees of rotation with translation, 17.2 of 51.2 mm pure hinge (Woelfel 2014) |
 | Nose frame | Origin subnasale, Y to nasion | Exists | Farkas |
-| Nostril axis | From the nostril's mouth up the vestibule, in the nose frame | Today's cutter course | Exists |
+| Nostril axis | From the nostril's mouth up the vestibule, in the nose frame | Today's cutter path | Exists |
 | Ear frame | Origin tragion, Y the long axis, Z the plane normal | Exists | - |
 
 ### Landmarks and where each definition is read
@@ -235,19 +235,19 @@ No definition enters a law from recall. A landmark marked provisional keeps the 
 
 ### The head's wall
 
-One family, `head`, on the neck and head course from the ring at the cervical point to the crown, sections square to the course, `bilateral`, fitted to the skin itself with the eyes', the nose's, the lips' and the ears' skin left out by their dividing surfaces. It owns the vault, the forehead with the brow ridges, the temples, the zygomatic mass and the cheeks, the chin, the jaw line and angle, and the floor under the jaw, and it runs on beneath every part that sits on it. A brow ridge and a zygomatic prominence that the wall's fields miss are reliefs, each moved along its own region's normal.
+One family, `head`, on the neck and head path from the ring at the cervical point to the crown, sections square to the path, `bilateral`, fitted to the skin itself with the eyes', the nose's, the lips' and the ears' skin left out by their dividing surfaces. It owns the vault, the forehead with the brow ridges, the temples, the zygomatic mass and the cheeks, the chin, the jaw line and angle, and the floor under the jaw, and it runs on beneath every part that sits on it. A brow ridge and a zygomatic prominence that the wall's fields miss are reliefs, each moved along its own region's normal.
 
-Basis: about this course no station folds under the jaw, where the level sections fold at one (tool). The course is straight at rest; the head's joint centre lies on it, 71 mm above the ring, so a nodded head is a turn of this course at that centre and the skin between the ring and the skull's base takes the turn's own weights.
+Basis: about this path no station folds under the jaw, where the level sections fold at one (tool). The path is straight at rest; the head's joint centre lies on it, 71 mm above the ring, so a nodded head is a turn of this path at that centre and the skin between the ring and the skull's base takes the turn's own weights.
 
 Symmetry: a `bilateral` family is fitted as one half with its front and back extremes on the median plane and reflected.
 
 ### The ring to the neck
 
-The joints batch makes the neck a family whose top is "the head's skin cut by the plane square to the neck's course through the head's origin". Drawn on the reference, that plane leaves the head through the upper lip and the occiput. The ring moves down the same course to the cervical point: below it every section holds the neck alone (reach 44.2 to 63.2 mm at station -72), above it the jaw enters. The neck and the head keep one course there, so the two families share one ring as equal ends of a continuation. The ring, the neck and the continuation stay the joints batch's; the head's wall above the ring is this batch's.
+The joints batch makes the neck a family whose top is "the head's skin cut by the plane square to the neck's path through the head's origin". Drawn on the reference, that plane leaves the head through the upper lip and the occiput. The ring moves down the same path to the cervical point: below it every section holds the neck alone (reach 44.2 to 63.2 mm at station -72), above it the jaw enters. The neck and the head keep one path there, so the two families share one ring as equal ends of a continuation. The ring, the neck and the continuation stay the joints batch's; the head's wall above the ring is this batch's.
 
 ### Three openings, one construction
 
-The eye, the mouth and the nostril are the same construction: a family on the line its skin is star-shaped about, whose course runs along the lines the eye reads, and an opening cut out of it by a `diff` on a declared loop, whose rim is a fold of stated radius. Only the cutter's wall inside the host is kept, and that wall is the lid margin, the lip's inner face or the nostril's wall.
+The eye, the mouth and the nostril are the same construction: a family on the line its skin is star-shaped about, whose path runs along the lines the eye reads, and an opening cut out of it by a `diff` on a declared loop, whose rim is a fold of stated radius. Only the cutter's wall inside the host is kept, and that wall is the lid margin, the lip's inner face or the nostril's wall.
 
 **The loop is declared, never traced.** Each opening's loop is a curve the part's own law generates on the part's chart: the two margin phases about the canthal line, the lips' line about the muzzle line, the nostril's rim in the nose's chart. The cutter is that curve carried inward along the opening's axis, so one owner supplies the loop to both surfaces. Read in the engine: `AutoMovieEngineConstructionSharedLoop.create` serves a `diff` as it serves a `merge` (it keeps the part `inside`, and the width laws take `diff`), and the loop is `IAutoMovieConstructionPort.ILoop`, an ellipse on the host face's chart with one share a column joined by a periodic cubic, one C2 curve. The made case `test_construction_operator_pointed_cut` was run red first in the paused session; its file is not in the repository, so this is that session's record:
 
@@ -270,7 +270,7 @@ The upper arc is fixed in the head and the lower arc in the mandible, with the m
 
 Symmetry: the family crosses the median plane; its control curves are even functions of the station, fitted on stations from the median to +Z and reflected, and its section at station 0 is the shared median curve.
 
-**Nose.** One family, `nose`, on a course parallel to subnasale to nasion inside the nose, from under the columella's base to above nasion, sections square to it, `bilateral`. The dorsum and the columella are its front outline, the sidewalls and alae its side outline, the alar groove an inflection line. No ala is a family: on this course only the nostrils' cavities fold (tool). Each nostril is cut by its cutter as today, with the rim's radius as the fold's width (joints).
+**Nose.** One family, `nose`, on a path parallel to subnasale to nasion inside the nose, from under the columella's base to above nasion, sections square to it, `bilateral`. The dorsum and the columella are its front outline, the sidewalls and alae its side outline, the alar groove an inflection line. No ala is a family: on this path only the nostrils' cavities fold (tool). Each nostril is cut by its cutter as today, with the rim's radius as the fold's width (joints).
 
 ### How the parts meet
 
@@ -313,7 +313,7 @@ The joints batch makes the plate one sheet with its root join. Its lateral face'
 
 | Row of the joints note | Owner now |
 | --- | --- |
-| Nose and alae: the alae as two new families | This batch, changed: no alar family; one nose family on the nose frame's course |
+| Nose and alae: the alae as two new families | This batch, changed: no alar family; one nose family on the nose frame's path |
 | Nose's shared-loop join, nostril cuts | This batch |
 | Ear ridges and bowl as nets on the plate | This batch (the nets); the plate as one sheet and the root join stay with the joints batch |
 | Lids, lips, mouth corner (out of the joints inventory) | This batch |
@@ -326,7 +326,7 @@ Read in `AutoMovieHumanConicSection.ts` (code, lines 20 to 231). A section is on
 
 So the lips' line cannot be a crease of the layout, and the risk this note carried is settled: at rest the line is a groove, a feature run of an inflection, a concave floor and an inflection on the `lips` layout, its floor where the two lips meet and its two inflections one rim radius either side. The reference's line is no wider than its mesh shows (air 0.0 to 1.2 mm), and the generated net draws it today as a notch turning 107 degrees within 6 mm. The two vermilion edges are convex feature lines of the same layout. The lids need no crease: with the fissure cut out, the sheet's lines are the upper lid's sulcus and the lid to cheek valley, each a groove of `inflected`, and the two margins are the cutter's rim.
 
-| Family | Sections at 1 mm | Rays that meet the outer skin once (the layout's premise, star-shape) | Longitudinal lines, as phases about the course on f1 |
+| Family | Sections at 1 mm | Rays that meet the outer skin once (the layout's premise, star-shape) | Longitudinal lines, as phases about the path on f1 |
 | --- | --- | --- | --- |
 | `eye` | 49, stations -24 to 24 from the globe's centre | Every ray outside the fissure's window; inside it 143 rays cross the margins' own thickness, which the cutter removes | Margins at the fissure's edges, phases -40 to 16 degrees at the widest; sulcus above, valley below |
 | `lips` | 77, stations -38 to 38 | 10,781 of 10,857; the rest at 41 to 45 degrees, the nose's base, outside the wedge | Subnasale 38.7 degrees, labrale superius 20.6, the line 0, labrale inferius -28.2, sublabiale -63.1 (arithmetic on the median landmarks about `[100.65, 1522]`, not a tool reading) |
@@ -341,9 +341,9 @@ How many of those sections are admitted chains in the layout is the fit tool's p
 | Upper lid's sulcus; lid to cheek valley | Past each canthus | Each narrows from the canthus to a remainder and runs on to the family's end at the orbit cylinder's end, 1.5 mm past endocanthion and 4.5 mm past exocanthion on f1. On f1 they turn 11 to 21 degrees, so the remainder is under the reading's step |
 | Alar groove | It does not end: above the ala it runs on as the valley between the nose's flank and the cheek to the medial canthal hollow (turns at 6 mm: 71 and 77 at the ala, 45 at 1,560, 16 at 1,570, 31 at 1,580, 35 at 1,590) | One line over the nose's whole domain, narrowing to its least at 1,570 and leaving the domain at nasion's level and at subnasale's |
 | Dorsum, columella, the nose's breadth | Outlines, no groove | - |
-| Philtrum; cupid's bow | Not lines along the course | The upper lip's radius and the upper edge's phase as functions of the station |
+| Philtrum; cupid's bow | Not lines along the path | The upper lip's radius and the upper edge's phase as functions of the station |
 
-The made case on the lips' own layout is `test_human_conic_groove_tip`: a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the course (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the course (`ITip.centre`) fails it.
+The made case on the lips' own layout is `test_human_conic_groove_tip`: a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the path (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the path (`ITip.centre`) fails it.
 
 ### Each declaration's premises against today's values
 
@@ -351,17 +351,17 @@ Premises are those of the joints note's operator table, taken there from the int
 
 | Declaration | Premise | Value today | What makes it hold |
 | --- | --- | --- | --- |
-| `head`, `eye`, `lips`, `nose` families | Every section star-shaped about the course, between stations as well | Measured on the reference: see the star-shape table | The courses above |
+| `head`, `eye`, `lips`, `nose` families | Every section star-shaped about the path, between stations as well | Measured on the reference: see the star-shape table | The paths above |
 | `lips` at the line | A section's notch must keep a margin from the ray | The two sheets lie along the ray: air 0 to 1.2 mm | The closed surface carries a crease at the line and no notch; the faces behind it are the cutter's wall |
 | Each `merge` with `loop` | Loop within `tolerance` of the part's face | Not readable: no family exists | Complementary clips of one surface, as the joints note's rule |
-| The same | `one kept side` | Not readable | Each part's course starts inside the wall |
+| The same | `one kept side` | Not readable | Each part's path starts inside the wall |
 | The same | Fold radius under both surfaces' radii; `cleft` under 3.0 rad | Largest turn 82 degrees (1.43 rad) | - |
 | `nose` on wall and lips | The loop crosses from one host face to the next | Not read | The mixed join's scenario 6 (joints) |
 | `fissure`, nostril `diff` with `loop` | The loop one C2 curve with a positive share at every column | A pointed lens is refused, a lens with 3 mm ends admitted (made case) | Rounded ends |
 | The same | Loop within `tolerance` of the cutter's face; one kept side | Exact by construction in the made case | The cutter is the loop's curve carried inward |
 | The same | Fold width positive; rails placed, blend unfolded | Admitted at 0.5 mm on a plane; on a lid over a globe not read | Rim radius under the sheet's radius of curvature |
 | Today's nostril `diff`, traced | A closed loop near the seed, transversal all round | Admitted on 48 columns, 128 refused by the triangulation (joints) | Replaced by the declared loop |
-| Continuation at the ring | Equal-order ends share a ring | Not read | One course, one plane (joints batch) |
+| Continuation at the ring | Equal-order ends share a ring | Not read | One path, one plane (joints batch) |
 
 ## The lists
 
@@ -370,7 +370,7 @@ Premises are those of the joints note's operator table, taken there from the int
 | Change | Module |
 | --- | --- |
 | Frames `eye`, `mouth`, `mandible` and the Frankfort axes; points for the globe's centre, canthi, modioli, cervical point | `AutoMovieHumanF1Frames`, `AutoMovieHumanF1Placing`, `AutoMovieHumanF1Landmarks` |
-| Families `head`, `eye`, `lips`, `nose` (new course), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `AutoMovieHumanF1Nose` rewritten |
+| Families `head`, `eye`, `lips`, `nose` (new path), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `AutoMovieHumanF1Nose` rewritten |
 | The trunk ends at the neck's base | Joints batch |
 | The tree: four shared-loop joins a side or median, three cuts, the continuation | `AutoMovieHumanF1.constructionFrom`, edited by the joints worker's hand or after its batch, by agreement in the logs |
 | Priors, each with its source in its comment: lid thickness, margin radius, rest gap of the lips, nostril rim radius, orbit semi-axes, modiolus offsets | A new `AutoMovieHumanF1FacePriors` |
@@ -389,7 +389,7 @@ One at a time, after the joints queue; costs scaled from the joints note's one t
 | Auricle's lateral nets | One net family | 20 min |
 | Brow and zygoma reliefs on the new wall | Two windows | 10 min |
 
-The fit tool needs each part declared with its clip. `FamilyConicBody.ts` is held by the joints worker; the head's declarations are `FamilyConicHeadParts.build` (courses, domains, layout kinds, complementary clips), adapted to the tool's `IPart` once the joints worker exports it.
+The fit tool needs each part declared with its clip. `FamilyConicBody.ts` is held by the joints worker; the head's declarations are `FamilyConicHeadParts.build` (paths, domains, layout kinds, complementary clips), adapted to the tool's `IPart` once the joints worker exports it.
 
 The queue, in order, to start when the joints queue is idle (`joints-batch-20261117/queue.log`), each run named in the progress log before it starts. From `test/`, after `pnpm conic:build`; the part names are those of `FamilyConicHeadParts`, and the exact flags of a head part stand on the exported `IPart` and are completed then:
 
@@ -397,7 +397,7 @@ The queue, in order, to start when the joints queue is idle (`joints-batch-20261
 | --- | --- | --- |
 | 1 | `node .shots/esbuild/FamilyConicBody.cjs lips --precheck`, then `eye`, `nose`, `head` | For every 1 mm section of the part's clipped skin: whether it is an admitted chain on the part's layout, with the station and the layout's own refusal where it is not. No fit runs before all four are read |
 | 2 | `node .shots/esbuild/FamilyConicBody.cjs head` | The wall, about 290 sections |
-| 3 | `node .shots/esbuild/FamilyConicBody.cjs nose` | 62 sections on the new course |
+| 3 | `node .shots/esbuild/FamilyConicBody.cjs nose` | 62 sections on the new path |
 | 4 | `node .shots/esbuild/FamilyConicBody.cjs eye` | 49 sections, +Z only |
 | 5 | `node .shots/esbuild/FamilyConicBody.cjs lips` | Stations from the median to cheilion, reflected |
 | 6 | `node .shots/esbuild/FamilyConicBody.cjs head --wall=stored --refit-reliefs=head.brow,head.zygoma` | The two reliefs on the fitted wall |
@@ -425,9 +425,9 @@ One run (`FamilyConicFace.ts --contours --outer`, tool `o-contours.txt`), +Z and
 
 The lips' line is level within 0.6 mm to station 12 and falls 2.5 mm to the corner, drawing back from 12.8 to 4.2 mm ahead of the mouth's line. The upper lip's crest stands lowest at the median (7.9 at station 2), highest at station 8 (11.7), and falls to the corner: a bow whose crest lies 8 mm from the median. The row at station 22 reads the corner itself and its upper crest is not a lip's.
 
-**Nose**, in the nose's frame (course from `[111.6, 1545.0, 0]` along subnasale to nasion, 60.7 mm): stations from subnasale's level.
+**Nose**, in the nose's frame (path from `[111.6, 1545.0, 0]` along subnasale to nasion, 60.7 mm): stations from subnasale's level.
 
-| Station | Median outline ahead of the course | Sharpest valley on +Z: ahead, from the median plane, turn |
+| Station | Median outline ahead of the path | Sharpest valley on +Z: ahead, from the median plane, turn |
 | --- | --- | --- |
 | 0 | 8.4 | - |
 | 8 | 18.7 | 6.8, 9.4, 59 |
@@ -472,17 +472,17 @@ Read by a research subagent; the status of each source is its own (full text rea
 | Margins' arc over the fissure's chord | Upper 1.32 to 1.35, lower 1.10 to 1.12 (from Gao 2025's arcs and widths) | Not read |
 | Philtral crests' spacing over mouth width | 0.245 to 0.26 in four groups (FaceBase, Jayaratne 2013) | The upper lip's forward crest is highest at station 8 of a half width of 22.1, which is the lip's fullness and not the vermilion's peak: not comparable |
 | Lip heights: ls to sto, sto to li, sn to sto, sto to sl, ch to ch | 7.4 (1.4), 8.5 (1.9), 20.5 (2.5), 17.6 (2.3), 48.1 (3.5) mm, white women 20 to 40 (FaceBase) | 8.5, 10.0, 16.0 (arithmetic on the median landmarks), 18.4, 44.2 |
-| Cupid's bow depth; the vermilion border's course; the lips' line's shape | Not found as numbers anywhere | The line level within 0.6 mm over the middle 24 mm, 2.5 mm lower at the corner |
+| Cupid's bow depth; the vermilion border's path; the lips' line's shape | Not found as numbers anywhere | The line level within 0.6 mm over the middle 24 mm, 2.5 mm lower at the corner |
 | Nose: n to sn, sn to prn, their ratio | 54.7 (3.9), 20.2 (1.9), 0.37 (FaceBase women) | 60.7, 24.7, 0.41 |
-| Dorsum's shape; columella to lobule; alar groove's course | Conventions in reviews only, no measured population | The median outline falls in a nearly straight line from the tip to nasion |
+| Dorsum's shape; columella to lobule; alar groove's path | Conventions in reviews only, no measured population | The median outline falls in a nearly straight line from the tip to nasion |
 
 What the published shapes allow, and so the three laws' forms, decided together:
 
 | Law | Frame | From published shape | From the person | Stays on f1 alone |
 | --- | --- | --- | --- | --- |
 | Eye | Level, about the pupil's centre; the result is turned into the eye's frame by the canthal tilt | The upper margin as Shin's radial profile scaled by MRD1; the lower margin's profile by ratio scaled by MRD2; the canthi's heights below the pupil | Fissure length and height (inputs today), the tilt | Where the lid leaves the globe's sphere toward the medial canthus |
-| Lips | The mouth's frame | Crest spacing a quarter of the mouth's width; the four lip heights | Mouth width, the two vermilion heights (inputs today) | The bow's depth, the edges' course between crest and corner, the line's fall to the corner |
-| Nose | The nose's frame | Height, protrusion and their ratio | The three nose inputs | The dorsum's line, the columella's, the groove's course |
+| Lips | The mouth's frame | Crest spacing a quarter of the mouth's width; the four lip heights | Mouth width, the two vermilion heights (inputs today) | The bow's depth, the edges' path between crest and corner, the line's fall to the corner |
+| Nose | The nose's frame | Height, protrusion and their ratio | The three nose inputs | The dorsum's line, the columella's, the groove's path |
 
 Each row's last column is shape no source gave. It enters as f1's own curve in the part's normalised coordinates and is marked estimated, to be checked on the other references before it is called a law. None of the three laws is rewritten yet; the eye's module keeps its provisional mark.
 
@@ -514,7 +514,7 @@ The lower margin agrees with the published shape within 0.05 from 225 to 315 deg
 | Upper edge's crest | Station 5.5 | Not readable: the upper lip's most forward point peaks at station 8, which is the lip's fullness |
 | Edges from the crest to the corner | Fall to the line | Not readable: the forward points stay 4 to 9 mm off the line to the corner |
 
-**Nose.** The law gives the tip from the three lengths by the law of cosines and joins it to subnasale and to nasion by straight lines, a convention stated as one. With f1's lengths (60.7, 24.7, 46.6 by arithmetic on its landmarks) the tip stands 17.5 mm above subnasale and 17.4 ahead of the line; f1's outline, read ahead of a course 8.35 mm behind that line, is 17.25 ahead at stations 16 to 20. The straight dorsum stands 1.1 mm ahead of f1's at station 32, 1.9 at 40 and 2.1 at 48: f1's dorsum is slightly hollow. The straight columella stands 2.4 mm behind f1's at station 8: the lobule is fuller than a line. With the mode's rule corrected (the valley lateral of the nostril's rim), the alar groove reads 58, 75 and 73 degrees at stations 8, 12 and 16, 17.9 to 18.7 mm from the median plane, and runs on upward as tabled above; no law gives its course.
+**Nose.** The law gives the tip from the three lengths by the law of cosines and joins it to subnasale and to nasion by straight lines, a convention stated as one. With f1's lengths (60.7, 24.7, 46.6 by arithmetic on its landmarks) the tip stands 17.5 mm above subnasale and 17.4 ahead of the line; f1's outline, read ahead of a path 8.35 mm behind that line, is 17.25 ahead at stations 16 to 20. The straight dorsum stands 1.1 mm ahead of f1's at station 32, 1.9 at 40 and 2.1 at 48: f1's dorsum is slightly hollow. The straight columella stands 2.4 mm behind f1's at station 8: the lobule is fuller than a line. With the mode's rule corrected (the valley lateral of the nostril's rim), the alar groove reads 58, 75 and 73 degrees at stations 8, 12 and 16, 17.9 to 18.7 mm from the median plane, and runs on upward as tabled above; no law gives its path.
 
 So the three laws agree with f1 where a published shape or a closed form stands behind them (the lower lid's middle, the lips' line, the nose's tip) and miss it where only a convention or another population's shape does (the upper lid's ends, the dorsum, the columella). Those stay inputs of the person.
 
@@ -557,7 +557,7 @@ Published sizes for the auricle as a whole: length 59.4 (3.9), breadth 33.2 (2.8
 | A loop as a face's skin cut by a declared surface | Human: `AutoMovieHumanSkinCutLoop.shares`; its made case `test_human_skin_cut_loop` is not in the repository | A plane cut by a cylinder of radius 20 about a line tilted 0.6 rad: the shares against a circle are `1 / sqrt(cos^2 c cos^2 t + sin^2 c)`; a cylinder one hundredth wider must be missed; a ray out of reach and a centre outside are refused. It gives a loop's shares at the columns; the curve between columns is the engine's cubic |
 | A `diff` on a declared loop for an opening with two ends | Engine: exists | Run in the paused session, its file not in the repository: `test_construction_operator_pointed_cut`, red on its first run (the pointed lens refused, where this note first expected it admitted), green with the pointed lens expected refused and the rounded lens admitted on closed-form rails. No engine change is needed |
 | The same `diff` realized through `AutoMovieEngineSolidBody.merge` and drawn | Engine | The rounded lens cut from a plane face: a two-manifold whose only free edges lie on reported boundaries, as the mixed join's sixth scenario reads a merge. Not written yet |
-| A family that crosses its own plane of symmetry along the course, fitted on half its stations | Fit tool: `FamilyConicFit.fit` with `even`, its cardinals on the knots reflected across the median; `FamilyConicFit.mirror`; `IPart.even` | `test_recovery_fitting_even_family`: a made spindle of ellipses even in the station, fitted on 0 to 20 mm and reflected, has zero slope at the median and the stored family reads every row with the fit's own misfit. Red with `even` a no-op (the reflected half-fit read the rows differently), green after |
+| A family that crosses its own plane of symmetry along the path, fitted on half its stations | Fit tool: `FamilyConicFit.fit` with `even`, its cardinals on the knots reflected across the median; `FamilyConicFit.mirror`; `IPart.even` | `test_recovery_fitting_even_family`: a made spindle of ellipses even in the station, fitted on 0 to 20 mm and reflected, has zero slope at the median and the stored family reads every row with the fit's own misfit. Red with `even` a no-op (the reflected half-fit read the rows differently), green after |
 | A relief moved along a direction that is a field of the window, not one constant | Human | A net on a made cylinder moved along the local normal: a height of 1 mm stands 1 mm off the wall at every phase. A package change, its own pull request; not written yet |
 | The instrument's paired landmarks by rule (canthi, cheilion, alar base) | Tool, this note's `FamilyConicFace.ts` | - |
 
@@ -582,7 +582,7 @@ Steps 1 and 2 are written in new files. `AutoMovieHumanF1Frames`, `AutoMovieHuma
 
 ### Wiring
 
-What exists in new files, and the edits to shared files this note asks for in the joints worker's window. *Made 2026-11-29*: the landmarks, the `eye` and `mouth` frames and their rigidity, read by `FamilyConicFace.ts --landmarks --outer` (on the default skin the lips' rule finds no rim between the lips; on the outer skin it does). The mandible's frame, the auricle's root surface and the courses wait for their own rows.
+What exists in new files, and the edits to shared files this note asks for in the joints worker's window. *Made 2026-11-29*: the landmarks, the `eye` and `mouth` frames and their rigidity, read by `FamilyConicFace.ts --landmarks --outer` (on the default skin the lips' rule finds no rim between the lips; on the outer skin it does). The mandible's frame, the auricle's root surface and the paths wait for their own rows.
 
 | New file | Holds | Read by |
 | --- | --- | --- |
@@ -603,7 +603,7 @@ Two export lines were added to `packages/human/src/index.ts` for the two modules
 | `AutoMovieHumanF1Placement.RIGID` | Made: `eye` and `mouth`, until a face rig turns them |
 | `AutoMovieHumanF1Placing.POINTS`, for the mandible | Two more points on +Z: `tragusPosterior`, the posterior margin of the tragus, and `tragusCentre`. With `exocanthion` they give Beyron's hinge point, `AutoMovieHumanF1FacePriors.BEYRON_MM` ahead of `tragusPosterior` on the line from `tragusCentre` to `exocanthion`; the `mandible` frame takes the midpoint of that point and its twin as origin and the line between them as Z. The instrument has no rule for the two tragus points yet |
 | The auricle's root surface | Not declared anywhere: `FamilyConicDivide.ts` holds the armscye, the hand's, the foot's and the hip's surfaces only, and the joints note gives it in words (the head's skin cut by a surface fixed in the skull's frame through the otobasia). The head's complement check needs it as one more signed measure with the wall on one side and the plate on the other, in `FamilyConicDivide.ISurface`'s shape, so that `FamilyConicHeadParts.build` reads it with the opposite sign for the wall |
-| `AutoMovieHumanF1Placing.COURSES`, `DIRECTIONS` | Courses `head`, `eye`, `lips` and the new `nose` course with their `up` directions, when their families are stored |
+| `AutoMovieHumanF1Placing.PATHS`, `DIRECTIONS` | Paths `head`, `eye`, `lips` and the new `nose` path with their `up` directions, when their families are stored |
 
 ### The one test round
 
@@ -631,7 +631,7 @@ What exists:
 | Kind | Path | State |
 | --- | --- | --- |
 | Instrument | `test/src/reference-conics/FamilyConicFace.ts`: `--components`, `--profile`, `--cast`, `--radial`, `--wedge`, `--stills`, `--landmarks`, `--divides`, `--margins`, `--contours`, with `--outer` and `--mesh=trunk` | Compiles; every mode was run except the last patch's two additions (the level-frame margins and the corrected groove rule), which were run once |
-| Part declarations | `test/src/reference-conics/FamilyConicHeadParts.ts` | Head, nose, eye, lips: course centres, domains, layout kinds, clips and an exact membership rule |
+| Part declarations | `test/src/reference-conics/FamilyConicHeadParts.ts` | Head, nose, eye, lips: path centres, domains, layout kinds, clips and an exact membership rule |
 | Readings | `packages/human/.shots/face-one-shot-20261117/`: `o-*.txt` on the reference's outer skin, `g-*.txt` on the stored trunk family's loft, the stills | `o-contours.txt`, `o-divides-ruled.txt`, `o-margins.txt` are the latest |
 | Human modules | `src/generation/AutoMovieHumanF1FacePriors.ts`, `...FaceCentres.ts`, `...EyeLaw.ts`, `...LipsLaw.ts`, `...NoseLaw.ts`; `src/generation/AutoMovieHumanSkinCutLoop.ts` | Compile; nothing in the figure reads them |
 | Tests | `test_recovery_fitting_even_family`, `test_human_conic_groove_tip` | Green. The paused session's `test_construction_operator_pointed_cut`, `test_human_f1_face_centres`, `test_human_skin_cut_loop`, `test_human_head_parts_complement`, `test_human_f1_eye_law` and `test_human_f1_lips_nose_law` are not in the repository |
@@ -647,32 +647,32 @@ Unfinished:
 | The tree, the shared round | Not started; they wait for the joints batch |
 | Wiring requests | Written above; none made |
 
-*Read 2026-11-29*, the queue's first command (`FamilyConicBody.ts face.<part> --precheck`). The parts are declared from `FamilyConicHeadParts.build` on the stored landmarks, each the head's skin clipped by its region. They read the head's skin that sees the outside (`FamilyConicOuterSkin`: its largest piece past the whole head, 41,023 of 64,094 triangles; read through the mouth's lining, the lips' course point stood in the oral cavity and no section of the lips was read). The eye, the nose and the lips close behind their faces by a polar Hermite round the course, since they have no whole section whose tube a closure could continue (across the chord, every section of the eye and the nose left its course point outside):
+*Read 2026-11-29*, the queue's first command (`FamilyConicBody.ts face.<part> --precheck`). The parts are declared from `FamilyConicHeadParts.build` on the stored landmarks, each the head's skin clipped by its region. They read the head's skin that sees the outside (`FamilyConicOuterSkin`: its largest piece past the whole head, 41,023 of 64,094 triangles; read through the mouth's lining, the lips' path point stood in the oral cavity and no section of the lips was read). The eye, the nose and the lips close behind their faces by a polar Hermite round the path, since they have no whole section whose tube a closure could continue (across the chord, every section of the eye and the nose left its path point outside):
 
 | Part | Sections read | Rays that fold, of 720 |
 | --- | --- | --- |
-| `face.head` | 141, none skipped | At stations 57 to 72, up to 52, under the jaw; the design expected none about this course |
+| `face.head` | 141, none skipped | At stations 57 to 72, up to 52, under the jaw; the design expected none about this path |
 | `face.nose` | 107 | Up to 117 at stations 0.5 to 4.5, where the base meets the lip; all at 48.5 and 50 to 51, near nasion |
 | `face.eye` | 81 | 1 to 8, with all at station 23 |
 | `face.lips` | 89, none skipped | 1 to 5 |
 
-With the nose's course from subnasale and the medial lids given to the eye (below), the nose reads 122 sections, none skipped, folding only at stations 8 to 12, the nostrils' cavities the cutters remove; the eye's fold of every ray at station 23 is gone. The lips, read from the median on, take 45 sections with 1 to 3 folded rays.
+With the nose's path from subnasale and the medial lids given to the eye (below), the nose reads 122 sections, none skipped, folding only at stations 8 to 12, the nostrils' cavities the cutters remove; the eye's fold of every ray at station 23 is gone. The lips, read from the median on, take 45 sections with 1 to 3 folded rays.
 
 *Fitted 2026-11-29*, the queue's runs #2 to #5 (`FamilyConicBody.ts face.<part>`), each admitted by the engine's own path with no diagnostic unless said. A matched capture of today's figure (`FamilyConicFigure.ts --zones=head,eyes,mouth,nose`) showed the defects this note lists and nothing new: lids as a relief with no fissure, the lips a slab with a straight line and square corners, the alae a ledge with no rim or groove, stair facets on the brow and the upper lip.
 
 | Cause found | What it did | Change |
 | --- | --- | --- |
 | A share stored to 1e-4 could round onto an end of (0, 1) | The wall's depth-1 fit held a share 5e-5 short of 1 at its crown end; every grown start was refused there as stored, so the wall stayed at three knots (engine mean 3.89 mm, max 31.3), and the nose and the eye could not grow either | A share is stored at the nearest step inside (0, 1) (`FamilyConicFit.storedOf`), in the fit's admissibility, the native check and the written family |
-| The nose's course started level with the alar bases, 7 mm above subnasale | It missed the base below them and ran past nasion: its last 15 sections kept under three points | It starts at subnasale's level, so a station is the nasal surface's own distance |
+| The nose's path started level with the alar bases, 7 mm above subnasale | It missed the base below them and ran past nasion: its last 15 sections kept under three points | It starts at subnasale's level, so a station is the nasal surface's own distance |
 | The nose kept the medial upper lids, which stand as far forward as its plane at nasion's level across the medial canthal hollow | Its sections there folded on every ray | The eye keeps its whole cylinder; the nose keeps its tent outside both orbits |
 | The lips' chart started on the lips' line, which was its first extreme, and a groove stands only after an extreme | The line was bridged, 5.7 mm at its floor along the whole mouth | The chart starts on the upper lip, between stomion's and subnasale's directions; the layout takes a groove after the first extreme |
 
-A fifth cause: the eye's course ran 8 mm past each canthus, past its orbit cylinder, so its first and last 7 mm held no skin of its own and a grown family was refused at its last station. Its course now spans the cylinder (`The design`, Eye): two sections at the cylinder's very ends hold no skin, against 21 before.
+A fifth cause: the eye's path ran 8 mm past each canthus, past its orbit cylinder, so its first and last 7 mm held no skin of its own and a grown family was refused at its last station. Its path now spans the cylinder (`The design`, Eye): two sections at the cylinder's very ends hold no skin, against 21 before.
 
 | Part | Result, engine | Before | Where its largest misfit stands |
 | --- | --- | --- | --- |
 | `face.head` | 11 knots, mean 0.88 mm, max 15.89 | 3 knots, 3.89, 31.31 | Where the wall's front median crosses a part's cut-out: 15.5 mm at station 128 just below nasion, where the nose's region and both orbits are cut out and the wall reads across the medial canthal hollow (the render shows a notch in its profile at the nose's root); 13.1 mm at station 2, the ring end, whose sections lie nearly along the level floor under the jaw; 5.2 at 52 and 6.2 at 70 to 72, the lips' wedge and under the chin. Elsewhere 1.5 to 4 mm. This is the risk "the wall beneath the parts has no skin to fit" |
-| `face.nose` | 11 knots, mean 2.29 mm, max 11.09 | 3 knots, 6.39, 47.07 | Behind the course at phase 180 degrees, over the nostrils (stations 9 to 16) and below nasion (44 to 55), where the closure is fitted as data; the render shows the flank straight past the ala |
+| `face.nose` | 11 knots, mean 2.29 mm, max 11.09 | 3 knots, 6.39, 47.07 | Behind the path at phase 180 degrees, over the nostrils (stations 9 to 16) and below nasion (44 to 55), where the closure is fitted as data; the render shows the flank straight past the ala |
 | `face.eye` | 8 knots, mean 0.83 mm, max 6.01 | 4 knots, 1.29, 8.43 | The lids' front over the open fissure, 3 to 5.8 mm at phases 0 to 30 degrees: the family is one closed sheet there and the fissure's cutter takes that skin, not the family's fit |
 | `face.lips` | Fitted from the median and stored whole (`IPart.even`), with the groove: 3 knots, mean 0.57 mm, max 4.01 | Plain, on the old chart: 0.64, 5.73 | On the lips' line, 3 to 4 mm along the whole mouth; the family ends square at the corners, with no tip declared |
 
@@ -682,7 +682,7 @@ Tried and rejected, each on the same tool otherwise:
 | --- | --- | --- |
 | The polar closure held as invented (its span reported, its points no observation, held on the parent's side), as the tape wall's closure is | Every part fitted worse and the lips and the nose never left their start: lips mean 1.27 mm, max 5.78; nose (wing layout) 3.60, 10.58; eye 2.30, 7.98 | The closure fitted as data: it holds the buried back arcs of a section whose skin is only a front arc (the lips': 102 degrees, the closure 258) |
 | The nose on `NOSE_WING`, the old vertical nose's featured layout with the alar crease, the wing's crest and the alar-facial turn | Depth 1 at 3 knots: mean 6.33 mm, max 23.5, against 3.40 and 15.7 on `bilateral(1)`; growth never moved | `bilateral(1)` |
-| `--barrier`, the interior-point term, on the lips | Depth 1: mean 0.51 mm, max 4.41, but refused on the engine's path at the mouth's corner (its arc 2 not advancing round the course); growth never moved | No barrier |
+| `--barrier`, the interior-point term, on the lips | Depth 1: mean 0.51 mm, max 4.41, but refused on the engine's path at the mouth's corner (its arc 2 not advancing round the path); growth never moved | No barrier |
 
 Why growth stalls (the wall from 11 knots on, the lips, the nose): read by `--seeds` on the lips, every refused step was inadmissible at a dense station (depth 1: 10 accepted, 48 refused; each grow round 0 of 36), none by the barrier, the residual or the rounding. The fit rejects a step that crosses the admissibility margin anywhere, so at that boundary it cannot slide along it; the wall's steps were refused the same way at stations 0 to 5.
 
@@ -732,7 +732,7 @@ Faired with the nostrils on their mouths, the sections hold one concave pair on 
 - The alar crease, 1 to 13 mm.
 - The nasofacial valley, 16 to 47 mm, turning up to 0.78 rad.
 
-`NOSE_WING`'s held lines are now refused at 52 of 243 stations (it was 183), at 10 to 15 mm (12 of 20) and above 50 mm (27 of 43): where those lines fade. A conic arc cannot pass from a groove's concave to the skin's convex without going straight. So each line is to end on its own station domain, blended into the plain family over a taper, rather than run through the whole course.
+`NOSE_WING`'s held lines are now refused at 52 of 243 stations (it was 183), at 10 to 15 mm (12 of 20) and above 50 mm (27 of 43): where those lines fade. A conic arc cannot pass from a groove's concave to the skin's convex without going straight. So each line is to end on its own station domain, blended into the plain family over a taper, rather than run through the whole path.
 
 Next:
 
@@ -759,7 +759,7 @@ Next:
 | Source | Read |
 | --- | --- |
 | `AutoMovieHumanF1Trunk.ts` (declarations, tables elided), `AutoMovieHumanF1Placing.ts` lines 150 to 300, `AutoMovieHumanF1Landmarks.ts`, `IAutoMovieHumanHeadIdentity.ts`, the face, pose and expression interfaces, `IAutoMovieConstructionJoin.ts` | In full |
-| `docs/techniques/joints-one-shot.md`, `centres-and-courses.md`, `head-pieces.md` | In full; `joint-logic.md` in part (construction table, neck, nose, ear, kinds) |
+| `docs/techniques/joints-one-shot.md`, `centres-and-paths.md`, `head-pieces.md` | In full; `joint-logic.md` in part (construction table, neck, nose, ear, kinds) |
 | Kirwan 2023, Aesthetic units and zones of adherence; Naini 2017 (mentolabial); Gao 2025 (periocular); Van der Walt 2025 (globe and orbit); Hona and Stephan 2024 (tissue depths); Woelfel 2014 (jaw); Faderani 2023; Chen 2019 (lid crease) | Full text, by a research subagent |
 | Burget and Menick 1985, 1986; Farkas 1985; Migliori and Gladstone 1984; the modiolus and lateral crus studies | Abstract or snippet only |
 | Gonzalez-Ulloa 1956, 1961, 1987; Farkas 1994 and its landmark table; Osipa; the FACS manual | Not obtained; the landmarks they alone define are provisional, each with its rule written under [Landmarks](#landmarks-and-where-each-definition-is-read) |

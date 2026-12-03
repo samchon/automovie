@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineValidation,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
@@ -7,11 +13,15 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+} from "@automovie/motions";
 
 import { PhysicalSupportFixtures } from "../features/internal/PhysicalSupportFixtures";
 import { createPhysicalBalanceInput } from "../features/internal/createPhysicalBalanceInput";
@@ -172,29 +182,36 @@ export namespace preparePhysicalSupportInput {
   }
 
   /**
-   * Fit the public settled Stand once using the Human provider, retaining both
-   * pose observations.
+   * Fit a settled public Stand using the Human provider.
+   *
+   * Read halfway between the settled event and the film end. Use the displayed
+   * bone frames as projection targets and keep both pose observations.
    */
   export function stand(human: IAutoMovieMotionHumanBody): IStand {
     const { profile }: IAutoMovieMotionHumanBody = human;
     const film: motionHumanLaw.IFilm = motionHumanLaw.perform(
       "physical-support-geometry",
       [{ subject: profile.id, body: human }],
-      AutoMovieMotionHumanChain.subject(profile.id).stand({ hold: 1, sway: 0 }),
+      AutoMovieMotionHumanChain.subject(profile.id).play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: 1, sway: 0 },
+      }),
     );
     const settled: number = motionHumanLaw.event(film, "settled", profile.id);
-    const seconds: number = settled + (film.duration - settled) / 2;
-    if (!(seconds > settled && seconds < film.duration))
+    const seconds: number = settled + (film.end - settled) / 2;
+    if (!(seconds > settled && seconds < film.end))
       throw new Error("Public Stand has no post-settle interval");
-    const bones: motionHumanLaw.Bones = film.bones(profile.id, seconds);
+    const bones: IAutoMovieResolvedBones = film.bones(profile.id)(seconds);
     const poses: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
       profile.segments.map(
         (
           segment: IAutoMoviePhysicalSegment,
         ): [string, IAutoMovieRigidTransform] => {
-          const bone: IAutoMovieResolvedBone | undefined = bones.get(
-            segment.bone as AutoMovieHumanoidBone,
-          );
+          const bone: IAutoMovieResolvedBone | undefined =
+            bones[
+              AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
+            ];
           if (!bone) throw new Error(`Public Stand is missing ${segment.bone}`);
           return [
             segment.bone,
@@ -207,9 +224,9 @@ export namespace preparePhysicalSupportInput {
     const observation: IStand["observation"] = {
       seconds,
       settled,
-      duration: film.duration,
+      duration: film.end,
       clinical: AutoMovieEngineValidation.validatePoseResult(
-        film.performance.pose(profile.id, seconds),
+        film.performance.pose(profile.id)(seconds),
         human.skeleton,
       ),
       authored: observePhysicalPose(profile, poses),
@@ -223,7 +240,7 @@ export namespace preparePhysicalSupportInput {
         tolerance: 0.000025,
       });
     observation.residual = fit.residual;
-    if (fit.kind === "unresolved") {
+    if (!fit.success) {
       observation.rejection = String(fit.reason);
       return { profile, observation };
     }
@@ -260,13 +277,19 @@ function observePhysicalPose(
     const child: IAutoMovieRigidTransform = poses[joint.child]!;
     const error: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        AutoMovieEnginePhysics.physicalSupportPoint(parent, joint.parentFrame.position),
-        AutoMovieEnginePhysics.physicalSupportPoint(child, joint.childFrame.position),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.parentFrame.position,
+        )(parent),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.childFrame.position,
+        )(child),
       ),
     );
     if (error > anchor.error) anchor = { joint: joint.id, error };
-    for (const { axis, violation } of AutoMovieEnginePhysics.measurePhysicalJointLimits(
-      joint,
+    for (const {
+      axis,
+      violation,
+    } of AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
       parent,
       child,
     ))
@@ -279,7 +302,9 @@ function observePhysicalPose(
         segment.shapes.map(
           (shape: (typeof segment.shapes)[number]): [string, number] => [
             shape.id,
-            AutoMovieEnginePhysics.physicalShapeBounds(poses[segment.bone]!, shape).min.y,
+            AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+              poses[segment.bone]!,
+            ).min.y,
           ],
         ),
       );
@@ -322,7 +347,10 @@ function centerOfMass(
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.add(
           pose.position,
-          AutoMovieEngineQuaternion.rotateVector(pose.rotation, segment.centerOfMass),
+          AutoMovieEngineQuaternion.rotateVector(
+            pose.rotation,
+            segment.centerOfMass,
+          ),
         ),
         segment.mass / profile.mass,
       ),

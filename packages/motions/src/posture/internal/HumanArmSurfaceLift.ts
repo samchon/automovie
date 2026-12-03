@@ -1,11 +1,15 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import type { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*
  * Read a contact's height above the outward side of its authored surface.
@@ -16,76 +20,66 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * the first admitted point on the authored side. The returned deficit is
  * how far to move in the site's normal to reach it.
  * Parameter at: The located site and its touched convex shape.
- * Parameter contact: The hand's current contact point in world metres.
- * Returns: The clearance and linearisation direction, when there is a surface.
- * , Luo, Tai and Yang (2021), Theorem 3.1, signed-distance convexity. https://arxiv.org/abs/2003.09600
+ * Returns: The reader of the clearance and linearisation direction, when there
+ * is a surface, at the hand's current contact point in world metres.
  * @see Li, Luo, Tai and Yang (2021), Theorem 3.1, signed-distance convexity. https://arxiv.org/abs/2003.09600
  */
-export function HumanArmSurfaceLift(
-  at: P.ILocated,
-  contact: IAutoMovieVector3,
-): HumanArmSurfaceLift.IReading | undefined {
-  const { normal, shape }: P.ILocated = at;
-  if (normal === undefined || shape === undefined) return undefined;
+export function prepareHumanArmSurfaceLift(
+  at: HumanArmTrajectoryPairs.ILocated,
+): (contact: IAutoMovieVector3) => IHumanArmSurfaceLiftReading | undefined {
+  if (at.normal === undefined || at.shape === undefined)
+    return (): undefined => undefined;
+  // Bound after narrowing: the reader below reads both.
+  const normal: IAutoMovieVector3 = at.normal;
+  const shape: NonNullable<HumanArmTrajectoryPairs.ILocated["shape"]> = at.shape;
   const height: number = at.height ?? at.gap(at.point);
-  const nearest: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
-    shape.pose,
-    shape.shape,
-    contact,
-    contact,
-  );
-  const local = (): HumanArmSurfaceLift.IReading => ({
-    metres: nearest.distance - height,
-    normal: at.normalAt(contact),
-  });
-  // A supporting normal is a subgradient of the convex signed distance.
-  if (AutoMovieEngineVector3.dot(normal, nearest.normal) >= 0) return local();
-  const resolution: number = T.TOLERANCE / 1000;
-  let high: number =
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shape.centre, contact), normal) +
-    shape.radius +
-    Math.max(0, height) +
-    resolution;
-  if (high <= 0) return local();
-  const point = (distance: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(contact, AutoMovieEngineVector3.scale(normal, distance));
-  const deepest: IAutoMoviePhysicalShapeNearest.IResult = AutoMovieEnginePhysics.physicalShapeNearest(
-    shape.pose,
-    shape.shape,
-    contact,
-    point(high),
-  );
-  if (deepest.distance >= height) return local();
-  let low: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(deepest.at, contact), normal);
-  const gap: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> =
-    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.pose, shape.shape);
-  // The signed distance is nondecreasing after the ray's minimum. Keep the
-  // outward bracket so its reported correction reaches the admitted side.
-  while (high - low > resolution) {
-    const mid: number = (low + high) / 2;
-    const trial: IAutoMovieVector3 = point(mid);
-    if (gap(trial, trial) < height) low = mid;
-    else high = mid;
-  }
-  return { metres: -high, normal };
+  const touch: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+  > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
+  const above: number = Math.max(0, height);
+  const resolution: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
+  return (contact: IAutoMovieVector3): IHumanArmSurfaceLiftReading => {
+    const nearest: IAutoMoviePhysicalShapeNearest.IResult =
+      touch(shape.pose, contact, contact);
+    function local(): IHumanArmSurfaceLiftReading {
+      return {
+        metres: nearest.distance - height,
+        normal: at.normalAt(contact),
+      };
+    }
+    // A supporting normal is a subgradient of the convex signed distance.
+    if (AutoMovieEngineVector3.dot(normal, nearest.normal) >= 0) return local();
+    let high: number =
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(shape.centre, contact),
+        normal,
+      ) +
+      shape.radius +
+      above +
+      resolution;
+    if (high <= 0) return local();
+    function point(distance: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        contact,
+        AutoMovieEngineVector3.scale(normal, distance),
+      );
+    }
+    const deepest: IAutoMoviePhysicalShapeNearest.IResult =
+      touch(shape.pose, contact, point(high));
+    if (deepest.distance >= height) return local();
+    let low: number = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(deepest.at, contact),
+      normal,
+    );
+    // The signed distance is nondecreasing after the ray's minimum. Keep the
+    // outward bracket so its reported correction reaches the admitted side.
+    while (high - low > resolution) {
+      const mid: number = (low + high) / 2;
+      const trial: IAutoMovieVector3 = point(mid);
+      if (at.gap(trial) < height) low = mid;
+      else high = mid;
+    }
+    return { metres: -high, normal };
+  };
 }
 
-/*
- * A surface height shared by admission and its convex subproblem.
- */
-export namespace HumanArmSurfaceLift {
-  /*
-   * The height and the direction in which it increases.
-   */
-  export interface IReading {
-    /*
-     * Signed clearance, metres.
-     */
-    metres: number;
-
-    /*
-     * The direction of positive change in world coordinates.
-     */
-    normal: IAutoMovieVector3;
-  }
-}

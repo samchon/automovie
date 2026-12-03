@@ -1,5 +1,6 @@
 import type {
   IAutoMovieHumanCanonicalBody,
+  IAutoMovieMark,
   IAutoMovieMotionHumanMotionCaptureOverlays,
   IAutoMoviePose,
   IAutoMovieVector3,
@@ -11,11 +12,12 @@ import type {
  * handed over as JSON before the page loads.
  *
  * A case's performers are functions of time, which cannot cross into the page,
- * so each is sampled at the case's own instants; the page draws only those
- * instants, which the capture request names with `at`. Points are world metres
- * of the canonical frame (+Y up), colours sRGB hex.
+ * so each is sampled at the case's own instants and on its video frame grid.
+ * The capture request names its stills with `at`. Points are world metres of
+ * the canonical frame (+Y up), colours sRGB hex.
  */
-export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureOverlays {
+export interface IMotionCaptureProps
+  extends Partial<IAutoMovieMotionHumanMotionCaptureOverlays> {
   /*
    * The case's name, which is the subject's name.
    */
@@ -30,13 +32,13 @@ export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureO
    * Running time in seconds, a whole number of grid frames past the last
    * instant.
    */
-  durationSeconds: number;
+  end: number;
 
   /*
    * The seconds the figures are posed at: the case's instants in its order,
    * then the grid's other frames; `poses` align with them.
    */
-  seconds: number[];
+  times: number[];
 
   /*
    * The instants drawn, each named by the case's label, as
@@ -54,10 +56,16 @@ export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureO
    */
   performers: IMotionCaptureProps.IFigure[];
 
+  /** Spherical props, with their displayed centres aligned with `times`. */
+  spheres?: IMotionCaptureProps.ISphere[];
+
   /*
    * Translucent figures.
    */
   ghosts: (IMotionCaptureProps.IFigure & IMotionCapturePropsGhostsItem)[];
+
+  /** Prepared world-space overlay marks, when supplied by the case planner. */
+  marks?: IAutoMovieMark[];
 
   /*
    * Static boxes the figures meet, such as a bag or a seat: centre and half
@@ -67,6 +75,14 @@ export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureO
 }
 
 export namespace IMotionCaptureProps {
+  /** A sampled spherical prop. */
+  export interface ISphere {
+    id: string;
+    radius: number;
+    color: number;
+    centres: IAutoMovieVector3[];
+  }
+
   /*
    * One figure: its body, its colour and its pose at every instant.
    */
@@ -119,4 +135,4 @@ type IMotionCapturePropsRaster = { width: number; height: number };
 /*
  * The record of `IMotionCapturePropsInstantsItem`'s site.
  */
-type IMotionCapturePropsInstantsItem = { seconds: number; label: string };
+type IMotionCapturePropsInstantsItem = { time: number; label: string };

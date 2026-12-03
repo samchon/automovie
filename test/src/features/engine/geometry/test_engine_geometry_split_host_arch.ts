@@ -1,10 +1,15 @@
+import {
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector as Vector,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 import { ConstructionSplitCompose as C } from "../../internal/construction/ConstructionSplitCompose";
 
 /**
  * A top-end arch leaves both forks on the straight cut's ends and rises into
- * the host between them. The band uses the actual curved boundary.
+ * the host between them. The band uses the actual curved boundary, with a
+ * continuous tangent plane through the interior of each outgoing fork line.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the top-end station direction and both fork invariants.
  * @evidence contracts/development/testing.md#behavioral-verification Exercises the split realization and reads its actual band between emitted columns.
@@ -40,6 +45,24 @@ export function test_engine_geometry_split_host_arch(): void {
     TestValidator.predicate(
       "actual host arch rise",
       Math.abs(rise - 2 * Math.sin(phase) ** 4) < 1e-8,
+    );
+  }
+  const chain = arched.chains.find(({ name }) => name === "band.f.0")!;
+  const span = chain.layers.at(-1)!.y;
+  TestValidator.equals(
+    "published chain reads the carried surface between columns",
+    AutoMovieEngineLoftPoint.point(chain, span / 2, Math.PI / 91),
+    after.jet(span / 2, Math.PI / 91).p,
+  );
+  for (const phase of [0, Math.PI]) {
+    const normal = (clock: number) => {
+      const jet = after.jet(span / 2, clock);
+      return Vector.unit(Vector.cross(jet.u, jet.v))!;
+    };
+    TestValidator.predicate(
+      "same tangent plane on either side of the interior fork line",
+      Vector.norm(Vector.sub(normal(phase - 1e-8), normal(phase + 1e-8))) <
+        1e-5,
     );
   }
 }

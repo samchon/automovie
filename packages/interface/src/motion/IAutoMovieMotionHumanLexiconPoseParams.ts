@@ -69,7 +69,7 @@ export interface IAutoMovieMotionHumanLexiconPoseParams {
   /**
    * A stumble from a shove the body steps out of: a 0.5 m/s push from ahead,
    * about what the largest backward lean young adults recover from by stepping
-   * gives a small woman (`HumanPose.stumble`).
+   * gives a small woman.
    */
   stumble: Omit<IAutoMovieMotionHumanStagger.IParams, "speed">;
 

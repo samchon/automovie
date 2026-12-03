@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -60,9 +60,11 @@ export function* colliderCases(
     if (only !== undefined && !only(`colliders-${name}`)) continue;
     const body: IAutoMovieHumanCanonicalBody.IBody =
       MotionBodies.population(name).body;
-    const drawing: AutoMovieRenderHumanPolygon.IDrawing = AutoMovieRenderHumanPolygon.build(
-      AutoMovieHumanCanonicalBody.display(body),
-    );
+    const drawing: AutoMovieRenderHumanPolygon.IDrawing =
+      AutoMovieRenderHumanPolygon.build(
+        AutoMovieHumanCanonicalBody.display(body),
+        { profile: body.profile },
+      );
     const meshes: IMesh[] = [];
     for (const joint of body.joints) {
       const part: THREE.Mesh | undefined = drawing.parts.get(joint.bone);
@@ -73,12 +75,13 @@ export function* colliderCases(
         part.geometry.getAttribute("position");
       const index: THREE.BufferAttribute = part.geometry.getIndex()!;
       // Human's frame and the canonical frame differ by (x, y, z) -> (z, y, x).
-      const corner = (i: number): THREE.Vector3 =>
-        new THREE.Vector3(
+      function corner(i: number): THREE.Vector3 {
+        return new THREE.Vector3(
           positions.getZ(i) + joint.position[0],
           positions.getY(i) + joint.position[1],
           positions.getX(i) + joint.position[2],
         );
+      }
       const triangles: THREE.Triangle[] = [];
       for (let i: number = 0; i < index.count; i += 3)
         triangles.push(
@@ -98,48 +101,58 @@ export function* colliderCases(
       face: { value: 0, where: "none" },
       digit: { value: 0, where: "none" },
     };
-    const note = (slot: IWorst, value: number, where: string): void => {
+    function note(slot: IWorst, value: number, where: string): void {
       if (value > slot.value) {
         slot.value = value;
         slot.where = where;
       }
-    };
+    }
     const left: IAutoMoviePhysicalSegment[] = body.profile.segments.filter(
       (segment: IAutoMoviePhysicalSegment): boolean =>
         !segment.bone.startsWith("right"),
     );
-    const hulled = (segment: IAutoMoviePhysicalSegment): boolean =>
-      segment.shapes.every(
+    function hulled(segment: IAutoMoviePhysicalSegment): boolean {
+      return segment.shapes.every(
         (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "hull",
       );
+    }
 
     // The drawing against its colliders.
     for (const mesh of meshes) {
-      const segment: IAutoMoviePhysicalSegment | undefined = left.find(
+      const found: IAutoMoviePhysicalSegment | undefined = left.find(
         (s: IAutoMoviePhysicalSegment): boolean => s.bone === mesh.carrier,
       );
-      if (segment === undefined)
+      if (found === undefined)
         throw new Error(`The drawn ${mesh.joint} has no collider segment`);
-      const off = (p: THREE.Vector3): number =>
-        Math.min(
-          ...segment.shapes.map((shape: IAutoMoviePhysicalShape): number =>
-            Math.abs(
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(segment.neutral, shape, p, p),
-            ),
+      const segment: IAutoMoviePhysicalSegment = found;
+      // Each shape's distance reader, prepared once with the segment's pose.
+      const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
+        segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): AutoMovieEnginePhysics.ISegmentDistance =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.neutral),
+        );
+      function off(p: THREE.Vector3): number {
+        return Math.min(
+          ...distances.map(
+            (distance: AutoMovieEnginePhysics.ISegmentDistance): number =>
+              Math.abs(distance(p, p)),
           ),
         );
+      }
       // How far a drawn point stands outside every shape of the segment; a
       // prism's end cap lies inside the rounded end of its capsule, buried in
       // the neighbouring phalanx, and is no surface.
-      const proud = (p: THREE.Vector3): number =>
-        Math.max(
+      function proud(p: THREE.Vector3): number {
+        return Math.max(
           0,
           Math.min(
-            ...segment.shapes.map((shape: IAutoMoviePhysicalShape): number =>
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(segment.neutral, shape, p, p),
+            ...distances.map(
+              (distance: AutoMovieEnginePhysics.ISegmentDistance): number =>
+                distance(p, p),
             ),
           ),
         );
+      }
       for (const triangle of mesh.triangles) {
         const corners: THREE.Vector3[] = [triangle.a, triangle.b, triangle.c];
         for (const p of corners)
@@ -177,18 +190,20 @@ export function* colliderCases(
             note(worst.digit, colliderCaseNearest(p, every), segment.bone);
     }
 
-    const verdict = (
+    function verdict(
       label: string,
       slot: IWorst,
       bound: number,
-    ): IMotionCaptureCase.IVerdict => ({
-      name: label,
-      passed: slot.value <= bound,
-      detail: `${(slot.value * 1000).toFixed(3)} mm at ${slot.where}`,
-    });
+    ): IMotionCaptureCase.IVerdict {
+      return {
+        name: label,
+        passed: slot.value <= bound,
+        detail: `${(slot.value * 1000).toFixed(3)} mm at ${slot.where}`,
+      };
+    }
     yield {
       name: `colliders-${name}`,
-      times: [{ seconds: 0, label: "rest" }],
+      times: [{ time: 0, label: "rest" }],
       performers: [
         {
           id: "a",
@@ -288,22 +303,32 @@ function samples(
 ): THREE.Vector3[] {
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     pose.position,
-    AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+    AutoMovieEngineQuaternion.rotateVector(
+      pose.rotation,
+      shape.transform.position,
+    ),
   );
-  const rotation = AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation);
+  const rotation = AutoMovieEngineQuaternion.multiply(
+    pose.rotation,
+    shape.transform.rotation,
+  );
   const out: THREE.Vector3[] = [];
-  const push = (local: IAutoMovieVector3): void => {
+  function push(local: IAutoMovieVector3): void {
     const p: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       centre,
       AutoMovieEngineQuaternion.rotateVector(rotation, local),
     );
     out.push(new THREE.Vector3(p.x, p.y, p.z));
-  };
+  }
   if (shape.kind === "hull") {
-    for (const face of AutoMovieEnginePhysicalHullFaces.build(shape.points).faces) {
+    for (const face of AutoMovieEnginePhysicalHullFaces.build(shape.points)
+      .faces) {
       let middle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const p of face.loop)
-        middle = AutoMovieEngineVector3.add(middle, AutoMovieEngineVector3.scale(p, 1 / face.loop.length));
+        middle = AutoMovieEngineVector3.add(
+          middle,
+          AutoMovieEngineVector3.scale(p, 1 / face.loop.length),
+        );
       push(middle);
       face.loop.forEach((p: IAutoMovieVector3, i: number): void => {
         const q: IAutoMovieVector3 = face.loop[(i + 1) % face.loop.length]!;
@@ -314,7 +339,10 @@ function samples(
             push(
               AutoMovieEngineVector3.add(
                 AutoMovieEngineVector3.scale(middle, 1 - wp - wq),
-                AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(p, wp), AutoMovieEngineVector3.scale(q, wq)),
+                AutoMovieEngineVector3.add(
+                  AutoMovieEngineVector3.scale(p, wp),
+                  AutoMovieEngineVector3.scale(q, wq),
+                ),
               ),
             );
           }

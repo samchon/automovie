@@ -1,12 +1,14 @@
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
   IAutoMoviePropBox,
 } from "@automovie/interface";
-import { AutoMovieArchetypeBench, AutoMovieArchetypeDumbbell } from "../../gym";
+
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
+import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom } from "./furnishRoom";
 
 /*

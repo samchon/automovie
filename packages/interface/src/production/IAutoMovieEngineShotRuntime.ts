@@ -203,13 +203,7 @@ export interface IAutoMovieEngineShotRuntime {
    * Ground-IK stance runs carried into the closing continuity snapshot, one
    * entry per node; a node this shot replants replaces its entry.
    */
-  plants?: ReadonlyArray<{
-    /** Scene node whose feet were measured. */
-    node: string;
-
-    /** Measured stance runs for that node. */
-    plants: readonly IAutoMovieBeatEndFootPlant[];
-  }>;
+  plants?: ReadonlyArray<IAutoMovieEngineShotRuntime.IPlant>;
 
   /**
    * Collision-response suggestions from shot code or a host analysis pass, with
@@ -217,4 +211,16 @@ export interface IAutoMovieEngineShotRuntime {
    * never applied to motion.
    */
   advice?: readonly IAutoMovieShotPhysicsAdvice[];
+}
+
+/** Named shapes of `IAutoMovieEngineShotRuntime`. */
+export namespace IAutoMovieEngineShotRuntime {
+  /** The `plants` of `IAutoMovieEngineShotRuntime`. */
+  export interface IPlant {
+    /** Scene node whose feet were measured. */
+    node: string;
+
+    /** Measured stance runs for that node. */
+    plants: readonly IAutoMovieBeatEndFootPlant[];
+  }
 }

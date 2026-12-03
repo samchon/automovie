@@ -53,7 +53,7 @@ export function planCaptureLayout(
     count,
     group: props.group,
   }))
-    if (!(value > 0))
+    if (value <= 0)
       throw new Error(
         `A capture layout's ${key} ${value} is not a positive whole number`,
       );
@@ -67,16 +67,14 @@ export function planCaptureLayout(
   const leastHeight: number = Math.ceil(height * least - EPSILON);
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
-  const strip: (cell: number) => { lines: number; height: number } = (
-    cell: number,
-  ): { lines: number; height: number } => {
+  function strip(cell: number): IPlanCaptureLayoutStripResult {
     const lines: number = AutoMovieRenderRasterSheet.lines(
       props.captions,
       Math.max(1, Math.floor((width * cell) / height + EPSILON)),
       cell,
     );
     return { lines, height: AutoMovieRenderRasterSheet.caption(cell, lines) };
-  };
+  }
   const rowsMost: number = Math.max(
     1,
     Math.floor(budget.longest / (leastHeight + strip(leastHeight).height)),
@@ -90,12 +88,7 @@ export function planCaptureLayout(
   const perSheet: number = Math.min(count, Math.ceil(groups / sheets) * group);
 
   // The grid with the largest cell among column counts that are multiples of the group.
-  let best: {
-    columns: number;
-    rows: number;
-    scale: number;
-    cell: number;
-  } | null = null;
+  let best: IPlanCaptureLayoutBest | null = null;
   const widest: number = Math.min(
     Math.ceil(perSheet / group) * group,
     Math.floor(columnsMost / group) * group,
@@ -150,3 +143,15 @@ export function planCaptureLayout(
  * arithmetic, such as 720 × 200 / 720.
  */
 const EPSILON: number = 1e-9;
+
+interface IPlanCaptureLayoutStripResult {
+  lines: number;
+  height: number;
+}
+
+interface IPlanCaptureLayoutBest {
+  columns: number;
+  rows: number;
+  scale: number;
+  cell: number;
+}

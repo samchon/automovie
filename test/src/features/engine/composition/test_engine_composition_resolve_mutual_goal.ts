@@ -13,11 +13,11 @@ import { vclose } from "../../internal/vclose";
 const SHOULDER: number = 1.5;
 
 /**
- * `resolveMutualGoal` finds where two hands meet. Without a preferred
- * height it is the lowest point of the circle where both comfortable-reach
- * spheres meet, both reaches scaled alike when they do not; with one it is the
- * point along the shoulder line where both arms are the same share of their
- * reaches, at that height clamped into the band both straight arms reach.
+ * `resolveMutualGoal` finds where two hands meet. Without a preferred height it
+ * is the lowest point of the circle where both comfortable-reach spheres meet,
+ * both reaches scaled alike when they do not; with one it is the point along
+ * the shoulder line where both arms are the same share of their reaches, at
+ * that height clamped into the band both straight arms reach.
  *
  * Both people have a 0.6 m comfortable reach and a 0.8 m limit, shoulders at
  * 1.5 m, the second on +X at the given gap.
@@ -36,34 +36,43 @@ const SHOULDER: number = 1.5;
  * 5. 2 m apart preferring 1.5 m: no point lies within both limits, refused at the
  *    1.6 m the straight arms span.
  * 6. A zero reach, a reach past the limit and coincident shoulders are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names intersecting and disjoint reach spheres, preferred-height retention and clamping, straight-arm limits and malformed sides.
+ * @evidence contracts/development/testing.md#behavioral-verification Supplies equal-height shoulder coordinates and reach limits directly to CompositionPose.mutualGoal, then reads the point, reach distances and refusal messages.
+ * @evidence contracts/development/testing.md#independent-expectations Equal sphere radii put the goal midway between shoulders. Pythagoras gives the comfortable drop sqrt(0.11) and the straight-arm drop sqrt(0.39). A gap of 1.5 m gives two 0.75 m reaches, and gaps beyond 1.6 m exceed both limits.
  */
 export function test_engine_composition_resolve_mutual_goal(): void {
-  const side = (
-    x: number,
-    reach: number = 0.6,
-    limit: number = 0.8,
-  ): IAutoMovieResolveMutualGoal.ISide => ({
-    shoulder: { x, y: SHOULDER, z: 0 },
-    reach,
-    limit,
+  const reach = { reach: 0.6, limit: 0.8 };
+  const shoulder = (x: number): IAutoMovieVector3 => ({ x, y: SHOULDER, z: 0 });
+  const natural = AutoMovieEngineCompositionPose.prepareMutualGoal({
+    a: reach,
+    b: reach,
   });
-  const goal = (
+  function goal(
     gap: number,
     height?: number,
-  ): IAutoMovieResolveMutualGoal.IGoal =>
-    AutoMovieEngineCompositionPose.mutualGoal({
-      a: side(0),
-      b: side(gap),
-      ...(height === undefined ? {} : { height }),
-    });
-  const at = (
+  ): IAutoMovieResolveMutualGoal.IGoal {
+    const read =
+      height === undefined
+        ? natural
+        : AutoMovieEngineCompositionPose.prepareMutualGoal({
+            a: reach,
+            b: reach,
+            height,
+          });
+    return read(shoulder(0), shoulder(gap));
+  }
+  function at(
     result: IAutoMovieResolveMutualGoal.IGoal,
     point: IAutoMovieVector3,
     distance: number,
-  ): boolean =>
-    vclose(result.point, point, 1e-12) &&
-    nclose(result.distance[0], distance, 1e-12) &&
-    nclose(result.distance[1], distance, 1e-12);
+  ): boolean {
+    return (
+      vclose(result.point, point, 1e-12) &&
+      nclose(result.distance[0], distance, 1e-12) &&
+      nclose(result.distance[1], distance, 1e-12)
+    );
+  }
 
   TestValidator.predicate(
     "intersecting spheres meet at their circle's lowest point",
@@ -95,16 +104,24 @@ export function test_engine_composition_resolve_mutual_goal(): void {
   TestValidator.predicate(
     "malformed sides are refused",
     throwsError(
-      (): unknown => AutoMovieEngineCompositionPose.mutualGoal({ a: side(0, 0), b: side(1) }),
+      (): unknown =>
+        AutoMovieEngineCompositionPose.prepareMutualGoal({
+          a: { ...reach, reach: 0 },
+          b: reach,
+        }),
       "0 < reach <= limit",
     ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineCompositionPose.mutualGoal({ a: side(0, 0.9), b: side(1) }),
+          AutoMovieEngineCompositionPose.prepareMutualGoal({
+            a: { ...reach, reach: 0.9 },
+            b: reach,
+          }),
         "0 < reach <= limit",
       ) &&
       throwsError(
-        (): unknown => AutoMovieEngineCompositionPose.mutualGoal({ a: side(0), b: side(0) }),
+        (): unknown =>
+          natural(shoulder(0), shoulder(0)),
         "different places",
       ),
   );

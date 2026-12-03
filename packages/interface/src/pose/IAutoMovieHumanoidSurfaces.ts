@@ -58,7 +58,7 @@ export namespace IAutoMovieHumanoidSurfaces {
   }
 
   /** A surface frame's world point and normal under a posed bone. */
-  export type IPlaceResult = {
+  export interface IPlaceResult {
     /**
      * Fresh world position in metres after applying the posed bone's
      * translation and rotation.
@@ -74,5 +74,5 @@ export namespace IAutoMovieHumanoidSurfaces {
      * supplied forward.
      */
     forward?: IAutoMovieVector3;
-  };
+  }
 }

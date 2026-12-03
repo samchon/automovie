@@ -11,21 +11,21 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * that angle with the zero-first/second-derivative quintic Hermite, then carry
  * the same constant rotation relative to the base frame beyond `to`. This is
  * not repeated projection of a fixed world direction along the remaining
- * course.
+ * path.
  *
- * Engine admission requires finite increasing stations with representable
- * positive separation and a finite nonzero target whose projected length
- * exceeds 1e-9 of its full length, the existing jointed-up conditioning policy.
- * It rejects some finite nonparallel directions: limiting the projection
- * condition number below 1e9 limits amplification of input/frame/dot-product
- * error, without guaranteeing one absolute angle error. It is not an anatomical
- * tolerance or an exact-parallel predicate. Stations use the jointed course's
- * physical arclength; they are not an outline's normalized pole parameter. The
- * caller owns the signed anatomical target.
+ * Engine admission requires increasing stations with representable positive
+ * separation and a nonzero target whose projected length exceeds 1e-9 of its
+ * full length, the existing jointed-up conditioning policy. It rejects some
+ * nonparallel directions: limiting the projection condition number below 1e9
+ * limits amplification of input/frame/dot-product error, without guaranteeing
+ * one absolute angle error. It is not an anatomical tolerance or an
+ * exact-parallel predicate. Stations use the jointed path's physical
+ * arclength; they are not an outline's normalized pole parameter. The caller
+ * owns the signed anatomical target.
  */
 export interface IAutoMovieConstructionAxisRoll {
   /**
-   * Transition start, metres of jointed course arclength from its first centre;
+   * Transition start, metres of jointed path arclength from its first centre;
    * finite.
    */
   from: number;

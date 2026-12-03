@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieCollisionComparisonCounts } from "./IAutoMovieCollisionComparisonCounts";
-import type { IAutoMovieUnavailableCollisionPair } from "./IAutoMovieUnavailableCollisionPair";
 import type { IAutoMoviePreparePhysicalGeometry } from "../physics/IAutoMoviePreparePhysicalGeometry";
 import type { IAutoMovieSubjectBox } from "../production/IAutoMovieSubjectBox";
+import type { IAutoMovieCollisionComparisonCounts } from "./IAutoMovieCollisionComparisonCounts";
+import type { IAutoMovieUnavailableCollisionPair } from "./IAutoMovieUnavailableCollisionPair";
 
 /** Collision evidence for one evaluated scene layer, in world metres. */
 export namespace IAutoMovieSceneCollision {
@@ -31,30 +31,7 @@ export namespace IAutoMovieSceneCollision {
     /** Stable region inside the supplied group, used only for broad refinement. */
     region?: string;
     /** Null when available inputs cannot prove even an enclosing world box. */
-    geometry:
-      | {
-          /** A supported solid with current world placement. */
-          kind: "shape";
-          /** The current collider with admitted dimensions and unit poses. */
-          collider: IAutoMoviePreparePhysicalGeometry.ICollider;
-          /**
-           * Displayed means the producer can account for the displayed solid
-           * with this exact shape. Enclosing means the shape contains the whole
-           * displayed solid, so separation proves clearance while overlap stays
-           * a candidate. Proxy carries neither guarantee.
-           */
-          basis: "displayed" | "enclosing" | "proxy";
-        }
-      | {
-          /**
-           * A finite conservative world envelope for a part with unsupported
-           * narrow geometry.
-           */
-          kind: "envelope";
-          /** Closed enclosing bounds in world metres. */
-          bounds: IAutoMovieSubjectBox;
-        }
-      | null;
+    geometry: IPartGeometryShape | IPartGeometryEnvelope | null;
   }
 
   /**
@@ -169,5 +146,31 @@ export namespace IAutoMovieSceneCollision {
      * checks.
      */
     compared: IAutoMovieCollisionComparisonCounts;
+  }
+
+  /** The `kind: "shape"` variant of `geometry` of `IPart`. */
+  export interface IPartGeometryShape {
+    /** A supported solid with current world placement. */
+    kind: "shape";
+    /** The current collider with admitted dimensions and unit poses. */
+    collider: IAutoMoviePreparePhysicalGeometry.ICollider;
+    /**
+     * Displayed means the producer can account for the displayed solid with
+     * this exact shape. Enclosing means the shape contains the whole displayed
+     * solid, so separation proves clearance while overlap stays a candidate.
+     * Proxy carries neither guarantee.
+     */
+    basis: "displayed" | "enclosing" | "proxy";
+  }
+
+  /** The `kind: "envelope"` variant of `geometry` of `IPart`. */
+  export interface IPartGeometryEnvelope {
+    /**
+     * A finite conservative world envelope for a part with unsupported narrow
+     * geometry.
+     */
+    kind: "envelope";
+    /** Closed enclosing bounds in world metres. */
+    bounds: IAutoMovieSubjectBox;
   }
 }

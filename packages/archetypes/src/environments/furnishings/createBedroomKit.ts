@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -6,12 +5,12 @@ import type {
   IAutoMovieModel,
   IAutoMoviePropBox,
 } from "@automovie/interface";
-import {
-  AutoMovieArchetypeDrawerUnit,
-  AutoMovieArchetypeHingedCabinet,
-  AutoMovieArchetypePlatformBed,
-} from "../../furniture";
+
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
+import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 
@@ -43,14 +42,13 @@ export function createBedroomKit(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const seed: number | undefined = context.seed;
-    const draw: (role: string) => number | undefined = (
-      role: string,
-    ): number | undefined =>
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    function draw(role: string): number | undefined {
+      return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    }
     const chestGap: number = params.chestGap ?? defaultGap;
-    if (!(chestGap >= 0))
+    if (chestGap < 0)
       throw new Error(
-        `${context.id} chestGap needs a finite nonnegative distance: ${chestGap}`,
+        `${context.id} chestGap needs a nonnegative distance: ${chestGap}`,
       );
     const bed: IAutoMovieModel = AutoMovieArchetypePlatformBed.create(
       { kind: params.bed ?? "double" },
@@ -65,14 +63,14 @@ export function createBedroomKit(
       draw("chest"),
     );
     const bedBox: IAutoMoviePropBox = furnishRoom.measure(bed);
-    const side: (which: "left" | "right") => IAutoMovieFurnishingClearance = (
-      which: "left" | "right",
-    ): IAutoMovieFurnishingClearance => ({
-      side: which,
-      name: `${which} side`,
-      depth: ROOM_CLEARANCES.bedSide.depth,
-      width: ROOM_CLEARANCES.bedSide.width!,
-    });
+    function side(which: "left" | "right"): IAutoMovieFurnishingClearance {
+      return {
+        side: which,
+        name: `${which} side`,
+        depth: ROOM_CLEARANCES.bedSide.depth,
+        width: ROOM_CLEARANCES.bedSide.width!,
+      };
+    }
     const front: IAutoMovieFurnishingClearance = {
       name: "forward approach",
       depth: ROOM_CLEARANCES.clearFloor.depth,

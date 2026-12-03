@@ -1,4 +1,5 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanWallRunRun } from "./IAutoMovieMotionHumanWallRunRun";
+import type { IAutoMovieMotionHumanWallRunWallStep } from "./IAutoMovieMotionHumanWallRunWallStep";
 
 /**
  * Using a staged wall's face as a brief foot support while moving: a wall step
@@ -12,39 +13,8 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * beyond the climber's reach from the steps is refused with the shortfall.
  */
 export namespace IAutoMovieMotionHumanWallRun {
-  /** One foot planted on the face, ready for the next move. */
-  export interface IWallStep {
-    /** Discriminant: a single wall step. */
-    kind: "wallStep";
-
-    /** Subject of the fixed wall prop. */
-    wall: string;
-
-    /** Id of its `face` surface affordance. */
-    face: string;
-
-    /** The foot that plants on the face; `right` when absent. */
-    foot?: AutoMovieHumanSide;
-  }
-
-  /** Steps up the face to a cat hang from the wall's top. */
-  export interface IRun {
-    /** Discriminant: a wall run to a cat hang. */
-    kind: "run";
-
-    /** Subject of the fixed wall prop. */
-    wall: string;
-
-    /** Id of its `face` surface affordance. */
-    face: string;
-
-    /** Id of its top `ledge` affordance. */
-    top: string;
-
-    /** The foot that plants on the face first; `right` when absent. */
-    foot?: AutoMovieHumanSide;
-  }
-
   /** Parameters: a wall step or a wall run. */
-  export type IParams = IWallStep | IRun;
+  export type IParams =
+    | IAutoMovieMotionHumanWallRunWallStep
+    | IAutoMovieMotionHumanWallRunRun;
 }

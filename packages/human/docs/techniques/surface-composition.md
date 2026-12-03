@@ -48,7 +48,7 @@ The smooth union of implicit surfaces (convolution surfaces along a skeleton) is
 
 ## Seams
 
-Every join between pieces uses the shared [`IAutoMovieHumanSeam` contract](../../../interface/src/human/lofting/IAutoMovieHumanSeam.ts). The Human implementation in `src/lofting/` holds the formulas in `AutoMovieHumanSeam` (curve and surface jets, ribbons, reflection, measurement), `AutoMovieHumanSeamKnot` (knot jets and sector assembly) and `AutoMovieHumanSeamStation` (the station rule and the copy of a shared layer).
+Every join between pieces uses the shared [`IAutoMovieHumanSeam` contract](../../../interface/src/human/IAutoMovieHumanSeam.ts). The Human implementation in `src/lofting/` holds the formulas in `AutoMovieHumanSeam` (curve and surface jets, ribbons, reflection, measurement), `AutoMovieHumanSeamKnot` (knot jets and sector assembly) and `AutoMovieHumanSeamStation` (the station rule and the copy of a shared layer).
 
 A seam is data, `{ name, owner, neighbour, curve, continuity }` with continuity G0, G1 or G2. The owner evaluates the shared curve and publishes its jet; the neighbour converts the jet to its own parameter and copies it; a piece never invents its own side of a seam or fades a mismatch.
 
@@ -98,7 +98,7 @@ A guide's curvature is a channel of its own: a quarter superellipse with exponen
 
 ## Rows along a chain
 
-A chain's rows are its kept stations (its ends and every landmark a tape or a course is read at) and, between two consecutive kept stations, equal intervals as few as keep each one no wider than the chain's spacing. Inside a run the rows are then equally spaced and the spacing changes only at a kept station; two landmarks closer than a fraction of the spacing are one row, since an interval a fifth of its neighbours' prints as a ring under the C2 station rule. The spacing is the reference's density or finer: the trunk's rows stand at most 5 mm apart, under the smallest mean gap of the reference trunks' sections (5.25 mm), and the arm's at most 3 mm, under the reference arm's 3.5 mm plane spacing. Two chains that meet at a layer (the trunk and the shoulders at the axilla vault) take one family of rows and one station solve, so the shared layer carries one jet for both.
+A chain's rows are its kept stations (its ends and every landmark a tape or a path is read at) and, between two consecutive kept stations, equal intervals as few as keep each one no wider than the chain's spacing. Inside a run the rows are then equally spaced and the spacing changes only at a kept station; two landmarks closer than a fraction of the spacing are one row, since an interval a fifth of its neighbours' prints as a ring under the C2 station rule. The spacing is the reference's density or finer: the trunk's rows stand at most 5 mm apart, under the smallest mean gap of the reference trunks' sections (5.25 mm), and the arm's at most 3 mm, under the reference arm's 3.5 mm plane spacing. Two chains that meet at a layer (the trunk and the shoulders at the axilla vault) take one family of rows and one station solve, so the shared layer carries one jet for both.
 
 ## Pose
 

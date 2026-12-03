@@ -13,20 +13,17 @@ export namespace AutoMovieHumanFootToePulp {
    * The pulp's factor at a share of the line.
    *
    * @param index Which toe, 0 for the hallux.
-   * @param share Place along the line from the metatarsal head, 0 to 1.
+   * @returns The factor by ratio along the line from the metatarsal head.
    */
-  export function factor(index: number, share: number): number {
+  export function prepareFactor(index: number): (ratio: number) => number {
     const pulp: number = AutoMovieHumanFootPrior.PRIOR.toes[index]!.pulp;
 
-    return AutoMovieHumanMonotoneCubic.interpolate(
-      [
-        [0, 1],
-        [FROM, 1],
-        [AT, pulp],
-        [1, pulp],
-      ],
-      share,
-    );
+    return AutoMovieHumanMonotoneCubic.prepareInterpolate([
+      [0, 1],
+      [FROM, 1],
+      [AT, pulp],
+      [1, pulp],
+    ]);
   }
 }
 

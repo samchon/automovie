@@ -5,13 +5,13 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  * Reaching for a prop's grip, grasping it and lifting it clear.
  *
  * The goal is the grip, not the arm: the hand's grip socket is brought onto the
- * prop's grip affordance along its approach axis (`HumanGrasp`), taken as the
+ * prop's grip affordance along its approach axis, taken as the
  * archetype declares it: untilted, and from the side about the grip's axis the
  * arm reaches with the least wrist error among the sides its declared symmetry
  * allows (any side of a round grip, either of a half-symmetric one, the
  * declared one otherwise; `pickUpSearch.TURNS`); a use's grasp is searched over
  * its own turns and tilts. Then the fingers open to the peak aperture on the
- * way and close on the prop's colliders until contact (`HumanGrip`), and
+ * way and close on the prop's colliders until contact, and
  * inverse kinematics solves the arm. Where the arm reaches the grip from the
  * posture the action is entered in, the rest of the body holds that posture, so
  * a pick up continues a stand or the deepest point of a bend with its feet
@@ -29,13 +29,13 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  *
  * Phases:
  *
- * 1. Reach: the reach-to-grasp transport (`HumanPrehension`): the two-factor
+ * 1. Reach: the reach-to-grasp transport: the two-factor
  *    movement time of McIntosh et al. (2018) for the wrist's travel and the
  *    grasped width, with the performer's timing variability; the hand comes in
  *    the last stretch along the approach axis from a setback equal to the peak
  *    aperture, so the open hand clears the object, and the aperture peaks
  *    inside Jeannerod's 60 to 70 % band. The time is `-0.31 + 0.30 log10(reach
- *    in mm) + 0.00065 (width in mm)` seconds (`HumanPrehension.nominal`; never
+ *    in mm) + 0.00065 (width in mm)` seconds (never
  *    under its value at 170 mm, 0.40 s for a 6 cm width): about 0.5 s for a 0.4
  *    m reach to a 6 cm grip and 0.56 s for 0.6 m. This is the family's model
  *    for `pickUp`, `putDown` and every other reach to a place.
@@ -49,8 +49,8 @@ import type { IAutoMovieMotionHumanGraspUse } from "./IAutoMovieMotionHumanGrasp
  *    Where the arm alone cannot bring the wrist to its lifted place, the trunk
  *    inclines toward it, or a lowered body straightens part of the way, over
  *    the lift (`pickUpLift.raise`); a lift the planned hand still falls short
- *    of by more than the arm solver's place tolerance is refused on `lift`
- *    (`pickUpLift.judged`).
+ *    of by more than the skin's give, 10 mm, which the camera does not read
+ *    as a lift not made, is refused on `lift` (`pickUpLift.judged`).
  *
  * The hand grips the prop from `gripClosed` to the end, which attaches the prop
  * to the hand (`AutoMovieMotionHumanPerformance.prop`), so the prop rides the lift, and the

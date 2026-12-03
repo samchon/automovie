@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics, AutoMovieEnginePhysicalSimulation } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieFitPhysicalWholeBodyTarget,
   IAutoMoviePhysicalJoint,
@@ -31,6 +36,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  * 5. A declared shin approach turns the shin toward it, and the report splits the
  *    point and approach residuals; the fit is local, so a weighted approach
  *    trades point error for direction.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes rerooting for a held contact, reach from additional joints, original range and anchor limits, and the optional approach direction.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits the same ankle target first with a single leg and then with the pelvis and opposite leg free, tests approach weighting and verifies the restored joint tree.
+ * @evidence contracts/development/testing.md#independent-expectations The ankle target requires 133° against the lone hip's 120° limit. Whole-body motion reaches within 5 mm while declared anchors and the planted point remain fixed.
  */
 export function test_engine_physics_fit_physical_whole_body_target(): void {
   const { profile } = PhysicalModelFixtures.stickman();
@@ -44,7 +53,10 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
   );
 
   // Rerooting on the left shank inverts its knee and hip only.
-  const rerooted: P = AutoMovieEnginePhysics.rerootPhysicalProfile(profile, "leftLowerLeg");
+  const rerooted: P = AutoMovieEnginePhysics.rerootPhysicalProfile(
+    profile,
+    "leftLowerLeg",
+  );
   const changed: string[] = rerooted.joints
     .filter(
       (joint: IAutoMoviePhysicalJoint, k: number): boolean =>
@@ -79,32 +91,33 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
     ankle,
   );
   const goal: IAutoMovieVector3 = { x: -0.126, y: 1.35, z: -0.55 };
-  const fit = (
+  function fit(
     bones: string[],
     approach?: NonNullable<
-      Parameters<typeof AutoMovieEnginePhysicalSimulation.fitWholeBodyTarget>[0]["goal"]["approach"]
+      IAutoMovieFitPhysicalWholeBodyTarget.IInput["goal"]["approach"]
     >,
-  ): IAutoMovieFitPhysicalWholeBodyTarget.IResult =>
-    AutoMovieEnginePhysicalSimulation.fitWholeBodyTarget({
+  ): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
+    return AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget({
       profile,
-      targets: neutral,
       support: {
         bone: "leftLowerLeg",
-        point: contact,
-        normal: { x: 0, y: 1, z: 0 },
         minimum: -0.5,
         maximum: 0.5,
       },
       bones,
+      iterations: 64,
+      tolerance: 1e-4,
+    })({
+      targets: neutral,
+      support: { point: contact, normal: { x: 0, y: 1, z: 0 } },
       goal: {
         bone: "rightLowerLeg",
         localPoint: ankle,
         point: goal,
         ...(approach ? { approach } : {}),
       },
-      iterations: 64,
-      tolerance: 1e-4,
     });
+  }
   const legOnly: IAutoMovieFitPhysicalWholeBodyTarget.IResult = fit([
     "rightUpperLeg",
     "rightLowerLeg",
@@ -136,8 +149,8 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
     ["leftLowerLeg", "leftUpperLeg", "spine", "rightUpperLeg", "rightLowerLeg"],
     { localDirection: { x: 0, y: -1, z: 0 }, direction, weight: 0.02 },
   );
-  const shin = (targets: Record<string, IAutoMovieRigidTransform>): number =>
-    AutoMovieEngineVector3.dot(
+  function shin(targets: Record<string, IAutoMovieRigidTransform>): number {
+    return AutoMovieEngineVector3.dot(
       AutoMovieEngineQuaternion.rotateVector(targets.rightLowerLeg!.rotation, {
         x: 0,
         y: -1,
@@ -145,6 +158,7 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
       }),
       direction,
     );
+  }
   TestValidator.predicate(
     `approach followed (${shin(whole.targets)} -> ${shin(approached.targets)})`,
     shin(approached.targets) > shin(whole.targets) + 0.05 &&
@@ -163,21 +177,30 @@ export function test_engine_physics_fit_physical_whole_body_target(): void {
       const child: IAutoMovieRigidTransform = targets[joint.child]!;
       const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         parent.position,
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation, joint.parentFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.rotation,
+          joint.parentFrame.position,
+        ),
       );
       const b: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         child.position,
-        AutoMovieEngineQuaternion.rotateVector(child.rotation, joint.childFrame.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          child.rotation,
+          joint.childFrame.position,
+        ),
       );
       if (
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) > PhysicalTolerance.ACCUMULATED
+        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) >
+        PhysicalTolerance.ACCUMULATED
       )
         failures.push(`${joint.id}: anchor`);
       if (
-        AutoMovieEnginePhysics.measurePhysicalJointLimits(joint, parent, child).some(
-          (
-            coordinate: ReturnType<typeof AutoMovieEnginePhysics.measurePhysicalJointLimits>[number],
-          ): boolean => coordinate.violation > PhysicalTolerance.ACCUMULATED,
+        AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
+          parent,
+          child,
+        ).some(
+          (coordinate): boolean =>
+            coordinate.violation > PhysicalTolerance.ACCUMULATED,
         )
       )
         failures.push(`${joint.id}: ROM`);

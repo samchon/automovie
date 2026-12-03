@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -12,17 +16,17 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { support } from "../../actions/internal/support";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { getUp } from "../../floor/internal/getUp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { planSupport } from "../../compose/locomotion/support";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
@@ -55,28 +59,36 @@ export function environmentRailCatch(
     reader.prop.hasArticulations === true ||
     bar?.length === undefined
   )
-    throw refuse(rail.point, "the authored rail must be a fixed finite bar");
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    throw refuse(rail.point, "the authored rail must be a fixed bar");
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(world.rotation, bar.frame.rotation),
     { x: 1, y: 0, z: 0 },
   );
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     world.position,
-    AutoMovieEngineQuaternion.rotateVector(world.rotation, bar.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      world.rotation,
+      bar.frame.translation,
+    ),
   );
   const body: IAutoMovieMotionHumanBody = context.body;
-  const posed: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const posed: IAutoMovieResolvedBones = preparePoseBones(body)(
     context.entry.pose,
   );
-  const shoulder: IAutoMovieVector3 = posed.get(
-    `${rail.hand}UpperArm`,
-  )!.worldPosition;
+  const shoulder: IAutoMovieVector3 =
+    posed[
+      rail.hand === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm
+    ]!.worldPosition;
 
   // The grip's nearest point on the bar's grippable span to the shoulder.
   const half: number = (bar.length - (bar.aperture ?? 0)) / 2;
-  const axial: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shoulder, middle), axis);
+  const axial: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(shoulder, middle),
+    axis,
+  );
   const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     middle,
     AutoMovieEngineVector3.scale(axis, Math.max(-half, Math.min(half, axial))),
@@ -89,12 +101,11 @@ export function environmentRailCatch(
     throw refuse(rail.point, "the bar is outside the entering hand's reach");
 
   const mark: IAutoMovieMotionHumanSupport.IContact = {
-    part: `${rail.hand}Hand`,
+    part: rail.hand === "left" ? "leftHand" : "rightHand",
     kind: "grip",
     target: { kind: "prop", subject: rail.prop, point: rail.point },
   };
-  const settled: IAutoMovieMotionHumanPosture = stand.posture(
-    body,
+  const settled: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     {
       ...AutoMovieEngineVector3.add(
         context.entry.posture.root,
@@ -104,19 +115,27 @@ export function environmentRailCatch(
     },
     context.entry.posture.yaw,
   );
-  const bearing = (
+  function bearing(
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanSupport.IContact => {
+  ): IAutoMovieMotionHumanSupport.IContact {
     let at: IAutoMovieVector3;
     if (side === lost) {
-      const limb: IAutoMovieHumanLimbGoal = settled.limbs[`${side}Leg`]!;
-      at = HumanFoot.point(body, side, "mtp", {
+      const limb: IAutoMovieHumanLimbGoal =
+        side === "left" ? settled.limbs.leftLeg! : settled.limbs.rightLeg!;
+      const toe = prepareHumanFootPoint(body, side, "mtp")();
+      at = toe({
         ankle: limb.point,
         rotation: limb.rotation!,
       });
-    } else at = posed.get(`${side}Toes`)!.worldPosition;
+    } else
+      at =
+        posed[
+          side === "left"
+            ? AutoMovieEngineBoneIndex.leftToes
+            : AutoMovieEngineBoneIndex.rightToes
+        ]!.worldPosition;
     return {
-      part: `${side}Foot`,
+      part: side === "left" ? "leftFoot" : "rightFoot",
       kind: "bear",
       target: {
         kind: "point",
@@ -125,35 +144,30 @@ export function environmentRailCatch(
         normal: { x: 0, y: 1, z: 0 },
       },
     };
-  };
+  }
   const anchor: IAutoMovieMotionHumanSupport.IContact = bearing(
     lost === "left" ? "right" : "left",
   );
   const recovered: IAutoMovieMotionHumanSupport.IContact = bearing(lost);
-  const plan: IAutoMovieMotionHumanActionPlan = support.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: {
       stances: [
-        { contacts: [anchor, mark], seconds: CATCH, event: "railCaught" },
+        { contacts: [anchor, mark], duration: CATCH, event: "railCaught" },
         {
           contacts: [anchor, recovered, mark],
-          seconds: RECOVER,
+          duration: RECOVER,
           event: "footRecovered",
         },
         {
           contacts: [anchor, recovered],
-          seconds: LET_GO,
+          duration: LET_GO,
           event: "railReleased",
-          prefer: getUp.POSES.stood,
+          prefer: GET_UP_POSES_POSES.stood,
         },
       ],
     },
-    aim: (target: IAutoMovieMotionTarget, seconds: number) =>
-      target.kind === "prop" &&
-      target.subject === rail.prop &&
-      target.point === rail.point
-        ? { point: goal, normal: { x: 0, y: 1, z: 0 } }
-        : context.aim(target, seconds),
+    prepareAim: prepareAim(context, rail, goal),
   });
   return {
     ...plan,
@@ -165,6 +179,27 @@ export function environmentRailCatch(
     ),
     base: { kind: "standing" },
   };
+}
+
+/*
+ * Prepare the aim that answers the rail's target with the grip's nearest point
+ * and leaves any other target to the context.
+ * Parameter context: The response's context.
+ * Parameter rail: The rail and the bracing hand.
+ * Parameter goal: The grip's nearest point on the bar, world.
+ * Returns: The reader of the aim by a target, at a second.
+ */
+function prepareAim(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEnvironmentRecovery.IParams>,
+  rail: IAutoMovieMotionHumanEnvironmentRecovery.IRail,
+  goal: IAutoMovieVector3,
+): IAutoMovieMotionHumanActionContext["prepareAim"] {
+  return (target: IAutoMovieMotionTarget) =>
+    target.kind === "prop" &&
+    target.subject === rail.prop &&
+    target.point === rail.point
+      ? () => ({ point: goal, normal: { x: 0, y: 1, z: 0 } })
+      : context.prepareAim(target);
 }
 
 /*

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesignTrace,
-  IAutoMovieRecoveryResectionRefinementOperation,
+  IAutoMovieRecoveryResectionRefinement,
   IAutoMovieRecoveryResectionScore,
 } from "..";
 
@@ -42,7 +42,7 @@ export interface IAutoMovieRecoveryResectionTrace {
    * Actual local report, including nonconvergence; absent if unattempted or
    * thrown.
    */
-  refinement: ReturnType<IAutoMovieRecoveryResectionRefinementOperation.Operation> | null;
+  refinement: IAutoMovieRecoveryResectionRefinement.IResult | null;
 
   /** Proposal retained by local comparison, or converged final-refit pose. */
   afterPose: IAutoMovieRecoveryMapPose | null;

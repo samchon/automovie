@@ -9,36 +9,34 @@ import { IDENTITY_TRANSFORM, createModel } from "./fixtures";
 
 /**
  * A rigid box with two declared idle cycles, assembled through the ordinary
- * model and compact-formation boundaries. Root bob has zero ground stride,
- * so seconds independently determine its phase without a hand-written table.
+ * model and compact-formation boundaries. Root bob has zero ground stride, so
+ * seconds independently determine its phase without a hand-written table.
  */
-export const createFormationShadowInputs: (
-  count?: number,
-  cyclic?: boolean,
-) => Parameters<typeof AutoMovieRenderFormation.buildInstancedFormation>[0] = (
+export function createFormationShadowInputs(
   count: number = 2,
   cyclic: boolean = true,
-): Parameters<typeof AutoMovieRenderFormation.buildInstancedFormation>[0] => {
-  const formation: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledFormation> =
-    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
-      formation: {
-        id: "shadow-unit",
-        model: "box",
-        count: Math.max(1, count),
-        layout: {
-          kind: "line",
-          files: Math.max(1, count),
-          ranks: 1,
-          spacing: { lateral: 0.01, depth: 1 },
-        },
-        anchor: { x: 0, y: 0, z: 0 },
-        facingDeg: 0,
-        seed: 7,
-        capabilities: [],
-        heroOverrides: [],
+): Parameters<typeof AutoMovieRenderFormation.buildInstancedFormation>[0] {
+  const formation: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.materializeCompiledFormation
+  > = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+    formation: {
+      id: "shadow-unit",
+      model: "box",
+      count: Math.max(1, count),
+      layout: {
+        kind: "line",
+        files: Math.max(1, count),
+        ranks: 1,
+        spacing: { lateral: 0.01, depth: 1 },
       },
-      projectionRadii: new Map([["box", 3]]),
-    });
+      anchor: { x: 0, y: 0, z: 0 },
+      facingDeg: 0,
+      seed: 7,
+      capabilities: [],
+      heroOverrides: [],
+    },
+    projectionRadii: new Map([["box", 3]]),
+  });
   if (count === 0) {
     formation.count = 0;
     formation.anonymousCount = 0;
@@ -129,4 +127,4 @@ export const createFormationShadowInputs: (
     models: new Map([[formation.lod[0]!.runtimeModel, model]]),
     motions,
   };
-};
+}

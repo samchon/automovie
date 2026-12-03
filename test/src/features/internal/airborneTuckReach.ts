@@ -5,7 +5,7 @@
  * @param t The time, seconds.
  * @returns The distance of each end mass from the core.
  */
-export const airborneTuckReach: (t: number) => number = (t: number): number => {
+export function airborneTuckReach(t: number): number {
   const u: number = Math.max(0, Math.min(1, (t - 0.4) / 0.2));
   return 0.6 + (0.25 - 0.6) * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5);
-};
+}

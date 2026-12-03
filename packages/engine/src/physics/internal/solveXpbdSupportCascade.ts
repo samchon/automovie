@@ -1,209 +1,21 @@
-import type { solveXpbdArticulationContacts as Contacts } from "./solveXpbdArticulationContacts";
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { solveXpbdSupportLevels as Levels } from "./solveXpbdSupportLevels";
+import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
+import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
-/*
- * The input and the warm store of solveXpbdSupportCascade.
- */
-export namespace solveXpbdSupportCascade {
-  /*
-   * The strict cascade of hierarchical inverse dynamics (Herzog, Rotella, Mason,
-   * Grimminger, Schaal and Righetti 2016, eq. 5) over one tree's support rows and
-   * actuated axes, each level one quadratic program over the same feasible set:
-   * the support rows bring their contacts to rest, the row's velocity after the
-   * step zero as in sticking contact (Mirtich 1996), through the independent
-   * ones, a normal row's impulse stays at or above its Signorini bound, each
-   * patch's whole friction, the contact passes' plus the rows', stays inside the
-   * inscribed pyramid `|t1| + |t2| <= mu (N + sum lambda_n)` the wrench
-   * allocation uses, a patch's torsional moment within its points' friction on
-   * their levers, every joint impulse within its motor's cap on its own direction
-   * (Herzog et al. 2016, Section 2.1), and each bounded group's summed normal
-   * impulse within its bound, the ramp a leaving contact's force follows to zero
-   * (Section 5.3).
-   *
-   * - Level one minimizes the task's residual `e = G x - g`, regularized by
-   *   `sqrt(eps)` as the allocation is, each row by its weight when the task is
-   *   IHMC's weighted objective: develop
-   *   `InverseDynamicsOptimizationControlModule` adds the centre-of-pressure
-   *   inputs (l.422-424) and the momentum rate command (l.620-625) to one program
-   *   as weighted objectives.
-   * - Level two fixes that residual at its optimum and minimizes the motion rows'
-   *   residual `m = W x - w`: the posture's joint rates and the root's spin after
-   *   the step against what their servos ask, a task in motion, as whole-body
-   *   controllers rank posture (Herzog et al. 2016; TSID's `TaskJointPosture`),
-   *   the joint impulses left free within their caps so the torques the support
-   *   needs come out of the solve. A torque-space posture, the motors' own
-   *   impulses as targets, lets every wrench change bend the stance unopposed.
-   * - When level one has no feasible point, the holds that cannot be met within the
-   *   caps and cones are kept as nearly as they can: a level zero minimizes their
-   *   velocity residual, fixed below the wrench and the motion, so every level
-   *   stays feasible (hierarchical least squares; Escande, Mansard and Wieber
-   *   2014) and the support never falls back to a solve without its task.
-   *
-   * Every objective is diagonal and positive, a fixed residual's weight changing
-   * nothing. Each level is solved by the dual active-set method (Goldfarb and
-   * Idnani 1983, `solveXpbdDualActiveSet`), warm-started from the active set the
-   * same level ended with on the previous substep, as whole-body controllers
-   * solve their per-cycle programs; the engine's interior-point solver is the
-   * cold fallback when the active-set solve reports no solution.
-   * Parameter input: The rows, the task, the actuators, the motion rows, the bounds
-   * and the warm start.
-   * Returns: The rows' and joint impulses, or null when even the relaxed holds
-   * leave no feasible point.
-   */
-  export function run(
-    input: Parameters<typeof solveXpbdSupportCascadeImplementation>[0],
-  ): ReturnType<typeof solveXpbdSupportCascadeImplementation> {
-    return solveXpbdSupportCascadeImplementation(input);
-  }
-
-  /*
-   * What the cascade reads of one support row.
-   */
-  export type IRow = Pick<
-    Contacts.IRow,
-    "state" | "point" | "direction" | "velocity" | "lower" | "moment"
-  >;
-
-  /*
-   * What the cascade reads of the support set.
-   */
-  export interface ISet {
-    /*
-     * Every row.
-     */
-    rows: readonly IRow[];
-
-    /*
-     * Every patch.
-     */
-    patches: readonly Contacts.IPatch[];
-  }
-
-  /*
-   * One tree's program.
-   */
-  export interface IInput {
-    /*
-     * Each support row's velocity change per unit impulse of every unknown,
-     * rows then actuators.
-     */
-    k: readonly number[][];
-
-    /*
-     * Each support row's velocity change under the motors without the unknowns.
-     */
-    u: readonly number[];
-
-    /*
-     * Each unknown's ground-reaction wrench per unit impulse, force then moment
-     * over the lever, or the rows of IHMC's whole-body objective
-     * (`solveXpbdArticulationContacts.objectiveRow`).
-     */
-    columns: readonly number[][];
-
-    /*
-     * The ground-reaction wrench the rows should add, over the substep.
-     */
-    target: readonly number[];
-
-    /*
-     * Each wrench row's weight in level one, IHMC's command weights; one each
-     * when absent.
-     */
-    weights?: readonly number[];
-
-    /*
-     * The support rows and patches.
-     */
-    set: ISet;
-
-    /*
-     * The actuated axes, in the unknowns' order after the rows.
-     */
-    actuators: readonly Contacts.IActuator[];
-
-    /*
-     * Level two's motion rows: what the posture's rates and the root's spin
-     * should be after the step.
-     */
-    motion: readonly IMotion[];
-
-    /*
-     * Groups of normal rows whose summed impulse is bounded; none when absent.
-     */
-    bounds?: readonly IBound[];
-
-    /*
-     * The tree's active sets from the previous substep, rewritten with this
-     * one's.
-     */
-    warm: IWarm;
-  }
-
-  /*
-   * One motion row: a velocity after the step, linear in the unknowns, and the
-   * change in it the row asks of them.
-   */
-  export interface IMotion {
-    /*
-     * The velocity's change per unit impulse of every unknown, rows then
-     * actuators.
-     */
-    weights: readonly number[];
-
-    /*
-     * The change asked: the servo's velocity less the velocity without the
-     * unknowns, per second.
-     */
-    value: number;
-  }
-
-  /*
-   * A group of normal rows whose summed added impulse is bounded.
-   */
-  export interface IBound {
-    /*
-     * The rows' indices.
-     */
-    rows: readonly number[];
-
-    /*
-     * The largest summed impulse they may add, newton seconds; negative takes
-     * back part of the contact passes'.
-     */
-    impulse: number;
-  }
-
-  /*
-   * The keys of the inequalities each level ended active on.
-   */
-  export interface IWarm {
-    /*
-     * Level one's.
-     */
-    first: string[];
-
-    /*
-     * Level two's.
-     */
-    second: string[];
-  }
-}
-
-function solveXpbdSupportCascadeImplementation(
-  input: solveXpbdSupportCascade.IInput,
+export function solveXpbdSupportCascadeImplementation(
+  input: AutoMovieEngineXpbdSupportRows.IInput,
 ): number[] | null {
-  return cascade(input, false) ?? cascade(input, true);
+  const cascade: (relaxed: boolean) => number[] | null = prepareCascade(input);
+  return cascade(false) ?? cascade(true);
 }
 
 /*
- * The cascade with the holds strict, or relaxed behind a level of their own.
+ * Prepare one substep's cascade, read with the holds strict, or relaxed behind
+ * a level of their own.
  */
-function cascade(
-  input: solveXpbdSupportCascade.IInput,
-  relaxed: boolean,
-): number[] | null {
+function prepareCascade(
+  input: AutoMovieEngineXpbdSupportRows.IInput,
+): (relaxed: boolean) => number[] | null {
   const {
     k,
     u,
@@ -213,11 +25,13 @@ function cascade(
     actuators,
     motion,
     warm,
-  }: solveXpbdSupportCascade.IInput = input;
-  const bounds: readonly solveXpbdSupportCascade.IBound[] = input.bounds ?? [];
+  }: AutoMovieEngineXpbdSupportRows.IInput = input;
+  const bounds: readonly AutoMovieEngineXpbdSupportRows.IBound[] =
+    input.bounds ?? [];
   const rows: number = set.rows.length;
   const size: number = k[0]!.length;
-  const holds: number[] = [...Levels.independent(set)].sort(
+  const unknowns: number[] = k[0]!.map((_: number, s: number): number => s);
+  const holds: number[] = [...AutoMovieEngineXpbdSupportRows.independent(set)].sort(
     (a: number, b: number): number => a - b,
   );
 
@@ -227,50 +41,30 @@ function cascade(
   const wrench: number = size;
   const moved: number = wrench + width;
   const held: number = moved + motion.length;
-  const count: number = held + (relaxed ? holds.length : 0);
-  const equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
-  const inequalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
-  const keys: string[] = [];
-  const inequality = (
-    key: string,
-    indices: number[],
-    weights: number[],
-    value: number,
-  ): void => {
-    keys.push(key);
-    inequalities.push({ indices, weights, value });
-  };
-  holds.forEach((r: number, h: number): void => {
-    equalities.push({
-      indices: [
-        ...k[r]!.map((_: number, s: number): number => s),
-        ...(relaxed ? [held + h] : []),
-      ],
-      weights: [...k[r]!, ...(relaxed ? [-1] : [])],
-      value: -u[r]! - set.rows[r]!.velocity,
-    });
-  });
+  const bounded: AutoMovieEngineXpbdSupportRows.IInequality[] = [];
   // A patch is named by its body's state and its order among that body's
   // patches, so the warm start finds its rows again on the next substep.
-  const seen: Map<number, number> = new Map();
+  const orders: number[] = [];
   for (const patch of set.patches) {
     const state: number = set.rows[patch.normals[0]!]!.state;
-    const order: number = seen.get(state) ?? 0;
-    seen.set(state, order + 1);
-    const name: string = `${state}.${order}`;
-    patch.normals.forEach((r: number, i: number): void =>
-      inequality(`n${name}:${i}`, [r], [1], set.rows[r]!.lower!),
-    );
+    const order: number = orders[state] ?? 0;
+    orders[state] = order + 1;
+    for (const [i, r] of patch.normals.entries())
+      bounded.push(
+        inequality([0, state, order, i], [r], [1], set.rows[r]!.lower!),
+      );
     for (const x of [-1, 1])
       for (const z of [-1, 1])
-        inequality(
-          `p${name}:${x}${z}`,
-          [patch.tangents[0]!, patch.tangents[1]!, ...patch.normals],
-          [-x, -z, ...patch.normals.map((): number => patch.friction)],
-          -(
-            patch.friction * patch.normal -
-            x * patch.prior.first -
-            z * patch.prior.second
+        bounded.push(
+          inequality(
+            [1, state, order, (x === 1 ? 2 : 0) + (z === 1 ? 1 : 0)],
+            [patch.tangents[0]!, patch.tangents[1]!, ...patch.normals],
+            [-x, -z, ...patch.normals.map((): number => patch.friction)],
+            -(
+              patch.friction * patch.normal -
+              x * patch.prior.first -
+              z * patch.prior.second
+            ),
           ),
         );
     // The torsional row's moment is bounded by each pressed point's friction
@@ -287,12 +81,14 @@ function cascade(
     // two-axis legs or a Human's foot and toes, and its equalities would lose
     // full rank; the row carries the moment the task asks of the ground.
     if (patch.torsion !== undefined) {
-      const pivot: solveXpbdSupportCascade.IRow = set.rows[patch.torsion]!;
-      const first: solveXpbdSupportCascade.IRow = set.rows[patch.tangents[0]!]!;
-      const second: solveXpbdSupportCascade.IRow =
+      const pivot: AutoMovieEngineXpbdSupportRows.IRow =
+        set.rows[patch.torsion]!;
+      const first: AutoMovieEngineXpbdSupportRows.IRow =
+        set.rows[patch.tangents[0]!]!;
+      const second: AutoMovieEngineXpbdSupportRows.IRow =
         set.rows[patch.tangents[1]!]!;
       const levers: number[] = patch.normals.map((r: number): number => {
-        const point: solveXpbdSupportCascade.IRow = set.rows[r]!;
+        const point: AutoMovieEngineXpbdSupportRows.IRow = set.rows[r]!;
         const dx: number = point.point.x - pivot.point.x;
         const dy: number = point.point.y - pivot.point.y;
         const dz: number = point.point.z - pivot.point.z;
@@ -315,114 +111,159 @@ function cascade(
         0,
       );
       for (const s of [-1, 1])
-        inequality(
-          `t${name}:${s}`,
-          [patch.torsion, ...patch.normals],
-          [
-            -s,
-            ...levers.map((lever: number): number => patch.friction * lever),
-          ],
-          -given,
+        bounded.push(
+          inequality(
+            [2, state, order, s === 1 ? 1 : 0],
+            [patch.torsion, ...patch.normals],
+            [
+              -s,
+              ...levers.map((lever: number): number => patch.friction * lever),
+            ],
+            -given,
+          ),
         );
     }
   }
   // Each direction of an actuated axis is bounded by its own cap.
-  actuators.forEach((actuator: Contacts.IActuator, j: number): void => {
-    inequality(
-      `c${actuator.edge}:${actuator.axis}-`,
-      [rows + j],
-      [1],
-      -actuator.reverse,
+  for (const [j, actuator] of actuators.entries())
+    bounded.push(
+      inequality(
+        [3, actuator.edge, actuator.axis, 0],
+        [rows + j],
+        [1],
+        -actuator.reverse,
+      ),
+      inequality(
+        [3, actuator.edge, actuator.axis, 1],
+        [rows + j],
+        [-1],
+        -actuator.cap,
+      ),
     );
-    inequality(
-      `c${actuator.edge}:${actuator.axis}+`,
-      [rows + j],
-      [-1],
-      -actuator.cap,
-    );
-  });
   // A bounded group's normal rows add at most its impulse.
-  bounds.forEach((bound: solveXpbdSupportCascade.IBound, b: number): void =>
-    inequality(
-      `b${b}`,
-      [...bound.rows],
-      bound.rows.map((): number => -1),
-      -bound.impulse,
-    ),
-  );
+  for (const [b, bound] of bounds.entries())
+    bounded.push(
+      inequality(
+        [4, b, 0, 0],
+        [...bound.rows],
+        bound.rows.map((): number => -1),
+        -bound.impulse,
+      ),
+    );
+  const solveLevel: ReturnType<typeof AutoMovieEngineXpbdSupportRows.prepareLevel> =
+    AutoMovieEngineXpbdSupportRows.prepareLevel(bounded);
   // The task's residual e = G x - g, one variable per wrench row.
-  for (let m: number = 0; m < width; ++m)
-    equalities.push({
-      indices: [
-        ...columns.map((_: number[], s: number): number => s),
-        wrench + m,
-      ],
-      weights: [...columns.map((column: number[]): number => column[m]!), -1],
-      value: target[m]!,
-    });
+  const residuals: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =
+    target.map(
+      (
+        value: number,
+        m: number,
+      ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+        indices: [...unknowns, wrench + m],
+        weights: [...columns.map((column: number[]): number => column[m]!), -1],
+        value,
+      }),
+    );
   // The motion's residual m = W x - w, one variable per motion row.
   const rates: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = motion.map(
-    (row: solveXpbdSupportCascade.IMotion, i: number): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
-      indices: [
-        ...row.weights.map((_: number, s: number): number => s),
-        moved + i,
-      ],
+    (
+      row: AutoMovieEngineXpbdSupportRows.IMotion,
+      i: number,
+    ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+      indices: [...unknowns, moved + i],
       weights: [...row.weights, -1],
       value: row.value,
     }),
   );
-  const weigh = (from: number, to: number): number[] =>
-    new Array<number>(count)
-      .fill(Levels.REGULARIZATION)
-      .map((value: number, i: number): number =>
-        i >= from && i < to ? 1 : value,
-      );
-  const fix = (
-    solution: number[],
-    from: number,
-    to: number,
-  ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =>
-    solution.slice(from, to).map(
-      (value: number, i: number): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
-        indices: [from + i],
-        weights: [1],
-        value,
-      }),
-    );
-  const zero: number[] = new Array<number>(count).fill(0);
-  let fixed: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [];
-  if (relaxed) {
-    const hold: number[] | null = Levels.level(
-      weigh(held, count),
-      zero,
-      equalities,
-      inequalities,
-      keys,
-      [],
-    );
+  return (relaxed: boolean): number[] | null => {
+    const count: number = held + (relaxed ? holds.length : 0);
+    const equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [
+      ...holds.map(
+        (
+          r: number,
+          h: number,
+        ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+          indices: [...unknowns, ...(relaxed ? [held + h] : [])],
+          weights: [...k[r]!, ...(relaxed ? [-1] : [])],
+          value: -u[r]! - set.rows[r]!.velocity,
+        }),
+      ),
+      ...residuals,
+    ];
+    const zero: number[] = new Array<number>(count).fill(0);
+    const hold: number[] | null = relaxed
+      ? solveLevel(
+          weigh(count, held, count),
+          zero,
+          equalities,
+          [],
+        )
+      : [];
     if (hold === null) return null;
-    fixed = fix(hold, held, count);
-  }
-  // Level one weighs each wrench row by its objective's weight, one without
-  // (`IInput.weights`).
-  const first: number[] | null = Levels.level(
-    weigh(wrench, moved).map((value: number, i: number): number =>
-      i >= wrench && i < moved ? (input.weights?.[i - wrench] ?? 1) : value,
-    ),
-    zero,
-    [...equalities, ...fixed],
-    inequalities,
-    keys,
-    warm.first,
+    const fixed: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = relaxed
+      ? fix(hold, held, count)
+      : [];
+    // Level one weighs each wrench row by its objective's weight, one without
+    // (`IInput.weights`).
+    const first: number[] | null = solveLevel(
+      weigh(count, wrench, moved).map((value: number, i: number): number =>
+        i >= wrench && i < moved ? (input.weights?.[i - wrench] ?? 1) : value,
+      ),
+      zero,
+      [...equalities, ...fixed],
+      warm.first,
+    );
+    if (first === null) return null;
+    const second: number[] | null = solveLevel(
+      weigh(count, moved, held),
+      zero,
+      [...equalities, ...fixed, ...fix(first, wrench, moved), ...rates],
+      warm.second,
+    );
+    return (second ?? first).slice(0, size);
+  };
+}
+
+/*
+ * One inequality, `weights . x[indices] >= value`.
+ */
+function inequality(
+  place: AutoMovieEngineXpbdSupportRows.WarmPlace,
+  indices: number[],
+  weights: number[],
+  value: number,
+): AutoMovieEngineXpbdSupportRows.IInequality {
+  return { place, row: { indices, weights, value } };
+}
+
+/*
+ * The variables' objective weights: one from `from` up to `to`, the
+ * regularization elsewhere.
+ */
+function weigh(count: number, from: number, to: number): number[] {
+  return new Array<number>(count)
+    .fill(solveXpbdSupportLevels.REGULARIZATION)
+    .map((value: number, i: number): number =>
+      i >= from && i < to ? 1 : value,
+    );
+}
+
+/*
+ * The rows that fix a solution's variables from `from` up to `to`.
+ */
+function fix(
+  solution: number[],
+  from: number,
+  to: number,
+): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] {
+  return solution.slice(from, to).map(
+    (
+      value: number,
+      i: number,
+    ): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow => ({
+      indices: [from + i],
+      weights: [1],
+      value,
+    }),
   );
-  if (first === null) return null;
-  const second: number[] | null = Levels.level(
-    weigh(moved, held),
-    zero,
-    [...equalities, ...fixed, ...fix(first, wrench, moved), ...rates],
-    inequalities,
-    keys,
-    warm.second,
-  );
-  return (second ?? first).slice(0, size);
 }

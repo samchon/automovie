@@ -5,10 +5,7 @@ import type {
   IAutoMovieRecoveryChartFitSystem,
 } from "@automovie/interface";
 
-import { RecoveryChartFitPrepare } from "../observation/internal/RecoveryChartFitPrepare";
-import { RecoveryChartFitReport } from "../observation/internal/RecoveryChartFitReport";
-import { RecoveryChartFitSolve } from "../observation/internal/RecoveryChartFitSolve";
-import { RecoveryChartFitSystem } from "../observation/internal/RecoveryChartFitSystem";
+import { AutoMovieRecoveryObservation } from "../observation/AutoMovieRecoveryObservation";
 
 /**
  * Joint Bernstein fitting with fixed shared coefficients and explicit box
@@ -16,22 +13,23 @@ import { RecoveryChartFitSystem } from "../observation/internal/RecoveryChartFit
  */
 export namespace AutoMovieRecoveryChartFit {
   /**
-   * Solve one constrained chart with assembled shared-control normal equations.
-   * A positive diagonal congruence scales the original symmetric Gram problem
-   * and its feasible box. The original projected-gradient mapping, not a
-   * transformed residual, determines numerical termination. Each accelerated
-   * step projects unknown coefficients onto the declared box; objective
-   * increase restarts momentum. No geometry is sampled or tessellated here.
+   * Fit a prepared registered bicubic chart to weighted observed positions and
+   * optional physical-gradient rows. Input and returned controls use
+   * millimetres. Supply an ordered enclosure, fitting and validation points,
+   * valid local UV and patch addresses, and positive fit tolerances with a safe
+   * iteration cap. Invalid input throws. Valid outputs retain residual, rank
+   * and projected-gradient diagnostics even when the chart remains
+   * unqualified.
    */
   export function fit(
-    input: IAutoMovieRecoveryChartFit.Input,
-  ): IAutoMovieRecoveryChartFit.Result {
-    const prepared: ReturnType<IAutoMovieRecoveryChartFitPrepare.Operation> =
-      RecoveryChartFitPrepare(input);
-    const system: ReturnType<IAutoMovieRecoveryChartFitSystem.Operation> =
-      RecoveryChartFitSystem(input, prepared);
-    const solution: ReturnType<IAutoMovieRecoveryChartFitSolve.Operation> =
-      RecoveryChartFitSolve(input, prepared, system);
-    return RecoveryChartFitReport(input, prepared, system, solution);
+    input: IAutoMovieRecoveryChartFit.IInput,
+  ): IAutoMovieRecoveryChartFit.IResult {
+    const prepared: IAutoMovieRecoveryChartFitPrepare.IResult =
+      AutoMovieRecoveryObservation.prepareChartFit(input);
+    const system: IAutoMovieRecoveryChartFitSystem.IResult =
+      AutoMovieRecoveryObservation.createChartFitSystem(input, prepared);
+    const solution: IAutoMovieRecoveryChartFitSolve.IResult =
+      AutoMovieRecoveryObservation.solveChartFit(input, prepared, system);
+    return AutoMovieRecoveryObservation.createChartFitReport(input, prepared, system, solution);
   }
 }

@@ -12,7 +12,7 @@ export namespace IAutoMovieValidateBalanceSupport {
    * joint-position center onto XZ, and warn beyond the support hull plus
    * margin.
    */
-  export type IProps = {
+  export interface IProps {
     /** Motion clip to sample. */
     motion: IAutoMovieMotion;
 
@@ -40,5 +40,5 @@ export namespace IAutoMovieValidateBalanceSupport {
      * matching warnings are suppressed.
      */
     physicsIntent?: string;
-  };
+  }
 }

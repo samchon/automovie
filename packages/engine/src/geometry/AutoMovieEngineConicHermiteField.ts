@@ -150,19 +150,17 @@ export namespace AutoMovieEngineConicHermiteField {
           "A G2 source reading requires the selected interior log-odds clock.",
       };
 
-    const ops: IAutoMovieAlgebra<IAutoMovieConicFieldJet.IJet> =
-      AutoMovieEngineConicFieldJet.AD;
     const weights: IAutoMovieConicFieldJet.IJet[] = patch.weights.map(
       (weight: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet =>
-        ops.log(weight),
+        AutoMovieEngineConicFieldJet.AD.log(weight),
     );
     const reading: IAutoMovieConicHermiteField.IProjective<IAutoMovieConicFieldJet.IJet> =
-      projective(ops, patch, weights, ray.clock, ray.position);
+      projective(AutoMovieEngineConicFieldJet.AD, patch, weights, ray.clock, ray.position);
     const tangent: IAutoMovieConicHermiteField.IDirection<IAutoMovieConicFieldJet.IJet> =
-      direction(ops, patch, reading, ray.position);
+      direction(AutoMovieEngineConicFieldJet.AD, patch, reading, ray.position);
     return AutoMovieEngineConicArcField.finish(
       AutoMovieEngineConicArcField.orient(
-        ops,
+        AutoMovieEngineConicFieldJet.AD,
         { point: reading.point, tangent: tangent.tangent },
         ray.reverse,
       ),

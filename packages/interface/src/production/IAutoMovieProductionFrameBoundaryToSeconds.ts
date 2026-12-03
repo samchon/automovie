@@ -13,7 +13,7 @@ export namespace IAutoMovieProductionFrameBoundaryToSeconds {
    * here, so they all compare against the same double. A frame that is not a
    * non-negative safe integer, and an invalid frame rate, throw an `Error`.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Nonnegative safe integer film-boundary index, not a duration. A frame
      * owns time from this boundary through, but excluding, the next boundary.
@@ -24,5 +24,5 @@ export namespace IAutoMovieProductionFrameBoundaryToSeconds {
      * canonicalProductionFrameRate before conversion.
      */
     frameRate: IAutoMovieProductionFrameRate;
-  };
+  }
 }

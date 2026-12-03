@@ -1,6 +1,6 @@
 import type { IAutoMoviePeriodicCubic } from "@automovie/interface";
 
-import { adjacentFloat64 as adjacent } from "../math/internal/adjacentFloat64";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
 /**
  * The existing periodic cubic's value reader and a local outward range.
@@ -20,8 +20,9 @@ export namespace AutoMovieEnginePeriodicCubic {
   ): IAutoMoviePeriodicCubic.IPrepared {
     const m: number = values.length;
     const h: number = (2 * Math.PI) / m;
-    const y: (j: number) => number = (j: number): number =>
-      values[((j % m) + m) % m]!;
+    function y(j: number): number {
+      return values[((j % m) + m) % m]!;
+    }
     const right: number[] = values.map(
       (_: number, j: number): number =>
         (6 * (y(j + 1) - 2 * y(j) + y(j - 1))) / (h * h),
@@ -36,27 +37,22 @@ export namespace AutoMovieEnginePeriodicCubic {
     /*
      * The original value expression, including its rounded phase cell.
      */
-    const at: (psi: number) => number = (psi: number): number => {
+    function at(psi: number): number {
       const x: number = ((psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       const j: number = Math.min(m - 1, Math.floor(x / h));
       const t: number = x - j * h;
       const [a, b]: [number, number] = [M[j]!, M[(j + 1) % m]!];
       const slope: number = (y(j + 1) - y(j)) / h - (h * (2 * a + b)) / 6;
       return y(j) + t * (slope + t * (a / 2 + (t * (b - a)) / (6 * h)));
-    };
+    }
 
     /*
      * Range failure leaves the original value capability unchanged.
      */
-    const range: () => readonly [number, number] = (): readonly [
-      number,
-      number,
-    ] => {
+    function range(): readonly [number, number] {
       try {
         if (m < 3)
-          throw new Error(
-            "needs at least three finite controls and curvatures",
-          );
+          throw new Error("needs at least three controls and curvatures");
         let low: number = Infinity;
         let high: number = -Infinity;
         for (let j: number = 0; j < m; j++) {
@@ -81,7 +77,7 @@ export namespace AutoMovieEnginePeriodicCubic {
             (error instanceof Error ? error.message : String(error)),
         );
       }
-    };
+    }
     return { at, range };
   }
 }
@@ -95,8 +91,7 @@ type Interval = readonly [number, number];
  * Refuse an unrepresentable enclosure instead of returning an infinity.
  */
 function finite(low: number, high: number): Interval {
-  if (!(low <= high))
-    throw new Error("finite ordered enclosure is not representable");
+  if (low > high) throw new Error("ordered enclosure is not representable");
   return [low, high];
 }
 
@@ -112,14 +107,20 @@ function point(value: number): Interval {
  * rounding.
  */
 function add(a: Interval, b: Interval): Interval {
-  return finite(adjacent(a[0] + b[0], false), adjacent(a[1] + b[1], true));
+  return finite(
+    AutoMovieEngineMath.adjacentFloat64(a[0] + b[0], false),
+    AutoMovieEngineMath.adjacentFloat64(a[1] + b[1], true),
+  );
 }
 
 /*
  * Ordered endpoint subtraction preserves both signs.
  */
 function subtract(a: Interval, b: Interval): Interval {
-  return finite(adjacent(a[0] - b[1], false), adjacent(a[1] - b[0], true));
+  return finite(
+    AutoMovieEngineMath.adjacentFloat64(a[0] - b[1], false),
+    AutoMovieEngineMath.adjacentFloat64(a[1] - b[0], true),
+  );
 }
 
 /*
@@ -133,8 +134,8 @@ function multiply(a: Interval, b: Interval): Interval {
     a[1] * b[1],
   ];
   return finite(
-    adjacent(Math.min(...products), false),
-    adjacent(Math.max(...products), true),
+    AutoMovieEngineMath.adjacentFloat64(Math.min(...products), false),
+    AutoMovieEngineMath.adjacentFloat64(Math.max(...products), true),
   );
 }
 
@@ -142,7 +143,7 @@ function multiply(a: Interval, b: Interval): Interval {
  * Positive denominator intervals admit endpoint division without a pole.
  */
 function divide(a: Interval, b: Interval): Interval {
-  if (!(b[0] > 0)) throw new Error("enclosure denominator is not positive");
+  if (b[0] <= 0) throw new Error("enclosure denominator is not positive");
   const quotients: number[] = [
     a[0] / b[0],
     a[0] / b[1],
@@ -150,8 +151,8 @@ function divide(a: Interval, b: Interval): Interval {
     a[1] / b[1],
   ];
   return finite(
-    adjacent(Math.min(...quotients), false),
-    adjacent(Math.max(...quotients), true),
+    AutoMovieEngineMath.adjacentFloat64(Math.min(...quotients), false),
+    AutoMovieEngineMath.adjacentFloat64(Math.max(...quotients), true),
   );
 }
 
@@ -195,7 +196,7 @@ function enclose(
   domain: Interval,
 ): Interval {
   for (const value of [y, slope, a, delta, divisor]) point(value);
-  if (!(divisor > 0)) throw new Error("literal cubic divisor is not positive");
+  if (divisor <= 0) throw new Error("literal cubic divisor is not positive");
 
   // This is a literal constant expression, not an assumed flat control net.
   if (slope === 0 && a === 0 && delta === 0) return point(y);
@@ -237,12 +238,12 @@ function enclose(
     Math.max(Math.abs(domain[0]), Math.abs(domain[1])),
   );
   return finite(
-    adjacent(
+    AutoMovieEngineMath.adjacentFloat64(
       Math.min(...controls.map((control: Interval): number => control[0])) -
         error,
       false,
     ),
-    adjacent(
+    AutoMovieEngineMath.adjacentFloat64(
       Math.max(...controls.map((control: Interval): number => control[1])) +
         error,
       true,

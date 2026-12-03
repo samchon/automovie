@@ -1,23 +1,25 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanWeaponHeld,
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionManner } from "../../compose/internal/motionManner";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -25,8 +27,11 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPose } from "./HumanWeaponPose";
 import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
-import { HumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
+import { prepareHumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
+import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * Presenting any held launcher with the weapon as the effector, and the shot's
@@ -161,8 +166,8 @@ export namespace HumanWeaponPresent {
           context,
           HumanWeaponHeld.held(context),
         );
-        const seconds: number = p.hold ?? 1;
-        HumanBound.least("hold", seconds, 0, "s");
+        const duration: number = p.hold ?? 1;
+        AutoMovieMotionHumanRefusal.Bound.least("hold", duration, 0, "s");
         // Over a carrier the weapon is presented from the carrier's posture
         // where the presentation begins (a stance raised onto a cart's bed),
         // not from the state before the carrier began.
@@ -176,28 +181,25 @@ export namespace HumanWeaponPresent {
           pose,
           tool,
           back,
-        }: HumanWeaponPose.IPosed = HumanWeaponPose(
+        }: IHumanWeaponPosePosed = HumanWeaponPose(
           context,
           context.carrier?.posture(0) ?? context.entry.posture,
-          context.start,
+          context.offset,
           s,
           context.entry.base.kind === "seated",
         );
-        StrikingRoll.reachable(
+        StrikingRoll.prepareReachable(
           context,
           tool,
-          pose,
           carriage === "aim" ? tool.length : back,
-          bladed,
           "face the target, or present the weapon at a ready position",
-        );
-        const set: number = HumanSkill.jitter(
-          context.skill,
+        )(pose, bladed);
+        const set: number = HumanSkill.prepareJitter(context.skill)(
           context.random("present"),
           HumanSkill.quantity(context.skill, "speed", PRESENT[0], PRESENT[1]),
         );
-        const aimed: ReturnType<typeof HumanWeaponTrack.path> =
-          HumanWeaponTrack.path(
+        const aimed: ReturnType<typeof HumanWeaponTrack.preparePath> =
+          HumanWeaponTrack.preparePath(
             context,
             pose,
             eye,
@@ -223,21 +225,21 @@ export namespace HumanWeaponPresent {
               }
             : undefined;
         // At the recover the left hand holds the firelock above the lock.
-        const support: ReturnType<typeof HumanWeaponHeld.supported> =
+        const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null =
           carriage === "recover" && s.lock !== undefined
             ? s.lock
-            : HumanWeaponHeld.supported(context, s, pose, bladed);
+            : HumanWeaponHeld.prepareSupported(context, s)(pose, bladed);
         const presented: IAutoMovieMotionHumanActionPlan =
           HumanWeaponHeld.carried(
             context,
             s,
             StrikingBlade.plan(context, {
               tool,
-              clock: motionManner.time(
-                motionClock.phrase({
+              clock: motionMannerTime(
+                motionClockPhrase({
                   prepare: ready === undefined ? set : set / 2,
                   attack: ready === undefined ? 0 : set / 2,
-                  hold: seconds,
+                  hold: duration,
                   retract: 0,
                 }),
                 motionManner(context, p.manner),
@@ -246,18 +248,20 @@ export namespace HumanWeaponPresent {
                 ready === undefined
                   ? aimed
                   : (
-                      progress: number,
-                      at: number,
+                      ratio: number,
+                      t: number,
                     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
                       const to: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-                        aimed(progress, at);
+                        aimed(ratio, t);
                       return {
-                        point: AutoMovieEngineVector3.lerp(ready.point, to.point, progress),
-                        rotation: AutoMovieEngineQuaternion.slerp(
+                        point: AutoMovieEngineVector3.prepareLerp(
+                          ready.point,
+                          to.point,
+                        )(ratio),
+                        rotation: AutoMovieEngineQuaternion.prepareSlerp(
                           ready.rotation,
                           to.rotation,
-                          progress,
-                        ),
+                        )(ratio),
                       };
                     },
               back,
@@ -272,7 +276,7 @@ export namespace HumanWeaponPresent {
             carriage === "aim" ? { target, pivot: eye, arms: TURN } : undefined,
           );
         if (support === null) return presented;
-        // Two hands on one weapon are laid in one course, the hands on it
+        // Two hands on one weapon are laid in one trajectory, the hands on it
         // excused from each other, so neither arm is fitted afresh at each
         // instant and both stay rigid on the weapon where both reach it.
         const other: AutoMovieHumanSide =
@@ -280,10 +284,10 @@ export namespace HumanWeaponPresent {
         const raised: number =
           (presented.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "ready",
-          )?.share ?? 0) * presented.duration;
-        return courseArmGoal({
+          )?.time ?? 0);
+        return trajectoryArmGoal({
           context,
-          plan: HumanWeaponPresentPlacedElbows(
+          plan: prepareHumanWeaponPresentPlacedElbows(
             context.body,
             presented,
             tool.side,
@@ -292,12 +296,12 @@ export namespace HumanWeaponPresent {
           grasp: ["hand"],
           span: {
             start: 0,
-            ready: Math.max(raised, Math.min(set, presented.duration)),
-            relax: presented.duration,
-            end: presented.duration,
+            ready: Math.max(raised, Math.min(set, presented.end)),
+            relax: presented.end,
+            end: presented.end,
           },
           // The clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArm.together(
+          together: humanArmPlannedTogether(
             context.handover,
             true,
             context.tempo,
@@ -332,11 +336,11 @@ export namespace HumanWeaponPresent {
           ): IAutoMovieMotionHumanStrikingHeld.ITool => grip.tool(points),
         );
         try {
-          const { bladed, pose, tool, back }: HumanWeaponPose.IPosed =
+          const { bladed, pose, tool, back }: IHumanWeaponPosePosed =
             HumanWeaponPose(
               ahead,
               grip.posture,
-              ahead.start,
+              ahead.time,
               s,
               // A weighed grip reads no base: a seated rearward target is
               // refused here and so asks nothing of the grip.
@@ -365,11 +369,11 @@ export namespace HumanWeaponPresent {
             // entry frame supplies a finite key; least forbids accepting it.
             const lying: IAutoMovieRigidTransform = ahead
               .prop(p.gun)
-              .frame(ahead.start);
-            const frame: IAutoMovieRigidTransform = HumanPropFrame.parent(
-              lying,
-              s.tool.held!.frame,
-            );
+              .frame(ahead.time);
+            const frame: IAutoMovieRigidTransform =
+              AutoMovieEngineRigidTransform.prepareParent(s.tool.held!.frame)(
+                lying,
+              );
             return [
               {
                 posture: grip.posture,

@@ -4,7 +4,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * A pedestrian struck by a moving car, or diving clear of it.
  *
  * The contact is the first overlap of the car's front profile with the
- * pedestrian's legs on the car's own course clock. The trajectory follows the
+ * pedestrian's legs on the car's own trajectory clock. The trajectory follows the
  * frontal impact classes of Ravani, Brougham and Mason (Pedestrian Post-Impact
  * Kinematics and Injury Patterns, SAE 811024, 1981,
  * https://papers.sae.org/811024): a centre of mass below the leading edge gives
@@ -33,7 +33,7 @@ export namespace IAutoMovieMotionHumanVehicleHit {
     edge?: string;
 
     /**
-     * How far past the action's start the car's course is searched for the
+     * How far past the action's start the car's trajectory is searched for the
      * contact, seconds; 6 when absent. A car that reaches the pedestrian later
      * is not struck.
      */
@@ -58,7 +58,7 @@ export namespace IAutoMovieMotionHumanVehicleHit {
     side?: AutoMovieHumanSide;
 
     /**
-     * How far past the action's start the car's course is searched for its
+     * How far past the action's start the car's trajectory is searched for its
      * arrival, seconds; 6 when absent. A car that arrives later is not dived
      * from.
      */

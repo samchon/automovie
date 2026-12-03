@@ -3,7 +3,7 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 
 /**
  * Bernstein coefficient algebra in binary64 with explicit degree. Coefficient
@@ -69,15 +69,15 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     c: readonly AutoMovieVector3Tuple[],
     t: number,
   ): AutoMovieVector3Tuple {
-    if (t === 0) return V.clone(c[0]!);
-    if (t === 1) return V.clone(c.at(-1)!);
-    let row: AutoMovieVector3Tuple[] = c.map(V.clone);
+    if (t === 0) return AutoMovieEngineCurveMath64.clone(c[0]!);
+    if (t === 1) return AutoMovieEngineCurveMath64.clone(c.at(-1)!);
+    let row: AutoMovieVector3Tuple[] = c.map(AutoMovieEngineCurveMath64.clone);
     while (row.length > 1)
       row = row
         .slice(0, -1)
         .map(
           (a: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-            V.mix(a, row[i + 1]!, t),
+            AutoMovieEngineCurveMath64.mix(a, row[i + 1]!, t),
         );
     return row[0]!;
   }
@@ -94,7 +94,7 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
       .slice(1)
       .map(
         (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-          V.scale(V.sub(p, c[i]!), (c.length - 1) * scale),
+          AutoMovieEngineCurveMath64.scale(AutoMovieEngineCurveMath64.sub(p, c[i]!), (c.length - 1) * scale),
       );
   }
   /** Differentiate scalar coefficients; a constant returns the zero constant. */
@@ -194,7 +194,7 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
       y: AutoMovieBernsteinPolynomial64 = elevate(b, degree);
     return x.map(
       (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-        V.add(p, V.scale(y[i]!, factor)),
+        AutoMovieEngineCurveMath64.add(p, AutoMovieEngineCurveMath64.scale(y[i]!, factor)),
     );
   }
   /** Elevate to a common degree, then add the scaled scalar polynomial. */
@@ -217,7 +217,7 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     factor: number,
   ): AutoMovieBernsteinPolynomial64 {
     return a.map(
-      (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => V.scale(p, factor),
+      (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.scale(p, factor),
     );
   }
 }

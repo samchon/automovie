@@ -1,11 +1,14 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieSequence,
   IAutoMovieShot,
   IAutoMovieTransition,
 } from "@automovie/interface";
-import type { AutoMovieRenderDrawFilm, IAutoMovieRenderDrawScene } from "@automovie/render";
+import type {
+  AutoMovieRenderDrawFilm,
+  IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import * as THREE from "three";
 
 /**
@@ -57,60 +60,64 @@ export function createRecordedFilmSubject(props: {
   hero.position.set(-1, 0, -5);
   scene.add(hero);
   const start: number = props.transition === null ? 2 : 1;
-  const show: (shot: string) => void = (shot: string): void => {
+  function show(shot: string): void {
     hero.position.x = shot === "shot:a" ? -1 : 1;
     scene.updateMatrixWorld(true);
-  };
-  const subject: IAutoMovieRenderDrawScene<AutoMovieRenderDrawFilm.IRenderer> = {
-    scene,
-    camera: new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100),
-    durationSeconds: props.transition === null ? 6 : 5,
-    fps: 24,
-    width: 64,
-    height: 36,
-    sequence,
-    cut: AutoMovieEngineFilm.sequenceTimeline(sequence, [shot("shot:a", 3), shot("shot:b", 4)]),
-    seek: async (seconds: number): Promise<void> => {
-      calls.push({ name: "seek", shot: null, numbers: [seconds] });
-      show(seconds < start ? "shot:a" : "shot:b");
-    },
-    ...(props.seekShot
-      ? {
-          seekShot: async (
-            name: string,
-            time: number,
-            seconds: number,
-          ): Promise<void> => {
-            calls.push({
-              name: "seekShot",
-              shot: name,
-              numbers: [time, seconds],
-            });
-            show(name);
-          },
-        }
-      : {}),
-    beforeDraw: (
-      _renderer: AutoMovieRenderDrawFilm.IRenderer,
-      seconds: number,
-    ): void => {
-      calls.push({ name: "beforeDraw", shot: null, numbers: [seconds] });
-    },
-    ...(props.optics
-      ? {
-          optics: (seconds: number): IAutoMovieFilmOptics => {
-            calls.push({ name: "optics", shot: null, numbers: [seconds] });
-            return {
-              ev100: 10,
-              toneMapping: "none",
-              samples: 2,
-              shutter: { angle: 180 },
-            };
-          },
-        }
-      : {}),
-    dispose: (): void => {},
-  };
+  }
+  const subject: IAutoMovieRenderDrawScene<AutoMovieRenderDrawFilm.IRenderer> =
+    {
+      scene,
+      camera: new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100),
+      durationSeconds: props.transition === null ? 6 : 5,
+      fps: 24,
+      width: 64,
+      height: 36,
+      sequence,
+      cut: AutoMovieEngineEditorial.sequenceTimeline(sequence, [
+        shot("shot:a", 3),
+        shot("shot:b", 4),
+      ]),
+      seek: async (seconds: number): Promise<void> => {
+        calls.push({ name: "seek", shot: null, numbers: [seconds] });
+        show(seconds < start ? "shot:a" : "shot:b");
+      },
+      ...(props.seekShot
+        ? {
+            seekShot: async (
+              name: string,
+              time: number,
+              seconds: number,
+            ): Promise<void> => {
+              calls.push({
+                name: "seekShot",
+                shot: name,
+                numbers: [time, seconds],
+              });
+              show(name);
+            },
+          }
+        : {}),
+      beforeDraw: (
+        _renderer: AutoMovieRenderDrawFilm.IRenderer,
+        seconds: number,
+      ): void => {
+        calls.push({ name: "beforeDraw", shot: null, numbers: [seconds] });
+      },
+      ...(props.optics
+        ? {
+            optics: (seconds: number): IAutoMovieFilmOptics => {
+              calls.push({ name: "optics", shot: null, numbers: [seconds] });
+              return {
+                ev100: 10,
+                toneMapping: "none",
+                samples: 2,
+                shutter: { angle: 180 },
+              };
+            },
+          }
+        : {}),
+      dispose: (): void => {},
+    };
   return { subject, calls };
 }
 

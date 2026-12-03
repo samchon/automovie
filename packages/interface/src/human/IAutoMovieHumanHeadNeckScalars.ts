@@ -23,7 +23,7 @@ export namespace IAutoMovieHumanHeadNeckScalars {
     /** The identical invariant axis prepared once by this generating owner. */
     preparedCentre: IAutoMovieViewOutline.IOutline;
 
-    /** Original course parameter length, not another tape. */
+    /** Original path parameter length, not another tape. */
     clock: number;
 
     /** Radius-independent radius ordinate basis. */

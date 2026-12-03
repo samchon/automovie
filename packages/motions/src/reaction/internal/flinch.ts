@@ -1,348 +1,280 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanActionName,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanFlinch,
-  IAutoMovieMotionHumanJoints,
-  IAutoMovieMotionHumanLean,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanRange,
-  IAutoMovieMotionHumanTiming,
-  IAutoMovieMotionManner,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { motionManner } from "../../compose/internal/motionManner";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { StrikingQuality } from "../../striking/internal/StrikingQuality";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import { ReactionSource } from "./ReactionSource";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 
 /*
  * A flinch: the protective startle away from a sudden threat or a blow, the
- * head and trunk pulled away from it, the shoulders raised and the hands
+ * head and trunk pulled away from it, the neck ducked, the hands closed and
  * brought up before the face, then a return to what the body held.
  *
  * The startle pattern (Landis and Hunt 1939, The Startle Pattern; Brown et al.
  * 1991, Brain 114:1891) starts with the eye blink at 30 to 50 ms, the head at
- * about 60 ms and the arms near 100 ms, peaks within about 0.2 s and fades over
- * a few tenths of a second, so the flinch reaches its peak at 0.2 s and returns
- * by 0.6 s. Its size grows with `intensity`: the body above the hips leans
- * lightly away from the threat (a quarter of the reach's lean limit) and the
- * hips shift away by 1.8 % of the stature, so the head moves by the trunk's
- * height above the hips times the lean's sine plus the shift; the neck ducks
- * lightly, the hands close into fists and rise to cover the face (provisional
- * sizes, no located kinematic amplitude). The lean pivots at the hips and the
- * feet stay planted. Every part leaves what the entry held and returns to it,
- * so a flinch out of quiet standing ends in quiet standing. The threat is a
- * target (the incoming weapon's region, a prop, a point), read at the start.
+ * about 60 ms and the arms near 100 ms and peaks within about 0.2 s, so the
+ * flinch reaches its `stroke` at `RISE`, a reflex the manner never stretches,
+ * and returns over `RETURN`, which the manner's pace stretches; both, and
+ * every size below, are read at the
+ * performer's skill with their style and this flinch's scatter
+ * (`AutoMovieMotionHumanVariation`). The body
+ * above the hips tilts rigidly away from the threat about the hip joints
+ * (`AutoMovieMotionHumanTrunk.lean`, share `hips`) by `LEAN` and the hips
+ * travel away by `SHIFT` of the stature, the neck flexes by `DUCK` of its
+ * range (`AutoMovieMotionHumanPose.add`), each times the intensity; the hands
+ * close into fists (`AutoMovieMotionHumanHand.shape`) and the palms come up
+ * before the face, a forearm's radius and half a hand off it
+ * (`AutoMovieMotionHumanReach.arm`), and every part is back on the entry by
+ * the end. The feet keep the plants the entry left (`Base.entered`). The
+ * threat is a frame target read at the start (`AutoMovieMotionHumanFrame.of`);
+ * without one the body flinches back from a threat ahead.
  *
- * The action is rows over the posture it was entered in: one phrase with no
- * preparation, whose attack is the rise and whose retraction the return, and a
- * sway of the root and the trunk, a head, two hand and two arm primitives that
- * all rise to the `stroke` instant and fall to the end on the clock's envelope.
- * A guard or a defence may cancel it from the peak on, a stagger or a knockdown
- * at any time.
+ * Events: `strokeStart` at the start, `stroke` at the peak, `relax` as the
+ * return opens. A guard or a defence may cancel it from the peak on, a
+ * stagger or a knockdown at any time.
  */
-export namespace flinch {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "flinch";
+/*
+ * Seconds from the stimulus to the startle's peak, a reflex skill does not
+ * change (Brown et al. 1991, Brain 114:1891), with a trial-to-trial scatter
+ * (provisional; missing: the startle peak's coefficient of variation).
+ */
+const RISE: IAutoMovieMotionHumanVariation.IRange = {
+  key: "flinch.rise",
+  novice: 0.2,
+  elite: 0.2,
+  unit: "s",
+  axis: "timing",
+  scatter: [0.1, 0.1],
+  source: {
+    type: "cited",
+    citation:
+      "Brown et al. 1991, Brain 114:1891: the startle's head and arm components peak within about 0.2 s",
+  },
+};
 
-  /*
-   * Cancel table: a flinch flows into a guard, a defence or a stagger.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      guard: ["fromStroke", "smooth"],
-      defend: ["fromStroke", "quick"],
-      stagger: ["anytime", "reflex"],
-      knockdown: ["anytime", "reflex"],
+/*
+ * Seconds of the return from the peak.
+ */
+const RETURN: IAutoMovieMotionHumanVariation.IRange = {
+  key: "flinch.return",
+  novice: 0.4,
+  elite: 0.4,
+  unit: "s",
+  axis: "timing",
+  scatter: [0.15, 0.1],
+  source: {
+    type: "provisional",
+    missing: "a measured recovery time of the startle's posture",
+  },
+};
+
+/*
+ * The trunk's tilt away from the threat at full intensity, degrees: a quarter
+ * of the 45 degree forward pitch at which a reacher steps instead.
+ */
+const LEAN: IAutoMovieMotionHumanVariation.IRange = {
+  key: "flinch.lean",
+  novice: 11.25,
+  elite: 11.25,
+  unit: "degrees",
+  scatter: [0.2, 0.12],
+  source: {
+    type: "provisional",
+    missing: "a measured startle trunk excursion",
+  },
+};
+
+/*
+ * The hips' travel away from the threat at full intensity, a share of the
+ * stature.
+ */
+const SHIFT: IAutoMovieMotionHumanVariation.IRange = {
+  key: "flinch.shift",
+  novice: 0.018,
+  elite: 0.018,
+  unit: "",
+  scatter: [0.2, 0.12],
+  source: {
+    type: "provisional",
+    missing: "a measured startle pelvis displacement",
+  },
+};
+
+/*
+ * The neck's added flexion at full intensity, a share of its flexion range.
+ */
+const DUCK: IAutoMovieMotionHumanVariation.IRange = {
+  key: "flinch.duck",
+  novice: 0.25,
+  elite: 0.25,
+  unit: "",
+  scatter: [0.2, 0.12],
+  source: {
+    type: "provisional",
+    missing: "a measured startle neck flexion",
+  },
+};
+
+/*
+ * A flinch's act: the reflex rise to the stroke and the return, the trunk
+ * tilted and the hips carried away from the threat, the neck ducked, the
+ * fists closed and both palms before the face, every part back by the end.
+ * Parameter context: The authored threat, intensity and manner.
+ * Returns: The act.
+ * When the intensity lies outside (0, 1].
+ */
+export function flinch(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
+  const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
+    "intensity",
+    p.intensity ?? p.manner?.intensity ?? 1,
+    0,
+    1,
+    "",
+    "minimum",
+  );
+  const phases: IAutoMovieMotionHumanPhases<FlinchInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        {
+          name: "strokeStart",
+          length: { type: "range", range: RISE },
+          fixed: true,
+        },
+        { name: "stroke", length: 0 },
+        { name: "relax", length: { type: "range", range: RETURN } },
+      ],
     });
-
-  /*
-   * A reaction interrupts whatever the body was doing, at any instant, as a
-   * reflex.
-   */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {
-    any: [AutoMovieMotionHumanInterrupt.row("anytime", "reflex")],
-  };
-  /*
-   * The rise to the startle's peak, a measured reflex time.
-   */
-  export const RISE: IAutoMovieMotionHumanTiming.Span = {
-    seconds: 0.2,
-    source: "Brown et al. 1991, Brain 114:1891",
-  };
-
-  /*
-   * The return from the peak (provisional).
-   */
-  export const RETURN: IAutoMovieMotionHumanTiming.Span = "beat";
-
-  /*
-   * The trunk's lean away from the threat at full intensity (provisional).
-   */
-  export const LEAN: IAutoMovieMotionHumanRange.Amount = "light";
-
-  /*
-   * The root's shift away from the threat at full intensity, as a share of the
-   * stature (provisional).
-   */
-  export const SHIFT: number = 0.018;
-
-  /*
-   * The neck's added flexion at full intensity (provisional).
-   */
-  export const DUCK: IAutoMovieMotionHumanRange.Amount = "light";
-
-  /*
-   * A flinch's timetable: no preparation, the rise `RISE` to the `stroke` and
-   * the return `RETURN`, the manner's tempo stretching both but never the
-   * stroke's start, and no hold.
-   * Parameter modifiers: The manner's timing.
-   * Returns: The phrase clock.
-   */
-  export function timetable(
-    modifiers: IAutoMovieMotionManner.IModifiers,
-  ): IAutoMovieMotionClock {
-    return motionManner.time(
-      motionClock.phrase(
-        motionHumanTiming.phrase({
-          prepare: "none",
-          attack: RISE,
-          retract: RETURN,
-        }),
-      ),
-      modifiers,
-      { holds: [], fixed: ["strokeStart"] },
-    );
-  }
-  /*
-   * Plan a flinch.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the intensity lies outside (0, 1], or the manner is
-   * out of range.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
-    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      {
-        ...(p.intensity === undefined ? {} : { intensity: p.intensity }),
-        ...p.manner,
-      },
-    );
-    const intensity: number = modifiers.extent;
-    const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-    const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
-      body.measure;
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-
-    // The startle's rise is a reflex and keeps its time; the return follows
-    // the manner's tempo.
-    const clock: IAutoMovieMotionClock = timetable(modifiers);
-
-    const duration: number = clock.duration;
-    const rise: readonly [string, string] = [
-      motionClock.START,
-      "stroke",
-    ];
-    const fall: readonly [string, string] = ["relax", motionClock.END];
-    const share: (seconds: number) => number = (seconds: number): number =>
-      intensity * clock.envelope(rise, fall, seconds);
-    const lean: number = AutoMovieMotionHumanRange.lean(LEAN);
-    const shift: number = AutoMovieMotionHumanRange.shift(body, SHIFT);
-    const duck: number = AutoMovieMotionHumanRange.degrees(
-      "neck",
-      "flexion",
-      DUCK,
-    );
-
-    // Away from the threat in the performer's floor frame: `x` left, `z`
-    // forward. The threat is read at the look before the start, solved once
-    // the performance is placed (`prepare`); a read before reads it there.
-    const solved: motionPrepared.IValue<IAutoMovieVector3> =
-      motionPrepared(
-        (): IAutoMovieVector3 =>
-          HumanFrame.local(
-            { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-            AutoMovieMotionHumanTarget.away(
-              ReactionSource.at(
-                context,
-                p.target,
-                context.start - StrikingTarget.LOOK,
-                entry,
-                AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-              ),
-              StrikingBody.trunk(
-                body,
-                entry,
-                undefined,
-                HumanBoneGroups.HEAD,
-              ).get("head")!.worldPosition,
-              entry.yaw,
-            ),
-          ),
-      );
-    const away: () => IAutoMovieVector3 = (): IAutoMovieVector3 =>
-      solved.read();
-
-    // A glove before the face on the trunk the action has placed so far.
-    const faceBones: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([body.surfaces.regions.face.bone]);
-    const faceAt: ReturnType<typeof StrikingBody.prepareTrunk> =
-      StrikingBody.prepareTrunk(body, faceBones);
-    const fist: number = StrikingQuality.fist(m.hand);
-    const cover: (
-      side: AutoMovieHumanSide,
-    ) => Parameters<typeof AutoMovieMotionHumanArm.carried>[0]["goal"] =
-      (
-        side: AutoMovieHumanSide,
-      ): Parameters<typeof AutoMovieMotionHumanArm.carried>[0]["goal"] =>
-      (
-        posture: IAutoMovieMotionHumanPosture,
-        _seconds: number,
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieHumanLimbGoal => {
-        const bones: ReturnType<typeof faceAt> = faceAt(
-          posture,
-          resolution,
-          projection,
-        );
-        const face: ReturnType<typeof StrikingBody.region> =
-          StrikingBody.region(body, bones, "face");
-        const out: IAutoMovieVector3 = HumanFrame.point(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-          { x: side === "left" ? fist : -fist, y: 0, z: 0 },
-        );
-        const rotation: ReturnType<typeof StrikingBody.fist> =
-          StrikingBody.fist(
-            body,
-            side,
-            { x: 0, y: 1, z: 0 },
-            AutoMovieEngineVector3.scale(face.normal, -1),
-          );
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(
-              face.point,
-              AutoMovieEngineVector3.scale(face.normal, m.forearmRadius + fist),
-            ),
-            out,
-          ),
-          StrikingBody.socket(
-            body,
-            side === "left" ? "fistLeft" : "fistRight",
-            rotation,
-          ),
-        );
-        return {
-          point,
-
-          // The elbow of least strain; where the solver refuses the goal, an
-          // elbow straight below the shoulder, the cover's place before it.
-          bend: AutoMovieMotionHumanBend.solve({
-            body,
-            posture,
-            side,
-            point,
-            rotation,
-            fallback: { out: 0, up: -1, forward: 0 },
-          }),
-          rotation,
+  // The sizes, each read at the performer's skill with their style and this
+  // flinch's scatter.
+  const lean: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: LEAN });
+  const shift: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: SHIFT });
+  const duck: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: DUCK });
+  const window = {
+    start: "start",
+    end: "end",
+    rise: phases.time("stroke"),
+    fall: phases.time("end") - phases.time("relax"),
+  } as const;
+  const toward: IAutoMovieMotionHumanTrunk.IToward =
+    p.target === undefined
+      ? { type: "heading", azimuth: 180 }
+      : {
+          type: "target",
+          target: AutoMovieMotionHumanFrame.of(context, { target: p.target }),
+          away: true,
         };
-      };
-
-    // Each arm leaves the angles the entry held and comes back to them.
-    const arm: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanPrimitive = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanArm.carried({
-        body,
-        side,
-        from: 0,
-        to: duration,
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-        goal: cover(side),
-        weight: share,
-      });
-
-    // The neck's duck and the fingers' closing into fists, each over what the
-    // entry held: a body entered with closed fists adds nothing to them.
-    const startle: IAutoMovieMotionHumanJoints.Angles = {
-      neck: [duck * intensity, 0, 0],
-    };
-    for (const side of ["left", "right"] as const)
-      for (const [bone, fist] of Object.entries(StrikingBody.curl(side)) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]) {
-        const held: readonly [number, number, number] = entry.joints[bone] ?? [
-          0, 0, 0,
-        ];
-        startle[bone] = [
-          (fist[0] - held[0]) * intensity,
-          (fist[1] - held[1]) * intensity,
-          (fist[2] - held[2]) * intensity,
-        ];
-      }
-
-    return composeMotionHumanAction({
-      base: {
-        ...AutoMovieMotionHumanBase.still(
-          duration,
-          entry,
-          AutoMovieMotionHumanBase.plants(),
-        ),
-        prepare: (): void => void solved.prepare(),
-      },
-      clock,
-      primitives: [
-        // Leaning away from the hips up, the hips carried away with it: a
-        // forward tip when the threat is behind, a back tip when it is
-        // ahead, a tip to the side away from it. The feet keep their plants.
-        AutoMovieMotionHumanLean.sway({
-          body,
-          from: 0,
-          to: duration,
-          angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => ({
-            pitch: lean * share(seconds) * away().z,
-            roll: -lean * share(seconds) * away().x,
-          }),
-          shift: (seconds: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.scale(away(), shift * share(seconds)),
-        }),
-        AutoMovieMotionHumanJoints.pulse(clock, rise, fall, startle),
-        arm("left"),
-        arm("right"),
+  const neck: number =
+    AutoMovieMotionHumanLimits.of(context).joints.neck?.flexion.maximum ?? 0;
+  // A palm before the face, a forearm's radius and half a hand off its skin,
+  // on the arm's own side of it.
+  const off: number = context.body.measure.hand * 0.5;
+  function cover(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanReach.arm(context, {
+      phases,
+      side,
+      start: "start",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "stroke",
+          end: "relax",
+          goal: {
+            effector: { type: "hand", side, surface: "palm" },
+            target: {
+              type: "offset",
+              of: { type: "site", site: "face" },
+              transform: {
+                position: {
+                  x: side === "left" ? off : -off,
+                  y: context.body.measure.forearmRadius + off,
+                  z: 0,
+                },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            align: "contact",
+            track: "live",
+          },
+        },
       ],
     });
   }
+  function closed(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanHand.shape(context, {
+      phases,
+      side,
+      shape: "fist",
+      start: "start",
+      end: "end",
+    });
+  }
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "guard", window: "fromStroke", blend: "smooth" },
+        { target: "defend", window: "fromStroke", blend: "quick" },
+        { target: "stagger", window: "anytime", blend: "reflex" },
+        { target: "knockdown", window: "anytime", blend: "reflex" },
+      ],
+    }),
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    decisive: "stroke",
+    parts: [
+      AutoMovieMotionHumanTrunk.lean(context, {
+        phases,
+        ...window,
+        toward,
+        angle: lean.value * intensity,
+        share: "hips",
+        shift: shift.value * context.body.measure.stature * intensity,
+      }),
+      AutoMovieMotionHumanPose.add(context, {
+        phases,
+        ...window,
+        angles: { neck: [duck.value * neck * intensity, 0, 0] },
+      }),
+      prepareHumanPart({
+        variations: [lean.use, shift.use, duck.use],
+      }),
+      cover("left"),
+      cover("right"),
+      closed("left"),
+      closed("right"),
+    ],
+  });
 }
+
+/*
+ * The flinch's instants.
+ */
+type FlinchInstant = "start" | "strokeStart" | "stroke" | "relax" | "end";

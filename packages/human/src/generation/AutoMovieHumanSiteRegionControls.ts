@@ -1,10 +1,11 @@
 import {
-  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
+  IAutoMovieHumanSectionSourceDoublePole,
   IAutoMovieHumanSiteConstraints,
   IAutoMovieHumanSiteControls,
   IAutoMovieHumanSiteRegionControls,
@@ -43,7 +44,7 @@ export namespace AutoMovieHumanSiteRegionControls {
       );
     // The hoisted readers below see the support and chart the refusal established.
     const support: IAutoMovieHumanSectionSite = named;
-    const pole: IAutoMovieHumanSectionSource.IDoublePole = chart;
+    const pole: IAutoMovieHumanSectionSourceDoublePole = chart;
     const sites: IAutoMovieHumanSectionSite[] = input.sites.filter(
       (site: IAutoMovieHumanSectionSite): boolean =>
         site.station >= support.station,
@@ -229,7 +230,7 @@ export namespace AutoMovieHumanSiteRegionControls {
         station: number,
         normalization: number,
       ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
-        const readingResult = AutoMovieEngineViewOutline.at(outline, station);
+        const readingResult = AutoMovieEngineViewOutlineRead.at(outline, station);
         if (!readingResult.success)
           throw new Error(`Shared distal parameter jet: ${readingResult.reason}`);
         const reading = readingResult.value;

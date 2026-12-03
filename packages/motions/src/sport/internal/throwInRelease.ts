@@ -38,11 +38,8 @@ export function throwInRelease(
       reason: `a throw-in of ${prop} needs the point its path passes through`,
       fix: "give `at`, or leave out `prop` for an implied ball",
     });
-  const velocity: IAutoMovieVector3 | undefined = throwObjectLaunch.aimed(
-    point,
-    at,
-    degrees,
-  );
+  const velocity: IAutoMovieVector3 | undefined =
+    throwObjectLaunch.prepareAimed(degrees)(point, at);
   if (velocity === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -51,22 +48,22 @@ export function throwInRelease(
       reason: `a throw-in rising at ${degrees} degrees cannot reach a point above that line or straight above the release`,
       fix: "aim at a point farther ahead or lower",
     });
-  const seconds: number = clock.at("stroke");
-  const share: number = seconds / clock.duration;
+  const time: number = clock.time("stroke");
+  const ratio: number = time / clock.end;
   return {
     contacts: (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Hand`,
         kind: "grip",
-        from: 0,
-        to: share,
+        start: 0,
+        end: ratio,
         support: { kind: "prop", subject: prop },
       }),
     ),
     launches: throwObjectLaunch.launches(prop, undefined, {
       point,
       velocity,
-      seconds,
+      time: time,
       target: at,
     }),
   };

@@ -14,57 +14,54 @@ import type {
  * greatest coordinates on each of the frame's axes, a constant of the hull's
  * points.
  * Parameter shape: The placed shape.
- * Parameter p: The point, world metres.
- * Returns: A lower bound on signed clearance in metres.
+ * Returns: The reader of a lower bound on signed clearance, metres, at a point,
+ * world metres.
  */
-export function HumanArmShapeBox(
+export function prepareHumanArmShapeBoxDistance(
   shape: IAutoMovieMotionHumanArmGeometry.IShape,
-  p: IAutoMovieVector3,
-): number {
+): (p: IAutoMovieVector3) => number {
   const solid: IAutoMovieMotionHumanArmGeometry.IShape["shape"] = shape.shape;
-  if (solid.kind !== "hull") return -Infinity;
+  if (solid.kind !== "hull") return (): number => -Infinity;
   const box: Readonly<Float64Array> = shape.hullBox ?? extrema(solid.points);
-
-  // The point in the segment's frame, then in the shape's.
-  const segment: IAutoMovieVector3 = unturn(
-    shape.pose.rotation,
-    p.x - shape.pose.position.x,
-    p.y - shape.pose.position.y,
-    p.z - shape.pose.position.z,
-  );
+  const { position, rotation }: IAutoMovieMotionHumanArmGeometry.IShape["pose"] =
+    shape.pose;
   const t: IAutoMovieMotionHumanArmGeometry.IShape["shape"]["transform"] =
     solid.transform;
-  const local: IAutoMovieVector3 = unturn(
-    t.rotation,
-    segment.x - t.position.x,
-    segment.y - t.position.y,
-    segment.z - t.position.z,
-  );
-  const dx: number = Math.max(box[0]! - local.x, local.x - box[3]!);
-  const dy: number = Math.max(box[1]! - local.y, local.y - box[4]!);
-  const dz: number = Math.max(box[2]! - local.z, local.z - box[5]!);
-  const face: number = Math.max(dx, dy, dz);
-  if (face <= 0) return face - ROUNDING;
-  const x: number = Math.max(0, dx);
-  const y: number = Math.max(0, dy);
-  const z: number = Math.max(0, dz);
-  return Math.sqrt(x * x + y * y + z * z) - ROUNDING;
+  return (p: IAutoMovieVector3): number => {
+    // The point in the segment's frame, then in the shape's.
+    const segment: IAutoMovieVector3 = unturn(
+      rotation,
+      p.x - position.x,
+      p.y - position.y,
+      p.z - position.z,
+    );
+    const local: IAutoMovieVector3 = unturn(
+      t.rotation,
+      segment.x - t.position.x,
+      segment.y - t.position.y,
+      segment.z - t.position.z,
+    );
+    const dx: number = Math.max(box[0]! - local.x, local.x - box[3]!);
+    const dy: number = Math.max(box[1]! - local.y, local.y - box[4]!);
+    const dz: number = Math.max(box[2]! - local.z, local.z - box[5]!);
+    const face: number = Math.max(dx, dy, dz);
+    if (face <= 0) return face - ROUNDING;
+    const x: number = Math.max(0, dx);
+    const y: number = Math.max(0, dy);
+    const z: number = Math.max(0, dz);
+    return Math.sqrt(x * x + y * y + z * z) - ROUNDING;
+  };
 }
 
 /*
- * The local box used to bound signed distance to a hull.
+ * Take a fixed obstacle's axis extrema once when its frame is prepared.
+ * Parameter shape: The obstacle's borrowed shape.
+ * Returns: The hull's local least x, y, z and greatest x, y, z, in metres.
  */
-export namespace HumanArmShapeBox {
-  /*
-   * Take a fixed obstacle's axis extrema once when its frame is prepared.
-   * Parameter shape: The obstacle's borrowed shape.
-   * Returns: The hull's local least x, y, z and greatest x, y, z, in metres.
-   */
-  export function prepare(
-    shape: IAutoMovieMotionHumanArmGeometry.IShape["shape"],
-  ): IAutoMovieMotionHumanArmGeometry.IShape["hullBox"] {
-    return shape.kind === "hull" ? extrema(shape.points) : undefined;
-  }
+export function prepareHumanArmShapeBox(
+  shape: IAutoMovieMotionHumanArmGeometry.IShape["shape"],
+): IAutoMovieMotionHumanArmGeometry.IShape["hullBox"] {
+  return shape.kind === "hull" ? extrema(shape.points) : undefined;
 }
 
 /*
@@ -117,7 +114,6 @@ function unturn(
     z: vz + q.w * tz + (qx * ty - qy * tx),
   };
 }
-
 
 /*
  * Metres taken off the box's distance: far more than the rounding of two

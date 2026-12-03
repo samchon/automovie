@@ -1,13 +1,15 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanEnsembleRoleRank } from "./AutoMovieMotionHumanEnsembleRoleRank";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanEnsemblePlaceRule } from "./IAutoMovieMotionHumanEnsemblePlaceRule";
+import type { IAutoMovieMotionHumanEnsemblePlaces } from "./IAutoMovieMotionHumanEnsemblePlaces";
 import type { IAutoMovieMotionHumanEnsemblePreset } from "./IAutoMovieMotionHumanEnsemblePreset";
+import type { IAutoMovieMotionHumanEnsembleRolePick } from "./IAutoMovieMotionHumanEnsembleRolePick";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
-/**
- * Staging data for arranging performers as an ensemble.
- */
+/** Staging data for arranging performers as an ensemble. */
 /**
  * A group of people as one subject: its members resolved from the group's
  * input, handed to a performance as performers and chains, and the seeded
@@ -29,7 +31,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
    * distributions, an optional role, and a place.
    *
    * The draws are keyed by the chain seed, the id, the member's index and the
-   * quantity (`HumanAttribute.stream`), so adding a member or an attribute
+   * quantity, so adding a member or an attribute
    * leaves every other member's values bit-identical. A preset names a set of
    * distributions (`HUMAN_ENSEMBLE_PRESETS`); `attributes` and `proficiency`
    * override its rows. A member's place is its formation slot at second 0, or
@@ -85,17 +87,14 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * Each member's starting place, by index or as a rule, when there is no
      * formation.
      */
-    places?:
-      | readonly IAutoMovieMotionHumanEnsemble.IPlace[]
-      | ((index: number) => IAutoMovieMotionHumanEnsemble.IPlace);
+    places?: IAutoMovieMotionHumanEnsemble.IPlacesInput;
 
     /**
      * How much of each member is performed, by member: `full` performs it,
-     * `instanced` displays a template member's pose moved to its place
-     * (`HumanEnsemble.instance`), `population` hands it to the instanced
-     * population layer (`HumanPopulation`) and leaves it out of the
-     * performance. Declared by the author, never by a camera; `full` when
-     * absent.
+     * `instanced` displays a template member's pose moved to its place,
+     * `population` hands it to the instanced population layer
+     * (`HumanPopulation`) and leaves it out of the performance. Declared by the
+     * author, never by a camera; `full` when absent.
      */
     detail?: (
       member: IAutoMovieMotionHumanEnsemble.IMemberRef,
@@ -103,13 +102,15 @@ export namespace IAutoMovieMotionHumanEnsemble {
   }
 
   /**
-   * A member's desired speed and delay as the pass draws them: its gait's speed
-   * at its leg length scaled by its keyed normal draw (floored at `SLOWEST`,
-   * its spread widened in flight by low morale's fluctuation,
-   * `HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation`), by fatigue and in flight by
-   * morale, and its response latency when the request names one. One resolved
-   * member.
+   * The members' starting places as authored: tagged, a list by index, or a
+   * rule.
    */
+  export type IPlacesInput =
+    | IAutoMovieMotionHumanEnsemblePlaces
+    | readonly IPlace[]
+    | IAutoMovieMotionHumanEnsemblePlaceRule;
+
+  /** One resolved member of an ensemble. */
   export interface IMember {
     /** Its index, from 0. */
     index: number;
@@ -176,14 +177,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
     members: readonly number[];
   }
 
-  /**
-   * A member's desired speed and delay as the pass draws them: its gait's speed
-   * at its leg length scaled by its keyed normal draw (floored at `SLOWEST`,
-   * its spread widened in flight by low morale's fluctuation,
-   * `HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation`), by fatigue and in flight by
-   * morale, and its response latency when the request names one. A resolved
-   * ensemble.
-   */
+  /** A resolved ensemble: the input and the members it gave. */
   export interface IEnsemble {
     /** The input it was resolved from. */
     input: IAutoMovieMotionHumanEnsemble.IInput;
@@ -201,8 +195,14 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * Which: the front rank's, the rear rank's, a flank's (file 0 then the last
      * file), or the given indices; the lowest free indices when absent.
      */
-    pick?: "front" | "rear" | "flank" | readonly number[];
+    pick?: IAutoMovieMotionHumanEnsemble.RolePickInput;
   }
+
+  /** A role's members as authored: tagged, a rank by name, or indices. */
+  export type RolePickInput =
+    | IAutoMovieMotionHumanEnsembleRolePick
+    | AutoMovieMotionHumanEnsembleRoleRank
+    | readonly number[];
 
   /** What a detail rule reads of a member. */
   export interface IMemberRef {
@@ -229,7 +229,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
    * HumanEnsemble.groups. The grouped share in [0, 1] and the group sizes
    * allowed, each at least 2.
    */
-  export type IGroupsSpec = {
+  export interface IGroupsSpec {
     /**
      * Expected share of ensemble members assigned to groups, in [0, 1]; a
      * random grouping need not realise the exact fraction.
@@ -240,5 +240,5 @@ export namespace IAutoMovieMotionHumanEnsemble {
      * draws among these sizes.
      */
     sizes: readonly number[];
-  };
+  }
 }

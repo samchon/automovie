@@ -2,12 +2,11 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * Arm primitives: a hand surface carried to a target, kept on it and taken
@@ -39,10 +38,10 @@ export namespace IAutoMovieMotionHumanArmCarry {
     side: AutoMovieHumanSide;
 
     /** Seconds since the action's start from which the arm is written. */
-    from: number;
+    start: number;
 
     /** Seconds since the action's start until which the arm is written. */
-    to: number;
+    end: number;
 
     /** The angles the arm holds at weight 0. */
     rest: IAutoMovieMotionHumanArmAngles.IAngles;
@@ -58,7 +57,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The seed of the law's own fit of the hold's first goal (the grasp a law
      * chose by its search): the swivel, branch, forearm twist and admitted arc
      * the planned hold's first instant continues instead of fitting afresh, so
-     * the law's search and its course take one solution. The hold's first
+     * the law's search and its trajectory take one solution. The hold's first
      * instant continues est where no reach comes before it, and is fitted on
      * its own otherwise, when absent.
      */
@@ -68,33 +67,38 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The goal the arm solves to at weight 1.
      *
      * @param posture The posture so far at this second.
-     * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM projector borrowed only
      *   during this invocation.
      * @returns The goal.
      */
     goal(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieHumanLimbGoal;
+
+    /**
+     * Bind the selected goal for display outside a planned span and for
+     * following a live site. A choice belonging to another goal is ignored.
+     */
+    prepareChosenGoal?(
+      choice: IAutoMovieHumanLimbGoal.IGoalChoice,
+    ): ICarry["goal"];
 
     /**
      * How far the arm is from its held angles to its goal.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns A value in [0, 1].
      */
-    weight(seconds: number): number;
+    weight(t: number): number;
 
     /**
      * The action's instants the arm's whole action is planned over as one
-     * trajectory (`AutoMovieMotionHumanArmPlanned.planned`): the reach, the
+     * trajectory: the reach, the
      * hold on the goal's site and the return, in the clock's instants or as the
-     * weight states them (`AutoMovieMotionHumanArmPlanned.stated`); when
+     * weight states them; when
      * absent, the deprecated joint-space carry (`carry`), kept until every law
      * states its span.
      */
@@ -106,25 +110,22 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * ahead of the second it is made at; `goal` when absent.
      *
      * @param posture The posture so far at the second.
-     * @param seconds Seconds since the action's start.
-     * @param resolution Optional same-body FK metadata borrowed only during
-     *   this invocation.
+     * @param t Seconds since the action's start.
      * @param projection Optional genuine same-body ROM projector borrowed only
      *   during this invocation.
      * @returns The goal.
      */
     perceived?(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-      projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieHumanLimbGoal;
 
     /**
      * Whether the planned arm follows its goal from its reach on, a person who
      * moves (by the share of the reach made, then wholly on the hold): the plan
      * with a correction toward `goal` read at each second, moved within the
-     * audit's travel bound (`AutoMovieMotionHumanArmFollow.follower`); the plan
+     * audit's travel bound; the plan
      * alone when absent.
      */
     tracked?: boolean;
@@ -133,13 +134,13 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The law's own speed bound on the planned arm, for a stroke whose hold is
      * its delivery (a punch, a throw, a swing): the fastest the arm's probes
      * may move at each second, metres per second, which the planner admits the
-     * course against in place of the pace it reads off a daily reach
-     * (`HumanArmTrajectoryLaid`). Absent, that reach pace.
+     * trajectory against in place of the pace it reads off a daily reach. Absent,
+     * that reach pace.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns Metres per second, positive.
      */
-    pace?(seconds: number): number;
+    pace?(t: number): number;
 
     /**
      * The arms planned over the same span as one problem; this arm alone when
@@ -149,12 +150,15 @@ export namespace IAutoMovieMotionHumanArmCarry {
 
     /**
      * The arms planned over the same span on one base, each as a problem of its
-     * own: every member is solved on the posture before the group's first
-     * member, which shows the others at their rest, so the plans do not depend
-     * on the order the arms are written in and two arms raised alike are each
-     * other's mirror. For arms that keep to their own sides (a stretch, a
-     * winner's two fists): arms whose paths may cross are one problem
-     * (`together`). When both are given, `beside` decides.
+     * own, in turn: the arm whose hand reaches its goal first is planned first
+     * (the left on a tie), and each later arm on the posture before the group's
+     * first member with every arm planned before it moving as its plan has it,
+     * so a later arm keeps clear of where the earlier one is at each instant.
+     * The plans do not depend on the order the arms are written in. For arms
+     * that mostly keep to their own sides (a stretch, a winner's two fists, two
+     * hands coming to rest on close thighs): arms whose paths must be traded
+     * off against each other are one problem (`together`). When both are given,
+     * `beside` decides.
      */
     beside?: IAutoMovieMotionHumanArmPlanned.ITogether;
 
@@ -167,9 +171,8 @@ export namespace IAutoMovieMotionHumanArmCarry {
 
     /**
      * The radius about its site the hand's contact may land within on the hold,
-     * metres: the site's own, or the region's extent; the contact skin the
-     * audits read a hand on its region with
-     * (`AutoMovieMotionHumanAuditTangle.BUILT`) when absent.
+     * metres: the site's own, or the region's extent; when absent, the skin's
+     * 10 mm give (`AutoMovieEngineFilmTolerance.SELF`).
      */
     disc?: number;
     /**
@@ -182,12 +185,7 @@ export namespace IAutoMovieMotionHumanArmCarry {
      * The arm's segments that lie on a bone of the same body over the hold (a
      * self-hug's forearm on the other forearm); none when absent.
      */
-    rests?: readonly {
-      /** Arm segment resting on another bone of the same body. */
-      part: "upperArm" | "lowerArm";
-      /** Bone id of the same body on which the arm segment rests. */
-      on: string;
-    }[];
+    rests?: readonly ICarryRest[];
 
     /**
      * The arm's segments that hold one object with the other arm of its group
@@ -200,12 +198,12 @@ export namespace IAutoMovieMotionHumanArmCarry {
     /**
      * The hand's world rotation on the way, for a hand that holds an object
      * whose attitude matters (a glass kept upright), solved at the wrist on the
-     * arm the blend places (`HumanHandAttitude.held`); the blend when absent.
+     * arm the blend places; the blend when absent.
      * Read only between the ends, it must meet the held end's hand at weight 0
      * and the goal's at 1, or the hand steps as the carry leaves or joins.
      *
      * @param posture The posture so far at this second.
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @param hand The hand's world rotation the blend gives.
      * @param start The hand's world rotation the held end (weight 0) shows at
      *   this second.
@@ -217,11 +215,19 @@ export namespace IAutoMovieMotionHumanArmCarry {
      */
     attitude?(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       hand: IAutoMovieQuaternion,
       start: IAutoMovieQuaternion,
       end: IAutoMovieQuaternion,
       weight: number,
     ): IAutoMovieQuaternion;
+  }
+
+  /** One element of `rests` of `ICarry`. */
+  export interface ICarryRest {
+    /** Arm segment resting on another bone of the same body. */
+    part: "upperArm" | "lowerArm";
+    /** Bone id of the same body on which the arm segment rests. */
+    on: string;
   }
 }

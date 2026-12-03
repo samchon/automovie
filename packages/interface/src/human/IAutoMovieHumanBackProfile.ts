@@ -77,7 +77,7 @@ export namespace IAutoMovieHumanBackProfile {
    * The thoracic and lumbar columns' lengths, mm: Gray 1918's 28 cm and 18 cm
    * of a 71 cm male column; only their ratio is read.
    */
-  export type IColumn = {
+  export interface IColumn {
     /**
      * Reference thoracic column length, millimetres; only its ratio to lumbar
      * length enters the curve.
@@ -88,5 +88,5 @@ export namespace IAutoMovieHumanBackProfile {
      * length enters the curve.
      */
     readonly lumbar: number;
-  };
+  }
 }

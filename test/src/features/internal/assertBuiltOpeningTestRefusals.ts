@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { builtOpeningTestRefusalPaths as refusalPaths } from "./builtOpeningTestRefusalPaths";
 
 /** Run the existing malformed BuiltOpeningTest cases in their authored order. */
-export const assertBuiltOpeningTestRefusals = (): void => {
+export function assertBuiltOpeningTestRefusals(): void {
   const malformed: Array<
     readonly [string, (value: IAutoMovieBuiltEnvironment) => void, string]
   > = [
@@ -343,4 +343,4 @@ export const assertBuiltOpeningTestRefusals = (): void => {
       true,
     ),
   );
-};
+}

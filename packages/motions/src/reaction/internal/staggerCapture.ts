@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import type { StaggerPendulum } from "./StaggerPendulum";
+import type { staggerRecover } from "./staggerRecover";
 import { staggerBounds } from "./staggerBounds";
 import { staggerCaptureDistance } from "./staggerCaptureDistance";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * The N-step capture distance of a pushed body in closed form (Koolen et al.
@@ -29,10 +29,11 @@ import { staggerCaptureDistance } from "./staggerCaptureDistance";
  * push outside `d_N` is caught by no recovery of N steps here either: the
  * distance is a necessary screen, never the decision, which stays with the
  * steps (`staggerStep`) and the admission (`staggerAdmission`).
- * Parameter pendulum: The push's pendulum at its start.
- * Returns: The capture distances by step count and the push's own reading.
+ * Parameter pendulum: The push's pendulum.
+ * Returns: The capture distances by step count, and the readers of a state's
+ * own offset and of the fewest steps whose distance covers it.
  */
-export function staggerCapture(
+export function prepareStaggerCapture(
   pendulum: StaggerPendulum,
 ): IStaggerCaptureResult {
   const {
@@ -44,13 +45,14 @@ export function staggerCapture(
   }: typeof staggerBounds = staggerBounds;
   const w: number = pendulum.w;
   const body: StaggerPendulum["body"] = pendulum.body;
+  const { left, right }: StaggerPendulum["entered"] = pendulum.entered;
 
   // The most permissive bounds: the farthest sole point from its ankle, the
   // longest measured step, the shortest measured swing.
   const reach: number = Math.max(
     ...(["left", "right"] as const).flatMap(
       (side: AutoMovieHumanSide): number[] =>
-        HumanFoot.sole(body, side, pendulum.entered[side]).map(
+        pendulum.outlines[side].map(
           (q: IAutoMovieVector3): number =>
             Math.hypot(
               q.x - pendulum.entered[side].ankle.x,
@@ -67,8 +69,8 @@ export function staggerCapture(
     Math.max(STEP_LENGTH.forward, STEP_LENGTH.side, STEP_LENGTH.backward) *
       body.measure.stature +
     Math.hypot(
-      pendulum.entered.left.ankle.x - pendulum.entered.right.ankle.x,
-      pendulum.entered.left.ankle.z - pendulum.entered.right.ankle.z,
+      left.ankle.x - right.ankle.x,
+      left.ankle.z - right.ankle.z,
     );
   const shortest: number = Math.min(
     STEP_TIME.forward,
@@ -80,8 +82,8 @@ export function staggerCapture(
   // push does (`LATERAL.footOff` of the reaction and weight shift).
   const first: number =
     Math.min(1, staggerBounds.LATERAL.footOff) *
-      (motionHumanTiming.seconds(REACTION) +
-        motionHumanTiming.seconds(TRANSFER)) +
+      (humanTimingSeconds(REACTION) +
+        humanTimingSeconds(TRANSFER)) +
     shortest;
   const distance: (steps: number) => number = staggerCaptureDistance({
     w,
@@ -93,18 +95,26 @@ export function staggerCapture(
 
   // The push's own distance: its extrapolated centre of mass from the
   // nearer entry ankle, and the fewest steps whose distance covers it.
-  const xi: IAutoMovieVector3 = AutoMovieEngineVector3.add(pendulum.centre, pendulum.xi());
-  const offset: number = Math.min(
-    ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
-      Math.hypot(
-        xi.x - pendulum.entered[side].ankle.x,
-        xi.z - pendulum.entered[side].ankle.z,
-      ),
-    ),
-  );
-  let fewest: number = 0;
-  while (fewest <= STEPS && distance(fewest) < offset) fewest++;
-  return { distance, offset, fewest };
+  function offset(state: staggerRecover.IState): number {
+    const xi: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pendulum.centre,
+      pendulum.xi(state),
+    );
+    return Math.min(
+      Math.hypot(xi.x - left.ankle.x, xi.z - left.ankle.z),
+      Math.hypot(xi.x - right.ankle.x, xi.z - right.ankle.z),
+    );
+  }
+  return {
+    distance,
+    offset,
+    fewest: (state: staggerRecover.IState): number => {
+      const read: number = offset(state);
+      let fewest: number = 0;
+      while (fewest <= STEPS && distance(fewest) < read) fewest++;
+      return fewest;
+    },
+  };
 }
 
 /*
@@ -112,6 +122,6 @@ export function staggerCapture(
  */
 type IStaggerCaptureResult = {
   distance: (steps: number) => number;
-  offset: number;
-  fewest: number;
+  offset: (state: staggerRecover.IState) => number;
+  fewest: (state: staggerRecover.IState) => number;
 };

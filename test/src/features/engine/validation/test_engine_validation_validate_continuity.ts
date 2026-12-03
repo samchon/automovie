@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineMotionValidation } from "@automovie/engine";
 import type {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
@@ -33,42 +33,51 @@ import {
  * 3. A 3 m drift under tolerance 5 passes quietly.
  * 4. Position tolerance -1 and facing tolerance 400 degrees are range findings at
  *    their option paths.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers advisory position, facing, mount and membership drift, along with explicit tolerances and invalid options.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls validateContinuity on typed adjacent actor records with held or changed position, facing and mount. It tests the warning paths separately from invalid limits.
+ * @evidence contracts/development/testing.md#independent-expectations The authored positions differ by known floor distances and +X differs from +Z. Matching mount requires the same parent and bone. A three-metre shift is within the explicit five-metre limit.
  */
 export function test_engine_validation_validate_continuity(): void {
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const saddle: IAutoMovieMountBinding = { parent: "horse", bone: "spine" };
-  const actor = (
+  function actor(
     node: string,
     x: number = 0,
     facing: IAutoMovieVector3 = forward,
     mount: IAutoMovieMountBinding | null = null,
-  ): IAutoMovieBeatEndActorState => ({
-    node,
-    transform: { ...IDENTITY_TRANSFORM, translation: { x, y: 0, z: 0 } },
-    facing,
-    pose: null,
-    motion: null,
-    localTime: 0,
-    gaitPhase: null,
-    rootVelocity: null,
-    footPlants: null,
-    mount,
-  });
-  const state = (a: IAutoMovieBeatEndActorState): IAutoMovieBeatEndState => ({
-    beat: "b",
-    shot: "shot:b",
-    actors: [a],
-  });
-  const compare = (
+  ): IAutoMovieBeatEndActorState {
+    return {
+      node,
+      transform: { ...IDENTITY_TRANSFORM, translation: { x, y: 0, z: 0 } },
+      facing,
+      pose: null,
+      motion: null,
+      time: 0,
+      gaitPhase: null,
+      rootVelocity: null,
+      footPlants: null,
+      mount,
+    };
+  }
+  function state(a: IAutoMovieBeatEndActorState): IAutoMovieBeatEndState {
+    return {
+      beat: "b",
+      shot: "shot:b",
+      actors: [a],
+    };
+  }
+  function compare(
     previous: IAutoMovieBeatEndActorState,
     opening: IAutoMovieBeatEndActorState,
     options: { positionTolerance?: number; facingToleranceDeg?: number } = {},
-  ): IAutoMovieValidation =>
-    AutoMovieEngineValidation.validateContinuity({
+  ): IAutoMovieValidation {
+    return AutoMovieEngineMotionValidation.validateContinuity({
       previous: state(previous),
       opening: state(opening),
       ...options,
     });
+  }
 
   // 1.
   TestValidator.equals(

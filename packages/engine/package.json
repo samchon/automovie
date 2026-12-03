@@ -4,8 +4,8 @@
   "description": "automovie deterministic engine, kinematics, ROM validation, motion sampling, tessellation",
   "main": "src/index.ts",
   "scripts": {
-    "build": "rimraf lib && ttsc",
-    "prepack": "node ../../scripts/copy-package-notices.mjs",
+    "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
+    "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
   },
   "keywords": [],
@@ -20,16 +20,17 @@
     "src",
     "package.json",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md",
     "README.md"
   ],
   "publishConfig": {
     "access": "public",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
+    "module": "lib/index.mjs",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
+        "import": "./lib/index.mjs",
         "default": "./lib/index.js"
       },
       "./package.json": "./package.json"
@@ -45,6 +46,8 @@
     "@wrtnlabs/evidence": "catalog:samchon",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "@types/node": "catalog:utils",
+    "rolldown": "catalog:rolldown"
   }
 }

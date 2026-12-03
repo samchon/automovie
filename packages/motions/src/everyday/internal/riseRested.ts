@@ -5,10 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { seated } from "./seated";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { seatedHands } from "./seatedHands";
+import type { seatedHandsThighs } from "./seatedHandsThighs";
 
 /*
  * Keep a rise's planted legs reachable before resting its hands on the same
@@ -16,39 +15,36 @@ import { seated } from "./seated";
  * hip and hand observations can borrow one synchronous FK workspace; current
  * joints and limb fits still run normally.
  * Parameter body: The unchanged body for this evaluation.
- * Parameter posture: The current authored root, trunk and planted leg goals.
  * Parameter rests: Optional world-metre armrest points, otherwise thighs.
  * Parameter yaw: The seat heading, degrees about +Y.
- * Parameter share: The existing hand-rest progress; endpoint rules belong to
- * seated.rested.
- * Parameter resolution: Optional parent FK source, released with this call.
- * Parameter projection: Optional genuine parent ROM source, released with this
- * call.
- * Returns: The same canonical lowered and hand-rested posture as the two
- * original operations.
+ * Parameter palms: The flat palms and the thigh skin the rise prepared once
+ * (`prepareSeatedPalms`): the palm's reach is its flat shape's alone and the
+ * skin rides its thigh, so no read measures either again.
+ * Returns: From the current authored root, trunk and planted leg goals, the
+ * existing hand-rest progress (endpoint rules belong to
+ * `seatedHands.prepareRested`) and each palm's slide along its thigh the rise
+ * keeps from where it rested (`seated.prepareEntered`), so a bearing hand stays
+ * where it rests as the trunk leans over it, the same canonical lowered and
+ * hand-rested posture as the two original operations.
  */
-export function riseRested(
+export function prepareRiseRested(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   rests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> | undefined,
   yaw: number,
-  share: number,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: ReturnType<typeof prepareHumanPostureProjection>,
-): IAutoMovieMotionHumanPosture {
-  if (share <= 0)
-    return lowerHumanPosture(body, posture, undefined, resolution);
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution(resolution);
-  const project: ReturnType<typeof prepareHumanPostureProjection> =
-    projection ?? prepareHumanPostureProjection(body);
-  return seated.rested(
-    body,
-    lowerHumanPosture(body, posture, undefined, read),
-    rests,
-    yaw,
-    share,
-    read,
-    project,
-  );
+  palms?: seatedHandsThighs.PalmRests,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  ratio: number,
+  kept?: seatedHandsThighs.Slides,
+) => IAutoMovieMotionHumanPosture {
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const rested: ReturnType<typeof seatedHands.prepareRested> =
+    seatedHands.prepareRested(body, rests, yaw, palms);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+    kept?: seatedHandsThighs.Slides,
+  ): IAutoMovieMotionHumanPosture =>
+    ratio <= 0 ? lower(posture) : rested(lower(posture), ratio, kept);
 }

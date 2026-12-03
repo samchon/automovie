@@ -41,7 +41,7 @@ export namespace IAutoMovieProjectSoftCordSelfContact {
    * guarantee absence of tunnelling. Its return counts detected pairs,
    * including immovable overlaps, not unique contacts across sweeps.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Integer particle count along the cord; segment s joins s and s + 1.
      * Counts below four return zero.
@@ -77,5 +77,5 @@ export namespace IAutoMovieProjectSoftCordSelfContact {
      * disables tangential correction while preserving normal projection.
      */
     friction: number;
-  };
+  }
 }

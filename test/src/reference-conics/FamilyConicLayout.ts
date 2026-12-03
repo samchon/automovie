@@ -66,7 +66,7 @@ export namespace FamilyConicLayout {
     return { point: [N[0] / D, N[1] / D], tangent: [d[0] / l, d[1] / l] };
   }
 
-  /** The chain's point on the ray at phase `phi` from the course, and its tangent: the arc spanning that phase, bisected on its parameter. */
+  /** The chain's point on the ray at phase `phi` from the path, and its tangent: the arc spanning that phase, bisected on its parameter. */
   export function on(chain: IChain, phi: number): { point: P; tangent: P } {
     // A section the converter refused has no chain, and no point on it.
     if (chain.length === 0) return { point: [NaN, NaN], tangent: [NaN, NaN] };

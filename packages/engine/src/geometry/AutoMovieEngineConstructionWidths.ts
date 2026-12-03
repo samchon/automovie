@@ -2,6 +2,8 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
+  IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidSurface,
@@ -19,7 +21,7 @@ import { AutoMovieSolidFoldContact } from "./construction/internal/AutoMovieSoli
  * A fold's radius is one value or, with `radii`, the periodic cubic through a
  * table of values round the loop. With a `reach` the ball's term is each side's
  * own chord to the ball's contact on its wall's circle of curvature across the
- * curve (`AutoMovieSolidFoldContact`), exact on planes, spheres and cylinders
+ * curve, exact on planes, spheres and cylinders
  * cut square to their axes and equal to `R tan(beta / 2)` on a wedge, and a
  * ball whose tangent length passes the cap is refused as `cleft` instead of
  * being cut at it.
@@ -86,33 +88,46 @@ export namespace AutoMovieEngineConstructionWidths {
     host: IAutoMovieConstructionWidth,
     phase: boolean,
     curve: IAutoMovieConstructionWidths.ITraced | null,
-  ): IAutoMovieSolidJoin.IInput["width"] | string {
+  ): IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"]> {
     if (host.type === "station")
-      return "a station width is the part's only, never the host's";
+      return failure("a station width is the part's only, never the host's");
     if (part.type === "station" && !phase)
-      return "a station width needs the phase parameter";
-    const hostLaw: ((t: number) => number) | string = law(
-      host,
-      "host",
-      true,
-      curve,
-    );
-    if (typeof hostLaw === "string") return hostLaw;
+      return failure("a station width needs the phase parameter");
+    const hostLaw: IAutoMovieResult<WidthLaw> = law(host, "host", true, curve);
+    if (!hostLaw.success) return hostLaw;
     if (part.type === "station")
       return {
-        part: { station: part.value * AutoMovieEngineConstructionViews.SCALE },
-        host: hostLaw,
+        success: true,
+        value: {
+          part: {
+            type: "station",
+            station: part.value * AutoMovieEngineConstructionViews.SCALE,
+          },
+          host: hostLaw.value,
+        },
       };
 
     // The part's rail offsets square to the curve unless the curve uses the part's phase (`AutoMovieEngineSolidJoin`'s rail mode).
-    const partLaw: ((t: number) => number) | string = law(
+    const partLaw: IAutoMovieResult<WidthLaw> = law(
       part,
       "part",
       !phase,
       curve,
     );
-    if (typeof partLaw === "string") return partLaw;
-    return { part: partLaw, host: hostLaw };
+    if (!partLaw.success) return partLaw;
+    return {
+      success: true,
+      value: {
+        part: { type: "sampled", width: partLaw.value },
+        host: hostLaw.value,
+      },
+    };
+  }
+
+  type WidthLaw = (time: number) => number;
+
+  function failure(reason: string): IAutoMovieResultFailure {
+    return { success: false, reason };
   }
 
   /*
@@ -125,48 +140,56 @@ export namespace AutoMovieEngineConstructionWidths {
     side: "part" | "host",
     square: boolean,
     curve: IAutoMovieConstructionWidths.ITraced | null,
-  ): ((t: number) => number) | string {
-    const S: number = AutoMovieEngineConstructionViews.SCALE;
+  ): IAutoMovieResult<WidthLaw> {
     switch (width.type) {
       case "chord":
-        if (!(width.value > 0))
-          return `the ${side} chord ${width.value} m is not positive`;
-        return (): number => width.value * S;
+        if (width.value <= 0)
+          return failure(`the ${side} chord ${width.value} m is not positive`);
+        return { success: true, value: (): number => width.value * AutoMovieEngineConstructionViews.SCALE };
       case "chords": {
         if (
-          !(width.values.length >= 4) ||
+          width.values.length < 4 ||
           !width.values.every((v: number): boolean => v > 0)
         )
-          return `the ${side} chord table needs at least four positive values`;
-        {
-          const table: (t: number) => number = periodic(
-            width.values.map((v: number): number => v * S),
-            0,
+          return failure(
+            `the ${side} chord table needs at least four positive values`,
           );
-          if (width.clock !== "phase") return table;
-          if (curve === null) return "the chord table has no traced curve";
-          return periodic(
+        const table: WidthLaw = periodic(
+          width.values.map((v: number): number => v * AutoMovieEngineConstructionViews.SCALE),
+          0,
+        );
+        if (width.clock !== "phase") return { success: true, value: table };
+        if (curve === null)
+          return failure("the chord table has no traced curve");
+        return {
+          success: true,
+          value: periodic(
             curve.curve.points.map(
               (p: IAutoMovieSolidIntersection.IPoint): number => table(p.phi),
             ),
             curve.curve.points[0]!.t,
-          );
-        }
+          ),
+        };
       }
       case "fold": {
-        if (!(width.radius > 0 && width.cap > 0))
-          return `the ${side} fold radius ${width.radius} m and cap ${width.cap} m must be positive`;
-        if (width.reach !== undefined && !(width.reach > 0))
-          return `the ${side} fold reach ${width.reach} m must be positive`;
+        if (width.radius <= 0 || width.cap <= 0)
+          return failure(
+            `the ${side} fold radius ${width.radius} m and cap ${width.cap} m must be positive`,
+          );
+        if (width.reach !== undefined && width.reach <= 0)
+          return failure(
+            `the ${side} fold reach ${width.reach} m must be positive`,
+          );
         if (
           width.radii !== undefined &&
-          !(
-            width.radii.length >= 3 &&
-            width.radii.every((x: number): boolean => x > 0)
-          )
+          (width.radii.length < 3 ||
+            !width.radii.every((x: number): boolean => x > 0))
         )
-          return `the ${side} fold radii need at least three positive values`;
-        if (curve === null) return "the fold width has no traced curve";
+          return failure(
+            `the ${side} fold radii need at least three positive values`,
+          );
+        if (curve === null)
+          return failure("the fold width has no traced curve");
         const reach: number | undefined = width.reach;
 
         // The rolling radius at a parameter: the one radius, or the periodic cubic through the table's values.
@@ -177,60 +200,73 @@ export namespace AutoMovieEngineConstructionWidths {
         const values: number[] = [];
         for (const p of curve.curve.points) {
           const R: number = radius(p.t);
-          if (!(R > 0))
-            return `the ${side} fold radius read between its table's values is not positive at parameter ${p.t}`;
+          if (R <= 0)
+            return failure(
+              `the ${side} fold radius read between its table's values is not positive at parameter ${p.t}`,
+            );
           const beta: number = turn(curve, p);
           const ball: number = R * Math.tan(beta / 2);
 
           // Without a reach, the ball's tangent length alone, cut at the cap.
           if (reach === undefined) {
-            values.push(Math.min(width.cap, ball) * S);
+            values.push(Math.min(width.cap, ball) * AutoMovieEngineConstructionViews.SCALE);
             continue;
           }
 
           // A cleft: the ball touches the walls past the cap, so it does not fit between them within the reach the author allows.
           if (ball > width.cap)
-            return `cleft: the walls turn ${beta} rad at parameter ${p.t}, so a ball of radius ${R * S} mm touches them ${ball * S} mm from their line, past the cap ${width.cap * S} mm; they face each other as two sheets in contact, not as a fold`;
+            return failure(
+              `cleft: the walls turn ${beta} rad at parameter ${p.t}, so a ball of radius ${R * AutoMovieEngineConstructionViews.SCALE} mm touches them ${ball * AutoMovieEngineConstructionViews.SCALE} mm from their line, past the cap ${width.cap * AutoMovieEngineConstructionViews.SCALE} mm; they face each other as two sheets in contact, not as a fold`,
+            );
 
           // A ball that governs the chord must fit both surfaces: its radius under the radius each turns toward the fold (`concave`).
           if (ball >= reach) {
             const bend: number = concave(curve, p, side);
-            if (!(R * S * bend < 1))
-              return `fold radius: the ${side}'s surface turns toward the fold on a radius of ${1 / bend} mm at parameter ${p.t}, under the fold radius ${R * S} mm, so a ball of that radius cannot touch it there`;
+            if (R * AutoMovieEngineConstructionViews.SCALE * bend >= 1)
+              return failure(
+                `fold radius: the ${side}'s surface turns toward the fold on a radius of ${1 / bend} mm at parameter ${p.t}, under the fold radius ${R * AutoMovieEngineConstructionViews.SCALE} mm, so a ball of that radius cannot touch it there`,
+              );
           }
 
           // The ball's contact on this side's wall as its circle of curvature across the curve; the wedge's tangent length where the
           // walls make no fold to solve. The two in quadrature with the reach: the fold's term runs out as the surfaces come tangent.
-          const contact: { host: number; part: number } | null =
-            AutoMovieSolidFoldContact.chords(
-              curve.part,
-              curve.host.faces[p.face]!,
-              curve.diff,
-              p,
-              R * S,
-            );
-          const chord: number = contact === null ? ball : contact[side] / S;
-          values.push(Math.min(width.cap, Math.hypot(reach, chord)) * S);
+          const contact: ILawContact | null = AutoMovieSolidFoldContact.chords(
+            curve.part,
+            curve.host.faces[p.face]!,
+            curve.diff,
+            p,
+            R * AutoMovieEngineConstructionViews.SCALE,
+          );
+          const chord: number = contact === null ? ball : contact[side] / AutoMovieEngineConstructionViews.SCALE;
+          values.push(Math.min(width.cap, Math.hypot(reach, chord)) * AutoMovieEngineConstructionViews.SCALE);
         }
-        return periodic(values, curve.curve.points[0]!.t);
+        return {
+          success: true,
+          value: periodic(values, curve.curve.points[0]!.t),
+        };
       }
       case "curvature": {
-        if (!(width.share > 0 && width.share < 1 && width.cap > 0))
-          return `the ${side} curvature share ${width.share} must lie inside (0, 1) and its cap ${width.cap} m be positive`;
-        if (width.end !== null && !(width.end > 0 && width.end < 1))
-          return `the ${side} curvature end share ${width.end} must lie inside (0, 1)`;
+        if (width.share <= 0 || width.share >= 1 || width.cap <= 0)
+          return failure(
+            `the ${side} curvature share ${width.share} must lie inside (0, 1) and its cap ${width.cap} m be positive`,
+          );
+        if (width.end !== null && (width.end <= 0 || width.end >= 1))
+          return failure(
+            `the ${side} curvature end share ${width.end} must lie inside (0, 1)`,
+          );
         if (
           width.caps !== undefined &&
-          !(
-            width.caps.length >= 4 &&
-            width.caps.every((x: number): boolean => x > 0)
-          )
+          (width.caps.length < 4 ||
+            !width.caps.every((x: number): boolean => x > 0))
         )
-          return `the ${side} curvature caps need at least four positive values`;
-        if (curve === null) return "the curvature width has no traced curve";
+          return failure(
+            `the ${side} curvature caps need at least four positive values`,
+          );
+        if (curve === null)
+          return failure("the curvature width has no traced curve");
 
         // The cap at a parameter: the one cap, or the periodic cubic through the table's values.
-        const capAt: (t: number) => number =
+        const capAt: WidthLaw =
           width.caps === undefined
             ? (): number => width.cap
             : periodic(width.caps, 0);
@@ -256,7 +292,8 @@ export namespace AutoMovieEngineConstructionWidths {
                     surface.domain[1] - station,
                   );
             const cap: number = Math.min(
-              capAt(width.clock === "phase" ? p.phi : p.t) * S,
+              capAt(width.clock === "phase" ? p.phi : p.t) *
+                AutoMovieEngineConstructionViews.SCALE,
               Math.max(0, reach),
             );
 
@@ -268,7 +305,10 @@ export namespace AutoMovieEngineConstructionWidths {
             return bend > 0 ? Math.min(cap, width.share / bend) : cap;
           },
         );
-        return periodic(values, curve.curve.points[0]!.t);
+        return {
+          success: true,
+          value: periodic(values, curve.curve.points[0]!.t),
+        };
       }
     }
   }
@@ -287,12 +327,12 @@ export namespace AutoMovieEngineConstructionWidths {
     const face: IAutoMovieSolidSurface = curve.host.faces[p.face]!;
     const h: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
     const q: IAutoMovieSolidSurface.IJet = curve.part.jet(p.s, p.phi);
-    const nh: Vec3 = scale(cross(h.u, h.v), face.orientation);
-    const np: Vec3 = scale(
-      cross(q.u, q.v),
+    const nh: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(h.u, h.v), face.orientation);
+    const np: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+      AutoMovieEngineSolidVector.cross(q.u, q.v),
       curve.part.orientation * (curve.diff ? -1 : 1),
     );
-    const c: number = dot(nh, np) / (norm(nh) * norm(np));
+    const c: number = AutoMovieEngineSolidVector.dot(nh, np) / (AutoMovieEngineSolidVector.norm(nh) * AutoMovieEngineSolidVector.norm(np));
     return Math.acos(Math.max(-1, Math.min(1, c)));
   }
 
@@ -329,18 +369,18 @@ export namespace AutoMovieEngineConstructionWidths {
       side === "part"
         ? curve.part.orientation * (curve.diff ? -1 : 1)
         : face.orientation;
-    const n: Vec3 = cross(j.u, j.v);
-    const length: number = norm(n);
-    const E: number = dot(j.u, j.u);
-    const F: number = dot(j.u, j.v);
-    const G: number = dot(j.v, j.v);
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
+    const length: number = AutoMovieEngineSolidVector.norm(n);
+    const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
+    const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
+    const G: number = AutoMovieEngineSolidVector.dot(j.v, j.v);
     const det: number = E * G - F * F;
-    if (!(length > 0 && det > 0)) return 0;
+    if (length <= 0 || det <= 0) return 0;
 
     // The second fundamental form along the outward normal.
-    const L: number = (sign * dot(j.uu, n)) / length;
-    const M: number = (sign * dot(j.uv, n)) / length;
-    const N: number = (sign * dot(j.vv, n)) / length;
+    const L: number = (sign * AutoMovieEngineSolidVector.dot(j.uu, n)) / length;
+    const M: number = (sign * AutoMovieEngineSolidVector.dot(j.uv, n)) / length;
+    const N: number = (sign * AutoMovieEngineSolidVector.dot(j.vv, n)) / length;
     const mean: number = (E * N - 2 * F * M + G * L) / (2 * det);
     const gauss: number = (L * N - M * M) / det;
     return mean + Math.sqrt(Math.max(0, mean * mean - gauss));
@@ -380,12 +420,12 @@ export namespace AutoMovieEngineConstructionWidths {
     const face: IAutoMovieSolidSurface = curve.host.faces[p.face]!;
     const a: IAutoMovieSolidSurface.IJet = curve.part.jet(p.s, p.phi);
     const b: IAutoMovieSolidSurface.IJet = face.jet(p.y, p.theta);
-    const speed: number = dot(p.tangent, p.tangent);
-    if (!(speed > 0)) return 0;
+    const speed: number = AutoMovieEngineSolidVector.dot(p.tangent, p.tangent);
+    if (speed <= 0) return 0;
 
     // The curve's curvature vector: the second derivative less its tangential part, over the squared speed.
-    const along: number = dot(p.second, p.tangent) / speed;
-    const k: Vec3 = scale(
+    const along: number = AutoMovieEngineSolidVector.dot(p.second, p.tangent) / speed;
+    const k: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
       [
         p.second[0] - along * p.tangent[0],
         p.second[1] - along * p.tangent[1],
@@ -396,17 +436,17 @@ export namespace AutoMovieEngineConstructionWidths {
 
     // The side's square direction and the normal the rail turns toward (`AutoMovieEngineSolidRail.at`).
     const own: IAutoMovieSolidSurface.IJet = side === "part" ? a : b;
-    const n: Vec3 = cross(own.u, own.v);
-    const d: Vec3 = cross(n, p.tangent);
-    const length: number = norm(d);
-    if (!(length > 0)) return 0;
-    const target: Vec3 =
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(own.u, own.v);
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(n, p.tangent);
+    const length: number = AutoMovieEngineSolidVector.norm(d);
+    if (length <= 0) return 0;
+    const target: AutoMovieVector3Tuple =
       side === "part"
-        ? scale(cross(b.u, b.v), face.orientation * (curve.diff ? -1 : 1))
-        : scale(cross(a.u, a.v), curve.part.orientation);
-    const facing: number = dot(d, target);
-    if (!(Math.abs(facing) > 0)) return 0;
-    return (dot(k, d) / length) * Math.sign(facing);
+        ? AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(b.u, b.v), face.orientation * (curve.diff ? -1 : 1))
+        : AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.cross(a.u, a.v), curve.part.orientation);
+    const facing: number = AutoMovieEngineSolidVector.dot(d, target);
+    if (Math.abs(facing) <= 0) return 0;
+    return (AutoMovieEngineSolidVector.dot(k, d) / length) * Math.sign(facing);
   }
 
   /*
@@ -417,28 +457,28 @@ export namespace AutoMovieEngineConstructionWidths {
    * Parameter tangent: The curve's tangent there.
    * Returns: The curvature, 1 per mm, 0 where the chart degenerates.
    */
-  function across(j: IAutoMovieSolidSurface.IJet, tangent: Vec3): number {
-    const n: Vec3 = cross(j.u, j.v);
-    const ln: number = norm(n);
-    if (!(ln > 0)) return 0;
-    const unit: Vec3 = scale(n, 1 / ln);
-    const d: Vec3 = cross(unit, tangent);
+  function across(j: IAutoMovieSolidSurface.IJet, tangent: AutoMovieVector3Tuple): number {
+    const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(j.u, j.v);
+    const ln: number = AutoMovieEngineSolidVector.norm(n);
+    if (ln <= 0) return 0;
+    const unit: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(n, 1 / ln);
+    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(unit, tangent);
     // d = a S_u + b S_v by the first fundamental form.
-    const E: number = dot(j.u, j.u);
-    const F: number = dot(j.u, j.v);
-    const G: number = dot(j.v, j.v);
-    const du: number = dot(d, j.u);
-    const dv: number = dot(d, j.v);
+    const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
+    const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
+    const G: number = AutoMovieEngineSolidVector.dot(j.v, j.v);
+    const du: number = AutoMovieEngineSolidVector.dot(d, j.u);
+    const dv: number = AutoMovieEngineSolidVector.dot(d, j.v);
     const det: number = E * G - F * F;
-    if (!(det > 0)) return 0;
+    if (det <= 0) return 0;
     const a: number = (G * du - F * dv) / det;
     const b: number = (E * dv - F * du) / det;
     const first: number = a * a * E + 2 * a * b * F + b * b * G;
-    if (!(first > 0)) return 0;
+    if (first <= 0) return 0;
     const second: number =
-      a * a * dot(j.uu, unit) +
-      2 * a * b * dot(j.uv, unit) +
-      b * b * dot(j.vv, unit);
+      a * a * AutoMovieEngineSolidVector.dot(j.uu, unit) +
+      2 * a * b * AutoMovieEngineSolidVector.dot(j.uv, unit) +
+      b * b * AutoMovieEngineSolidVector.dot(j.vv, unit);
     return Math.abs(second / first);
   }
 
@@ -460,8 +500,9 @@ export namespace AutoMovieEngineConstructionWidths {
     return (t: number): number =>
       AutoMovieEngineSplineCurve.evaluate(coefficients, n, t - start)[0];
   }
+
+  interface ILawContact {
+    host: number;
+    part: number;
+  }
 }
-
-const { cross, dot, norm, scale } = AutoMovieEngineSolidVector;
-
-type Vec3 = AutoMovieVector3Tuple;

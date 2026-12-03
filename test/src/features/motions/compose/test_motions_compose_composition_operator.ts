@@ -3,14 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  composeMotionHumanAction
-} from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { TestValidator } from "@nestia/e2e";
 
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -34,6 +30,10 @@ import { nclose } from "../../internal/nclose";
  *    both normal return and an inner owned exception.
  * 4. A failed outer write publishes no partial result to the next query. A reader
  *    retained by a throwing prepare also leaves no active scope.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names temporary before-query scopes, same-query prefix reuse, fresh retained readers, reentrant restoration and failure cleanup.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes a synthetic base with two counted primitive callbacks, then drives prepare, public posture, reentrant posture and retained reads with controlled exceptions.
+ * @evidence contracts/development/testing.md#independent-expectations The base pitch is 10t and each trunk write adds 1, so two reads of that prefix give head flexion 20t + 2. Authored call sequences prescribe exact callback counts across successful, nested and failed queries.
  */
 export function test_motions_compose_composition_operator(): void {
   const failures: string[] = [];
@@ -45,24 +45,18 @@ export function test_motions_compose_composition_operator(): void {
   const nearby: number = t + Number.EPSILON;
   let mode: QueryMode = "plain";
   let depth: number = 0;
-  const check: (label: string, condition: boolean) => void = (
-    label: string,
-    condition: boolean,
-  ): void => {
+  function check(label: string, condition: boolean): void {
     if (!condition) failures.push(label);
-  };
-  const count: (map: Map<number, number>, seconds: number) => void = (
-    map: Map<number, number>,
-    seconds: number,
-  ): void => {
+  }
+  function count(map: Map<number, number>, seconds: number): void {
     map.set(seconds, (map.get(seconds) ?? 0) + 1);
-  };
-  const reset: () => void = (): void => {
+  }
+  function reset(): void {
     reads.clear();
     writes.clear();
-  };
+  }
   const base: IAutoMovieMotionHumanActionPlan = {
-    duration: 1,
+    end: 1,
     contacts: [],
     events: [],
     posture: (seconds: number): IAutoMovieMotionHumanPosture => {
@@ -79,13 +73,14 @@ export function test_motions_compose_composition_operator(): void {
   };
   const trunk: IAutoMovieMotionHumanPrimitive = {
     channels: ["trunk"],
-    from: 0,
-    to: 1,
-    prepare: (before: Reader): void => {
+    start: 0,
+    end: 1,
+    prepare: (before: Reader): IAutoMovieMotionHumanPrimitive => {
       retained.base = before;
       check("base prefix during prepare", nclose(before(t).pitch, 2.5, 0));
       before(t);
       before(nearby);
+      return trunk;
     },
     write: (
       under: IAutoMovieMotionHumanPosture,
@@ -108,12 +103,13 @@ export function test_motions_compose_composition_operator(): void {
   };
   const head: IAutoMovieMotionHumanPrimitive = {
     channels: ["head"],
-    from: 0,
-    to: 1,
-    prepare: (before: Reader): void => {
+    start: 0,
+    end: 1,
+    prepare: (before: Reader): IAutoMovieMotionHumanPrimitive => {
       retained.trunk = before;
       check("trunk prefix during prepare", nclose(before(t).pitch, 3.5, 0));
       before(t);
+      return head;
     },
     write: (
       under: IAutoMovieMotionHumanPosture,
@@ -141,12 +137,11 @@ export function test_motions_compose_composition_operator(): void {
       };
     },
   };
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base,
-      clock: motionClock(1, []),
-      primitives: [head, trunk],
-    });
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: motionClock(1, []),
+    primitives: [head, trunk],
+  });
   check("prepare queries own separate exact-time work", reads.get(t) === 4);
   check(
     "prepare preserves adjacent exact time",
@@ -218,12 +213,12 @@ export function test_motions_compose_composition_operator(): void {
       primitives: [
         {
           channels: ["head"],
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           write: (
             under: IAutoMovieMotionHumanPosture,
           ): IAutoMovieMotionHumanPosture => under,
-          prepare: (before: Reader): void => {
+          prepare: (before: Reader): IAutoMovieMotionHumanPrimitive => {
             retained.failed = before;
             before(t);
             throw sentinel;

@@ -1,5 +1,12 @@
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysicalHullFaces, AutoMovieEngineMath, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineMath,
+  AutoMovieEnginePhysicalHullFaces,
+  AutoMovieEnginePlanarArea,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
@@ -137,26 +144,18 @@ export namespace armourJointObservation {
     level: number,
     epsilon: number,
   ): number {
+    const hull = AutoMovieEngineMath.prepareConvexHull2D();
     const one: [number, number][] = section(first);
     const two: [number, number][] = section(second);
     const intersection: [number, number][] = AutoMovieEngineGeometry.intersectConvexPolygons(
       one,
       two,
     );
-    return Math.abs(
-      AutoMovieEngineGeometry.signedArea(
-        intersection.map(
-          (point: [number, number]): { x: number; y: number } => ({
-            x: point[0],
-            y: point[1],
-          }),
-        ),
-      ),
-    );
+    return Math.abs(AutoMovieEnginePlanarArea.measureTuples(intersection));
 
     /** Observed coplanar corners supply the section; no expected course is sampled. */
     function section(points: readonly IAutoMovieVector3[]): [number, number][] {
-      return AutoMovieEngineMath.convexHull2D(
+      return hull(
         points.filter(
           (point: IAutoMovieVector3): boolean =>
             Math.abs(point.y - level) <= epsilon,

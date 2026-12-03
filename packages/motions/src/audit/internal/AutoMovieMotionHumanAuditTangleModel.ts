@@ -1,10 +1,11 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -15,13 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
+import { prepareStandStance } from "../../compose/locomotion/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
  * The per-body model the tangle audit (`AutoMovieMotionHumanAuditTangle`) reads
@@ -35,26 +37,18 @@ import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
  */
 export namespace AutoMovieMotionHumanAuditTangleModel {
   /*
-   * The reference overlap beyond which two segments' surfaces are one volume by
-   * their build, metres (`AutoMovieMotionHumanAuditSkin.BUILT`).
-   */
-  export const BUILT: number = AutoMovieMotionHumanAuditSkin.BUILT;
-
-  /*
    * The part of the body a bone belongs to when several bones are one part: a
    * hand with its fingers, a foot with its toes.
    * Parameter bone: The bone.
    * Returns: The part's name; the bone's own otherwise.
    */
-  export function group(bone: AutoMovieHumanoidBone): string {
-    const side: string = bone.startsWith("left")
-      ? "left"
-      : bone.startsWith("right")
-        ? "right"
-        : "";
-    if (side === "") return bone;
-    if (bone.endsWith("Hand") || DIGIT.test(bone)) return `${side}Hand`;
-    if (bone.endsWith("Foot") || bone.endsWith("Toes")) return `${side}Foot`;
+  export function group(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone {
+    const left: boolean = bone.startsWith("left");
+    if (!left && !bone.startsWith("right")) return bone;
+    if (bone.endsWith("Hand") || DIGIT.test(bone))
+      return left ? "leftHand" : "rightHand";
+    if (bone.endsWith("Foot") || bone.endsWith("Toes"))
+      return left ? "leftFoot" : "rightFoot";
     return bone;
   }
 
@@ -68,23 +62,22 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
   export function build(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanAuditTangleModel.IModel {
-    const parent: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
-      new Map();
-    const children: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone[]> =
-      new Map();
+    const parent: (AutoMovieHumanoidBone | null | undefined)[] = [];
+    const children: (AutoMovieHumanoidBone[] | undefined)[] = [];
     for (const bone of body.skeleton.bones as IAutoMovieBone[]) {
-      parent.set(bone.bone, bone.parent);
+      parent[AutoMovieEngineBoneIndex[bone.bone]] = bone.parent;
       if (bone.parent !== null)
-        children.set(bone.parent, [
-          ...(children.get(bone.parent) ?? []),
+        children[AutoMovieEngineBoneIndex[bone.parent]] = [
+          ...(children[AutoMovieEngineBoneIndex[bone.parent]] ?? []),
           bone.bone,
-        ]);
+        ];
     }
-    const rest: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
-        body,
-        poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] }),
-      );
+    const bones: IHumanPoseBones = preparePoseBones(body);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    const rest: IAutoMovieMotionHumanColliders.IPlaced[] = place(
+      bones({ skeleton: body.skeleton.id, root: null, joints: [] }),
+    );
     const parts: IAutoMovieMotionHumanAuditTangleModel.IPart[] = rest.map(
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
@@ -95,15 +88,19 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             probes.push(
               AutoMovieEngineVector3.add(
                 shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, corner),
+                AutoMovieEngineQuaternion.rotateVector(
+                  shape.transform.rotation,
+                  corner,
+                ),
               ),
             );
         const surface: number = probes.length;
         const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
           p.pose.rotation,
         );
-        const joint: IAutoMovieVector3 = body.rest.get(p.bone)!;
-        for (const child of children.get(p.bone) ?? [])
+        const joint: IAutoMovieVector3 =
+          body.rest[AutoMovieEngineBoneIndex[p.bone]]!;
+        for (const child of children[AutoMovieEngineBoneIndex[p.bone]] ?? [])
           for (const share of [0.25, 0.5, 0.75])
             probes.push(
               AutoMovieEngineQuaternion.rotateVector(
@@ -112,7 +109,10 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
                   AutoMovieEngineVector3.add(
                     joint,
                     AutoMovieEngineVector3.scale(
-                      AutoMovieEngineVector3.subtract(body.rest.get(child)!, joint),
+                      AutoMovieEngineVector3.subtract(
+                        body.rest[AutoMovieEngineBoneIndex[child]]!,
+                        joint,
+                      ),
                       share,
                     ),
                   ),
@@ -122,12 +122,17 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             );
         let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
         for (const probe of probes)
-          centre = AutoMovieEngineVector3.add(centre, AutoMovieEngineVector3.scale(probe, 1 / probes.length));
+          centre = AutoMovieEngineVector3.add(
+            centre,
+            AutoMovieEngineVector3.scale(probe, 1 / probes.length),
+          );
         let radius: number = 0;
         for (const probe of probes)
           radius = Math.max(
             radius,
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(probe, centre)),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(probe, centre),
+            ),
           );
 
         // The farthest a probe, or a shape's bounding sphere as the depth
@@ -137,13 +142,16 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
           extent = Math.max(extent, AutoMovieEngineVector3.length(probe));
         for (const shape of p.shapes) {
           const ball: IAutoMovieMotionHumanColliders.IBall =
-            HumanColliders.bound(shape);
+            HumanColliderBound(shape);
           extent = Math.max(
             extent,
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.add(
                 shape.transform.position,
-                AutoMovieEngineQuaternion.rotateVector(shape.transform.rotation, ball.centre),
+                AutoMovieEngineQuaternion.rotateVector(
+                  shape.transform.rotation,
+                  ball.centre,
+                ),
               ),
             ) + ball.radius,
           );
@@ -151,14 +159,16 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         // The farthest a probe lies outside the segment's own shapes, read in
         // the segment's frame by the shapes' exact distance.
         let offset: number = 0;
-        for (const probe of probes) {
-          let near: number = Infinity;
-          for (const shape of p.shapes)
-            near = Math.min(
-              near,
-              AutoMovieEnginePhysics.physicalShapeSegmentDistance(ORIGIN, shape, probe, probe),
-            );
-          if (near < Infinity) offset = Math.max(offset, near);
+        if (probes.length !== 0) {
+          const distances = p.shapes.map((shape) =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN),
+          );
+          for (const probe of probes) {
+            let near: number = Infinity;
+            for (const distance of distances)
+              near = Math.min(near, distance(probe, probe));
+            if (near < Infinity) offset = Math.max(offset, near);
+          }
         }
         return {
           bone: p.bone,
@@ -175,46 +185,37 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
 
     // The nearest ancestor of a bone that carries a collider: the joint its
     // collider meets, skipping bones (a clavicle) that have none.
-    const collided: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      parts.map(
-        (
-          p: IAutoMovieMotionHumanAuditTangleModel.IPart,
-        ): AutoMovieHumanoidBone => p.bone,
-      ),
-    );
-    const above: (
-      bone: AutoMovieHumanoidBone,
-    ) => AutoMovieHumanoidBone | null = (
-      bone: AutoMovieHumanoidBone,
-    ): AutoMovieHumanoidBone | null => {
-      let up: AutoMovieHumanoidBone | null = parent.get(bone) ?? null;
-      while (up !== null && !collided.has(up)) up = parent.get(up) ?? null;
+    const placedAt: IAutoMovieMotionHumanAuditTangleModel.IPart[] = [];
+    for (const part of parts)
+      placedAt[AutoMovieEngineBoneIndex[part.bone]] = part;
+    function above(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
+      let up: AutoMovieHumanoidBone | null =
+        parent[AutoMovieEngineBoneIndex[bone]] ?? null;
+      while (
+        up !== null &&
+        placedAt[AutoMovieEngineBoneIndex[up]] === undefined
+      )
+        up = parent[AutoMovieEngineBoneIndex[up]] ?? null;
       return up;
-    };
+    }
     // A digit hung directly on the hand (the thumb's metacarpal at the
     // carpometacarpal joint, the fingers' proximal phalanges) rides the
     // carpus the wrist joins to the forearm: a flat hand on a flexed wrist
     // brings the thumb's metacarpal base into the forearm's distal end, so
     // such a digit shares the wrist with the forearm as the hand does.
-    const wrist: (
+    function wrist(
       digit: IAutoMovieMotionHumanAuditTangleModel.IPart,
       forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
-    ) => boolean = (
-      digit: IAutoMovieMotionHumanAuditTangleModel.IPart,
-      forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
-    ): boolean => {
+    ): boolean {
       const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
-        parts.find(
-          (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
-            p.bone === group(digit.bone),
-        );
+        placedAt[AutoMovieEngineBoneIndex[group(digit.bone)]];
       return (
         hand !== undefined &&
         hand.bone !== digit.bone &&
         above(digit.bone) === hand.bone &&
         above(hand.bone) === forearm.bone
       );
-    };
+    }
     const related: boolean[][] = parts.map(
       (a: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean[] =>
         parts.map(
@@ -227,30 +228,32 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             wrist(b, a),
         ),
     );
-    const stance: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(
-        body,
-        poseBones(
-          body,
-          resolveHumanPosture(
-            body,
-            stand.posture(body, { x: 0, y: 0, z: 0 }, 0),
-          ),
-        ),
-      );
-    const arm: (side: AutoMovieHumanSide) => boolean[] = (
-      side: AutoMovieHumanSide,
-    ): boolean[] =>
-      parts.map(
+    const stance: IAutoMovieMotionHumanColliders.IPlaced[] = place(
+      bones(
+        prepareResolveHumanPosture(body)(
+          // `stand.posture`'s quiet stance, read from its lower owners: the
+          // stand law prepares its arm swing through this audit (#4191).
+          prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
+        ).pose,
+      ),
+    );
+    function arm(
+      upper: AutoMovieHumanoidBone,
+      lower: AutoMovieHumanoidBone,
+      hand: AutoMovieHumanoidBone,
+    ): boolean[] {
+      return parts.map(
         (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
-          p.bone === `${side}UpperArm` ||
-          p.bone === `${side}LowerArm` ||
-          group(p.bone) === `${side}Hand`,
+          p.bone === upper || p.bone === lower || group(p.bone) === hand,
       );
+    }
     return {
       parts,
       related,
-      arms: { left: arm("left"), right: arm("right") },
+      arms: {
+        left: arm("leftUpperArm", "leftLowerArm", "leftHand"),
+        right: arm("rightUpperArm", "rightLowerArm", "rightHand"),
+      },
       rest,
       stance,
       baseline: baselines(parts, rest, stance),
@@ -259,33 +262,18 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
 
   /*
    * A placed segment's bounding-sphere centre.
-   * Parameter p: The placed segment.
    * Parameter part: Its part in the model.
-   * Returns: World metres.
+   * Returns: The reader of the centre at the segment's placement, world metres.
    */
-  export function centre(
-    p: IAutoMovieMotionHumanColliders.IPlaced,
+  export function prepareCentre(
     part: IAutoMovieMotionHumanAuditTangleModel.IPart,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      p.pose.position,
-      AutoMovieEngineQuaternion.rotateVector(p.pose.rotation, part.centre),
-    );
-  }
-
-  /*
-   * How deep each probe of placed segment `a` lies in placed segment `b`.
-   * Parameter probes: The probes, in `a`'s frame.
-   * Parameter a: The segment that carries them.
-   * Parameter b: The segment they are read in.
-   * Returns: Metres per probe, zero outside.
-   */
-  export function depths(
-    probes: readonly IAutoMovieVector3[],
-    a: IAutoMovieMotionHumanColliders.IPlaced,
-    b: IAutoMovieMotionHumanColliders.IPlaced,
-  ): Float64Array {
-    return prepareMotionHumanAuditDepths(b)(probes, a);
+  ): (p: IAutoMovieMotionHumanColliders.IPlaced) => IAutoMovieVector3 {
+    const { centre }: IAutoMovieMotionHumanAuditTangleModel.IPart = part;
+    return (p: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.add(
+        p.pose.position,
+        AutoMovieEngineQuaternion.rotateVector(p.pose.rotation, centre),
+      );
   }
 
   /*
@@ -310,66 +298,75 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
    * How deep each probe of segment `i` lies in segment `j` beyond its own
    * reference depth there (`reference`).
    * Parameter m: The body's model.
-   * Parameter placed: The body's placed segments.
    * Parameter i: The segment whose probes are read.
    * Parameter j: The segment they are read in.
-   * Parameter targets: The caller's own list for this one reading of `placed`,
-   * empty when first given: each segment read in is prepared into it once
-   * (`prepareMotionHumanAuditDepths`) and read from it after. The
-   * caller drops it with `placed` and gives it with no other placement.
-   * Parameter room: An array of the probes' length to receive each probe's room in
-   * `j` (`prepareMotionHumanAuditDepths`), for a caller that
-   * certifies how long the pair stays clear; not filled when absent.
-   * Returns: Metres per probe; zero or less where it lies no deeper.
+   * Returns: The reader, at segment `i`'s placement and segment `j`'s depth
+   * reader of the same pose (`prepareMotionHumanAuditDepths` of the part's
+   * shapes), of metres per probe; zero or less where it lies no deeper. An
+   * array of the probes' length receives each probe's room in `j`, for a caller
+   * that certifies how long the pair stays clear; not filled when absent.
    */
-  export function beyond(
+  export function prepareBeyond(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-    targets?: (
-      | ReturnType<typeof prepareMotionHumanAuditDepths>
-      | undefined
-    )[],
+  ): (
+    placed: IAutoMovieMotionHumanColliders.IPlaced,
+    target: Target,
     room?: Float64Array,
-  ): Float64Array {
-    const probes: IAutoMovieVector3[] = m.parts[i]!.probes;
+  ) => Float64Array {
+    const { probes }: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
     const baseline: Float64Array = reference(m, i, j);
-    const known:
-      | ReturnType<typeof prepareMotionHumanAuditDepths>
-      | undefined = targets?.[j];
-    const depths: ReturnType<typeof prepareMotionHumanAuditDepths> =
-      known ?? prepareMotionHumanAuditDepths(placed[j]!);
-    if (targets !== undefined && known === undefined) targets[j] = depths;
-    const now: Float64Array = depths(probes, placed[i]!, room);
-    for (let k: number = 0; k < now.length; k++)
-      now[k] = now[k]! - baseline[k]!;
-    return now;
+    return (
+      placed: IAutoMovieMotionHumanColliders.IPlaced,
+      target: Target,
+      room?: Float64Array,
+    ): Float64Array => {
+      const depths: Float64Array = target(probes, placed, room);
+      for (let k: number = 0; k < depths.length; k++)
+        depths[k] = depths[k]! - baseline[k]!;
+      return depths;
+    };
   }
 
   /*
    * The deepest any probe of segment `i` lies in segment `j` beyond its own
    * reference depth there.
    * Parameter m: The body's model.
-   * Parameter placed: The body's placed segments.
    * Parameter i: The segment whose probes are read.
    * Parameter j: The segment they are read in.
-   * Parameter targets: The caller's list of prepared segments for this reading of
-   * `placed` (`beyond`).
-   * Returns: Metres; zero when no probe lies deeper.
+   * Returns: The reader, as `prepareBeyond` reads: metres; zero when no probe
+   * lies deeper.
    */
-  export function excess(
+  export function prepareExcess(
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     i: number,
     j: number,
-    targets?: Parameters<typeof beyond>[4],
-  ): number {
-    let worst: number = 0;
-    for (const d of beyond(m, placed, i, j, targets))
-      worst = Math.max(worst, d);
-    return worst;
+  ): (
+    placed: IAutoMovieMotionHumanColliders.IPlaced,
+    target: Target,
+  ) => number {
+    const beyond: (
+      placed: IAutoMovieMotionHumanColliders.IPlaced,
+      target: Target,
+    ) => Float64Array = prepareBeyond(m, i, j);
+    return (
+      placed: IAutoMovieMotionHumanColliders.IPlaced,
+      target: Target,
+    ): number => {
+      let worst: number = 0;
+      for (const depth of beyond(placed, target))
+        worst = Math.max(worst, depth);
+      return worst;
+    };
   }
+
+  /*
+   * A segment's depth reader at one placement of it.
+   */
+  export type Target = ReturnType<
+    ReturnType<typeof prepareMotionHumanAuditDepths>
+  >;
 }
 
 /*
@@ -393,10 +390,14 @@ function baselines(
 ): Float64Array[] {
   const out: Float64Array[] = new Array(parts.length * parts.length);
   for (let j: number = 0; j < parts.length; j++) {
-    const atRest: ReturnType<typeof prepareMotionHumanAuditDepths> =
-      prepareMotionHumanAuditDepths(rest[j]!);
-    const standing: ReturnType<typeof prepareMotionHumanAuditDepths> =
-      prepareMotionHumanAuditDepths(stance[j]!);
+    const target: ReturnType<typeof prepareMotionHumanAuditDepths> =
+      prepareMotionHumanAuditDepths(parts[j]!.shapes);
+    const atRest: AutoMovieMotionHumanAuditTangleModel.Target = target(
+      rest[j]!,
+    );
+    const standing: AutoMovieMotionHumanAuditTangleModel.Target = target(
+      stance[j]!,
+    );
     for (let i: number = 0; i < parts.length; i++) {
       const probes: IAutoMovieVector3[] = parts[i]!.probes;
       const baseline: Float64Array = atRest(probes, rest[i]!);
@@ -409,9 +410,7 @@ function baselines(
         shared = Math.max(shared, baseline[k]!);
       for (let k: number = 0; k < surface; k++)
         baseline[k] =
-          shared > AutoMovieMotionHumanAuditTangleModel.BUILT
-            ? Infinity
-            : shared;
+          shared > AutoMovieEngineFilmTolerance.SELF ? Infinity : shared;
       out[i * parts.length + j] = baseline;
     }
   }

@@ -14,13 +14,10 @@ import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
  * @param max The box's greatest corner.
  * @returns A fresh mesh the caller owns.
  */
-export const outwardBoxMesh: (
+export function outwardBoxMesh(
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
-) => IAutoMovieMesh = (
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieMesh => {
+): IAutoMovieMesh {
   const positions: number[] = [];
   for (let corner: number = 0; corner < 8; ++corner)
     positions.push(
@@ -31,7 +28,7 @@ export const outwardBoxMesh: (
   const indices: number[] = [];
   for (const [a, b, c, d] of BOX_QUADS) indices.push(a!, b!, c!, a!, c!, d!);
   return { positions, normals: null, uvs: null, indices, skin: null };
-};
+}
 
 /**
  * Each face's corners, counter-clockwise seen from outside, in -X, +X, -Y, +Y,

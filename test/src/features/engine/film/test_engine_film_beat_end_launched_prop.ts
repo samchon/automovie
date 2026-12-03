@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieClip,
@@ -25,17 +25,12 @@ const SLID: IAutoMovieVector3 = { x: 2, y: 0, z: -1 };
 const RELEASE: number = 2.2;
 const CONTACT: number = 2.836250052458314;
 
-const drives: (
-  id: string,
-  times: number[],
-  points: IAutoMovieVector3[],
-  rotation?: boolean,
-) => IAutoMovieClip = (
+function drives(
   id: string,
   times: number[],
   points: IAutoMovieVector3[],
   rotation: boolean = true,
-): IAutoMovieClip => {
+): IAutoMovieClip {
   const translation: IAutoMovieTrack = {
     channel: { kind: "node", node: "stone", path: "translation" },
     times,
@@ -58,10 +53,10 @@ const drives: (
     // The launch pass stretches its clip over the whole shot, so a sample past
     // contact clamps to the landed value rather than falling off the clip.
     duration: 5,
-    loop: false,
+    loop: "none",
     tracks: rotation ? [translation, upright] : [translation],
   };
-};
+}
 
 /** Authored attachment-shaped tracks holding the hand point until release. */
 const HELD: IAutoMovieClip = drives("attach:stone", [0, RELEASE], [HAND, HAND]);
@@ -116,31 +111,27 @@ const scene: IAutoMovieScene = {
   lights: [],
 };
 
-const shotOf: (
+function shotOf(
   duration: number,
   objectMotions: IAutoMovieClip[],
-) => IAutoMovieShot = (
-  duration: number,
-  objectMotions: IAutoMovieClip[],
-): IAutoMovieShot => ({
-  id: "shot:beat-1",
-  name: null,
-  scene: "scene",
-  camera: "cam",
-  cameraMotion: null,
-  performances: [],
-  objectMotions,
-  duration,
-});
+): IAutoMovieShot {
+  return {
+    id: "shot:beat-1",
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [],
+    objectMotions,
+    duration,
+  };
+}
 
-const stoneAt: (
+function stoneAt(
   duration: number,
   objectMotions: IAutoMovieClip[],
-) => IAutoMovieVector3 = (
-  duration: number,
-  objectMotions: IAutoMovieClip[],
-): IAutoMovieVector3 =>
-  AutoMovieEngineFilm.resolveBeatEnd({
+): IAutoMovieVector3 {
+  return AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: shotOf(duration, objectMotions),
@@ -148,6 +139,7 @@ const stoneAt: (
   }).actors.find(
     (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
   )!.transform.translation;
+}
 
 /**
  * A beat end reports a driven prop where the shot's own clips leave it.
@@ -186,23 +178,28 @@ const stoneAt: (
  *     value playback draws, instead of a unit scale.
  * 11. A nonzero performer startOffset changes the pose clock, while object
  *     transforms and their derived velocities still read the shot clock.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify release, landing and controlled changes to clip order, channel ownership, source clock, scale and velocity.
+ * @evidence contracts/development/testing.md#behavioral-verification The test resolves beat snapshots before and after launch and compares actual stone transforms and carried velocity. It varies producer IDs, input order, missing or partial channels, start time and performer offset.
+ * @evidence contracts/development/testing.md#independent-expectations The hand starts the authored attachment, and the flight ends at (0, 0, 5) after release at 2.2 seconds. The latest started translation wins independent of input order. Clamping after landing and the zero-length window at an exact start each give zero velocity. Staged input supplies the unanimated control.
  */
 export function test_engine_film_beat_end_launched_prop(): void {
   const offsetShot: IAutoMovieShot = {
     ...shotOf(3, [HELD, FLIGHT]),
     performances: [{ node: "stone", motion: null, startOffset: 1 }],
   };
-  const offsetEnd: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: offsetShot,
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!;
+  const offsetEnd: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: offsetShot,
+      motions: [],
+    }).actors.find(
+      (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+    )!;
   TestValidator.predicate(
-    "performer offset changes only the actor's pose-local clock",
-    nclose(offsetEnd.localTime, 2, 1e-12),
+    "performer offset shifts only the actor's pose-local sample time",
+    nclose(offsetEnd.time, 2, 1e-12),
   );
   TestValidator.predicate(
     "performer offset does not rewind a landed object's shot clock",
@@ -244,14 +241,15 @@ export function test_engine_film_beat_end_launched_prop(): void {
   );
 
   // 6. the landed stone is not still flying.
-  const landed: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(5, [HELD, FLIGHT]),
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!;
+  const landed: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(5, [HELD, FLIGHT]),
+      motions: [],
+    }).actors.find(
+      (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+    )!;
   TestValidator.equals(
     "a landed prop reports no residual velocity",
     namedFacts([
@@ -280,14 +278,15 @@ export function test_engine_film_beat_end_launched_prop(): void {
     vclose(stoneAt(5, [FLIGHT, HELD]), LANDED, 1e-9),
   );
 
-  const justStarted: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(5, [JUST_STARTED]),
-    motions: [],
-  }).actors.find(
-    (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
-  )!;
+  const justStarted: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(5, [JUST_STARTED]),
+      motions: [],
+    }).actors.find(
+      (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "stone",
+    )!;
   TestValidator.equals(
     "an authority starting at beat end has no prior velocity sample",
     namedFacts([
@@ -321,7 +320,7 @@ export function test_engine_film_beat_end_launched_prop(): void {
   TestValidator.predicate(
     "an authored scale reaches the beat end",
     vclose(
-      AutoMovieEngineFilm.resolveBeatEnd({
+      AutoMovieEngineBeat.resolveBeatEnd({
         beat: "beat-1",
         scene,
         shot: shotOf(5, [grown]),

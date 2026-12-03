@@ -20,7 +20,7 @@ import { TestValidator } from "@nestia/e2e";
  * Scenarios:
  *
  * 1. The carriage starts 14 m behind them, overtakes them, and brakes to rest at
- *    the end of a 60 m course.
+ *    the end of a 60 m trajectory.
  * 2. The carriage meets them head-on from 40 m ahead.
  * 3. The carriage crosses their street at right angles 12 m up it, as the walkers
  *    reach that line.
@@ -31,11 +31,9 @@ import { TestValidator } from "@nestia/e2e";
  * than 0.3 m from its lane at some sample. A crossing walker may yield by
  * slowing instead.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Runs `AutoMovieEngineMotionCrowd` with a moving `IObstacle`. It measures each course against the box placed by the same closed-form motion, independently of the pass. A pass that steers walkers only by the push along the predicted contact normal drives them forward, ahead of an obstacle that is faster than they are. That pass fails the overtaking and head-on gaps, which is the reported defect.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs `AutoMovieEngineMotionCrowd` with a moving `IObstacle`. It measures each trajectory against the box placed by the same closed-form motion, independently of the pass. A pass that steers walkers only by the push along the predicted contact normal drives them forward, ahead of an obstacle that is faster than they are. That pass fails the overtaking and head-on gaps, which is the reported defect.
  * @evidence contracts/development/testing.md#independent-expectations The clearance, the box, the speeds and the lanes are #4024's acceptance. The gap is the distance to the ungrown box less the walker's radius, computed here from the rectangle. The 0.3 m aside and return bounds are the issue's.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers the three approach directions the issue names: from behind with a faster obstacle, head-on, and across. A still obstacle and a single crossing walker belong to `test_engine_steer_crowd`.
- * @evidence contracts/development/testing.md#execution-ownership Portable in-memory unit test entered through `test_engine_steer_crowd_moving_obstacle`. It uses only the engine's steering pass and starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation States the obstacle, the walkers, each approach and the bounds every one must meet.
+ * @evidence contracts/development/common.md#meaningful-documentation A carriage overtakes, meets or crosses the walkers' route. The measured speed and clearance bounds check those approaches independently.
  */
 export function test_engine_steer_crowd_moving_obstacle(): void {
   const PERSON: number = 0.305;
@@ -91,45 +89,46 @@ export function test_engine_steer_crowd_moving_obstacle(): void {
             start: ramp + (approach.length - 2 * rampDistance) / cruise,
             length: approach.length,
           };
-    const place = (seconds: number): IAutoMovieVector3 => {
+    function place(seconds: number): IAutoMovieVector3 {
       const s: number = travelled(seconds, terminal);
       return {
         x: approach.start.x + heading.x * s,
         y: 0,
         z: approach.start.z + heading.z * s,
       };
-    };
-    const result: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
-      agents: lanes.map(
-        (x: number, k: number): IAutoMovieCrowdAgent => ({
-          at: { x, y: 0, z: 2 * k },
-          goal: { x, y: 0, z: 2 * k + 30 },
-          radius: PERSON,
-          speed: 1,
-          start: 0,
-        }),
-      ),
-      obstacles: [
-        {
-          footprint: grown,
-          motion: (
-            seconds: number,
-          ): { position: IAutoMovieVector3; yaw: number } => ({
-            position: place(seconds),
-            yaw: approach.yaw,
+    }
+    const result: IAutoMovieSteerCrowd.IResult =
+      AutoMovieEngineMotionCrowd.steer({
+        agents: lanes.map(
+          (x: number, k: number): IAutoMovieCrowdAgent => ({
+            at: { x, y: 0, z: 2 * k },
+            goal: { x, y: 0, z: 2 * k + 30 },
+            radius: PERSON,
+            speed: 1,
+            start: 0,
           }),
-        },
-      ],
-      from: 0,
-      to: 30,
-    });
+        ),
+        obstacles: [
+          {
+            footprint: grown,
+            motion: (
+              seconds: number,
+            ): { position: IAutoMovieVector3; yaw: number } => ({
+              position: place(seconds),
+              yaw: approach.yaw,
+            }),
+          },
+        ],
+        start: 0,
+        end: 30,
+      });
 
     let least: number = Infinity;
-    result.courses.forEach(
-      (course: IAutoMovieCrowdAgent.ICourse, k: number): void => {
+    result.trajectories.forEach(
+      (trajectory: IAutoMovieCrowdAgent.ITrajectory, k: number): void => {
         let aside: number = 0;
         for (let i: number = 0; i <= 300; ++i) {
-          const at: IAutoMovieVector3 = course.at(i * 0.1).position;
+          const at: IAutoMovieVector3 = trajectory.at(i * 0.1).position;
           const centre: IAutoMovieVector3 = place(i * 0.1);
           // The walker in the carriage's frame: across and along its heading.
           const dx: number = at.x - centre.x;
@@ -149,7 +148,7 @@ export function test_engine_steer_crowd_moving_obstacle(): void {
           findings.push(
             `${approach.name}: walker ${k} strays at most ${aside.toFixed(3)} m from its lane`,
           );
-        const back: number = Math.abs(course.at(30).position.x - lanes[k]!);
+        const back: number = Math.abs(trajectory.at(30).position.x - lanes[k]!);
         if (!(back <= 0.3))
           findings.push(
             `${approach.name}: walker ${k} ends ${back.toFixed(3)} m from its lane`,
@@ -163,7 +162,7 @@ export function test_engine_steer_crowd_moving_obstacle(): void {
   }
   TestValidator.equals("walkers yield to a moving carriage", findings, []);
 
-  /** Read the acceleration, cruise and optional rest-to-rest carriage course. */
+  /** Read the acceleration, cruise and optional rest-to-rest carriage trajectory. */
   function travelled(
     seconds: number,
     terminal: { start: number; length: number } | null,

@@ -1,6 +1,8 @@
-import {
-  HumanKnotTiming
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
+import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
+import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
+import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
 import { TestValidator } from "@nestia/e2e";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
@@ -22,16 +24,20 @@ const CHECK_POINTS: number = 9;
 const JERK_TIME: number = Math.sqrt(10 / Math.sqrt(3));
 
 /** A timed piece read at every interval's instants, above the floor. */
-function reads(timed: HumanKnotTiming.ITimed): { v: number; a: number }[] {
-  const least: number = HumanKnotTiming.floor(timed.stations.at(-1)!);
+function reads(timed: IHumanKnotTimingTimed): { v: number; a: number }[] {
+  const readState = prepareReadHumanKnotTimingState(timed);
+  const least: number = floorHumanKnotTiming(timed.stations.at(-1)!);
   const out: { v: number; a: number }[] = [];
   for (let i: number = 0; i + 1 < timed.gridpoints.length; ++i) {
     if ((timed.gridpoints[i + 1]! - timed.gridpoints[i]!) / 2 < least) continue;
     const from: number = timed.times[i]!;
     const span: number = timed.times[i + 1]! - from;
     for (let k: number = 0; k < CHECK_POINTS; ++k) {
-      const state: ReturnType<typeof HumanKnotTiming.state> =
-        HumanKnotTiming.state(timed, from + (span * k) / (CHECK_POINTS - 1));
+      const state: ReturnType<
+        ReturnType<typeof prepareReadHumanKnotTimingState>
+      > = readState(
+        from + (span * k) / (CHECK_POINTS - 1),
+      );
       out.push({
         v: Math.abs(state.velocity[0]!),
         a: Math.abs(state.acceleration[0]!),
@@ -42,7 +48,7 @@ function reads(timed: HumanKnotTiming.ITimed): { v: number; a: number }[] {
 }
 
 /**
- * `HumanKnotTiming.parametrize` against the closed-form bounds on a piece's
+ * `parametrizeHumanKnots` against the closed-form bounds on a piece's
  * time and the limits it keeps, each limit binding alone (TOPP-RA, Pham and
  * Pham 2018), with the grid refined to the overshoot down to its floor.
  *
@@ -60,10 +66,14 @@ function reads(timed: HumanKnotTiming.ITimed): { v: number; a: number }[] {
  *    knot: the stations are the chords over their limits, 0, 1 and 5; the piece
  *    takes at least 1 / 1 + 1 / 0.25 = 5 s; at the middle knot, a gridpoint,
  *    the speed is within 0.1, and past it within 0.25 by the overshoot.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes rate-only and acceleration-only bounds and the distinct authority of interval and knot limits.
+ * @evidence contracts/development/testing.md#behavioral-verification Times one metre under each active bound and a two-interval trajectory with separate second interval and middle knot limits.
+ * @evidence contracts/development/testing.md#independent-expectations Bang-bang and minimum-jerk bounds enclose duration for acceleration. Rate alone requires at least length/speed, and interval clocks fix at least 5 s for the mixed fixture.
  */
 export function test_motions_posture_knot_timing_limits(): void {
   // 1. The acceleration alone.
-  const accelerated: HumanKnotTiming.ITimed = HumanKnotTiming.parametrize({
+  const accelerated: IHumanKnotTimingTimed = parametrizeHumanKnots({
     positions: [[0], [1]],
     segments: [{ velocity: 1e3, acceleration: 1 }],
     precision: PRECISION,
@@ -71,8 +81,8 @@ export function test_motions_posture_knot_timing_limits(): void {
   });
   TestValidator.predicate(
     "acceleration-limited: between bang-bang and the minimum-jerk timing",
-    accelerated.duration >= 2 &&
-      accelerated.duration <= JERK_TIME &&
+    accelerated.end >= 2 &&
+      accelerated.end <= JERK_TIME &&
       reads(accelerated).every(
         (r: { v: number; a: number }): boolean =>
           r.a <= 1 + OVERSHOOT + ROUNDING,
@@ -80,7 +90,7 @@ export function test_motions_posture_knot_timing_limits(): void {
   );
 
   // 2. The rate alone.
-  const paced: HumanKnotTiming.ITimed = HumanKnotTiming.parametrize({
+  const paced: IHumanKnotTimingTimed = parametrizeHumanKnots({
     positions: [[0], [1]],
     segments: [{ velocity: 0.5, acceleration: 1e3 }],
     precision: PRECISION,
@@ -88,19 +98,19 @@ export function test_motions_posture_knot_timing_limits(): void {
   });
   TestValidator.predicate(
     "velocity-limited: between L / v and the minimum-jerk timing",
-    paced.duration >= 2 &&
-      paced.duration <= 3.75 &&
+    paced.end >= 2 &&
+      paced.end <= 3.75 &&
       reads(paced).every(
         (r: { v: number; a: number }): boolean =>
           r.v <= 0.5 * (1 + OVERSHOOT) + ROUNDING,
       ) &&
-      Math.abs(HumanKnotTiming.position(paced, paced.duration)[0]! - 1) <=
+      Math.abs(prepareReadHumanKnotTimingPosition(paced)(paced.end)[0]! - 1) <=
         1e-12 &&
-      HumanKnotTiming.state(paced, paced.duration).velocity[0] === 0,
+      prepareReadHumanKnotTimingState(paced)(paced.end).velocity[0] === 0,
   );
 
   // 3. Interval and knot limits.
-  const slowed: HumanKnotTiming.ITimed = HumanKnotTiming.parametrize({
+  const slowed: IHumanKnotTimingTimed = parametrizeHumanKnots({
     positions: [[0], [1], [2]],
     segments: [
       { velocity: 1, acceleration: 1e3 },
@@ -110,18 +120,20 @@ export function test_motions_posture_knot_timing_limits(): void {
     precision: PRECISION,
     overshoot: OVERSHOOT,
   });
+  const readSlowed = prepareReadHumanKnotTimingState(slowed);
   const knot: number = slowed.times[slowed.gridpoints.indexOf(1)]!;
   TestValidator.predicate(
     "the intervals' and the knot's limits",
     slowed.stations.join() === "0,1,5" &&
-      slowed.duration >= 5 &&
-      Math.abs(HumanKnotTiming.state(slowed, knot).velocity[0]!) <=
+      slowed.end >= 5 &&
+      Math.abs(readSlowed(knot).velocity[0]!) <=
         0.1 + ROUNDING &&
       slowed.gridpoints.every(
         (s: number, i: number): boolean =>
           s <= 1 ||
           Math.abs(
-            HumanKnotTiming.state(slowed, slowed.times[i]!).velocity[0]!,
+            readSlowed(slowed.times[i]!)
+              .velocity[0]!,
           ) <=
             0.25 * (1 + OVERSHOOT) + ROUNDING,
       ),

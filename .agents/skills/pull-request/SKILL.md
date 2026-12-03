@@ -9,20 +9,26 @@ Use this workflow when the user or a delivery mandate authorizes the action. A r
 
 ## Opening a pull request
 
-Create a `<type>/<scope>` branch from `master` in the current checkout. Stage only paths you own. Commit as `<type>(<scope>): <imperative lowercase subject>`, push the branch and open the pull request against `master`.
+Create a `<type>/<scope>` branch from `master` in the current checkout and stage only paths you own. Commit as `<type>(<scope>): <imperative lowercase subject>` once [type checking](../development/testing.md#type-checking) clears the staged files. Push the branch and open the pull request against `master`.
 
 ### Body
 
-In the opening body, explain the intent, scope, deferred work, local verification and skipped checks. For pull requests, issues and comments, save the text as UTF-8, pass the file with `--body-file` and read back the published text.
+State the intent, scope, deferred work, local verification and skipped checks in the opening body.
+
+Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). Save each text as UTF-8, pass the file with `--body-file` and read back the published text.
 
 ## Updating a pull request
 
-Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review. Attach findings to the relevant lines.
+Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the lines they concern.
 
-Review the diff for simple documentation and skill edits and leave CI unattended. For other changes, let the current head's checks finish before pushing a correction.
+While the current head's `test.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
 
 ## Merging
 
-Squash-merge when the user requests it or a delivery mandate authorizes it. When CI monitoring applies, verify that the required checks passed on the exact head. Issue campaigns also require a completed [overall self-review](../review/SKILL.md#overall-self-review) on that head. Honor branch protection and report any block.
+Before squash-merging:
 
-After a user-requested merge, run `git checkout master` and then `git pull`.
+- run `pnpm format`;
+- when CI is monitored, confirm the required checks passed on the exact head;
+- in an issue campaign, complete an [overall self-review](../review/SKILL.md#overall-self-review) on that head.
+
+Honor branch protection and report any block. After a merge, check out `master` and run `git pull --ff-only`.

@@ -1,11 +1,10 @@
 /**
  * One declared outflow from a single cell.
  *
- * ValidateFluidDomain requires a nonsolid in-grid cell, a nonblank id unique
- * among drains and finite authored numbers. The solver limits requested
- * drain/face outflows against held water and records drainVolume; nonfinite
- * intermediate and ledger handling retains IAutoMovieFluidState's documented
- * gaps.
+ * ValidateFluidDomain requires a nonsolid in-grid cell and a nonblank id unique
+ * among drains. The solver limits requested drain/face outflows against held
+ * water and records drainVolume; nonfinite intermediate and ledger handling
+ * retains IAutoMovieFluidState's documented gaps.
  */
 export interface IAutoMovieFluidDrain {
   /** Stable drain identity within the domain. */
@@ -28,7 +27,8 @@ export interface IAutoMovieFluidDrain {
   /**
    * Free-surface threshold in metres above grid.origin.y, such as an overflow
    * sill or floor-drain bed elevation. A step drains only when its initial bed
-   * + depth is strictly above the threshold.
+   *
+   * - Depth is strictly above the threshold.
    */
   sillLevel: number;
 

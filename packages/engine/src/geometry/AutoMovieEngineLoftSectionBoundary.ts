@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 
 /**
@@ -82,7 +82,7 @@ export namespace AutoMovieEngineLoftSectionBoundary {
     // narrow cannot hold in binary64.
     const square: number = H * H;
     const reciprocal: number = 1 / square;
-    if (overflowsBinary64(reciprocal))
+    if (AutoMovieEngineMath.overflowsBinary64(reciprocal))
       return {
         success: false,
         reason:
@@ -96,9 +96,9 @@ export namespace AutoMovieEngineLoftSectionBoundary {
         AutoMovieEngineStationHermite.weights(u, H, order as 0 | 1 | 2, true),
       ),
     );
-    const values: Scalar[] = Array.from(
+    const values: IAutoMovieViewSectionField.IStationJet[] = Array.from(
       { length: 8 },
-      (_: unknown, q: number): Scalar =>
+      (_: unknown, q: number): IAutoMovieViewSectionField.IStationJet =>
         inverse([rows[0]![q]!, rows[1]![q]!, rows[2]![q]!], q < 4),
     );
     const inputs: IAutoMovieLoftViewRead.IJets = {
@@ -135,8 +135,8 @@ export namespace AutoMovieEngineLoftSectionBoundary {
       return {
         success: true,
         value: {
-          extents: endpoint.extents.map((jet: Scalar): number => jet[0]),
-          shoulders: endpoint.shoulders.map((jet: Scalar): number => jet[0]),
+          extents: endpoint.extents.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[0]),
+          shoulders: endpoint.shoulders.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[0]),
         },
       };
     const H: number = b.station - a.station;
@@ -185,24 +185,19 @@ export namespace AutoMovieEngineLoftSectionBoundary {
         "A native endpoint reflection needs actual scalar2 and a direction sign of 1 or -1.",
       );
     if (sign === 1) return copy(inputs);
-    function change(jet: Scalar): Scalar {
+    function change(jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet {
       return [jet[0], -jet[1], jet[2]];
     }
     return {
       extents: [0, 3, 2, 1].map(
-        (q: number): Scalar => change(inputs.extents[q]!),
+        (q: number): IAutoMovieViewSectionField.IStationJet => change(inputs.extents[q]!),
       ),
       shoulders: [3, 2, 1, 0].map(
-        (q: number): Scalar => change(inputs.shoulders[q]!),
+        (q: number): IAutoMovieViewSectionField.IStationJet => change(inputs.shoulders[q]!),
       ),
     };
   }
 }
-
-/*
- * Actual or explicitly generated scalar value/physical-station derivatives.
- */
-type Scalar = IAutoMovieViewSectionField.IStationJet;
 
 /*
  * The refusal of a chain source at a boundary.
@@ -279,7 +274,7 @@ function valid(inputs: IAutoMovieLoftViewRead.IJets): boolean {
     inputs.extents.length === 4 &&
     inputs.shoulders.length === 4 &&
     [...inputs.extents, ...inputs.shoulders].every(
-      (jet: Scalar, q: number): boolean =>
+      (jet: IAutoMovieViewSectionField.IStationJet, q: number): boolean =>
         jet.length === 3 && jet[0] > 0 && (q < 4 || jet[0] < 1),
     )
   );
@@ -323,8 +318,8 @@ function copy(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieLoftViewRead.IJets {
   return {
-    extents: inputs.extents.map((jet: Scalar): Scalar => [...jet]),
-    shoulders: inputs.shoulders.map((jet: Scalar): Scalar => [...jet]),
+    extents: inputs.extents.map((jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [...jet]),
+    shoulders: inputs.shoulders.map((jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet => [...jet]),
   };
 }
 
@@ -334,9 +329,9 @@ function copy(
 function transform(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieLoftSectionBoundaryControls {
-  const jets: Scalar[] = [...inputs.extents, ...inputs.shoulders].map(
-    (jet: Scalar, q: number): Scalar => {
-      const [v, first, second]: Scalar = jet;
+  const jets: IAutoMovieViewSectionField.IStationJet[] = [...inputs.extents, ...inputs.shoulders].map(
+    (jet: IAutoMovieViewSectionField.IStationJet, q: number): IAutoMovieViewSectionField.IStationJet => {
+      const [v, first, second]: IAutoMovieViewSectionField.IStationJet = jet;
       if (q < 4) {
         const slope: number = first / v;
         return [Math.log(v), slope, second / v - slope * slope];
@@ -350,9 +345,9 @@ function transform(
     },
   );
   return {
-    value: jets.map((jet: Scalar): number => jet[0]),
-    slope: jets.map((jet: Scalar): number => jet[1]),
-    curvature: jets.map((jet: Scalar): number => jet[2]),
+    value: jets.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[0]),
+    slope: jets.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[1]),
+    curvature: jets.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[2]),
   };
 }
 
@@ -360,7 +355,7 @@ function transform(
  * A stable logistic complement is computed directly rather than by subtracting
  * a rounded one.
  */
-function inverse(jet: Scalar, extent: boolean): Scalar {
+function inverse(jet: IAutoMovieViewSectionField.IStationJet, extent: boolean): IAutoMovieViewSectionField.IStationJet {
   if (extent) {
     const value: number = Math.exp(jet[0]);
     return [value, value * jet[1], value * (jet[2] + jet[1] * jet[1])];

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
+import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
 
 /**
  * The four original view edges, evaluated independently of section/fullness
@@ -89,7 +90,7 @@ export namespace AutoMovieEngineViewCurves {
         reason: `${curve.name} has no admitted source outline`,
       };
     const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-      AutoMovieEngineViewOutline.at(curve.outline, station);
+      AutoMovieEngineViewOutlineRead.at(curve.outline, station);
     if (!result.success)
       return { success: false, reason: `${curve.name}: ${result.reason}` };
     const scalar: IAutoMovieViewOutline.IReading = result.value;

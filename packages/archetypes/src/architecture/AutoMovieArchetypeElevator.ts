@@ -1,216 +1,252 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "./constants/ADA_RANGES";
 import { AutoMovieArchetypeElevatorData } from "./internal/AutoMovieArchetypeElevatorData";
 
-/**
- * A passenger lift car, with its construction and companion types.
- */
+/** A passenger lift car, with its construction and companion types. */
 export namespace AutoMovieArchetypeElevator {
-
-/**
- * A passenger lift's car at a landing: the accessible car with a centred,
- * centre-opening door.
- *
- * The car's floor is at the landing's level, `y = 0`, and the inside face of
- * its closed door lies in the plane `z = 0`, the car behind it toward `-Z` and
- * the landing toward `+Z`; a person enters walking `-Z`. The front returns
- * flank the door at the depth the regulation gives between the door's face and
- * the front return. Each door leaf slides out toward its own side by half the
- * clear width, opening the entrance.
- *
- * A landing call station, KONE's faceplate, stands on the `+X` front return's
- * landing face at the drawn call height; `call` is its button. Its place across
- * the return is a construction estimate, since no source read places it. The
- * car is built for static use: riding it between floors is standing on a moving
- * support, which no motion law covers yet (#3491). The car's own buttons are
- * not declared, since no source read places them.
- *
- * @param params The car's and the door's heights and any dimension the author
- *   fixes.
- * @param seed The seed that draws each height not given and every dimension
- *   left free inside its band; absent, the least heights and the middle of each
- *   band.
- * @returns The lift car.
- * @throws {AutoMovieArchetypeRefusal} For a car height the guide does not list,
- *   a door height it does not list or one not below the car's, or a fixed
- *   dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeElevator.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeElevator.Affordance, AutoMovieArchetypeElevator.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension>(
-      "elevator",
-      AutoMovieArchetypeElevator.UNITS,
-      seed,
-      params,
-    );
-  type Picked = {
-    name: AutoMovieArchetypeElevator.Height | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeElevator.Dimension, number>>>;
-  };
-  const car: Picked = draw.model<AutoMovieArchetypeElevator.Height>(
-    "car",
-    params.car,
-    AutoMovieArchetypeElevator.CARS,
-  );
-  const height: number = car.figures.height!;
-  // A door is picked only among the heights below the car's, so it never reaches the roof.
-  const door: Picked = draw.model<AutoMovieArchetypeElevator.Height>(
-    "doorway",
-    params.doorway,
-    Object.fromEntries(
-      Object.entries(AutoMovieArchetypeElevator.DOORS).filter(
-        ([, figures]: [
-          string,
-          (
-            | Readonly<Partial<Record<AutoMovieArchetypeElevator.Dimension, number>>>
-            | undefined
-          ),
-        ]): boolean => figures!.doorHeight! < height,
-      ),
-    ),
-  );
-  const doorHeight: number = door.figures.doorHeight!;
-  const d: Record<
-    Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight">,
-    number
-  > = draw.dimensions(AutoMovieArchetypeElevator.BANDS);
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A passenger lift's car at a landing: the accessible car with a centred,
+   * centre-opening door.
+   *
+   * The car's floor is at the landing's level, `y = 0`, and the inside face of
+   * its closed door lies in the plane `z = 0`, the car behind it toward `-Z`
+   * and the landing toward `+Z`; a person enters walking `-Z`. The front
+   * returns flank the door at the depth the regulation gives between the door's
+   * face and the front return. Each door leaf slides out toward its own side by
+   * half the clear width, opening the entrance.
+   *
+   * A landing call station, KONE's faceplate, stands on the `+X` front return's
+   * landing face at the drawn call height; `call` is its button. Its place
+   * across the return is a construction estimate, since no source read places
+   * it. The car is built for static use: riding it between floors is standing
+   * on a moving support, which no motion law covers. The car's own buttons are
+   * not declared, since no source read places them.
+   *
+   * @param params The car's and the door's heights and any dimension the author
+   *   fixes.
+   * @param seed The seed that draws each height not given and every dimension
+   *   left free inside its band; absent, the least heights and the middle of
+   *   each band.
+   * @returns The lift car.
+   * @throws {AutoMovieArchetypeRefusal} For a car height the guide does not
+   *   list, a door height it does not list or one not below the car's, or a
+   *   fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeElevator.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeElevator.Affordance,
     AutoMovieArchetypeElevator.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: `lift car ${car.name} mm, door ${door.name} mm`,
-    draw,
-  });
-  const E: typeof ESTIMATES = ESTIMATES;
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const width: number = d.width;
-  const back: number = -d.depth;
-  const returns: number = back + d.returnDepth;
-  const clear: number = d.door;
-  const half: number = clear / 2;
-  const middle: number = back / 2;
-  const grey: string = "#9aa1a8";
-  builder.box(
-    "floor",
-    v(width + 2 * E.wall, E.wall, d.depth),
-    v(0, -E.wall / 2, middle),
-    { color: "#5d6166" },
-  );
-  builder.box(
-    "roof",
-    v(width + 2 * E.wall, E.wall, d.depth),
-    v(0, height + E.wall / 2, middle),
-    { color: grey },
-  );
-  builder.box(
-    "back",
-    v(width + 2 * E.wall, height, E.wall),
-    v(0, height / 2, back - E.wall / 2),
-    { color: grey },
-  );
-  for (const [id, sign] of [
-    ["side-left", 1],
-    ["side-right", -1],
-  ] as const)
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension>(
+        "elevator",
+        AutoMovieArchetypeElevator.UNITS,
+        seed,
+        params,
+      );
+    type Picked = {
+      name: AutoMovieArchetypeElevator.Height | undefined;
+      figures: Readonly<
+        Partial<Record<AutoMovieArchetypeElevator.Dimension, number>>
+      >;
+    };
+    const car: Picked = draw.model<AutoMovieArchetypeElevator.Height>(
+      "car",
+      params.car,
+      AutoMovieArchetypeElevator.CARS,
+    );
+    const height: number = car.figures.height!;
+    // A door is picked only among the heights below the car's, so it never reaches the roof.
+    const door: Picked = draw.model<AutoMovieArchetypeElevator.Height>(
+      "doorway",
+      params.doorway,
+      Object.fromEntries(
+        Object.entries(AutoMovieArchetypeElevator.DOORS).filter(
+          ([, figures]: [
+            string,
+            (
+              | Readonly<
+                  Partial<Record<AutoMovieArchetypeElevator.Dimension, number>>
+                >
+              | undefined
+            ),
+          ]): boolean => figures!.doorHeight! < height,
+        ),
+      ),
+    );
+    const doorHeight: number = door.figures.doorHeight!;
+    const d: Record<
+      Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight">,
+      number
+    > = draw.dimensions(AutoMovieArchetypeElevator.BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeElevator.Affordance,
+      AutoMovieArchetypeElevator.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: `lift car ${car.name} mm, door ${door.name} mm`,
+      draw,
+    });
+    const width: number = d.width;
+    const back: number = -d.depth;
+    const returns: number = back + d.returnDepth;
+    const clear: number = d.door;
+    const half: number = clear / 2;
+    const middle: number = back / 2;
+    const grey: string = "#9aa1a8";
     builder.box(
-      id,
-      v(E.wall, height, d.depth),
-      v((sign * (width + E.wall)) / 2, height / 2, middle),
+      "floor",
+      AutoMovieEngineVector3.create(
+        width + 2 * ESTIMATES.wall,
+        ESTIMATES.wall,
+        d.depth,
+      ),
+      AutoMovieEngineVector3.create(0, -ESTIMATES.wall / 2, middle),
+      { color: "#5d6166" },
+    );
+    builder.box(
+      "roof",
+      AutoMovieEngineVector3.create(
+        width + 2 * ESTIMATES.wall,
+        ESTIMATES.wall,
+        d.depth,
+      ),
+      AutoMovieEngineVector3.create(0, height + ESTIMATES.wall / 2, middle),
       { color: grey },
     );
-  const strip: number = (width - clear) / 2;
-  for (const [id, sign] of [
-    ["return-left", 1],
-    ["return-right", -1],
-  ] as const)
     builder.box(
-      id,
-      v(strip, height, E.wall),
-      v(sign * (half + strip / 2), height / 2, returns + E.wall / 2),
+      "back",
+      AutoMovieEngineVector3.create(
+        width + 2 * ESTIMATES.wall,
+        height,
+        ESTIMATES.wall,
+      ),
+      AutoMovieEngineVector3.create(0, height / 2, back - ESTIMATES.wall / 2),
       { color: grey },
     );
-  builder.box(
-    "header",
-    v(clear, height - doorHeight, E.wall),
-    v(0, (height + doorHeight) / 2, returns + E.wall / 2),
-    { color: grey },
-  );
-  for (const [id, sign] of [
-    ["leftDoor", 1],
-    ["rightDoor", -1],
-  ] as const) {
-    const part: string = `${id}-leaf`;
-    const x: number = (sign * half) / 2;
+    for (const [id, sign] of [
+      ["side-left", 1],
+      ["side-right", -1],
+    ] as const)
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(ESTIMATES.wall, height, d.depth),
+        AutoMovieEngineVector3.create(
+          (sign * (width + ESTIMATES.wall)) / 2,
+          height / 2,
+          middle,
+        ),
+        { color: grey },
+      );
+    const strip: number = (width - clear) / 2;
+    for (const [id, sign] of [
+      ["return-left", 1],
+      ["return-right", -1],
+    ] as const)
+      builder.box(
+        id,
+        AutoMovieEngineVector3.create(strip, height, ESTIMATES.wall),
+        AutoMovieEngineVector3.create(
+          sign * (half + strip / 2),
+          height / 2,
+          returns + ESTIMATES.wall / 2,
+        ),
+        { color: grey },
+      );
     builder.box(
-      part,
-      v(half, doorHeight, E.leaf),
-      v(x, doorHeight / 2, E.leaf / 2),
-      { color: "#c3c8cd" },
+      "header",
+      AutoMovieEngineVector3.create(clear, height - doorHeight, ESTIMATES.wall),
+      AutoMovieEngineVector3.create(
+        0,
+        (height + doorHeight) / 2,
+        returns + ESTIMATES.wall / 2,
+      ),
+      { color: grey },
+    );
+    for (const [id, sign] of [
+      ["leftDoor", 1],
+      ["rightDoor", -1],
+    ] as const) {
+      const part: string = `${id}-leaf`;
+      const x: number = (sign * half) / 2;
+      builder.box(
+        part,
+        AutoMovieEngineVector3.create(half, doorHeight, ESTIMATES.leaf),
+        AutoMovieEngineVector3.create(x, doorHeight / 2, ESTIMATES.leaf / 2),
+        { color: "#c3c8cd" },
+      );
+      builder.affordance({
+        id,
+        kind: "slider",
+        frame: AutoMovieArchetypeFrame.facing(
+          AutoMovieEngineVector3.create(x, doorHeight / 2, ESTIMATES.leaf),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(sign, 0, 0),
+        ),
+        extent: null,
+        travel: half,
+        parts: [part],
+      });
+    }
+    const station: number = returns + ESTIMATES.wall + STATION.depth / 2;
+    const across: number = half + strip * ESTIMATES.across;
+    builder.box(
+      "call-station",
+      AutoMovieEngineVector3.create(
+        STATION.width,
+        STATION.height,
+        STATION.depth,
+      ),
+      AutoMovieEngineVector3.create(across, d.callHeight, station),
+      { color: "#b9bec4" },
     );
     builder.affordance({
-      id,
-      kind: "slider",
+      id: "call",
+      kind: "button",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, doorHeight / 2, E.leaf),
-        v(0, 0, 1),
-        v(sign, 0, 0),
+        AutoMovieEngineVector3.create(
+          across,
+          d.callHeight,
+          station + STATION.depth / 2,
+        ),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      travel: half,
-      parts: [part],
     });
+    builder.affordance({
+      id: "entrance",
+      kind: "aperture",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, 0),
+      ),
+      extent: null,
+      width: clear,
+      height: doorHeight,
+    });
+    builder.affordance({
+      id: "floor",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, 0, middle),
+      ),
+      extent: null,
+      width,
+      depth: d.depth,
+    });
+    return builder.build(d.mass);
   }
-  const station: number = returns + E.wall + STATION.depth / 2;
-  const across: number = half + strip * E.across;
-  builder.box(
-    "call-station",
-    v(STATION.width, STATION.height, STATION.depth),
-    v(across, d.callHeight, station),
-    { color: "#b9bec4" },
-  );
-  builder.affordance({
-    id: "call",
-    kind: "button",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(across, d.callHeight, station + STATION.depth / 2),
-      v(0, 0, 1),
-      v(1, 0, 0),
-    ),
-    extent: null,
-  });
-  builder.affordance({
-    id: "entrance",
-    kind: "aperture",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, 0)),
-    extent: null,
-    width: clear,
-    height: doorHeight,
-  });
-  builder.affordance({
-    id: "floor",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(v(0, 0, middle)),
-    extent: null,
-    width,
-    depth: d.depth,
-  });
-  return builder.build(d.mass);
-}
-
 
   /**
    * The affordance ids:
@@ -321,10 +357,26 @@ export function create(
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "height" | "doorHeight">, IAutoMovieArchetypeBand>
   > = {
-    width: AutoMovieArchetypeBand.metres(2.03, 2.03, AutoMovieArchetypeElevatorData.ADA),
-    depth: AutoMovieArchetypeBand.metres(1.37, 1.37, AutoMovieArchetypeElevatorData.ADA),
-    returnDepth: AutoMovieArchetypeBand.metres(1.295, 1.295, AutoMovieArchetypeElevatorData.ADA),
-    door: AutoMovieArchetypeBand.metres(1.049, 1.065, AutoMovieArchetypeElevatorData.ADA),
+    width: AutoMovieArchetypeBand.metres(
+      2.03,
+      2.03,
+      AutoMovieArchetypeElevatorData.ADA,
+    ),
+    depth: AutoMovieArchetypeBand.metres(
+      1.37,
+      1.37,
+      AutoMovieArchetypeElevatorData.ADA,
+    ),
+    returnDepth: AutoMovieArchetypeBand.metres(
+      1.295,
+      1.295,
+      AutoMovieArchetypeElevatorData.ADA,
+    ),
+    door: AutoMovieArchetypeBand.metres(
+      1.049,
+      1.065,
+      AutoMovieArchetypeElevatorData.ADA,
+    ),
     callHeight: AutoMovieArchetypeBand.metres(
       ADA_RANGES.reach.low,
       ADA_RANGES.reach.high,
@@ -340,13 +392,12 @@ export function create(
   };
 }
 
-
 /*
  * A landing call station's faceplate, metres: KONE KSS 280's landing call
  * station, 58 wide, 180 high and 15 thick
  * (https://www.kone.com.au/Images/KONE%20KSS280%20Signalisation_tcm46-17878.pdf).
  */
-const STATION: Readonly<{ width: number; height: number; depth: number }> = {
+const STATION: Readonly<IStation> = {
   width: 0.058,
   height: 0.18,
   depth: 0.015,
@@ -360,8 +411,20 @@ const STATION: Readonly<{ width: number; height: number; depth: number }> = {
  * which no source read places and no act reads until a press act places the
  * hand.
  */
-const ESTIMATES: Readonly<{ wall: number; leaf: number; across: number }> = {
+const ESTIMATES: Readonly<IEstimates> = {
   wall: 0.05,
   leaf: 0.03,
   across: 0.5,
 };
+
+interface IStation {
+  width: number;
+  height: number;
+  depth: number;
+}
+
+interface IEstimates {
+  wall: number;
+  leaf: number;
+  across: number;
+}

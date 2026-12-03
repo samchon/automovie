@@ -1,4 +1,4 @@
-import { isDenseFinite } from "./isDenseFinite";
+import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
 
 /*
  * Resolve one segment's local [cubic, quadratic, derivative, value] powers.
@@ -11,13 +11,20 @@ export function resolvePchipPowers(
   endDerivative: number,
 ): [number, number, number, number] {
   const t: number = (startDerivative + endDerivative - 2 * secant) / width;
+  const slope: number = (secant - startDerivative) / width;
   const powers: [number, number, number, number] = [
     t / width,
-    (secant - startDerivative) / width - t,
+    slope - t,
     startDerivative,
     value,
   ];
-  if (!isDenseFinite(powers))
+  // Narrow widths can overflow the computed powers even for valid knots. The
+  // operands are tested before their difference can meet another infinity.
+  if (
+    overflowsBinary64(t) ||
+    overflowsBinary64(slope) ||
+    powers.some(overflowsBinary64)
+  )
     throw new Error("Spline power coefficients must be finite");
   return powers;
 }

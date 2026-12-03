@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeDensity, AutoMovieArchetypeRefusal, AutoMovieArchetypeArmour } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeArmour,
+  AutoMovieArchetypeDensity,
+  AutoMovieArchetypeRefusal,
+} from "@automovie/archetypes";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
@@ -32,10 +36,8 @@ import { armourActual } from "../../internal/armourActual";
  *    structurally instead of erasing sleeves or introducing a zero wall.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States actual cavity/identity witnesses, all-record coverage, partial-artifact expectations, equivalent mail limits and independent model ownership.
- * @evidence contracts/development/testing.md#behavioral-verification Calls real public producers and actual collider queries; filled primitives, omitted cells, absent openings/thumb/sleeves, invented source visor, wrong volume/mass or cross-model buffer aliasing fail.
- * @evidence contracts/development/testing.md#independent-expectations Literal museum dimensions/masses come from ARMOUR_RECORDS; shape containment/volumes come from actual engine hull owners and explicit function-of-envelope ray witnesses, without the producer profile or expected generated cells.
- * @evidence contracts/development/testing.md#distinguishing-cases All eight kinds/all nineteen records, actual open versus surviving visor state, neck/arm/hem/guard ends, thumb/fingertip, mail steel-equivalent volume and repeated-call mutation.
- * @evidence contracts/development/testing.md#execution-ownership One portable in-memory producer/geometry unit; no Human, renderer, capture, file or external process.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public producers and checks their actual collider queries in memory. Reads the openings, shell, mass, mail volume and repeated-call model independence.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the literal catalogue records and separate hull and ray witnesses across all eight kinds and nineteen records. The cases distinguish source visor states, openings, mail equivalent volume and shared buffers.
  */
 export function test_archetype_armour_form(): void {
   const findings: string[] = [];
@@ -49,10 +51,12 @@ export function test_archetype_armour_form(): void {
     for (const [model, [heightCm, widthCm, depthCm, grams]] of Object.entries(
       ARMOUR_RECORDS[kind]!,
     )) {
-      const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-        kind,
-        model: model as AutoMovieArchetypeArmour.Model,
-      });
+      // The pair comes from the kind's own record, which the variant types follow.
+      const piece: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+        AutoMovieArchetypeArmour.create({
+          kind,
+          model,
+        } as AutoMovieArchetypeArmour.IParams);
       const shapes: IAutoMoviePhysicalShape[] = piece.shapes();
       const height: number = heightCm / 100;
       const width: number = widthCm / 100;
@@ -80,7 +84,9 @@ export function test_archetype_armour_form(): void {
           findings.push(model + " has a primitive body proxy");
           continue;
         }
-        const cellVolume: number = AutoMovieEnginePhysics.hullMass(shape.points).volume;
+        const cellVolume: number = AutoMovieEnginePhysics.hullMass(
+          shape.points,
+        ).volume;
         if (!(cellVolume > 0))
           findings.push(model + " has a nonpositive wall cell");
         volume += cellVolume;
@@ -166,14 +172,20 @@ export function test_archetype_armour_form(): void {
         return Math.min(
           ...shapes.map(
             (shape: IAutoMoviePhysicalShape): number =>
-              AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b).distance,
+              AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(
+                pose,
+                a,
+                b,
+              )
+                .distance,
           ),
         );
       }
     }
-  const first: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-    kind: "openHelmet",
-  });
+  const first: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+    AutoMovieArchetypeArmour.create({
+      kind: "openHelmet",
+    });
   const geometry: (typeof first.parts)[number]["geometry"] =
     first.parts[0]!.geometry;
   if (geometry.type !== "mesh")
@@ -181,9 +193,10 @@ export function test_archetype_armour_form(): void {
   else {
     const original: number = geometry.mesh.positions[0]!;
     geometry.mesh.positions[0] = original + 1;
-    const second: ReturnType<typeof AutoMovieArchetypeArmour.create> = AutoMovieArchetypeArmour.create({
-      kind: "openHelmet",
-    });
+    const second: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+      AutoMovieArchetypeArmour.create({
+        kind: "openHelmet",
+      });
     const next: (typeof second.parts)[number]["geometry"] =
       second.parts[0]!.geometry;
     if (next.type !== "mesh" || next.mesh.positions[0] !== original)

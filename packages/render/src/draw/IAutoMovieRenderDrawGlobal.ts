@@ -1,12 +1,14 @@
 import type { IAutoMovieRenderDrawFunction } from "./IAutoMovieRenderDrawFunction";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
+import "./internal/declareDrawGlobals";
 
 /**
  * The global object a draw page and its host share, under the names
- * `AutoMovieRenderDrawGlobals` holds: the host's init script puts the props on it
- * before the page loads, and `AutoMovieRenderDraw.installAutoMovieDraw` puts the draw function on
- * it and releases the page's resources when the page is hidden. The same two
- * names are declared on `globalThis`, so a page's own global object is one.
+ * `AutoMovieRenderDrawGlobals` holds: the host's init script puts the props on
+ * it before the page loads, and `AutoMovieRenderDraw.installAutoMovieDraw` puts
+ * the draw function on it and releases the page's resources when the page is
+ * hidden. The same two names are declared on `globalThis`, so a page's own
+ * global object is one.
  */
 export interface IAutoMovieRenderDrawGlobal<Props = unknown> {
   /** The props the host injected; absent when the page is opened alone. */
@@ -19,19 +21,14 @@ export interface IAutoMovieRenderDrawGlobal<Props = unknown> {
   addEventListener?: (
     type: "pagehide",
     listener: () => void,
-    options: { once: true },
+    options: IAutoMovieRenderDrawGlobal.IListenerOptions,
   ) => void;
 }
 
-declare global {
-  /**
-   * The props a draw page's host injected; see {@link IAutoMovieRenderDrawGlobal}.
-   * The host writes them as text before the page loads, so the page reads them
-   * as the props type its own subjects take; the declaration admits every such
-   * type.
-   */
-  var __automovieDrawProps: IAutoMovieRenderDrawProps<never> | undefined;
-
-  /** A draw page's installed draw function; see {@link IAutoMovieRenderDrawGlobal}. */
-  var __automovieDraw: IAutoMovieRenderDrawFunction | undefined;
+export namespace IAutoMovieRenderDrawGlobal {
+  /** The options the page-hide release is registered with. */
+  export interface IListenerOptions {
+    /** The listener runs at most once. */
+    once: true;
+  }
 }

@@ -2,8 +2,8 @@ import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest"
 
 /**
  * A subject-local drawn instant and already parsed trail reach/tick rate.
- * AutoMovieRenderInspection.planTrailTimes samples around seconds on a grid through
- * that instant and clips to the subject duration; the planner validates finite
+ * AutoMovieRenderInspection.planTrailTimes samples around seconds on a grid
+ * through that instant and clips to the subject duration; the planner validates
  * positive duration/reach/ticks and a drawn instant inside the inclusive
  * subject interval.
  */

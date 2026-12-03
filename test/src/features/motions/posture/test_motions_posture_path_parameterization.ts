@@ -1,8 +1,10 @@
-import {
-  HumanPathParameterization
-} from "../../../../../packages/motions/src/posture/internal/HumanPathParameterization";
 import { TestValidator } from "@nestia/e2e";
 
+import type { IHumanPathParameterizationProblem } from "../../../../../packages/motions/src/posture/internal/IHumanPathParameterizationProblem";
+import type { IHumanPathParameterizationResult } from "../../../../../packages/motions/src/posture/internal/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "../../../../../packages/motions/src/posture/internal/IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
+import { timeHumanPath } from "../../../../../packages/motions/src/posture/internal/timeHumanPath";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -49,8 +51,12 @@ const RADIUS: number = 0.5;
  *    pass (`controllable`).
  * 6. A velocity box excluding zero on a quantity that does not move is refused,
  *    and so are gridpoints that do not ascend.
- * 7. Half a metre per second at entry gives squared velocity 0.25, and the
- *    first forward ramp adds 2 Δ.
+ * 7. Half a metre per second at entry gives squared velocity 0.25, and the first
+ *    forward ramp adds 2 Δ.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines controllable squared-speed sets, forward propagation, clock integration and refusal for unreachable or malformed limits.
+ * @evidence contracts/development/testing.md#behavioral-verification Times straight and curved paths, reads sets and interval derivatives, then checks a custom grid, nonzero start and invalid ends.
+ * @evidence contracts/development/testing.md#independent-expectations The straight-path envelope min(1, 2s, 2(2−s)) integrates to 3 s. Arc derivatives and an exact custom map independently verify boxes and time propagation.
  */
 export function test_motions_posture_path_parameterization(): void {
   // 1. The straight path.
@@ -58,7 +64,7 @@ export function test_motions_posture_path_parameterization(): void {
     { length: LENGTH / SPACING + 1 },
     (_: unknown, i: number): number => i * SPACING,
   );
-  const line: HumanPathParameterization.IProblem = {
+  const line: IHumanPathParameterizationProblem = {
     path: {
       gridpoints: grid,
       first: grid.map((): number[] => [1]),
@@ -75,8 +81,8 @@ export function test_motions_posture_path_parameterization(): void {
     start: 0,
     end: 0,
   };
-  const straight: HumanPathParameterization.IResult =
-    HumanPathParameterization.parametrize(line);
+  const straight: IHumanPathParameterizationResult =
+    parametrizeHumanPath(line);
   TestValidator.equals("the straight path is solved", straight.status, "ok");
   TestValidator.predicate(
     "the controllable sets and the bang-coast-bang profile",
@@ -97,8 +103,8 @@ export function test_motions_posture_path_parameterization(): void {
   );
 
   // 2. Its time map.
-  const timed: HumanPathParameterization.ITimed =
-    HumanPathParameterization.timed(grid, straight.parametrization);
+  const timed: IHumanPathParameterizationTimed =
+    timeHumanPath(grid, straight.parametrization);
   TestValidator.predicate(
     "the time-optimal duration and the bang-coast-bang accelerations",
     nclose(timed.times.at(-1)!, 3, ROUNDING) &&
@@ -115,16 +121,14 @@ export function test_motions_posture_path_parameterization(): void {
     { length: 41 },
     (_: unknown, i: number): number => i / 40,
   );
-  const first = (s: number): number[] => [
-    -Math.sin(s / RADIUS),
-    Math.cos(s / RADIUS),
-  ];
-  const second = (s: number): number[] => [
-    -Math.cos(s / RADIUS) / RADIUS,
-    -Math.sin(s / RADIUS) / RADIUS,
-  ];
-  const circle: HumanPathParameterization.IResult =
-    HumanPathParameterization.parametrize({
+  function first(s: number): number[] {
+    return [-Math.sin(s / RADIUS), Math.cos(s / RADIUS)];
+  }
+  function second(s: number): number[] {
+    return [-Math.cos(s / RADIUS) / RADIUS, -Math.sin(s / RADIUS) / RADIUS];
+  }
+  const circle: IHumanPathParameterizationResult =
+    parametrizeHumanPath({
       path: { gridpoints: arc, first: arc.map(first), second: arc.map(second) },
       velocities: [
         {
@@ -138,16 +142,17 @@ export function test_motions_posture_path_parameterization(): void {
       end: 0,
     });
   const x: number[] = circle.parametrization;
-  const accelerated = (at: number, u: number): boolean =>
-    [0, 1].every(
+  function accelerated(at: number, u: number): boolean {
+    return [0, 1].every(
       (k: number): boolean =>
         Math.abs(first(arc[at]!)[k]! * u + second(arc[at]!)[k]! * x[at]!) <=
         1 + ROUNDING,
     );
-  const interval = (i: number): boolean => {
+  }
+  function interval(i: number): boolean {
     const u: number = (x[i + 1]! - x[i]!) / (2 * (arc[i + 1]! - arc[i]!));
     return accelerated(i, u) && accelerated(i + 1, u);
-  };
+  }
   TestValidator.equals("the circle is solved", circle.status, "ok");
   TestValidator.predicate(
     "every gridpoint within its boxes and its controllable set",
@@ -168,19 +173,19 @@ export function test_motions_posture_path_parameterization(): void {
   // 4. The time map's closed form.
   TestValidator.equals(
     "the constant-acceleration time map",
-    HumanPathParameterization.timed([0, 1, 2], [0, 1, 1]),
+    timeHumanPath([0, 1, 2], [0, 1, 1]),
     { times: [0, 2, 3], velocities: [0, 1, 1], accelerations: [0.5, 0] },
   );
 
   // 5. An unreachable end.
   TestValidator.equals(
     "an unreachable end velocity",
-    HumanPathParameterization.parametrize({ ...line, end: 10 }).status,
+    parametrizeHumanPath({ ...line, end: 10 }).status,
     "controllable",
   );
 
   // 6. Refusals.
-  const still: HumanPathParameterization.IProblem = {
+  const still: IHumanPathParameterizationProblem = {
     path: { gridpoints: [0, 1], first: [[1], [1]], second: [[0], [0]] },
     velocities: [
       {
@@ -196,13 +201,13 @@ export function test_motions_posture_path_parameterization(): void {
   TestValidator.predicate(
     "an infeasible box and descending gridpoints are refused",
     throwsError(
-      (): HumanPathParameterization.IResult =>
-        HumanPathParameterization.parametrize(still),
+      (): IHumanPathParameterizationResult =>
+        parametrizeHumanPath(still),
       "BoxConstraint is infeasible",
     ) &&
       throwsError(
-        (): HumanPathParameterization.IResult =>
-          HumanPathParameterization.parametrize({
+        (): IHumanPathParameterizationResult =>
+          parametrizeHumanPath({
             ...still,
             path: { ...still.path, gridpoints: [1, 1] },
             velocities: [],
@@ -212,8 +217,8 @@ export function test_motions_posture_path_parameterization(): void {
   );
 
   // 7. The first state stores squared path velocity.
-  const moving: HumanPathParameterization.IResult =
-    HumanPathParameterization.parametrize({ ...line, start: 0.5 });
+  const moving: IHumanPathParameterizationResult =
+    parametrizeHumanPath({ ...line, start: 0.5 });
   TestValidator.predicate(
     "nonzero entry speed seeds the squared state",
     moving.status === "ok" &&

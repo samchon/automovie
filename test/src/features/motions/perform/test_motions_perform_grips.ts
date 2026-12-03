@@ -1,16 +1,15 @@
 import type {
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
-import {
-  HumanPerformanceGrips
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceGrips";
 import { TestValidator } from "@nestia/e2e";
 
+import { collectHumanGrips } from "../../../../../packages/motions/src/perform/internal/collectHumanGrips";
+import { prepareReadHumanGrips } from "../../../../../packages/motions/src/perform/internal/readHumanGrips";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 
@@ -21,7 +20,7 @@ const AT: IAutoMovieRigidTransform = {
 };
 
 /**
- * `HumanPerformanceGrips` lists every span carrying a prop in film order: the
+ * `prepareReadHumanGrips` lists every span carrying a prop in film order: the
  * performance's prepared spans, or those assembled from the placed actions'
  * hand grips, holds, wears and mounts and the prop's own declaration, each worn
  * or mounted span ending where the next carrier starts and each hand's span
@@ -42,6 +41,10 @@ const AT: IAutoMovieRigidTransform = {
  * 2. A worn hat and a lid mounted on the rack declare spans of their own, the
  *    lid's ended by the first grip on it; a fixed prop has none.
  * 3. Prepared spans are returned as prepared.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Grip-span coverage includes hand windows, wear and mount handoffs, prop-declared carriers, excluded contact types, and prepared span identity.
+ * @evidence contracts/development/testing.md#behavioral-verification The collector receives a staged person with typed contacts, later holds, wear and mount records. The test compares exact summarized carrier, times and flags, then verifies that a prepared array is returned by identity.
+ * @evidence contracts/development/testing.md#independent-expectations A two-second action maps its middle half to [0.5, 1.5] s and its last tenth to [1.8, 2] s. The late grip starts at the placed entry 3.5 s. Wear ends at the hold's 6.5 s start, then the mount takes over at 7 s.
  */
 export async function test_motions_perform_grips(): Promise<void> {
   const rack: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -49,11 +52,16 @@ export async function test_motions_perform_grips(): Promise<void> {
     { affordances: [testAffordance("peg", "hook", { x: 0, y: 1, z: 0 })] },
     { at: { x: 3, y: 0, z: 0 }, yaw: 0 },
   );
-  const plain = (subject: string): IAutoMovieMotionHumanProp =>
-    AutoMovieMotionHumanObject.prop(subject, { affordances: [] }, {
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-    });
+  function plain(subject: string): IAutoMovieMotionHumanProp {
+    return AutoMovieMotionHumanObject.prop(
+      subject,
+      { affordances: [] },
+      {
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+      },
+    );
+  }
   const { state } = await standingPerformanceState([
     rack,
     plain("cup"),
@@ -64,33 +72,36 @@ export async function test_motions_perform_grips(): Promise<void> {
     },
     { ...plain("bench"), fixed: true },
   ]);
-  const person: IAutoMovieMotionHumanSegment.IPerson =
-    state.people.get("actor")!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const action = (
-    start: number,
+  function action(
+    offset: number,
     entryTime: number,
     end: number,
-    duration: number,
-    plan: Partial<IAutoMovieMotionHumanActionPlan>,
-  ): IAutoMovieMotionHumanSegment => ({
-    ...template,
-    start,
-    entryTime,
-    end,
-    plan: { ...template.plan, duration, contacts: [], ...plan },
-  });
-  const cupGrip = (
+    length: number,
+    motion: Partial<IAutoMovieMotionHumanPrepared>,
+  ): IAutoMovieMotionHumanSegment {
+    return {
+      ...template,
+      offset,
+      entryTime,
+      end,
+      motion: { ...template.motion, end: length, contacts: [], ...motion },
+    };
+  }
+  function cupGrip(
     part: "leftHand" | "rightHand",
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanActionPlan["contacts"][number] => ({
-    part,
-    kind: "grip",
-    from,
-    to,
-    support: { kind: "prop", subject: "cup" },
-  });
+    start: number,
+    end: number,
+  ): IAutoMovieMotionHumanPrepared["contacts"][number] {
+    return {
+      part,
+      kind: "grip",
+      start,
+      end,
+      support: { kind: "prop", subject: "cup" },
+    };
+  }
   const segments: IAutoMovieMotionHumanSegment[] = [
     action(0, 0, 2, 2, {
       contacts: [
@@ -99,68 +110,68 @@ export async function test_motions_perform_grips(): Promise<void> {
         {
           part: "rightHand",
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "cup", carries: false },
         },
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "cup" },
         },
         {
           part: "rightHand",
           kind: "grip",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "prop", subject: "rack" },
         },
       ],
     }),
     action(3, 3.5, 4, 2, { contacts: [cupGrip("rightHand", 0, 1)] }),
-    action(5, 5, 6, 1, { wears: [{ prop: "cup", bone: "head", from: 0.5 }] }),
+    action(5, 5, 6, 1, { wears: [{ prop: "cup", bone: "head", start: 0.5 }] }),
     action(7, 7, 7.5, 1, {
       mounts: [
-        { prop: "cup", onto: "rack", point: "peg", from: 0, offset: AT },
-        { prop: "lid", onto: "rack", point: "peg", from: 0.25 },
+        { prop: "cup", onto: "rack", point: "peg", start: 0, offset: AT },
+        { prop: "lid", onto: "rack", point: "peg", start: 0.25 },
       ],
     }),
-    action(8, 8.5, 9, 1, { wears: [{ prop: "cup", bone: "head", from: 0 }] }),
+    action(8, 8.5, 9, 1, { wears: [{ prop: "cup", bone: "head", start: 0 }] }),
   ];
-  const self: IAutoMovieMotionHumanPerformanceState = {
-    ...state,
-    people: new Map([
-      [
-        "actor",
-        {
-          ...person,
-          segments,
-          overlays: [],
-          holds: [
-            {
-              side: "left",
-              prop: "cup",
-              fingers: {},
-              source: template,
-              from: 6.5,
-              until: 8,
-            },
-          ],
-        },
-      ],
-    ]),
-    grips: new Map(),
+  const self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props"> = {
+    props: state.props.map(({ grips: _grips, ...prop }) => prop),
+    people: [
+      {
+        ...person,
+        segments,
+        overlays: [],
+        holds: [
+          {
+            side: "left",
+            prop: "cup",
+            fingers: {},
+            source: template,
+            start: 6.5,
+            end: 8,
+          },
+        ],
+      },
+    ],
   };
-  const spans = (subject: string) =>
-    HumanPerformanceGrips.assemble(self, subject).map((g) => [
+  function spans(subject: string) {
+    const prop = self.props.find(
+      (candidate) => candidate.prop.subject === subject,
+    );
+    return collectHumanGrips(self, subject, prop?.prop).map((g) => [
       g.bone ?? g.mount?.point ?? g.side,
-      g.from,
-      g.to,
+      g.start,
+      g.end,
       g.mount?.seated === true,
       g.offset !== undefined,
     ]);
+  }
 
   // 1. The cup.
   TestValidator.equals("the cup's spans", spans("cup"), [
@@ -184,11 +195,18 @@ export async function test_motions_perform_grips(): Promise<void> {
 
   // 3. Prepared spans.
   const prepared: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-    { subject: "actor", side: "left", from: 0, to: 1 },
+    { subject: "actor", side: "left", start: 0, end: 1 },
   ];
   TestValidator.predicate(
     "prepared spans",
-    HumanPerformanceGrips({ ...self, grips: new Map([["cup", prepared]]) }, "cup") ===
-      prepared && HumanPerformanceGrips(self, "cup").length === 6,
+    prepareReadHumanGrips(
+      {
+        ...self,
+        props: state.props.map((prop) =>
+          prop.prop.subject === "cup" ? { ...prop, grips: prepared } : prop,
+        ),
+      },
+      "cup",
+    )() === prepared && prepareReadHumanGrips(self, "cup")().length === 6,
   );
 }

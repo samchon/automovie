@@ -17,6 +17,10 @@ import { ConstructionSplitFan as F } from "../../internal/construction/Construct
  * 2. Every band's mesh has a row of its own vertices no farther from its loop,
  *    along its station, than the loop's columns stand apart on average, and
  *    short of a quarter of its span.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names free ends, mesh edge incidence and required row spacing near each band loop.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes a meshed three-child fan, counts edge use and measures the actual bands' closest rows.
+ * @evidence contracts/development/testing.md#independent-expectations Only the four named open ends can have unmatched edges. Average adjacent loop spacing and a quarter of its span set independent upper bounds on the first row.
  */
 export function test_engine_geometry_split_fan_skin(): void {
   const n: number = F.COLUMNS;
@@ -31,11 +35,12 @@ export function test_engine_geometry_split_fan_skin(): void {
       const key: string = a < b ? `${a},${b}` : `${b},${a}`;
       uses.set(key, (uses.get(key) ?? 0) + 1);
     }
-  const free = (v: number): boolean =>
-    [0.06, -0.09].some(
+  function free(v: number): boolean {
+    return [0.06, -0.09].some(
       (z: number): boolean =>
         Math.abs(real.mesh.positions[3 * v + 2]! - z) < 1e-7,
     );
+  }
   let open: number = 0;
   let over: number = 0;
   for (const [key, count] of uses) {

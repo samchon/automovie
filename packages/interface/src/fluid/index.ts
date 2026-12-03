@@ -21,3 +21,5 @@ export type * from "./IAutoMovieValidateFluidDomain";
 export type * from "./IAutoMovieValidateWaterFeatures";
 export type * from "./IAutoMovieWaterFeature";
 export type * from "./IAutoMovieWaterFeatureFrame";
+export type * from "./IAutoMovieWaterSurfaceGerstner";
+export type * from "./IAutoMovieWaterSurfaceSea";

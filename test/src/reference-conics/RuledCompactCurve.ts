@@ -1,4 +1,7 @@
-import { AutoMovieEngineBernstein64 as B } from "@automovie/engine";
+import {
+  AutoMovieEngineBernsteinAlgebra64,
+  AutoMovieEngineBernsteinSubdivision64,
+} from "@automovie/engine";
 import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
@@ -65,7 +68,7 @@ export namespace RuledCompactCurve {
         ),
       ];
       for (let order: number = 1; order <= 3; ++order)
-        levels.push(B.tangent(levels.at(-1)!, 1 / width));
+        levels.push(AutoMovieEngineBernsteinAlgebra64.tangent(levels.at(-1)!, 1 / width));
       jets.push(levels);
       prefix.push(next);
     }
@@ -130,7 +133,7 @@ export namespace RuledCompactCurve {
           lo = middle + 1;
         else hi = middle;
       }
-      const p: AutoMovieVector3Tuple = B.value(
+      const p: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
         jets[lo]![order]!,
         (t - prefix[lo]!) / curve.phaseIntervals[lo]!,
       );
@@ -230,7 +233,7 @@ export namespace RuledCompactCurve {
       const start: number = Math.max(a[i]!, b[j]!);
       const end: number = Math.min(a[i + 1]!, b[j + 1]!);
       if (end > start) {
-        const old: AutoMovieBernsteinPolynomial64 = B.restrict(
+        const old: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinSubdivision64.restrict(
           original.spans[i]!.map(
             (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
               p[0],
@@ -241,7 +244,7 @@ export namespace RuledCompactCurve {
           (start - a[i]!) / original.phaseIntervals[i]!,
           (end - a[i]!) / original.phaseIntervals[i]!,
         );
-        const next: AutoMovieBernsteinPolynomial64 = B.restrict(
+        const next: AutoMovieBernsteinPolynomial64 = AutoMovieEngineBernsteinSubdivision64.restrict(
           candidate.spans[j]!.map(
             (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
               p[0],
@@ -278,7 +281,7 @@ export namespace RuledCompactCurve {
           const observed: number = Math.max(
             Math.hypot(...item.controls[0]!),
             Math.hypot(...item.controls.at(-1)!),
-            Math.hypot(...B.value(item.controls, 0.5)),
+            Math.hypot(...AutoMovieEngineBernsteinAlgebra64.value(item.controls, 0.5)),
           );
           result.observedMm = Math.max(result.observedMm, observed);
           if (upper <= toleranceMm) {
@@ -298,7 +301,7 @@ export namespace RuledCompactCurve {
           const halves: [
             AutoMovieBernsteinPolynomial64,
             AutoMovieBernsteinPolynomial64,
-          ] = B.split(item.controls, 0.5);
+          ] = AutoMovieEngineBernsteinSubdivision64.split(item.controls, 0.5);
           pending.push(
             { controls: halves[1], depth: item.depth + 1 },
             { controls: halves[0], depth: item.depth + 1 },

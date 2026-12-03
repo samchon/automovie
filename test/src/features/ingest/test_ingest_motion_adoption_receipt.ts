@@ -1,5 +1,8 @@
 import { AutoMovieIngestExternalModel } from "@automovie/ingest";
-import type { IAutoMovieExternalMotionAdoptionDecision } from "@automovie/interface";
+import type {
+  IAutoMovieExternalMotionAdoptionDecision,
+  IAutoMovieExternalMotionAdoptionReceipt,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { test12MotionFixture } from "../internal/test12Motion/test12MotionFixture";
@@ -8,16 +11,19 @@ import { test12MotionSkeleton } from "../internal/test12Motion/test12MotionSkele
 import { throwsError } from "../internal/throwsError";
 
 /**
- * Adoption produces a canonical, detached receipt for the selected native or retarget handoff.
+ * Adoption produces a canonical, detached receipt for the selected native or
+ * retarget handoff.
  *
  * Scenarios:
- * 1. Both modes retain provenance and map order while nested clinical data and track samples remain independently mutable.
- * 2. Retarget keeps its declared scale and target. Malformed provenance and an unbound track refuse adoption.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Reads the returned handoff and mutates its nested records in both directions.
- * @evidence contracts/development/testing.md#independent-expectations The author supplies the source byte count, map, rig axes and clinical range.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts native with retarget and absence with a declared range.
- * @evidence contracts/development/testing.md#execution-ownership Adopts a small resident motion document.
+ * 1. Both modes retain provenance and map order while nested clinical data and
+ *    track samples remain independently mutable.
+ * 2. Retarget keeps its declared scale and target. Malformed provenance and an
+ *    unbound track refuse adoption.
+ * 3. The decision type excludes a retarget target or scale from native use.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Adopts the resident fixture through the public owner and mutates the returned handoff and original independently. The type checker refuses native decisions with retarget options.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture supplies the byte count, map, rig axes and reach range. Native use replays the source rig and each retarget-only option must be absent, while retarget use preserves its authored identity and scale.
  * @evidence contracts/development/common.md#meaningful-documentation Identifies the copied records and public refusals.
  */
 export function test_ingest_motion_adoption_receipt(): void {
@@ -53,8 +59,13 @@ export function test_ingest_motion_adoption_receipt(): void {
             translationScale: 1.25,
             target: "actor/main",
           };
-    const adopt = () =>
-      AutoMovieIngestExternalModel.adoptMotion({ inspection, source, decision });
+    function adopt(): IAutoMovieExternalMotionAdoptionReceipt {
+      return AutoMovieIngestExternalModel.adoptMotion({
+        inspection,
+        source,
+        decision,
+      });
+    }
     const receipt = adopt(),
       copied = receipt.handoff.sourceRig.bones[1]!;
     TestValidator.equals(
@@ -118,4 +129,17 @@ export function test_ingest_motion_adoption_receipt(): void {
       ),
     );
   }
+  const native = {
+    mode: "native" as const,
+    take: "clip_0",
+    sourceRig: test12MotionSkeleton(),
+    mapping,
+  };
+  const targeted = { ...native, target: "actor/main" };
+  const scaled = { ...native, translationScale: 1.25 };
+  // @ts-expect-error A native decision excludes the retarget target identity.
+  const withTarget: IAutoMovieExternalMotionAdoptionDecision = targeted;
+  // @ts-expect-error A native decision excludes the retarget translation scale.
+  const withScale: IAutoMovieExternalMotionAdoptionDecision = scaled;
+  void [withTarget, withScale];
 }

@@ -1,11 +1,13 @@
-import type {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineFilm, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBeat,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieEnvironment,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieStageActor,
@@ -14,12 +16,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanStance,
-  AutoMovieMotionHumanSupport,
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCarrier,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanReach,
 } from "@automovie/motions";
 
+import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { motionHumanBody } from "../internal/motionHumanBody";
 
 /** A scripted transfer whose start will be read from the native schedule. */
@@ -58,18 +66,20 @@ export function environmentLiftActor(input: {
     const piece: IAutoMovieStageSetPiece = environment.stage.set!.find(
       (candidate): boolean => candidate.node === node,
     )!;
-    const frame = (time: number): IAutoMovieRigidTransform => {
-      const placed: IAutoMovieTransform | null =
-        AutoMovieEngineFilm.bakedTransformFromClipsAt(
-          environment.runtime.objectMotions,
-          node,
-          time,
-        );
+    const placedAt = AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(
+      environment.runtime.objectMotions,
+      node,
+    );
+    function frame(time: number): IAutoMovieRigidTransform {
+      const placed: IAutoMovieTransform | null = placedAt(time);
       return {
         position: placed?.translation ?? piece.position,
-        rotation: placed?.rotation ?? piece.rotation ?? AutoMovieEngineQuaternion.identity(),
+        rotation:
+          placed?.rotation ??
+          piece.rotation ??
+          AutoMovieEngineQuaternion.identity(),
       };
-    };
+    }
     const affordances: IAutoMovieAffordance[] = model.affordances ?? [];
     return {
       subject: node,
@@ -91,11 +101,15 @@ export function environmentLiftActor(input: {
       ),
     };
   });
-  const local = (x: number, z: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function local(x: number, z: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       ground.translation,
-      AutoMovieEngineQuaternion.rotateVector(ground.rotation, AutoMovieEngineVector3.create(x, 0, z)),
+      AutoMovieEngineQuaternion.rotateVector(
+        ground.rotation,
+        AutoMovieEngineVector3.create(x, 0, z),
+      ),
     );
+  }
   const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     ground.rotation,
     AutoMovieEngineVector3.create(0, 0, 1),
@@ -105,19 +119,68 @@ export function environmentLiftActor(input: {
   const at: IAutoMovieVector3 = local(0.37, 0.342);
   const passageX: number = 0.32;
   const node: string = input.node ?? "lift-rider";
-  const walkAcross: IAutoMovieMotionHumanActionLaw<Crossing> = {
-    name: "liftDockTransfer",
-    interrupts: AutoMovieMotionHumanStance.stand.interrupts,
-    plan: (context) =>
-      AutoMovieMotionHumanSupport.supportTransfer({
-        ...context,
-        params: lift.transfer({
-          ...context.params,
-          id,
-          start: context.start,
+  function pressCall(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPrepared {
+    // Meet the button after the stand settles and withdraw before boarding.
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: 0.53, fixed: true, event: false },
+        { name: "ready", length: 0.02, still: true },
+        { name: "relax", length: 0.53, fixed: true },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      overlay: true,
+      decisive: "ready",
+      parts: [
+        AutoMovieMotionHumanReach.arm(context, {
+          phases,
+          // Facing into the cab puts the right shoulder on the button's side.
+          side: "right",
+          shape: "point",
+          recourse: [],
+          stages: [
+            {
+              type: "goal",
+              goal: {
+                effector: { type: "hand", side: "right", surface: "indexTip" },
+                target: { type: "site", entity: call, site: "call" },
+                // Approach obliquely from inside the opening. The index still
+                // points into the plate, with the wrist beside the chest.
+                offset: {
+                  position: AutoMovieEngineVector3.create(0, 0, 0),
+                  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+                    x: 0,
+                    y: 0,
+                    z: 1,
+                  })(45),
+                },
+              },
+              start: "ready",
+              end: "relax",
+              touch: true,
+            },
+          ],
+          back: "end",
         }),
+      ],
+    });
+  }
+  function walkAcross(
+    context: IAutoMovieMotionHumanActionContext<Crossing>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanCarrier.supportTransfer({
+      ...context,
+      params: lift.transfer({
+        ...context.params,
+        id,
+        start: context.offset,
       }),
-  };
+    });
+  }
   // The rider waits in the cab until the lift's schedule has it docked at the
   // upper stop with its doors open.
   const opened: AutoMovieArchetypeEnvironment.ILiftKey | undefined =
@@ -128,20 +191,19 @@ export function environmentLiftActor(input: {
   if (opened === undefined)
     throw new Error(`The lift ${id} never opens at its upper stop.`);
   const exitFrom: number = opened.seconds;
-  const wait: IAutoMovieMotionHumanActionLaw = {
-    name: "liftCabWait",
-    interrupts: AutoMovieMotionHumanStance.stand.interrupts,
-    plan: (context) =>
-      AutoMovieMotionHumanStance.stand.plan({
-        ...context,
-        params: {
-          sway: 0,
-          hold: exitFrom - context.start,
-          on: { prop: cab },
-        },
-      }),
-  };
-  const depth = (prop: IAutoMovieMotionHumanProp): number => {
+  function wait(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanEveryday.stand({
+      ...context,
+      params: {
+        sway: 0,
+        hold: exitFrom - context.offset,
+        on: { prop: cab },
+      },
+    });
+  }
+  function depth(prop: IAutoMovieMotionHumanProp): number {
     const metres: number | undefined = prop.affordances?.find(
       (value: IAutoMovieAffordance): boolean => value.id === "sill",
     )?.depth;
@@ -150,57 +212,68 @@ export function environmentLiftActor(input: {
         `The lift fixture needs the sill depth for ${prop.subject}.`,
       );
     return metres;
-  };
+  }
   const cabDepth: number = depth(props[0]!);
   const landingDepth: number = depth(props[2]!);
+  // The stock rider's heel projects 137 mm toward the sill from the
+  // flat sole center at the staged heading. Use a 150 mm inset
+  // on both arrivals so the full sole has room within the short transfer.
+  const soleInset: number = 0.15;
   const board: Crossing = {
     stop: "ground",
     direction: "board",
-    seconds: 2,
+    duration: 2,
     lead: "left",
-    landing: { x: passageX, z: cabDepth / 2 - 0.12 },
+    landing: { x: passageX, z: cabDepth / 2 - soleInset },
   };
   const exit: Crossing = {
     stop: "upper",
     direction: "exit",
-    seconds: 2,
+    duration: 2,
     lead: "right",
-    landing: { x: passageX, z: 0.14 - landingDepth / 2 },
+    landing: { x: passageX, z: soleInset - landingDepth / 2 },
   };
-  const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "environment-lift",
-    props,
-    laws: [walkAcross, wait],
-    performers: [
-      {
-        subject: node,
-        body: motionHumanBody("m-average"),
-        at,
-        yaw: yaw + 180,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject(node)
-      .stand({ hold: 1.1, sway: 0, on: { prop: lowerPad } })
-      .over((onPad) =>
-        onPad.touch({
-          target: { kind: "prop", subject: call, point: "call" },
-          kind: "press",
-          hand: "right",
-          effector: "palm",
-          hold: 0.02,
-        }),
-      )
-      .registered(walkAcross.name, board)
-      .walk({
-        to: local(passageX, -0.3),
-        face: yaw,
-        pace: "normal",
-        on: { prop: cab },
-      })
-      .registered(wait.name)
-      .registered(walkAcross.name, exit)
-      .stand({ hold: 0.9, sway: 0, on: { prop: upperPad } }).node,
-  });
+  const film: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "environment-lift",
+      props,
+      performers: [
+        {
+          subject: node,
+          body: motionHumanBody("m-average"),
+          at,
+          yaw: yaw + 180,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject(node)
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 1.1, sway: 0, on: { prop: lowerPad } },
+        })
+        .over((onPad) =>
+          onPad.play({ name: "touch", template: pressCall, params: {} }),
+        )
+        .play({ name: "liftDockTransfer", template: walkAcross, params: board })
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: {
+            // Turn with both soles still inside the cab and within reach of the landing.
+            to: local(passageX, -0.26),
+            face: yaw,
+            pace: "normal",
+            on: { prop: cab },
+          },
+        })
+        .play({ name: "liftCabWait", template: wait, params: {} })
+        .play({ name: "liftDockTransfer", template: walkAcross, params: exit })
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.9, sway: 0, on: { prop: upperPad } },
+        }).node,
+    });
   return { film, actor: { node, position: at, facingDeg: yaw + 180 } };
 }

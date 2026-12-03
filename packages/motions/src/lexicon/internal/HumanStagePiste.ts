@@ -2,9 +2,8 @@ import { AutoMovieEngineComposition } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieChain,
-  IAutoMovieComposition,
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanMutual,
+  IAutoMovieCompositionSequence,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanStageBladeFootwork,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordParry,
@@ -14,11 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanBound } from "../../law/internal/HumanBound";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBlade } from "./HumanBlade";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { HumanPisteTarget } from "./HumanPisteTarget";
-import { stageBladeFootwork } from "./stageBladeFootwork";
 
 /*
  * A two-performer bout on a piste or a kendo court. The opening distance is
@@ -42,8 +40,7 @@ import { stageBladeFootwork } from "./stageBladeFootwork";
  * for the epee, and for the sabre every region above the waist. A kendo strike
  * must aim at a struck region of the opponent's armour (FIK, The Regulations of
  * Kendo Shiai and Shinpan, Articles 12 and 14): the men, the kote, either side
- * of the do or the tsuki. Only the epee scores a double touch. Register
- * stageBladeFootwork and the HumanBlade rows when playing the take; the blade
+ * of the do or the tsuki. Only the epee scores a double touch. The blade
  * actions refuse a target out of reach.
  */
 export namespace HumanStagePiste {
@@ -65,7 +62,7 @@ export namespace HumanStagePiste {
      * Chain that prepares the performer on its opening mark, the blade taken in
      * hand.
      */
-    chain: IAutoMovieMotionHumanChainCore;
+    chain: AutoMovieMotionHumanChainCore;
 
     /*
      * Direction of the mark shift from the performer's heading on its opening
@@ -151,7 +148,7 @@ export namespace HumanStagePiste {
      * Absolute film seconds of the decisive instant that scores or closes the
      * exchange.
      */
-    seconds: number;
+    time: number;
 
     /*
      * Result from the screenplay.
@@ -166,7 +163,7 @@ export namespace HumanStagePiste {
     /*
      * The shift and then the exchange, both preparatory chains included.
      */
-    composition: IAutoMovieComposition.ISequence;
+    composition: IAutoMovieCompositionSequence;
 
     /*
      * Reads the result only when its deciding action was placed whole within
@@ -203,7 +200,12 @@ export namespace HumanStagePiste {
   export function compose(take: ITake): IPlaced {
     if (take.anchor.trim().length === 0)
       throw new Error("Give the staged bout a nonblank anchor");
-    if (!KINDS.includes(take.kind))
+    if (
+      take.kind !== "foil" &&
+      take.kind !== "epee" &&
+      take.kind !== "sabre" &&
+      take.kind !== "kendo"
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "stageKind",
@@ -219,15 +221,15 @@ export namespace HumanStagePiste {
         reason: `the ${take.kind} awards one touch at a time; only the epee scores a double touch`,
         fix: "award the touch to one performer or to neither",
       });
-    HumanBound.above("duration", take.duration, 0, "s");
-    if (take.cue !== undefined) HumanBound.within("cue", take.cue, 0, 1);
-    HumanBound.above("first.distance", take.first.distance, 0, "m");
-    HumanBound.above("second.distance", take.second.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("duration", take.duration, 0, "s");
+    if (take.cue !== undefined) AutoMovieMotionHumanRefusal.Bound.within("cue", take.cue, 0, 1);
+    AutoMovieMotionHumanRefusal.Bound.above("first.distance", take.first.distance, 0, "m");
+    AutoMovieMotionHumanRefusal.Bound.above("second.distance", take.second.distance, 0, "m");
     if (take.reserve !== undefined) {
       const [opening, minimum]: readonly [number, number] = take.reserve;
-      HumanBound.above("openingSpace", opening, 0, "m");
-      HumanBound.least("minimumReserve", minimum, 0, "m");
-      HumanBound.least(
+      AutoMovieMotionHumanRefusal.Bound.above("openingSpace", opening, 0, "m");
+      AutoMovieMotionHumanRefusal.Bound.least("minimumReserve", minimum, 0, "m");
+      AutoMovieMotionHumanRefusal.Bound.least(
         "stageClearance",
         opening - take.first.distance - take.second.distance,
         minimum,
@@ -244,93 +246,86 @@ export namespace HumanStagePiste {
       Math.ceil(Math.max(take.first.distance, take.second.distance) / ADVANCE),
     );
     const approach: IAutoMovieChain[] = [];
-    for (let index: number = 0; index < count; ++index)
-      approach.push(
-        AutoMovieMotionHumanChain.mutual(
-          SHIFT,
-          index === 0
-            ? { first: take.first.chain, second: take.second.chain }
-            : {
-                first: AutoMovieMotionHumanChain.subject(take.first.chain.subject),
-                second: AutoMovieMotionHumanChain.subject(take.second.chain.subject),
-              },
-          { take, index, count },
-          index === 0 ? take.anchor : `${take.anchor}.${index}`,
-        ),
+    const first: string = take.first.chain.subject;
+    const second: string = take.second.chain.subject;
+    if (first === second)
+      throw new Error(
+        `stagePiste casts one person in two roles: first is ${first}, second is ${second}`,
       );
+    for (let index: number = 0; index < count; ++index) {
+      const anchor: string = index === 0 ? take.anchor : `${take.anchor}.${index}`;
+      approach.push(
+        AutoMovieMotionHumanChain.together<[
+          IAutoMovieMotionHumanStageBladeFootwork.IParams,
+          IAutoMovieMotionHumanStageBladeFootwork.IParams,
+        ]>([
+          {
+            chain: index === 0 ? take.first.chain : AutoMovieMotionHumanChain.subject(first),
+            playing: shift(take, take.first, index, count, `${anchor}.first`),
+          },
+          {
+            chain: index === 0 ? take.second.chain : AutoMovieMotionHumanChain.subject(second),
+            playing: shift(take, take.second, index, count, `${anchor}.second`),
+          },
+        ]),
+      );
+    }
     const exchange: IAutoMovieChain = bout(take);
     const anchors: IAnchors = deciding(take);
+    const decides: (schedule: IAutoMovieSchedule) => number | undefined =
+      prepareDecisive(anchors.decides);
+    const accompanies: ((schedule: IAutoMovieSchedule) => number | undefined) | undefined =
+      anchors.with === undefined ? undefined : prepareDecisive(anchors.with);
     return {
       composition: AutoMovieEngineComposition.sequence(...approach, exchange),
       announced: (schedule: IAutoMovieSchedule): IAnnouncement | undefined => {
-        const at: number | undefined = decisive(schedule, anchors.decides);
-        if (at === undefined) return undefined;
-        if (anchors.with !== undefined) {
-          const other: number | undefined = decisive(schedule, anchors.with);
-          if (other === undefined || Math.abs(other - at) > DOUBLE)
+        const time: number | undefined = decides(schedule);
+        if (time === undefined) return undefined;
+        if (accompanies !== undefined) {
+          const other: number | undefined = accompanies(schedule);
+          if (other === undefined || Math.abs(other - time) > DOUBLE)
             return undefined;
         }
-        return { seconds: at, result: take.result };
+        return { time, result: take.result };
       },
     };
   }
 
   /*
-   * Explicit weapon names admitted at the SDK boundary.
-   */
-  const KINDS: readonly Kind[] = ["foil", "epee", "sabre", "kendo"];
-
-  /*
-   * The weapon's attack: a thrust lunged for the point weapons, a cut
-   * otherwise.
-   */
-  const ATTACK: Readonly<Record<Kind, string>> = {
-    foil: HumanBlade.lunge.name,
-    epee: HumanBlade.lunge.name,
-    sabre: HumanBlade.cut.name,
-    kendo: HumanBlade.cut.name,
-  };
-
-  /*
-   * The weapon's answer out of a parry: a riposte for the point weapons, a cut
-   * otherwise.
-   */
-  const REPLY: Readonly<Record<Kind, string>> = {
-    foil: HumanBlade.riposte.name,
-    epee: HumanBlade.riposte.name,
-    sabre: HumanBlade.cut.name,
-    kendo: HumanBlade.cut.name,
-  };
-
-  /*
    * The advance a cut is carried by: the sabre's lunge, kendo's stepping
    * strike.
    */
-  const CARRY: Readonly<
-    Partial<Record<Kind, IAutoMovieMotionHumanSword.IAttack["advance"]>>
-  > = { sabre: "lunge", kendo: "step" };
+  function carryOf(
+    kind: Kind,
+  ): IAutoMovieMotionHumanSword.IAttack["advance"] {
+    return kind === "sabre" ? "lunge" : kind === "kendo" ? "step" : undefined;
+  }
 
   /*
    * Each advance shifts both performers on one clock, each its share of its
    * approach.
    */
-  const SHIFT: IAutoMovieMotionHumanMutual<IAdvance, Role> = {
-    name: "stagePiste",
-    roles: ["first", "second"],
-    act: (role, advance): IAutoMovieMotionHumanMutual.IAct => {
-      const { take, index, count }: IAdvance = advance;
-      const { direction, distance, lead }: IActor = take[role];
-      const params: IAutoMovieMotionHumanStageBladeFootwork.IParams = {
+  function shift(
+    take: ITake,
+    { direction, distance, lead }: IActor,
+    index: number,
+    count: number,
+    anchor: string,
+  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanStageBladeFootwork.IParams> {
+    return {
+      name: "stageBladeFootwork",
+      template: AutoMovieMotionHumanStrike.stageBladeFootwork,
+      anchor,
+      params: {
         style: take.kind,
         direction,
         distance: distance / count,
         duration: take.duration,
         ...(take.cue === undefined || index > 0 ? {} : { propCue: take.cue }),
         ...(lead === undefined ? {} : { lead }),
-      };
-      return { name: stageBladeFootwork.name, params };
-    },
-  };
+      },
+    };
+  }
 
   /*
    * The anchors of the deciding actions of a take.
@@ -356,46 +351,57 @@ export namespace HumanStagePiste {
    */
   function bout(take: ITake): IAutoMovieChain {
     const { anchor, kind, first, second } = take;
-    const carry: IAutoMovieMotionHumanSword.IAttack["advance"] = CARRY[kind];
-    const strike = (
+    const pointed: boolean = kind === "foil" || kind === "epee";
+    const attackTemplate: IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanSword.IAttack>["template"] =
+      pointed ? AutoMovieMotionHumanStrike.lunge : AutoMovieMotionHumanStrike.cut;
+    const attackName: "lunge" | "cut" = pointed ? "lunge" : "cut";
+    const carry: IAutoMovieMotionHumanSword.IAttack["advance"] = carryOf(kind);
+    function strike(
       actor: IActor,
       outcome: IAutoMovieMotionHumanSword.IAttack["outcome"],
-    ): IAutoMovieMotionHumanSword.IAttack => ({
-      blade: actor.blade,
-      target: actor.target,
-      outcome,
-      ...(carry === undefined ? {} : { advance: carry }),
-    });
-    const attacker: IAutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(
-      first.chain.subject,
-    );
-    const answerer: IAutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(
-      second.chain.subject,
-    );
+    ): IAutoMovieMotionHumanSword.IAttack {
+      return {
+        blade: actor.blade,
+        target: actor.target,
+        outcome,
+        ...(carry === undefined ? {} : { advance: carry }),
+      };
+    }
+    const attacker: AutoMovieMotionHumanChainCore =
+      AutoMovieMotionHumanChain.subject(first.chain.subject);
+    const answerer: AutoMovieMotionHumanChainCore =
+      AutoMovieMotionHumanChain.subject(second.chain.subject);
     const attack: string = `${anchor}.attack`;
     const lands: boolean = take.result === "first" || take.result === "both";
-    const opening: IAutoMovieMotionHumanChainCore = attacker.registered(
-      ATTACK[kind],
-      strike(first, lands ? "lands" : "parried"),
-      attack,
-    );
+    const opening: AutoMovieMotionHumanChainCore = attacker.play({
+      name: attackName,
+      template: attackTemplate,
+      params: strike(first, lands ? "lands" : "parried"),
+      anchor: attack,
+    });
     if (take.result === "first") return opening;
     if (take.result === "both")
       return opening.with(
         answerer
-          .registered(
-            ATTACK[kind],
-            strike(second, "lands"),
-            `${anchor}.counter`,
-          )
+          .play({
+            name: attackName,
+            template: attackTemplate,
+            params: strike(second, "lands"),
+            anchor: `${anchor}.counter`,
+          })
           .sync({ of: attack, align: "stroke" }),
       );
     const parry: IAutoMovieMotionHumanSwordParry.IParry = {
       blade: second.blade,
       against: attack,
     };
-    const closed: IAutoMovieMotionHumanChainCore = answerer
-      .registered(HumanBlade.parry.name, parry, `${anchor}.parry`)
+    const closed: AutoMovieMotionHumanChainCore = answerer
+      .play({
+        name: "parry",
+        template: AutoMovieMotionHumanStrike.parry,
+        params: parry,
+        anchor: `${anchor}.parry`,
+      })
       .sync({ of: attack, align: "stroke" });
     if (take.result === "none") return opening.with(closed);
     const reply: IAutoMovieMotionHumanSword.IAttack = {
@@ -404,54 +410,33 @@ export namespace HumanStagePiste {
       ...(carry === undefined ? {} : { advance: carry }),
     };
     return opening.with(
-      closed.registered(REPLY[kind], reply, `${anchor}.reply`),
+      closed.play({
+        name: pointed ? "riposte" : "cut",
+        template: pointed ? AutoMovieMotionHumanStrike.riposte : AutoMovieMotionHumanStrike.cut,
+        params: reply,
+        anchor: `${anchor}.reply`,
+      }),
     );
   }
 
   /*
    * Read a placed action's decisive instant while it lies within its span.
    */
-  function decisive(
-    schedule: IAutoMovieSchedule,
+  function prepareDecisive(
     anchor: string,
-  ): number | undefined {
-    const entry: IAutoMovieScheduleEntry | undefined = schedule.entries.find(
-      (row): boolean => row.intent.anchor === anchor,
-    );
-    if (entry === undefined) return undefined;
-    const at: number | undefined =
-      entry.contact ??
-      entry.events?.find((row): boolean => row.name === "stroke")?.seconds;
-    return at !== undefined &&
-      at >= entry.start - 1e-9 &&
-      at <= entry.end + 1e-9
-      ? at
-      : undefined;
-  }
-
-  /*
-   * A performer's part in the bout.
-   */
-  type Role = "first" | "second";
-
-  /*
-   * One advance of the approach: the take, its index and the advances' count.
-   */
-  interface IAdvance {
-    /*
-     * The bout.
-     */
-    take: ITake;
-
-    /*
-     * This advance's index from 0.
-     */
-    index: number;
-
-    /*
-     * How many advances cover each performer's approach.
-     */
-    count: number;
+  ): (schedule: IAutoMovieSchedule) => number | undefined {
+    return (schedule: IAutoMovieSchedule): number | undefined => {
+      const entry: IAutoMovieScheduleEntry | undefined = schedule.entries.find(
+        (row): boolean => row.intent.anchor === anchor,
+      );
+      if (entry === undefined) return undefined;
+      const time: number | undefined =
+        entry.contact ??
+        entry.events?.find((row): boolean => row.name === "stroke")?.time;
+      return time !== undefined && entry.start <= time && time < entry.end
+        ? time
+        : undefined;
+    };
   }
 
   /*

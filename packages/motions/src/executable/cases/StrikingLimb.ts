@@ -1,9 +1,26 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPreparedWeapon,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanStrikingRecord,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { StrikingRecord } from "../../striking/internal/StrikingRecord";
-import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
+import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../../compose/internal/humanWeaponGirthLegRadii";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * A striking limb as the capture audits it, measured on the displayed bones and
@@ -13,7 +30,7 @@ import { StrikingWeapon } from "../../striking/internal/StrikingWeapon";
  *
  * The capsules are the upper arm, the forearm and the fist, or the thigh, the
  * shank and the foot, each tapered between its joints' girths. Every gap is the
- * exact tapered-capsule distance of `HumanColliders.distanceToSegment`, so a
+ * exact tapered-capsule distance of `humanCollidersDistanceToSegment`, so a
  * depth is the limb's own wherever along it the other body is met.
  */
 export namespace StrikingLimb {
@@ -25,10 +42,7 @@ export namespace StrikingLimb {
   /*
    * A body's posed bones, world frame.
    */
-  export type Bones = ReadonlyMap<
-    AutoMovieHumanoidBone,
-    IAutoMovieResolvedBone
-  >;
+  export type Bones = IAutoMovieResolvedBones;
 
   /*
    * One capsule of a limb on shown bones: an axis swept by a radius, world
@@ -82,6 +96,22 @@ export namespace StrikingLimb {
   }
 
   /*
+   * What a strike decided, read from the one weapon of its motion that records.
+   * Parameter segment: The strike's segment.
+   * Returns: The record, or undefined when the strike records nothing.
+   */
+  export function record(
+    segment: Pick<IAutoMovieMotionHumanSegment, "motion">,
+  ): IAutoMovieMotionHumanStrikingRecord.IRecord | undefined {
+    return segment.motion.weapons
+      .find(
+        (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+          weapon.record !== undefined,
+      )
+      ?.record?.();
+  }
+
+  /*
    * The end joint carrying a strike: the limb the strike's record declares,
    * which every verdict then measures on the displayed bones, so a strike shown
    * with another limb than it declared fails its extension and its contact. The
@@ -106,29 +136,33 @@ export namespace StrikingLimb {
    * Returns: The end joint.
    */
   export function end(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     segment: IAutoMovieMotionHumanSegment,
     until: number,
   ): End {
-    const declared: End | undefined = StrikingRecord(segment.plan)?.limb;
+    const declared: End | undefined = record(segment)?.limb;
     if (declared !== undefined) return declared;
-    const start: Bones = performance.bones(subject, segment.entryTime);
-    const mid: Bones = performance.bones(subject, until);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const start: Bones = bonesOf(segment.entryTime);
+    const mid: Bones = bonesOf(until);
     const punch: boolean = segment.name === "punch";
     const candidates: readonly End[] = punch
       ? ["leftHand", "rightHand"]
       : ["leftFoot", "rightFoot"];
-    const seen = (bones: Bones, bone: End): IAutoMovieVector3 => {
-      const world: IAutoMovieVector3 = bones.get(bone)!.worldPosition;
+    function seen(bones: Bones, bone: End): IAutoMovieVector3 {
+      const world: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       if (!punch) return world;
-      const chest: IAutoMovieResolvedBone = (bones.get("upperChest") ??
-        bones.get("chest"))!;
+      const chest: IAutoMovieResolvedBone = (bones[
+        AutoMovieEngineBoneIndex.upperChest
+      ] ?? bones[AutoMovieEngineBoneIndex.chest])!;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(chest.worldRotation),
         AutoMovieEngineVector3.subtract(world, chest.worldPosition),
       );
-    };
+    }
     let best: End = candidates[0]!;
     let far: number = -1;
     for (const bone of candidates) {
@@ -167,7 +201,8 @@ export namespace StrikingLimb {
    * Returns: The upper leg's or the upper arm's bone.
    */
   export function root(limb: End): AutoMovieHumanoidBone {
-    return leg(limb) ? `${side(limb)}UpperLeg` : `${side(limb)}UpperArm`;
+    const bones: ISideBones = BONES[side(limb)];
+    return leg(limb) ? bones.upperLeg : bones.upperArm;
   }
 
   /*
@@ -180,22 +215,7 @@ export namespace StrikingLimb {
    * Parameter knee: Whether the strike is a knee, which ends at the kneecap.
    * Returns: The length.
    */
-  export function length(
-    body: {
-      measure: Pick<
-        IAutoMovieMotionHumanBody["measure"],
-        | "upperArm"
-        | "forearm"
-        | "hand"
-        | "thigh"
-        | "shank"
-        | "footLength"
-        | "thighRadius"
-      >;
-    },
-    limb: End,
-    knee: boolean,
-  ): number {
+  export function length(body: ILengthBody, limb: End, knee: boolean): number {
     const m: typeof body.measure = body.measure;
     if (knee) return m.thigh + m.thighRadius;
     return leg(limb)
@@ -211,89 +231,112 @@ export namespace StrikingLimb {
    * the shoulder to the elbow, the forearm from the elbow to the wrist, and the
    * fist from the wrist to one forearm radius behind the knuckles, so the
    * fist's front is the knuckles. Each is tapered between the girths the
-   * strikes' own weapons carry (`StrikingWeapon.legRadii`,
-   * `StrikingWeapon.armRadii`).
+   * strikes' own weapons carry (`humanWeaponGirthLegRadii`,
+   * `humanWeaponGirthArmRadii`).
    * Parameter body: The limb's body.
-   * Parameter bones: Its posed bones.
    * Parameter limb: The end joint.
-   * Returns: The capsules, from the root outward.
+   * Returns: The reader of the capsules, from the root outward, from the limb's
+   * posed bones.
    */
-  export function capsules(
+  export function prepareCapsules(
     body: IAutoMovieMotionHumanBody,
-    bones: Bones,
     limb: End,
-  ): ICapsule[] {
+  ): (bones: Bones) => ICapsule[] {
     const s: AutoMovieHumanSide = side(limb);
     if (leg(limb)) {
-      const foot: IAutoMovieResolvedBone = bones.get(`${s}Foot`)!;
-      const knee: IAutoMovieVector3 = bones.get(`${s}LowerLeg`)!.worldPosition;
       const [thigh, shank, sole]: [
         readonly [number, number],
         readonly [number, number],
         readonly [number, number],
-      ] = StrikingWeapon.legRadii(body);
-      return [
-        {
-          name: "thigh",
-          a: bones.get(`${s}UpperLeg`)!.worldPosition,
-          b: knee,
-          radius: thigh[0],
-          tail: thigh[1],
-        },
-        {
-          name: "shank",
-          a: knee,
-          b: foot.worldPosition,
-          radius: shank[0],
-          tail: shank[1],
-        },
-        {
-          name: "foot",
-          a: foot.worldPosition,
-          b: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
-            foot,
-          ).point,
-          radius: sole[0],
-          tail: sole[1],
-        },
-      ];
+      ] = humanWeaponGirthLegRadii(body);
+      const ball: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
+        );
+      const hip: number = AutoMovieEngineBoneIndex[BONES[s].upperLeg];
+      const kneeAt: number = AutoMovieEngineBoneIndex[BONES[s].lowerLeg];
+      const ankle: number = AutoMovieEngineBoneIndex[BONES[s].foot];
+      return (bones: Bones): ICapsule[] => {
+        const foot: IAutoMovieResolvedBone = bones[ankle]!;
+        const knee: IAutoMovieVector3 = bones[kneeAt]!.worldPosition;
+        return [
+          {
+            name: "thigh",
+            a: bones[hip]!.worldPosition,
+            b: knee,
+            radius: thigh[0],
+            tail: thigh[1],
+          },
+          {
+            name: "shank",
+            a: knee,
+            b: foot.worldPosition,
+            radius: shank[0],
+            tail: shank[1],
+          },
+          {
+            name: "foot",
+            a: foot.worldPosition,
+            b: ball(foot).point,
+            radius: sole[0],
+            tail: sole[1],
+          },
+        ];
+      };
     }
-    const hand: IAutoMovieResolvedBone = bones.get(`${s}Hand`)!;
-    const elbow: IAutoMovieVector3 = bones.get(`${s}LowerArm`)!.worldPosition;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.sockets[s === "left" ? "fistLeft" : "fistRight"],
-        hand,
-      ).point,
-      hand.worldPosition,
+    const fist: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      body.surfaces.sockets[s === "left" ? "fistLeft" : "fistRight"],
     );
-    const span: number = AutoMovieEngineVector3.length(reach);
     const [upper, [r]]: [
       readonly [number, number],
       readonly [number, number],
       readonly [number, number],
-    ] = StrikingWeapon.armRadii(body);
-    return [
-      {
-        name: "upper arm",
-        a: bones.get(`${s}UpperArm`)!.worldPosition,
-        b: elbow,
-        radius: upper[0],
-        tail: upper[1],
-      },
-      { name: "forearm", a: elbow, b: hand.worldPosition, radius: r, tail: r },
-      {
-        name: "fist",
-        a: hand.worldPosition,
-        b: AutoMovieEngineVector3.add(
-          hand.worldPosition,
-          AutoMovieEngineVector3.scale(reach, Math.max(0, span - r) / Math.max(1e-9, span)),
-        ),
-        radius: r,
-        tail: r,
-      },
-    ];
+    ] = humanWeaponGirthArmRadii(body);
+    const shoulder: number = AutoMovieEngineBoneIndex[BONES[s].upperArm];
+    const elbowAt: number = AutoMovieEngineBoneIndex[BONES[s].lowerArm];
+    const wrist: number = AutoMovieEngineBoneIndex[BONES[s].hand];
+    return (bones: Bones): ICapsule[] => {
+      const hand: IAutoMovieResolvedBone = bones[wrist]!;
+      const elbow: IAutoMovieVector3 = bones[elbowAt]!.worldPosition;
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        fist(hand).point,
+        hand.worldPosition,
+      );
+      const span: number = AutoMovieEngineVector3.length(reach);
+      return [
+        {
+          name: "upper arm",
+          a: bones[shoulder]!.worldPosition,
+          b: elbow,
+          radius: upper[0],
+          tail: upper[1],
+        },
+        {
+          name: "forearm",
+          a: elbow,
+          b: hand.worldPosition,
+          radius: r,
+          tail: r,
+        },
+        {
+          name: "fist",
+          a: hand.worldPosition,
+          b: AutoMovieEngineVector3.add(
+            hand.worldPosition,
+            AutoMovieEngineVector3.scale(
+              reach,
+              Math.max(0, span - r) / Math.max(1e-9, span),
+            ),
+          ),
+          radius: r,
+          tail: r,
+        },
+      ];
+    };
   }
 
   /*
@@ -310,25 +353,39 @@ export namespace StrikingLimb {
    * Returns: Metres, negative inside.
    */
   export function surface(point: IAutoMovieVector3, capsule: ICapsule): number {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(capsule.b, capsule.a);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      capsule.b,
+      capsule.a,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
-    const at = (u: number): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          point,
-          length > 1e-12
-            ? AutoMovieEngineVector3.add(capsule.a, AutoMovieEngineVector3.scale(axis, u / length))
-            : capsule.a,
-        ),
-      ) -
-      (capsule.radius +
-        (length > 1e-12 ? ((capsule.tail - capsule.radius) * u) / length : 0));
-    if (!(length > 1e-12)) return at(0);
+    function at(u: number): number {
+      return (
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            point,
+            length > 1e-12
+              ? AutoMovieEngineVector3.add(
+                  capsule.a,
+                  AutoMovieEngineVector3.scale(axis, u / length),
+                )
+              : capsule.a,
+          ),
+        ) -
+        (capsule.radius +
+          (length > 1e-12 ? ((capsule.tail - capsule.radius) * u) / length : 0))
+      );
+    }
+    if (length <= 1e-12) return at(0);
     const k: number = (capsule.tail - capsule.radius) / length;
-    if (!(Math.abs(k) < 1)) return Math.min(at(0), at(length));
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, capsule.a);
+    if (Math.abs(k) >= 1) return Math.min(at(0), at(length));
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      capsule.a,
+    );
     const s: number = AutoMovieEngineVector3.dot(from, axis) / length;
-    const h: number = Math.sqrt(Math.max(0, AutoMovieEngineVector3.dot(from, from) - s * s));
+    const h: number = Math.sqrt(
+      Math.max(0, AutoMovieEngineVector3.dot(from, from) - s * s),
+    );
     return at(
       Math.min(length, Math.max(0, s + (k * h) / Math.sqrt(1 - k * k))),
     );
@@ -339,34 +396,99 @@ export namespace StrikingLimb {
    * capsules of the exact distance from the tapered capsule to the other body's
    * colliders.
    * Parameter body: The limb's body.
-   * Parameter bones: Its posed bones.
    * Parameter limb: The end joint.
    * Parameter other: The other body.
-   * Parameter others: The other body's posed bones.
-   * Returns: The gap, the other body's nearest bone and the limb's nearest
-   * capsule.
+   * Returns: The reader of the gap, the other body's nearest bone and the
+   * limb's nearest capsule, from the limb's posed bones and the other body's.
    */
-  export function gap(
+  export function prepareGap(
     body: IAutoMovieMotionHumanBody,
-    bones: Bones,
     limb: End,
     other: IAutoMovieMotionHumanBody,
-    others: Bones,
-  ): IGap {
-    let best: IGap = { distance: Infinity, bone: undefined, part: "nothing" };
-    for (const c of capsules(body, bones, limb)) {
-      const near: IAutoMovieMotionHumanColliders.IDistance =
-        HumanColliders.distanceToSegment(other, others, c.a, c.b, [
-          c.radius,
-          c.tail,
-        ]);
-      if (near.distance < best.distance)
-        best = {
-          distance: near.distance,
-          bone: near.bone,
-          part: c.name,
-        };
-    }
-    return best;
+  ): (bones: Bones, others: Bones) => IGap {
+    const capsules: ReturnType<typeof prepareCapsules> = prepareCapsules(
+      body,
+      limb,
+    );
+    // The taper of each capsule is the limb's own, so its distance reader is
+    // prepared once for the pair of bodies, by the capsule's place in the limb.
+    const arm: readonly [
+      readonly [number, number],
+      readonly [number, number],
+      readonly [number, number],
+    ] = humanWeaponGirthArmRadii(body);
+    const tapers: readonly (readonly [number, number])[] = leg(limb)
+      ? humanWeaponGirthLegRadii(body)
+      : [arm[0], [arm[1][0], arm[1][0]], [arm[1][0], arm[1][0]]];
+    const distances: readonly ReturnType<
+      typeof prepareHumanCollidersDistanceToSegment
+    >[] = tapers.map((taper) =>
+      prepareHumanCollidersDistanceToSegment(other, taper),
+    );
+    return (bones: Bones, others: Bones): IGap => {
+      let best: IGap = { distance: Infinity, bone: undefined, part: "nothing" };
+      const posed: ICapsule[] = capsules(bones);
+      for (let i: number = 0; i < posed.length; i++) {
+        const c: ICapsule = posed[i]!;
+        const near: IAutoMovieMotionHumanColliders.IDistance = distances[i]!(
+          others,
+        )(c.a, c.b);
+        if (near.distance < best.distance)
+          best = {
+            distance: near.distance,
+            bone: near.bone,
+            part: c.name,
+          };
+      }
+      return best;
+    };
+  }
+
+  /** The `body` argument of `length`. */
+  export interface ILengthBody {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      | "upperArm"
+      | "forearm"
+      | "hand"
+      | "thigh"
+      | "shank"
+      | "footLength"
+      | "thighRadius"
+    >;
   }
 }
+
+/*
+ * The bones of one side's limbs.
+ */
+interface ISideBones {
+  upperLeg: AutoMovieHumanoidBone;
+  lowerLeg: AutoMovieHumanoidBone;
+  foot: AutoMovieHumanoidBone;
+  upperArm: AutoMovieHumanoidBone;
+  lowerArm: AutoMovieHumanoidBone;
+  hand: AutoMovieHumanoidBone;
+}
+
+/*
+ * The limb bones by side.
+ */
+const BONES: Readonly<Record<AutoMovieHumanSide, ISideBones>> = {
+  left: {
+    upperLeg: "leftUpperLeg",
+    lowerLeg: "leftLowerLeg",
+    foot: "leftFoot",
+    upperArm: "leftUpperArm",
+    lowerArm: "leftLowerArm",
+    hand: "leftHand",
+  },
+  right: {
+    upperLeg: "rightUpperLeg",
+    lowerLeg: "rightLowerLeg",
+    foot: "rightFoot",
+    upperArm: "rightUpperArm",
+    lowerArm: "rightLowerArm",
+    hand: "rightHand",
+  },
+};

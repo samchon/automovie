@@ -21,7 +21,7 @@ export interface IAutoMoviePhysicalSupportWrench {
    * Local cache instant associated with the prediction, seconds; its origin and
    * allocation are evaluated before the corresponding integration.
    */
-  seconds: number;
+  time: number;
 
   /**
    * Actual root COM used as the allocation's moment origin, world metres before

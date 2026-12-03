@@ -16,6 +16,6 @@ Source reviewers verify declaration answers. The Evidence answerer verifies stor
 
 ## Outside the graph
 
-Check only what a respondent can establish from its content and references. Review generation requests, prompts, control channels and delivered media outside the contract graph.
+Check only what a respondent can establish from its content and references. Review scene playback, generation requests, prompts, control channels and delivered media outside the contract graph.
 
 Record observations in the commissioned output's acceptance record.

@@ -77,21 +77,6 @@ export namespace AutoMovieHumanLegConstruction {
   }
 
   /**
-   * Calibration with the feet moved rigidly under the stance.
-   *
-   * @param calibration Calibration holding the foot family and trunk; not modified.
-   * @param inputs Tape measures in calibration millimetres.
-   * @param skeleton The bind skeleton: each foot stands under its ankle. Absent, the stance is read from the prior's line here.
-   */
-  export function stand(
-    calibration: IAutoMovieHumanBodyCalibration,
-    inputs: IAutoMovieHumanLegConstruction.IInputs,
-    skeleton?: readonly IAutoMovieHumanCalibrationBone[],
-  ): IAutoMovieHumanBodyCalibration {
-    return AutoMovieHumanLegStand.of(calibration, inputs, skeleton);
-  }
-
-  /**
    * Calibration with both legs added, for a body that holds none.
    *
    * @param calibration Calibration holding `trunk` and the feet, stood.

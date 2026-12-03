@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
@@ -58,7 +61,7 @@ export namespace HumanLungeChange {
     /*
      * The action's length.
      */
-    seconds: number;
+    duration: number;
   }
 
   /*
@@ -81,25 +84,28 @@ export namespace HumanLungeChange {
    * A hand's target at a second.
    * Parameter timeline: The hands' timeline.
    * Parameter side: The hand.
-   * Parameter time: Seconds since the action's start.
-   * Returns: Its target.
+   * Returns: Its target at a second since the action's start.
    */
-  export function target(
+  export function prepareTarget(
     timeline: ITimeline,
     side: AutoMovieHumanSide,
-    time: number,
-  ): ITarget {
+  ): (t: number) => ITarget {
     const { change, transition } = timeline;
-    const phase = (start: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, (time - start) / transition)));
-    if (side === timeline.line)
-      return {
-        line: change === undefined ? 1 : 1 - phase(change + 2 * transition),
-        along: 0,
-      };
-    return change === undefined
-      ? { line: 0, along: 0 }
-      : { line: phase(change), along: GAP };
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): ITarget => {
+      function weight(start: number): number {
+        return share(Math.max(0, Math.min(1, (t - start) / transition)));
+      }
+      if (side === timeline.line)
+        return {
+          line: change === undefined ? 1 : 1 - weight(change + 2 * transition),
+          along: 0,
+        };
+      return change === undefined
+        ? { line: 0, along: 0 }
+        : { line: weight(change), along: GAP };
+    };
   }
 
   /*
@@ -107,7 +113,7 @@ export namespace HumanLungeChange {
    * Parameter change: Seconds since the start the change begins, if any.
    * Parameter whip: Whether the other hand holds a whip to pass.
    * Parameter transition: Seconds of each transition.
-   * Parameter seconds: The action's length.
+   * Parameter duration: The action's length.
    * For a change without a whip, or one that does not
    * fit its three transitions after the take-up and before the let-go.
    */
@@ -115,11 +121,11 @@ export namespace HumanLungeChange {
     change: number | undefined,
     whip: boolean,
     transition: number,
-    seconds: number,
+    duration: number,
   ): void {
     if (
       change !== undefined &&
-      (!whip || !(change >= transition && change + 4 * transition <= seconds))
+      (!whip || change < transition || change + 4 * transition > duration)
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -128,7 +134,7 @@ export namespace HumanLungeChange {
         feasible: {
           kind: "range",
           minimum: transition,
-          maximum: seconds - 4 * transition,
+          maximum: duration - 4 * transition,
           unit: "s",
         },
         reason:
@@ -141,47 +147,48 @@ export namespace HumanLungeChange {
    * How far a hand's fingers have closed on the line at a second.
    * Parameter timeline: The hands' timeline.
    * Parameter side: The hand.
-   * Parameter time: Seconds since the action's start.
-   * Returns: The share, 0 open to 1 closed.
+   * Returns: The weight at a second since the action's start, 0 open to 1
+   * closed.
    */
-  export function closing(
+  export function prepareClosing(
     timeline: ITimeline,
     side: AutoMovieHumanSide,
-    time: number,
-  ): number {
-    const { line, change, transition, seconds } = timeline;
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(
-        1,
-        side === line ? time / transition : 1,
-        (side === line) === (change === undefined)
-          ? (seconds - time) / transition
-          : 1,
-      ),
-    );
+  ): (t: number) => number {
+    const { line, change, transition, duration } = timeline;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number =>
+      share(
+        Math.min(
+          1,
+          side === line ? t / transition : 1,
+          (side === line) === (change === undefined)
+            ? (duration - t) / transition
+            : 1,
+        ),
+      );
   }
 
   /*
    * Whether a hand's line window is open at a second.
    * Parameter timeline: The hands' timeline.
    * Parameter side: The hand.
-   * Parameter time: Seconds since the action's start.
-   * Returns: Whether it holds the line then.
+   * Returns: Whether it holds the line at a second since the action's start.
    */
-  export function holds(
+  export function prepareHolds(
     timeline: ITimeline,
     side: AutoMovieHumanSide,
-    time: number,
-  ): boolean {
-    const { line, change, transition, seconds } = timeline;
-    return side === line
-      ? time >= transition &&
+  ): (t: number) => boolean {
+    const { line, change, transition, duration } = timeline;
+    return (t: number): boolean =>
+      side === line
+        ? t >= transition &&
           (change === undefined
-            ? time <= seconds - transition
-            : time <= change + 2 * transition)
-      : change !== undefined &&
-          time >= change + transition &&
-          time <= seconds - transition;
+            ? t < duration - transition
+            : t < change + 2 * transition)
+        : change !== undefined &&
+          t >= change + transition &&
+          t < duration - transition;
   }
 
   /*
@@ -196,33 +203,37 @@ export namespace HumanLungeChange {
     on: string,
     whip: string | undefined,
   ): IWindows {
-    const { line, other, change, transition, seconds } = timeline;
-    const take: number = transition / seconds;
+    const { line, other, change, transition, duration } = timeline;
+    const take: number = transition / duration;
     const pass: number =
-      change === undefined ? 1 - take : (change + 2 * transition) / seconds;
-    const grip = (
+      change === undefined ? 1 - take : (change + 2 * transition) / duration;
+    function grip(
       side: AutoMovieHumanSide,
       subject: string,
-      from: number,
-      to: number,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      part: `${side}Hand`,
-      kind: "grip",
-      from,
-      to,
-      support: { kind: "prop", subject },
-    });
+      start: number,
+      end: number,
+    ): IAutoMovieMotionHumanContactWindow {
+      return {
+        part: `${side}Hand`,
+        kind: "grip",
+        start,
+        end,
+        support: { kind: "prop", subject },
+      };
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       grip(line, on, take, pass),
     ];
     if (change !== undefined)
-      contacts.push(grip(other, on, (change + transition) / seconds, 1 - take));
+      contacts.push(
+        grip(other, on, (change + transition) / duration, 1 - take),
+      );
     if (whip !== undefined) {
       contacts.push(grip(other, whip, 0, change === undefined ? 1 : pass));
       // Both fists hold the whip through the second phase's second half, so it is never unheld: the first hand closes on it there and the other lets it go at the phase's end.
       if (change !== undefined)
         contacts.push(
-          grip(line, whip, (change + 1.5 * transition) / seconds, 1),
+          grip(line, whip, (change + 1.5 * transition) / duration, 1),
         );
     }
     return {
@@ -234,7 +245,7 @@ export namespace HumanLungeChange {
               {
                 side: change === undefined ? other : line,
                 prop: whip,
-                from: 1,
+                start: 1,
               },
             ],
     };
@@ -256,26 +267,37 @@ export namespace HumanLungeChange {
   ): HumanRideHands.IMaterialGrip {
     const axis: IAutoMovieVector3 = line.axis ?? out;
     const toward: IAutoMovieVector3 =
-      AutoMovieEngineVector3.dot(axis, out) >= 0 ? axis : AutoMovieEngineVector3.scale(axis, -1);
+      AutoMovieEngineVector3.dot(axis, out) >= 0
+        ? axis
+        : AutoMovieEngineVector3.scale(axis, -1);
     const held: HumanRideHands.IMaterialGrip =
       target.along === 0
         ? line
         : {
             ...line,
-            point: AutoMovieEngineVector3.addScaled(line.point, toward, target.along),
+            point: AutoMovieEngineVector3.addScaled(
+              line.point,
+              toward,
+              target.along,
+            ),
           };
     if (target.line >= 1) return held;
     if (target.line <= 0) return { ...aim, reinPalm: line.reinPalm };
     const w: number = target.line;
     const sense: IAutoMovieVector3 =
-      aim.axis === undefined || AutoMovieEngineVector3.dot(toward, aim.axis) >= 0
+      aim.axis === undefined ||
+      AutoMovieEngineVector3.dot(toward, aim.axis) >= 0
         ? toward
         : AutoMovieEngineVector3.scale(toward, -1);
     return {
       ...held,
-      point: AutoMovieEngineVector3.lerp(aim.point, held.point, w),
-      axis: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.lerp(aim.axis ?? sense, sense, w)),
-      normal: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.lerp(aim.normal, held.normal, w)),
+      point: AutoMovieEngineVector3.prepareLerp(aim.point, held.point)(w),
+      axis: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.prepareLerp(aim.axis ?? sense, sense)(w),
+      ),
+      normal: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.prepareLerp(aim.normal, held.normal)(w),
+      ),
     };
   }
 

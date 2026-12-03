@@ -1,179 +1,17 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieEngineSolidTraceSolve } from "../AutoMovieEngineSolidTraceSolve";
 
 /*
  * Bounded observations of already executed trace guards, with no geometry
  * queries.
  */
 export namespace AutoMovieSolidTraceObservation {
-  /** Closed identities of actual existing numerical/domain rejection guards. */
-  export type Reason =
-    | "invalid-host-chart"
-    | "host-jet-unavailable"
-    | "host-crossing-budget"
-    | "host-face-limit"
-    | "host-open-boundary"
-    | "host-receiver-unavailable"
-    | "part-jet-unavailable"
-    | "host-trial-unavailable"
-    | "singular-newton-jacobian"
-    | "residual-not-decreasing"
-    | "line-search-stalled"
-    | "newton-iterations"
-    | "singular-first-rate"
-    | "singular-second-rate"
-    | "branch-distance"
-    | "walk-step-failed"
-    | "walk-step-limit"
-    | "singular-tangent";
-
-  /**
-   * Actual rejected native chart; trials have two host coordinates, solves
-   * four.
-   */
-  export interface IRejected {
-    /**
-     * Actual existing guard that rejected this attempt; never a guessed
-     * geometric cause.
-     */
-    reason: Reason;
-    /**
-     * Native rejected coordinates: host [u,v] or solve [s,phi,y,theta], in
-     * their original mm/radian units.
-     */
-    chart: readonly number[];
-    /** Actual host-atlas face index used by the rejected attempt. */
-    face: number;
-  }
-
-  /**
-   * Data already available at a guard; null explicitly means not observed
-   * there.
-   */
-  export interface IData {
-    /**
-     * Already evaluated unscaled combined meeting/law residual norm, or null if
-     * not evaluated.
-     */
-    gap: number | null;
-    /**
-     * Three world meeting residuals followed by the original unscaled law
-     * residual, or null.
-     */
-    residual: readonly number[] | null;
-    /**
-     * Actual four-by-four matrix used by a solve; null when this guard did not
-     * obtain one.
-     */
-    jacobian: readonly (readonly number[])[] | null;
-    /**
-     * Actual already-read part physical2 in its native chart, or explicitly
-     * unavailable null.
-     */
-    part: IAutoMovieSolidSurface.IJet | null;
-    /**
-     * Actual already-read host physical2 in its native chart, or explicitly
-     * unavailable null.
-     */
-    host: IAutoMovieSolidSurface.IJet | null;
-    /**
-     * Remaining actual shared host-crossing budget at this guard, or null if
-     * not read here.
-     */
-    budget: number | null;
-  }
-
-  /** One detached terminal failure and its last actual rejected trial, if any. */
-  export interface IFailure extends IRejected, IData {
-    /**
-     * Latest actually rejected trial in this attempt, not a claim that it
-     * caused every later failure.
-     */
-    lastRejectedTrial: IRejected | null;
-  }
-
-  /**
-   * One call-owned meeting attempt; successful data is borrowed until its
-   * caller returns.
-   */
-  export interface IState {
-    /**
-     * Latest detached terminal failure for this one meeting attempt; initially
-     * null.
-     */
-    failure: IFailure | null;
-    /** Latest actually rejected trial, cleared when the next host trial begins. */
-    trial: IRejected | null;
-    /**
-     * Borrowed data from the current successful meeting until the caller
-     * returns or snapshots a failure.
-     */
-    meeting: IData | null;
-    /** Current actual step values, absent until the walk evaluates a prediction. */
-    step: IDirection["step"];
-  }
-
-  /**
-   * One failed direction, separate accepted and attempted states in native
-   * coordinates.
-   */
-  export interface IDirection {
-    /**
-     * Direction relative to the original seed tangent: forward plus one or
-     * reverse minus one.
-     */
-    sense: 1 | -1;
-    /**
-     * Actual existing guard that rejected this attempt; never a guessed
-     * geometric cause.
-     */
-    reason: Reason;
-    /**
-     * World chords already accumulated before this terminal first-walk state,
-     * mm.
-     */
-    length: number;
-    /**
-     * Last accepted native meeting and its world point, distinct from the
-     * attempted prediction.
-     */
-    last: {
-      chart: readonly number[];
-      point: AutoMovieVector3Tuple;
-      face: number;
-    };
-    /**
-     * Last attempted chord in mm and its actual prediction, or null when no
-     * step was attempted.
-     */
-    step: {
-      h: number;
-      predicted: AutoMovieVector3Tuple;
-      tangent: AutoMovieVector3Tuple;
-      guess: readonly number[];
-      halving: number;
-      /**
-       * Actual world correction distance and guard allowance; null before a
-       * corrected point exists.
-       */
-      distance: number | null;
-      allowance: number | null;
-    } | null;
-    /**
-     * Actual terminal solver snapshot, or null when rejection occurred outside
-     * that solver.
-     */
-    solve: IFailure | null;
-  }
-
   /*
    * Retain one actually rejected host trial and return its unchanged null.
    */
   export function reject(
-    state: IState | undefined,
-    reason: Reason,
+    state: AutoMovieEngineSolidTraceSolve.IObservation | undefined,
+    reason: AutoMovieEngineSolidTraceSolve.Reason,
     chart: readonly number[],
     face: number,
   ): null {
@@ -185,7 +23,7 @@ export namespace AutoMovieSolidTraceObservation {
    * detaches it.
    */
   export function hold(
-    state: IState | undefined,
+    state: AutoMovieEngineSolidTraceSolve.IObservation | undefined,
     gap: number,
     residual: readonly number[],
     part: IAutoMovieSolidSurface.IJet,
@@ -200,14 +38,17 @@ export namespace AutoMovieSolidTraceObservation {
    * result.
    */
   export function fail(
-    state: IState | undefined,
-    reason: Reason,
+    state: AutoMovieEngineSolidTraceSolve.IObservation | undefined,
+    reason: AutoMovieEngineSolidTraceSolve.Reason,
     chart: readonly number[],
     face: number,
-    data: Partial<IData> = {},
+    data: Partial<AutoMovieEngineSolidTraceSolve.IData> = {},
   ): null {
     if (state !== undefined) {
-      const info: Partial<IData> = { ...state.meeting, ...data };
+      const info: Partial<AutoMovieEngineSolidTraceSolve.IData> = {
+        ...state.meeting,
+        ...data,
+      };
       state.failure = {
         reason,
         chart: [...chart],
@@ -238,7 +79,7 @@ export namespace AutoMovieSolidTraceObservation {
    */
   export function format(
     detail: string,
-    directions: readonly IDirection[],
+    directions: readonly AutoMovieEngineSolidTraceSolve.IDirection[],
   ): string {
     return (
       detail +

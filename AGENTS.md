@@ -9,14 +9,16 @@ Work from evidence and fix by cause.
 - Research uncertainties that affect the task.
    - Ask the user if evidence leaves the answer unclear or sources conflict.
 - Finish each run, review or inspection before fixing findings by cause.
+- Follow the [workflow](.agents/skills/development/workflow.md): research, develop, then test the whole scope.
+- Run full test suites only in CI.
 
-Compute values where and when needed. Prefer closed forms and simulate only physical phases.
+Compute each value once, at the first stage that has all its inputs, and only for a consumer that uses it. [Prepare motion in stages and sample it by time](.agents/skills/motion/laws/law-design.md#pose-by-time). Prefer closed forms. Simulate only a response that kinematic motion cannot show, and only over its interval.
 
 Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic.
-- Delete scratch files after use.
+- Write no scratch, log or temporary file; read check output from the console.
 
 Carry the work to completion.
 
@@ -39,7 +41,7 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 
 ## Skills
 
-Open the applicable skill and only the pages it routes you to for this task.
+Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
 
 | Skill | Use when |
 | --- | --- |
@@ -47,15 +49,13 @@ Open the applicable skill and only the pages it routes you to for this task.
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
 | [contracts](.agents/skills/contracts/SKILL.md) | Change or review source, tests or Evidence selection |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
-| [documentation](.agents/skills/documentation/SKILL.md) | Write a repository document |
-| [human](.agents/skills/human/SKILL.md) | Work on or oversee the Human package, figures or viewer |
+| [human](.agents/skills/human/SKILL.md) | Model or verify human anatomy, the polygon man or its viewer |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or supervise authorized subagents |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
-| [prompting](.agents/skills/prompting/SKILL.md) | Change `AGENTS.md`, `CLAUDE.md` or a skill |
+| [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Push, open, update or merge an authorized PR |
 | [review](.agents/skills/review/SKILL.md) | Review or self-review |
 | [scaffold-prompting](.agents/skills/scaffold-prompting/SKILL.md) | Change instructions shipped to productions |
 | [visual-debugging](.agents/skills/visual-debugging/SKILL.md) | Inspect pictures or change a viewer or capture |
-| [website](.agents/skills/website/SKILL.md) | Change public website pages, design, docs or baked takes |

@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * Joint diagnostics read by markRomOvershoot without retaining or
- * modifying the input. Empty input yields no marks.
+ * Joint diagnostics read by markRomOvershoot without retaining or modifying the
+ * input. Empty input yields no marks.
  */
 export namespace IAutoMovieMarkRomOvershoot {
   /**
@@ -16,21 +16,20 @@ export namespace IAutoMovieMarkRomOvershoot {
    * `556b2f`, at path `<path>/rom`; a joint within its range draws nothing. The
    * mark is in world metres and unanchored.
    *
-   * It throws for a position that is not finite or an overshoot that is
-   * negative or NaN.
+   * It throws for an overshoot that is negative.
    */
-  export type IEntries = readonly {
+  export type IEntries = readonly IEntriesItem[];
+
+  /** One element of `IEntries`. */
+  export interface IEntriesItem {
     /** Joint path prefix; /rom is appended to identify its inspection mark. */
     path: string;
-    /**
-     * World joint position in metres; the mark producer rejects nonfinite
-     * components.
-     */
+    /** World joint position in metres. */
     at: IAutoMovieVector3;
     /**
      * ROM excess in degrees, nonnegative or positive Infinity for unmeasurable
-     * ROM. Zero draws nothing; negative values and NaN throw.
+     * ROM. Zero draws nothing; negative values throw.
      */
     overshoot: number;
-  }[];
+  }
 }

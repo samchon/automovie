@@ -1,12 +1,13 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -20,16 +21,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { support } from "../../actions/internal/support";
-import { supportKey } from "../../actions/internal/supportKey";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
-import { getUp } from "../../floor/internal/getUp";
+import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { planSupport } from "../../compose/locomotion/support";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -38,7 +40,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  *
  * The support phase is the support planner's (`support`): from standing the
  * palms are laid on the top at its near edge, then the body tucks over the
- * hands alone in the floor laws' squat (`getUp.POSES`). The flight is ballistic
+ * hands alone in the floor laws' squat (`getUpPoses.POSES`). The flight is ballistic
  * in the root from the push-off under standard gravity
  * (`AutoMovieEngineGravity.STANDARD`), on the least-speed arc from the tucked root to
  * the landing's (the push that reaches it with the least effort), the joints
@@ -71,7 +73,7 @@ export namespace squatVault {
         window: { start: "touchdown", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
@@ -140,7 +142,7 @@ export namespace squatVault {
     const body: IAutoMovieMotionHumanBody = context.body;
     const g: number = AutoMovieEngineGravity.STANDARD;
     const yaw: number = context.entry.posture.yaw;
-    const heading: IAutoMovieVector3 = HumanFrame.forward(yaw);
+    const heading: IAutoMovieVector3 = humanFrameForward(yaw);
 
     // The box's top and its two edges along its own depth; the far one is
     // the one farther along the heading.
@@ -157,45 +159,49 @@ export namespace squatVault {
       (sign: number): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
           top,
-          AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: sign * half }),
+          AutoMovieEngineQuaternion.rotateVector(rotation, {
+            x: 0,
+            y: 0,
+            z: sign * half,
+          }),
         ),
     );
-    const along: (p: IAutoMovieVector3) => number = (
-      p: IAutoMovieVector3,
-    ): number => AutoMovieEngineVector3.dot(p, heading);
+    function along(p: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(p, heading);
+    }
     const [near, far]: [IAutoMovieVector3, IAutoMovieVector3] = (
       along(ends[0]!) <= along(ends[1]!) ? ends : [ends[1]!, ends[0]!]
     ) as [IAutoMovieVector3, IAutoMovieVector3];
 
     // The support phase: the palms on the near edge, then the tuck over them.
-    const left: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
-    const palm: (
+    const left: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    })({ x: 1, y: 0, z: 0 });
+    function palm(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanSupport.IContact = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanSupport.IContact => ({
-      part: `${side}Hand`,
-      kind: "bear",
-      target: {
-        kind: "point",
-        frame: "world",
-        at: AutoMovieEngineVector3.add(
-          near,
-          AutoMovieEngineVector3.scale(
-            left,
-            (side === "left" ? 1 : -1) * body.measure.shoulderHalfWidth,
+    ): IAutoMovieMotionHumanSupport.IContact {
+      return {
+        part: `${side}Hand`,
+        kind: "bear",
+        target: {
+          kind: "point",
+          frame: "world",
+          at: AutoMovieEngineVector3.add(
+            near,
+            AutoMovieEngineVector3.scale(
+              left,
+              (side === "left" ? 1 : -1) * body.measure.shoulderHalfWidth,
+            ),
           ),
-        ),
-      } as IAutoMovieMotionTarget,
-    });
+        } as IAutoMovieMotionTarget,
+      };
+    }
     const feet: IAutoMovieMotionHumanSupport.IContact[] = [
       { part: "leftFoot", kind: "bear" },
       { part: "rightFoot", kind: "bear" },
     ];
-    const held: IAutoMovieMotionHumanActionPlan = support.plan({
+    const held: IAutoMovieMotionHumanActionPlan = planSupport({
       ...context,
       params: {
         stances: [
@@ -205,24 +211,23 @@ export namespace squatVault {
           },
           {
             contacts: [palm("left"), palm("right")],
-            prefer: getUp.POSES.squat,
+            prefer: GET_UP_POSES_POSES.squat,
             event: "tucked",
           },
         ],
       },
     });
-    const push: number = held.duration;
+    const push: number = held.end;
     const tucked: IAutoMovieMotionHumanPosture = held.posture(push);
 
     // The landing: the quiet stance with the heels a foot's length past the
     // far edge.
-    const heel: number = -HumanFoot.offset(body, "left", "heel").z;
+    const heel: number = -prepareHumanFootOffset(body, "left", "heel")().z;
     const ground: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       { ...far, y: 0 },
       AutoMovieEngineVector3.scale(heading, heel + body.measure.footLength),
     );
-    const landing: IAutoMovieMotionHumanPosture = stand.posture(
-      body,
+    const landing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
       ground,
       yaw,
     );
@@ -230,11 +235,11 @@ export namespace squatVault {
     // flight's blend reaches (`getUp.quiet`).
     const landed: IAutoMovieMotionHumanPosture = {
       ...landing,
-      joints: { ...landing.joints, ...getUp.quiet(body).joints },
+      joints: { ...landing.joints, ...standQuietKey(body).joints },
       limbs: {},
     };
-    const flyingShape: ReturnType<typeof supportKey.prepareBlended> =
-      supportKey.prepareBlended(body, tucked, landed);
+    const flyingShape: ReturnType<typeof prepareSupportKeyBlended> =
+      prepareSupportKeyBlended(body, tucked, landed);
 
     // The flight: the least-speed ballistic arc from the tucked root to the
     // landing's, the push that reaches it with the least effort. For a rise
@@ -246,7 +251,7 @@ export namespace squatVault {
     };
     const d: number = AutoMovieEngineVector3.length(run);
     const h: number = landing.root.y - tucked.root.y;
-    if (!(d > 0))
+    if (d <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "on",
@@ -255,72 +260,88 @@ export namespace squatVault {
         fix: "vault a box that lies ahead of the body",
       });
     const { flight, rise }: squatVault.IArc = arc(h, d);
-    const speed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(run, 1 / flight);
+    const speed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      run,
+      1 / flight,
+    );
     const hold: number = context.params.hold ?? 0.5;
     const touchdown: number = push + flight;
-    const duration: number = touchdown + hold;
-    const share: (s: number) => number = (s: number): number =>
-      (s * push) / duration;
-    return {
-      duration,
-      prepare: (): void => held.prepare?.(),
-      base: { kind: "standing" },
-      events: [
-        ...held.events.map(
-          (e: IPlanE): IPlanResult => ({
-            name: e.name,
-            share: share(e.share),
-          }),
-        ),
-        { name: "touchdown", share: touchdown / duration },
-      ],
-      contacts: [
-        ...held.contacts.map(
-          (
-            w: IAutoMovieMotionHumanContactWindow,
-          ): IAutoMovieMotionHumanContactWindow => ({
-            ...w,
-            from: share(w.from),
-            to: share(w.to),
-          }),
-        ),
-        ...(["leftFoot", "rightFoot"] as const).map(
-          (part: PlanPart): IAutoMovieMotionHumanContactWindow => ({
-            part,
-            kind: "plant",
-            from: touchdown / duration,
-            to: 1,
-            support: { kind: "ground" },
-          }),
-        ),
-      ],
-      flight: {
-        from: push / duration,
-        to: touchdown / duration,
-        momentum: { kind: "turns", somersault: 0, twist: 0 },
-      },
-      posture: (
-        seconds: number,
-        channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= push) return held.posture(t, channels, resolution, projection);
-        if (t >= touchdown) return landing;
-        const u: number = t - push;
-        const shaped: IAutoMovieMotionHumanPosture = flyingShape(
-          AutoMovieEngineMotionSampling.minimumJerkShare(u / flight),
-        );
-        return {
-          ...shaped,
-          root: {
-            x: tucked.root.x + speed.x * u,
-            y: tucked.root.y + rise * u - 0.5 * g * u * u,
-            z: tucked.root.z + speed.z * u,
-          },
+    const end: number = touchdown + hold;
+    const pushRatio: number = push / end;
+    const touchdownRatio: number = touchdown / end;
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function scale(ratio: number): number {
+      return ratio * pushRatio;
+    }
+    function preparePlan(
+      support: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan {
+      function preparePosture(
+        channels?: readonly AutoMovieMotionHumanChannel[],
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        const readSupport: IAutoMovieMotionHumanActionPlan.Read =
+          channels === undefined
+            ? support.posture
+            : (support.preparePosture?.(channels) ?? support.posture);
+        return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+          const clamped: number = Math.min(end, Math.max(0, t));
+          if (clamped < push)
+            return readSupport(clamped, projection, evaluation);
+          if (clamped >= touchdown) return landing;
+          const flown: number = clamped - push;
+          const shaped: IAutoMovieMotionHumanPosture = flyingShape(
+            share(flown / flight),
+          );
+          return {
+            ...shaped,
+            root: {
+              x: tucked.root.x + speed.x * flown,
+              y: tucked.root.y + rise * flown - 0.5 * g * flown * flown,
+              z: tucked.root.z + speed.z * flown,
+            },
+          };
         };
-      },
+      }
+      return {
+        end,
+        base: { kind: "standing" },
+        events: [
+          ...support.events,
+          { name: "touchdown", time: touchdown },
+        ],
+        contacts: [
+          ...support.contacts.map(
+            (
+              w: IAutoMovieMotionHumanContactWindow,
+            ): IAutoMovieMotionHumanContactWindow => ({
+              ...w,
+              start: scale(w.start),
+              end: scale(w.end),
+            }),
+          ),
+          ...(["leftFoot", "rightFoot"] as const).map(
+            (part: PlanPart): IAutoMovieMotionHumanContactWindow => ({
+              part,
+              kind: "plant",
+              start: touchdownRatio,
+              end: 1,
+              support: { kind: "ground" },
+            }),
+          ),
+        ],
+        flight: {
+          start: pushRatio,
+          end: touchdownRatio,
+          momentum: { kind: "turns", somersault: 0, twist: 0 },
+        },
+        posture: preparePosture(),
+        ...(support.preparePosture === undefined ? {} : { preparePosture }),
+      };
+    }
+    return {
+      ...preparePlan(held),
+      prepare: (): IAutoMovieMotionHumanActionPlan =>
+        preparePlan(held.prepare?.() ?? held),
     };
   }
 }
@@ -329,16 +350,3 @@ export namespace squatVault {
  * The alternatives of `PlanPart`'s site.
  */
 type PlanPart = "leftFoot" | "rightFoot";
-
-/*
- * The record of `IPlanResult`'s site.
- */
-type IPlanResult = { name: string; share: number };
-
-/*
- * The record of `IPlanE`'s site.
- */
-type IPlanE = {
-  name: string;
-  share: number;
-};

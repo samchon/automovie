@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineMotionKinematics,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionKinematics,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieJointAxes,
@@ -26,12 +26,16 @@ import { nclose } from "../../internal/nclose";
  * Scenarios:
  *
  * 1. The prescribed zero twist survives obstruction. For the fixed wrist the
- *    residual at zero exceeds its minimum by at most
- *    a² / (4 sin(b / 2)), below the 1e-6 radian continuation band for
- *    a = 0.02 degrees and b = 0.277 radians. The fallback emits its orientation.
+ *    residual at zero exceeds its minimum by at most a² / (4 sin(b / 2)), below
+ *    the 1e-6 radian continuation band for a = 0.02 degrees and b = 0.277
+ *    radians. The fallback emits its orientation.
  * 2. Omitting the seed's twist takes the demand's Z share, a, from the same
- *    blocked prescription. The clinical read allows 64 binary64 rounding
- *    units in radians for the quaternion products and conversions.
+ *    blocked prescription. The clinical read allows 64 binary64 rounding units
+ *    in radians for the quaternion products and conversions.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers continued orientation of a blocked prescribed arm with a zero prior and with an omitted prior.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared seeded chain fit with one blocked hinge setup and requests the two distinct continuation cases.
+ * @evidence contracts/development/testing.md#independent-expectations The fixed wrist and axial lower joint make the residual excess at zero bounded by a squared divided by 4 sin(b/2), below the specified band. Without a prior, the analytic Z rotation supplies the full axial share.
  */
 export function test_engine_kinematics_prescribed_twist_fallback(): void {
   const axes: IAutoMovieJointAxes = {
@@ -44,11 +48,13 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
     abduction: null,
     twist: null,
   };
-  const rest = (z: number): IAutoMovieTransform => ({
-    translation: { x: 0, y: 0, z },
-    rotation: AutoMovieEngineQuaternion.identity(),
-    scale: { x: 1, y: 1, z: 1 },
-  });
+  function rest(z: number): IAutoMovieTransform {
+    return {
+      translation: { x: 0, y: 0, z },
+      rotation: AutoMovieEngineQuaternion.identity(),
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
   const skeleton: IAutoMovieSkeleton = {
     id: "prescribed-twist-fallback",
     bones: [
@@ -79,27 +85,27 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
   const degrees: number = 180 / Math.PI;
   const turn: number = 0.02;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(axes.twist, turn),
-    AutoMovieEngineQuaternion.fromAxisAngle(axes.abduction, 0.277 * degrees),
-  );
+    AutoMovieEngineQuaternion.prepareAxisAngle(axes.twist)(turn),
+    AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(0.277 * degrees));
   const fit: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
     AutoMovieEngineMotionKinematics.prepareSeededChainFit({
-    skeleton,
-    pose: { skeleton: skeleton.id, root: null, joints: [] },
-    chain: {
-      upper: "rightUpperArm",
-      lower: "rightLowerArm",
-      effector: "rightHand",
-    },
-    topology: AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
-    jointAxes: {
-      rightUpperArm: axes,
-      rightLowerArm: { ...axes, twistPlacement: "distal" },
-      rightHand: axes,
-    },
-    effectorRotation: rotation,
-    obstruction: (): number => 1,
-  });
+      skeleton,
+      pose: { skeleton: skeleton.id, root: null, joints: [] },
+      chain: {
+        upper: "rightUpperArm",
+        lower: "rightLowerArm",
+        effector: "rightHand",
+      },
+      topology: AutoMovieEngineKinematics.indexSkeletonTopology(skeleton),
+      jointAxes: {
+        rightUpperArm: axes,
+        rightLowerArm: { ...axes, twistPlacement: "distal" },
+        rightHand: axes,
+      },
+      effectorRotation: rotation,
+      obstruction: (): number => 1,
+    });
+  const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(fit);
   const target: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
   const placed: IAutoMovieSwivelNear = {
     swivel: 0,
@@ -107,14 +113,14 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
     tolerance: 0.01,
     prescribed: true,
   };
-  const twist = (result: IAutoMovieSeededChainFit): number | null | undefined =>
-    result.pose.joints.find(
+  function twist(result: IAutoMovieSeededChainFit): number | null | undefined {
+    return result.pose.joints.find(
       (joint: IAutoMovieJointPose): boolean => joint.bone === "rightLowerArm",
     )?.twist;
+  }
 
   let reads: number = 0;
-  const continued: IAutoMovieSeededChainFit = fit.fit(
-    target,
+  const continued: IAutoMovieSeededChainFit = solve(target,
     { ...placed, twist: 0 },
     undefined,
     (): void => {
@@ -126,7 +132,9 @@ export function test_engine_kinematics_prescribed_twist_fallback(): void {
     reads === 1 && twist(continued) === 0,
   );
 
-  const cold: number | null | undefined = twist(fit.fit(target, placed));
+  const cold: number | null | undefined = twist(
+    solve(target, placed),
+  );
   const roundoff: number = 64 * Number.EPSILON * degrees;
   TestValidator.predicate(
     "no reference takes the full axial share of the demand",

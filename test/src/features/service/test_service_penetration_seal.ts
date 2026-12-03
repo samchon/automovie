@@ -27,24 +27,28 @@ import {
 } from "../internal/serviceFixtures";
 
 const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
-const refuse: (network?: IAutoMovieServiceNetwork) => IAutoMovieValidation = (
+function refuse(
   network: IAutoMovieServiceNetwork = serviceNetwork(),
-): IAutoMovieValidation => AutoMovieEngineService.validateServiceNetwork({ network, environment });
+): IAutoMovieValidation {
+  return AutoMovieEngineService.validateServiceNetwork({
+    network,
+    environment,
+  });
+}
 
 /** The same building with every room reduced to a name and no volume. */
-const semantic: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => {
-    const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
-    return {
-      ...built,
-      spaces: built.spaces.map(
-        (space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({
-          ...space,
-          cells: [],
-        }),
-      ),
-    };
+function semantic(): IAutoMovieBuiltEnvironment {
+  const built: IAutoMovieBuiltEnvironment = serviceEnvironment();
+  return {
+    ...built,
+    spaces: built.spaces.map(
+      (space: IAutoMovieBuiltSpace): IAutoMovieBuiltSpace => ({
+        ...space,
+        cells: [],
+      }),
+    ),
   };
+}
 
 /**
  * A run that leaves the room it started in has been through a wall, and the
@@ -53,10 +57,10 @@ const semantic: () => IAutoMovieBuiltEnvironment =
  * Crossing detection reads logical spaces separately from optional boundary
  * faces. Changed room membership between consecutive centre-line vertices
  * requires a sleeve on a boundary of one of those rooms. That membership
- * comparison uses declared space volumes and remains silent where none exist;
- * a purely semantic
- * partition is a name on a plan, not a wall anybody drilled. Vertex sampling
- * does not independently detect crossings between equal-membership endpoints.
+ * comparison uses declared space volumes and remains silent where none exist; a
+ * purely semantic partition is a name on a plan, not a wall anybody drilled.
+ * Vertex sampling does not independently detect crossings between
+ * equal-membership endpoints.
  *
  * The sleeve then answers for itself. It must be wide enough for what passes
  * through it, it must sit on the run that claims it, it must belong to a
@@ -92,9 +96,7 @@ const semantic: () => IAutoMovieBuiltEnvironment =
  *
  * @evidence contracts/development/testing.md#behavioral-verification Validates actual crossing, sleeve citation, radius/route fit, opening/boundary and waterproof-seal decisions; reads exact authored finding paths, selected counts, warnings and metre overshoots to catch dropped or duplicate diagnoses.
  * @evidence contracts/development/testing.md#independent-expectations Authored references and tanking membership define citation/seal obligations, while 0.025-0.01 metre radius and 0.5-0.1 metre face-offset differences pin overshoots independently. Typed fixtures do not independently prove continuous crossing geometry, exact circular corner fit or built waterproof performance.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers missing/unused/unknown/duplicate sleeves, narrow/adrift penetrations, missing/wrong openings and boundaries, sealed/untanked twins, off-face/oversized/off-void placements and absent face/profile/space volumes. Successful skipped checks are admission only; exact warning counts are separately asserted where owned.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous unit calls maintained portable Engine validation with the existing service fixture and local record mutations, owning all cases without a browser, renderer, process, native artifact or dynamic registration.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 10 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A run stripped of its sleeves is refused for the crossing it makes, and the).
+ * @evidence contracts/development/common.md#meaningful-documentation Exercises missing, unused, narrow and displaced sleeves, boundary and opening citations, and sealing through waterproofing. Checks declared face placement and the admission path when volume, face or profile data is absent.
  */
 export function test_service_penetration_seal(): void {
   const clean: IAutoMovieServiceNetwork = serviceNetwork();
@@ -144,20 +146,21 @@ export function test_service_penetration_seal(): void {
     },
   );
 
-  const spare: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: {
-      ...clean,
-      penetrations: [
-        ...clean.penetrations,
-        sleeve({
-          id: "spare",
-          boundary: "hall-plant",
-          position: { x: 7, y: 1, z: 2 },
-        }),
-      ],
-    },
-    environment,
-  });
+  const spare: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: {
+        ...clean,
+        penetrations: [
+          ...clean.penetrations,
+          sleeve({
+            id: "spare",
+            boundary: "hall-plant",
+            position: { x: 7, y: 1, z: 2 },
+          }),
+        ],
+      },
+      environment,
+    });
   TestValidator.equals(
     "a sleeve nobody runs through is advice, not a failure",
     namedFacts([
@@ -455,17 +458,18 @@ export function test_service_penetration_seal(): void {
     },
   );
 
-  const nowhere: IAutoMovieValidation = AutoMovieEngineService.validateServiceNetwork({
-    network: withSegment(
-      clean,
-      "cold-run",
-      (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
-        ...run,
-        penetrations: [],
-      }),
-    ),
-    environment: semantic(),
-  });
+  const nowhere: IAutoMovieValidation =
+    AutoMovieEngineService.validateServiceNetwork({
+      network: withSegment(
+        clean,
+        "cold-run",
+        (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
+          ...run,
+          penetrations: [],
+        }),
+      ),
+      environment: semantic(),
+    });
   TestValidator.equals(
     "where no room declares a volume, no crossing is invented",
     namedFacts([

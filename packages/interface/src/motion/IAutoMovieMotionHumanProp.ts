@@ -1,6 +1,8 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
@@ -19,7 +21,8 @@ import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether"
  * initial mount until a hand grips it; while gripped it rides the hand, unless
  * it is a fixture, worn it rides its bone, and it stays where the last grip
  * released it, or flies from a launch and rests where it struck (see
- * `AutoMovieMotionHumanPerformance.prop`). A point's normal points out of the prop's surface.
+ * `AutoMovieMotionHumanPerformance.prop`). A point's normal points out of the
+ * prop's surface.
  */
 export interface IAutoMovieMotionHumanProp {
   /** Subject id, unique in the performance. */
@@ -29,28 +32,18 @@ export interface IAutoMovieMotionHumanProp {
   frame: IAutoMovieRigidTransform;
 
   /** Named points in the prop's frame, metres, with outward unit normals. */
-  points: Readonly<
-    Record<
-      string,
-      {
-        /** Named contact point in the PROP-LOCAL frame, metres. */
-        point: IAutoMovieVector3;
-        /** Outward unit contact normal in the PROP-LOCAL frame. */
-        normal: IAutoMovieVector3;
-      }
-    >
-  >;
+  points: Readonly<Record<string, IAutoMovieMotionHumanProp.IPointsEntry>>;
 
   /**
    * The prop's world frame at a film second, for a prop that moves by itself: a
-   * vehicle on its course, a horse at its gait, a lift. While set, the prop is
+   * vehicle on its trajectory, a horse at its gait, a lift. While set, the prop is
    * where this says and no grip carries it; what bears on it (a rider's seat, a
    * hand on its wheel) is carried with it.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
    * @returns The frame.
    */
-  motion?(seconds: number): IAutoMovieRigidTransform;
+  motion?(t: number): IAutoMovieRigidTransform;
 
   /**
    * A named point in the world at a film second, for a prop whose parts move
@@ -60,25 +53,43 @@ export interface IAutoMovieMotionHumanProp {
    * here instead, so a foot or a hand aimed at it follows the part and not the
    * place the part had at rest.
    *
+   * The prop's own movement and the performance's articulation state compose:
+   * the point is on the part as the prop moves it, with `state`'s articulations
+   * set on top, so a stirrup iron a mount swings out from a horse on its trajectory
+   * is where the swing carries it on the moving horse.
+   *
    * @param id The point's name, one of `points`.
-   * @param seconds Film seconds.
-   * @returns The point and its outward unit normal, world metres; undefined for
-   *   a point that only moves with the prop's frame.
+   * @returns The reader of a film second and of the travel of the prop's
+   *   articulations at that second, as the performance holds them
+   *   (`AutoMovieMotionHumanPerformance.state`: its tracks and the drives acts
+   *   write), or as a planner reads them (`IAutoMovieMotionHumanPropReader.state`):
+   *   the point and its outward unit normal, world metres; undefined for a
+   *   point that only moves with the prop's frame. An articulation absent from
+   *   the travel keeps the travel the prop's own movement gives it, so an empty
+   *   record reads the part as the prop alone moves it.
    */
   point?(
     id: string,
-    seconds: number,
-  ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined;
+  ): (
+    t: number,
+    state: Readonly<Record<string, number>>,
+  ) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined;
 
   /**
    * The prop-local material geometry supplied by an externally posed model,
-   * such as a horse at its gait. A snapshot reads it at the requested film
-   * second in preference to the geometry of the articulation state.
+   * such as a horse at its gait, with the performance's articulation state
+   * composed on it as for `point`. A snapshot reads it at the requested film
+   * second in preference to the geometry of the articulation state alone.
    *
-   * @param seconds Film seconds.
+   * @param t Film seconds.
+   * @param state The travel of the prop's articulations at that second, as for
+   *   `point`; an articulation absent from it keeps the posed model's travel.
    * @returns The posed affordances and colliders in the prop's own frame.
    */
-  poseAt?(seconds: number): IAutoMovieMotionHumanProp.IPosed;
+  poseAt?(
+    t: number,
+    state: Readonly<Record<string, number>>,
+  ): IAutoMovieMotionHumanProp.IPosed;
 
   /**
    * The person and bone the prop is worn on from the film's start, with its
@@ -93,10 +104,24 @@ export interface IAutoMovieMotionHumanProp {
    * The frame follows the posed socket through the first hand closure, which
    * takes over placement. The target affordance must be declared on the other
    * prop. Mount chains must end at a prop with no initial mount.
-   * `AutoMovieMotionHumanPerformance` refuses a mounted prop that also declares `worn`,
-   * `motion`, `fixed: true`, or `soft`.
+   * `AutoMovieMotionHumanPerformance` refuses a mounted prop that also declares
+   * `worn`, `motion`, `fixed: true`, or `soft`.
    */
   mounted?: IAutoMovieMotionHumanProp.IMounted;
+
+  /**
+   * The performer's hand that holds the prop from the film's start, gripping
+   * one of its affordances: a ball in a player's hand, a tray on a waiter's
+   * palm, a cup in a hand the film cuts into. The prop rides that hand in the
+   * grasp `AutoMovieMotionHumanGrip.at` resolves for the affordance, and the
+   * performer's first action enters holding it (its entry `holds`), until an
+   * action's grip, wear, mount or launch takes it over. `frame` is not read
+   * while held. Not held when absent.
+   * `AutoMovieMotionHumanPerformance` refuses a held prop that also declares
+   * `worn`, `mounted`, `motion`, `fixed: true` or `soft`, a performer it does
+   * not place, and an affordance the prop does not declare.
+   */
+  held?: IAutoMovieMotionHumanProp.IHeld;
 
   /**
    * Whether the prop is a fixture: a thing set in the scene that bears on the
@@ -116,7 +141,7 @@ export interface IAutoMovieMotionHumanProp {
   /**
    * The prop's cloth or cord lattice, for a prop that bends: a towel, a flag, a
    * rope. Its particles are solved once over the performance from the displayed
-   * poses (`HumanPerformanceSoft`): its anchors may ride a performer's bone
+   * poses: its anchors may ride a performer's bone
    * (`actor-bone`) or a rigid prop's frame (a `node` binding naming that prop's
    * subject), its body capsules a performer's bones, and a hand's grip on the
    * prop holds the particle nearest the hand. Its rest is in world metres.
@@ -147,24 +172,22 @@ export interface IAutoMovieMotionHumanProp {
    * parts an act moves (a door's leaf, a trigger, a bowstring): its contacts
    * and colliders in its own frame with the parts moved. The performance reads
    * it at the travels the drives and tracks give at a second
-   * (`AutoMovieMotionHumanPerformance.state`), so a hand reaching a handle after the door was
-   * opened goes to where the handle is. A rigid object's model adapter can also
-   * expose this reader.
+   * (`AutoMovieMotionHumanPerformance.state`), so a hand reaching a handle
+   * after the door was opened goes to where the handle is. A rigid object's
+   * model adapter can also expose this reader.
    *
    * @param state Travel by articulation id, in each articulation's own unit; an
    *   articulation left out stays at rest.
    * @returns The posed contacts and colliders.
    * @throws {Error} When a travel lies outside its articulation's range.
    */
-  articulate?(
-    state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPosed;
+  articulate?: IAutoMovieMotionHumanProp.IArticulate;
 
   /**
    * An explicit single-contact reader at absolute articulation travels in prop
-   * space. `AutoMovieMotionHumanObject.articulateSite` also resolves projections prepared by
-   * its articulation adapter. Undefined leaves the contact to the full
-   * articulation callback.
+   * space. `AutoMovieMotionHumanObject.articulateSite` also resolves
+   * projections prepared by its articulation adapter. Undefined leaves the
+   * contact to the full articulation callback.
    */
   articulateSite?(
     id: string,
@@ -181,8 +204,8 @@ export interface IAutoMovieMotionHumanProp {
 
   /**
    * The prop's physical data as its model declares it: its mass, which a hit it
-   * delivers in flight carries, and the contact data its flights read
-   * (`HumanPropFlight`). Absent when the model declares none.
+   * delivers in flight carries, and the contact data its flights read. Absent
+   * when the model declares none.
    */
   body?: IAutoMovieBody;
 
@@ -243,6 +266,21 @@ export namespace IAutoMovieMotionHumanProp {
     offset: IAutoMovieRigidTransform;
   }
 
+  /** A rigid prop held in a performer's hand from the film's start. */
+  export interface IHeld {
+    /** The holding performer's subject id. */
+    subject: string;
+
+    /** The holding hand. */
+    side: AutoMovieHumanSide;
+
+    /** The affordance the hand grips, by id. */
+    site: string;
+
+    /** The grip kind; the affordance's own when absent. */
+    grip?: AutoMovieGripKind;
+  }
+
   /** A rigid prop's initial frame relative to a named socket on another prop. */
   export interface IMounted {
     /** Subject id of the prop carrying the socket. */
@@ -258,9 +296,22 @@ export namespace IAutoMovieMotionHumanProp {
     offset: IAutoMovieRigidTransform;
   }
 
+  /** An articulation provider and its own narrow projection, when supplied. */
+  export interface IArticulate {
+    (state: Readonly<Record<string, number>>): IPosed;
+
+    /** A contact projection that belongs to this provider. */
+    readonly site?: IAutoMovieMotionHumanProp["articulateSite"];
+  }
+
   /** A prop posed in its own frame. */
   export interface IPosed {
-    /** Its contacts, with the moved parts' contacts moved. */
+    /**
+     * Its contacts, with the moved parts' contacts moved: the prop's own
+     * `affordances` at the same places, each contact at its rest place with
+     * its id kept, so a reader finds a contact's place once at the rest list
+     * and reads that place at each state.
+     */
     affordances: readonly IAutoMovieAffordance[];
 
     /**
@@ -288,15 +339,23 @@ export namespace IAutoMovieMotionHumanProp {
      * The travel at a second of the track, in the articulation's own unit.
      * Pure.
      *
-     * @param seconds Seconds since the track's start.
+     * @param t Seconds since the track's start.
      * @returns The travel.
      */
-    travel(seconds: number): number;
+    travel(t: number): number;
 
     /**
      * Seconds the track lasts; its last travel holds after. Endless when
      * absent.
      */
     duration?: number;
+  }
+
+  /** The `points` of `IAutoMovieMotionHumanProp`. */
+  export interface IPointsEntry {
+    /** Named contact point in the PROP-LOCAL frame, metres. */
+    point: IAutoMovieVector3;
+    /** Outward unit contact normal in the PROP-LOCAL frame. */
+    normal: IAutoMovieVector3;
   }
 }

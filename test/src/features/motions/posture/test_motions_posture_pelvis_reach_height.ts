@@ -1,22 +1,21 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanFrame
-} from "../../../../../packages/motions/src/posture/internal/HumanFrame";
-import {
-  hipJoints
-} from "../../../../../packages/motions/src/posture/internal/hipJoints";
-import {
-  pelvisReachHeight
-} from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHipJoints } from "../../../../../packages/motions/src/posture/internal/hipJoints";
+import { preparePelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";
+import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /** Rounding of a short forward-kinematics chain and one square root, metres. */
 const ROUNDING: number = 1e-9;
@@ -37,31 +36,40 @@ const ROUNDING: number = 1e-9;
  *    joint comes down to exactly the reach above it.
  * 3. With it 0.3 m ahead of its hip: the hip lies at √(reach² − 0.3²) above it.
  * 4. With it farther ahead than the reach: the height is the one asked.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines root-height correction only for geometrically reachable ankles under near-straight leg length.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads a posed rig with no ankle, a vertical ankle, a 0.3 m forward ankle and a horizontally unreachable one.
+ * @evidence contracts/development/testing.md#independent-expectations Pythagoras gives vertical reach √(reach² − 0.3²), while directly below uses the full specified reach and an out-of-range horizontal offset leaves height unchanged.
  */
 export async function test_motions_posture_pelvis_reach_height(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const hipJoints = prepareHipJoints(body);
+  const reachHeight = preparePelvisReachHeight(body);
   const hips: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0 };
   const reach: number =
-    pelvisReachHeight.STRAIGHT * (body.measure.thigh + body.measure.shank);
-  const hip = (height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
-    hipJoints(
-      body,
+    PELVIS_REACH_STRAIGHT * (body.measure.thigh + body.measure.shank);
+  function hip(height: number): Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    return hipJoints(
       AutoMovieEngineVector3.subtract(
         { ...hips, y: height },
-        AutoMovieEngineQuaternion.rotateVector(HumanFrame.turn(0), body.rest.get("hips")!),
+        AutoMovieEngineQuaternion.rotateVector(
+          humanFrameTurn(0),
+          body.rest[AutoMovieEngineBoneIndex.hips]!,
+        ),
       ),
-      HumanFrame.turn(0),
+      humanFrameTurn(0),
     );
+  }
   const under: IAutoMovieVector3 = { ...hip(0.95).left, y: 0 };
 
   // 1. No ankle.
   TestValidator.predicate(
     "no ankle, the asked height",
-    pelvisReachHeight(body, hips, 0, {}) === 0.95,
+    reachHeight(hips, 0, {}) === 0.95,
   );
 
   // 2. Straight under.
-  const down: number = pelvisReachHeight(body, hips, 0, { left: under });
+  const down: number = reachHeight(hips, 0, { left: under });
   TestValidator.predicate(
     "the hip at the leg's reach above the ankle",
     nclose(hip(down).left.y, reach, ROUNDING),
@@ -72,7 +80,7 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   TestValidator.predicate(
     "the hip by Pythagoras above an ankle ahead",
     nclose(
-      hip(pelvisReachHeight(body, hips, 0, { left: ahead })).left.y,
+      hip(reachHeight(hips, 0, { left: ahead })).left.y,
       Math.sqrt(reach * reach - 0.09),
       ROUNDING,
     ),
@@ -81,7 +89,7 @@ export async function test_motions_posture_pelvis_reach_height(): Promise<void> 
   // 4. Out of reach.
   TestValidator.predicate(
     "an ankle out of reach lowers nothing",
-    pelvisReachHeight(body, hips, 0, {
+    reachHeight(hips, 0, {
       left: { ...under, z: under.z + reach + 0.1 },
     }) === 0.95,
   );

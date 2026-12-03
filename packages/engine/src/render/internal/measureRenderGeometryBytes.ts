@@ -5,7 +5,7 @@ import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
-import { compareRenderIds } from "./compareRenderIds";
+import { AutoMovieEngineRenderTarget } from "../AutoMovieEngineRenderTarget";
 
 /*
  * The render inventory's geometry memory phase: the resident buffer bytes of
@@ -21,40 +21,12 @@ import { compareRenderIds } from "./compareRenderIds";
  * `geometryBytes` row.
  * Returns: The geometry bytes of the frame.
  */
-export function measureRenderGeometryBytes(props: {
-  /*
-   * Ground and simulated buffer bytes the earlier phases counted.
-   */
-  base: number;
-
-  /*
-   * The subject's models by id.
-   */
-  byId: ReadonlyMap<string, IAutoMovieModel>;
-
-  /*
-   * Ids of the models the population phase drew.
-   */
-  drawnModels: ReadonlySet<string>;
-
-  /*
-   * Ids of the drawn models it flattened into one buffer.
-   */
-  flattenedModels: ReadonlySet<string>;
-
-  /*
-   * Each drawn model's cost record; this phase adds the padding bytes.
-   */
-  costs: ReadonlyMap<string, IAutoMovieRenderModelCost>;
-
-  /*
-   * Appends one owner row.
-   */
-  add: IAutoMovieMeasureRenderSimulation.IProps["add"];
-}): number {
+export function measureRenderGeometryBytes(
+  props: IMeasureRenderGeometryBytesProps,
+): number {
   const { byId, costs, add }: typeof props = props;
   let geometryBytes: number = props.base;
-  for (const id of [...props.drawnModels].sort(compareRenderIds)) {
+  for (const id of [...props.drawnModels].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds)) {
     const cost: IAutoMovieRenderModelCost = costs.get(id)!;
     if (props.flattenedModels.has(id)) {
       // Flattening mixed RGB/bare parts gives every vertex a white-default RGB
@@ -95,4 +67,36 @@ export function measureRenderGeometryBytes(props: {
     add(`model:${id}`, `models["${id}"]`, "geometryBytes", cost.geometryBytes);
   }
   return geometryBytes;
+}
+
+interface IMeasureRenderGeometryBytesProps {
+  /*
+   * Ground and simulated buffer bytes the earlier phases counted.
+   */
+  base: number;
+
+  /*
+   * The subject's models by id.
+   */
+  byId: ReadonlyMap<string, IAutoMovieModel>;
+
+  /*
+   * Ids of the models the population phase drew.
+   */
+  drawnModels: ReadonlySet<string>;
+
+  /*
+   * Ids of the drawn models it flattened into one buffer.
+   */
+  flattenedModels: ReadonlySet<string>;
+
+  /*
+   * Each drawn model's cost record; this phase adds the padding bytes.
+   */
+  costs: ReadonlyMap<string, IAutoMovieRenderModelCost>;
+
+  /*
+   * Appends one owner row.
+   */
+  add: IAutoMovieMeasureRenderSimulation.IProps["add"];
 }

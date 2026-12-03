@@ -17,32 +17,32 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * - **Laplacian coordinates.** Each point's offset from the inverse-distance
  *   weighted mean of its neighbours, excluding bone edges so deformation does
  *   not oppose the bone lengths being changed (Ho et al. 2010, equation 3 and
- *   section 5.1; `HumanInteractionMeshLaplacian`).
+ *   section 5.1).
  * - **Solve.** `min sum_i |L(p)_i - d_i|^2 / 2` subject to each bone's length and
  *   each contact's pairing, by the l1 exact penalty's sequential convex
  *   optimisation with a trust region and a steered penalty
- *   (`HumanSequentialConvex`; Nocedal and Wright 2006, "Numerical
+ *   (Nocedal and Wright 2006, "Numerical
  *   Optimization", 2nd ed., sections 17.2 and 18.5; Byrd, Nocedal and Waltz
  *   2008): each convex model linearizes a bone `|p_i - p_j| = l` along its
  *   current direction and holds the Laplacian's quadratic exactly, solved by
  *   `HumanQuadraticProgram` within the region; a step is taken only where the
  *   merit falls, so a large change of proportions is approached in steps the
  *   linearization holds over.
- * - **Sides.** Each tetrahedron not flat on the key pose keeps its orientation
- *   (`HumanInteractionMeshSide`), an inequality on its signed volume linearised
- *   as a hard row in each model: a point that crossed the face across from it
- *   would have passed through the bodies the mesh spans, the interpenetration
- *   the paper's mesh is built to reduce. The strictly positive determinant is
- *   the nonlinear solve's domain: a trial outside it has infinite merit and is
- *   rejected by the trust region, as an inversion barrier excludes flips
- *   (Schueller et al. 2013, "Locally Injective Mappings", section 3).
+ * - **Sides.** Each tetrahedron not flat on the key pose keeps its orientation,
+ * an inequality on its signed volume linearised   as a hard row in each model:
+ * a point that crossed the face across from it   would have passed through the
+ * bodies the mesh spans, the interpenetration   the paper's mesh is built to
+ * reduce. The strictly positive determinant is   the nonlinear solve's domain:
+ * a trial outside it has infinite merit and is   rejected by the trust region,
+ * as an inversion barrier excludes flips   (Schueller et al. 2013, "Locally
+ * Injective Mappings", section 3).
  *
  * Ho et al.'s full text (author upload:
  * https://www.researchgate.net/publication/220183715_Spatial_Relationship_Preserving_Character_Motion_Adaptation)
  * uses collision constraints on bounding volumes during iterative morphing.
  * This key-pose adaptation instead keeps every recorded tetrahedron's
  * orientation as a hard domain, with the physical contact accuracy of the
- * whole-body fit (`HumanBodyFitMerit.TOLERANCE`), stricter than 10 mm bone and
+ * whole-body fit, stricter than 10 mm bone and
  * contact acceptance.
  */
 export namespace IAutoMovieMotionHumanInteractionMesh {

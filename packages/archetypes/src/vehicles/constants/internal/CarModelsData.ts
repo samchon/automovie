@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../../core";
+import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../AutoMovieArchetypeCar";
 
 export namespace CarModelsData {
@@ -31,19 +31,21 @@ export namespace CarModelsData {
   /*
    * A tyre's outer diameter from its size (`AutoMovieArchetypeUnits.tyre`).
    */
-  export const tyre: typeof AutoMovieArchetypeUnits.tyre = AutoMovieArchetypeUnits.tyre;
+  export const tyre: typeof AutoMovieArchetypeUnits.tyre =
+    AutoMovieArchetypeUnits.tyre;
 
   /*
    * The Jazz's body, every grade's but the Crosstar's: 4089 x 1694 x 1526 mm on a
    * 2517 mm wheelbase.
    */
-  export const JAZZ: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>> =
-    {
-      length: 4.089,
-      width: 1.694,
-      height: 1.526,
-      wheelbase: 2.517,
-    };
+  export const JAZZ: Readonly<
+    Partial<Record<AutoMovieArchetypeCar.Dimension, number>>
+  > = {
+    length: 4.089,
+    width: 1.694,
+    height: 1.526,
+    wheelbase: 2.517,
+  };
 
   /*
    * The Civic's body, every grade's: 4560 x 1802 x 1408 mm on a 2734 mm

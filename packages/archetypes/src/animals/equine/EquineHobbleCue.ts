@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../AutoMovieArchetypeEqu
 export namespace EquineHobbleCue {
   /** Hops forward in a fore hobble. */
   export interface IHops extends AutoMovieArchetypeEquineStanceCue.IPhases {
-    /** Discriminator. */
+    /** Selects this row: hops in a fore hobble. */
     kind: "hops";
 
     /** How many hops, a whole number from one. */

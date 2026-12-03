@@ -1,72 +1,72 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionLinearSpeedBound,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  MotionKeyFraction,
+  type IMotionKeyFraction,
+} from "../math/internal/motionKeyFraction";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { prepareMotionTravel } from "./internal/prepareMotionTravel";
+import { prepareSphereImpact } from "./internal/prepareSphereImpact";
+
 /**
- * Motion bounds of closed-form motion curves and the conservative-advancement
- * time of impact they give.
+ * Travel bounds for motion curves and continuous sphere contact queries.
  *
- * The method is conservative advancement (Mirtich 1996, "Impulse-based Dynamic
- * Simulation of Rigid Body Systems", PhD thesis, UC Berkeley, ch. 3; Zhang,
- * Redon, Lee & Kim 2007, "Continuous Collision Detection for Articulated Models
- * Using Taylor Models and Temporal Culling", SIGGRAPH; Tang, Kim & Manocha
- * 2009, "C2A: Controlled Conservative Advancement", ICRA): two shapes read
- * apart by a distance `d` at a time `t` cannot meet before the gap could close,
- * so when their closing speed is bounded by `V` nothing is read before `t + d /
- * V`. The loop of `timeOfImpact` is ported from the Flexible Collision
- * Library's shape-shape `conservativeAdvancement`
- * (flexible-collision-library/fcl, BSD-3-Clause, Copyright (c) 2011-2014 Willow
- * Garage, Inc. and (c) 2014-2016 Open Source Robotics Foundation,
- * `include/fcl/narrowphase/detail/conservative_advancement_func_matrix-inl.h`,
- * commit ae86ecde788086110f8a4cea54ae1949df8a21d3): read the distance, stop at
- * a contact, advance by the distance over the motion bound, stop below the time
- * resolution or past the motion's end.
- *
- * The bound on the closing speed comes from the curves' derivatives, computed
- * once when the motion is prepared and read in closed form after. A polynomial
- * curve segment in Bernstein (Bezier) form has a derivative that is again a
- * Bezier curve, with control points `n (P[i+1] - P[i]) / h` over a segment of
- * duration `h` (Farin 2002, "Curves and Surfaces for CAGD", 5th ed., §5.3), and
- * every point of a Bezier curve lies in the convex hull of its control points
- * (Farin 2002, §4.2), so the greatest of those control points' norms bounds the
- * speed over the whole segment. A cubic Hermite segment's Bezier points are its
- * ends and the ends moved by a third of their tangents (Farin 2002, §7.5); a
- * quintic Hermite segment's follow from its ends' values, velocities and
- * accelerations the same way. A point carried by an articulated chain moves no
- * faster than its root plus each joint's rate times the point's lever arm from
- * that joint (the articulated motion bound of Zhang et al. 2007).
+ * Conservative advancement uses a lower separation bound and an upper
+ * material travel bound. The point-time query and occurrence proof determine
+ * when that advancement has reached a physical contact.
  */
 export namespace AutoMovieEngineMotionBound {
-  /**
-   * A speed bound prepared over a motion's knots: the bound integrated in
-   * closed form, read by the travel between two times and by the
-   * conservative-advancement step.
-   */
+  /** A material speed certificate prepared over adjacent spans. */
   export interface IPrepared {
-    /**
-     * The knot times, seconds, strictly increasing, the caller's own array
-     * borrowed.
-     */
-    readonly times: readonly number[];
+    readonly interval: IAutoMovieMotionInterval;
 
-    /**
-     * An upper bound on how far any point the bound covers moves between two
-     * times, in the speeds' length unit: the speed bound integrated from `from`
-     * to `to`. Times outside the knots are clamped to them.
-     *
-     * @param from The earlier time, seconds.
-     * @param to The later time, seconds.
-     * @returns The bound, not negative; zero when `to` is not after `from`.
-     */
-    travel(from: number, to: number): number;
+    /** Binds one requested window against this certificate's coverage. */
+    prepareWindow(
+      interval: IAutoMovieMotionInterval,
+    ):
+      | IAutoMovieMotionPreparationSuccess<IWindow>
+      | IAutoMovieEngineRefusal<"coverage">;
+  }
 
+  /** Travel operations on a closed covered window. */
+  export interface IWindow {
+    readonly interval: IAutoMovieMotionInterval;
+    /** Maximum material speed on this window, metres per second. */
+    readonly speed: number;
+    /** Upper travel in metres over an ordered subspan within this window. */
+    travel(start: number, end: number): number | undefined;
     /**
-     * The earliest time a gap read at `from` can close (Mirtich 1996): the
-     * least `t` at which the speed bound integrated from `from` reaches `gap`.
-     *
-     * @param from The time the gap was read, seconds.
-     * @param gap The gap read, in the speeds' length unit; zero, negative or
-     *   NaN certifies nothing and returns `from`.
-     * @returns The time, seconds, at least `from`; `Infinity` when the gap
-     *   cannot close before the last knot.
+     * The exhaustion second rounded toward the clear side. Infinity proves
+     * strict shortfall by the terminal knot. Undefined indicates missing
+     * coverage or a positive step smaller than one representable second.
      */
-    advance(from: number, gap: number): number;
+    advance(t: number, gap: number): number | undefined;
+  }
+
+  /** Queries on one bound geometry and world path pair. */
+  export interface IImpact
+    extends IAutoMovieResolveContactEvents.IContinuousRead {
+    /** Reads a signed sample on the pair's closed coverage. */
+    sample(
+      t: number,
+    ): IAutoMovieResolveContactEvents.IContinuousSample | undefined;
+  }
+
+  /** Fixed geometry ready to bind each collider's world motion law. */
+  export interface IImpactBinding {
+    preparePaths(
+      a: IAutoMovieResolveContactEvents.IContinuousPath,
+      b: IAutoMovieResolveContactEvents.IContinuousPath,
+    ):
+      | IAutoMovieMotionPreparationSuccess<IImpact>
+      | IAutoMovieEngineRefusal<"coverage" | "path">;
   }
 
   /**
@@ -162,170 +162,113 @@ export namespace AutoMovieEngineMotionBound {
   }
 
   /**
-   * An upper bound on the speed of a point carried by an articulated chain: the
-   * root's speed bound plus, for each joint, its rate bound times the point's
-   * lever arm from it (the articulated motion bound of Zhang et al. 2007).
+   * Bounds a point's speed using the root speed and aligned joint rates and levers.
    *
-   * @param root The bound on the speed of the chain's root at the point, length
-   *   units per second, not negative.
-   * @param rates Each joint's angular rate bound, radians per second, not
-   *   negative.
-   * @param levers Each joint's lever arm to the point, the greatest distance
-   *   from the joint's centre to any point covered, length units, in the order
-   *   of `rates`.
-   * @returns The bound, length units per second.
+   * Uses the translation and angular lever terms from FCL ae86ecde7880,
+   * BSD-3-Clause, tbv_motion_bound_visitor-inl.h. Units are metres and seconds.
+   * Returns undefined when the terms cannot certify a finite upper speed.
    */
   export function chainSpeed(
     root: number,
     rates: readonly number[],
     levers: readonly number[],
-  ): number {
-    let speed: number = root;
-    for (let j: number = 0; j < rates.length; ++j)
-      speed += rates[j]! * levers[j]!;
-    return speed;
-  }
-
-  /**
-   * A speed bound prepared over a motion's knots, its integral summed once so
-   * every later travel and advance is read in closed form.
-   *
-   * @param times The knot times, seconds, at least two, strictly increasing;
-   *   borrowed, so the caller must not change them.
-   * @param speeds Each interval's speed bound, length units per second, finite
-   *   and not negative, one per interval between neighbouring knots: for two
-   *   shapes, the sum of both shapes' bounds, as the Flexible Collision
-   *   Library's motion bound adds the two motions'.
-   * @returns The prepared bound.
-   */
-  export function prepare(
-    times: readonly number[],
-    speeds: readonly number[],
-  ): IPrepared {
-    const n: number = speeds.length;
-
-    // The bound integrated to each knot, summed once.
-    const prefix: Float64Array = new Float64Array(n + 1);
-    for (let k: number = 0; k < n; ++k) {
-      prefix[k + 1] = prefix[k]! + speeds[k]! * (times[k + 1]! - times[k]!);
+  ): number | undefined {
+    if (root < 0 || root === Infinity || rates.length !== levers.length)
+      return undefined;
+    let speed: IMotionKeyFraction = MotionKeyFraction.from(root);
+    for (const [i, rate] of rates.entries()) {
+      const lever: number = levers[i]!;
+      if (rate < 0 || lever < 0 || rate === Infinity || lever === Infinity)
+        return undefined;
+      speed = MotionKeyFraction.add(
+        speed,
+        MotionKeyFraction.multiply(
+          MotionKeyFraction.from(rate),
+          MotionKeyFraction.from(lever),
+        ),
+      );
     }
-
-    // The interval holding a time, by bisection over the knots.
-    const interval = (t: number): number => {
-      let lo: number = 0;
-      let hi: number = n - 1;
-      while (lo < hi) {
-        const mid: number = (lo + hi + 1) >> 1;
-        if (times[mid]! <= t) lo = mid;
-        else hi = mid - 1;
-      }
-      return lo;
-    };
-
-    // The bound integrated from the first knot to a time, clamped to the
-    // knots.
-    const integral = (t: number): number => {
-      if (t <= times[0]!) return 0;
-      if (t >= times[n]!) return prefix[n]!;
-      const k: number = interval(t);
-      return prefix[k]! + speeds[k]! * (t - times[k]!);
-    };
-    return {
-      times,
-      travel: (from: number, to: number): number =>
-        to > from ? Math.max(0, integral(to) - integral(from)) : 0,
-      advance: (from: number, gap: number): number => {
-        if (!(gap > 0)) return from;
-        const goal: number = integral(from) + gap;
-        if (goal >= prefix[n]!) return Infinity;
-
-        // The first knot whose integral reaches the goal ends the interval
-        // the gap closes in; within it the bound is constant.
-        let lo: number = 0;
-        let hi: number = n;
-        while (lo < hi) {
-          const mid: number = (lo + hi) >> 1;
-          if (prefix[mid + 1]! < goal) lo = mid + 1;
-          else hi = mid;
-        }
-        const at: number = times[lo]! + (goal - prefix[lo]!) / speeds[lo]!;
-        return Math.max(from, at);
-      },
-    };
+    const upper: number = MotionKeyFraction.round(speed, 1);
+    return upper < Infinity ? upper : undefined;
   }
 
-  /**
-   * The first index of a grid of instants a gap read at instant `at` does not
-   * certify (Mirtich 1996): the least index whose time is not before the
-   * prepared bound's `advance`, so every instant between is left unread.
-   *
-   * @param bound The prepared bound.
-   * @param grid The grid's instants, seconds, increasing.
-   * @param at The index of the instant read.
-   * @param gap The gap read there, in the bound's length unit.
-   * @returns The index, in `(at, grid.length]`; `grid.length` when every later
-   *   instant is certified.
-   */
+  /** Prepares the covered integral of adjacent nonnegative speed bounds. */
+  export function prepare(
+    bounds: readonly IAutoMovieMotionLinearSpeedBound[],
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPrepared>
+    | IAutoMovieEngineRefusal<"coverage"> {
+    return prepareMotionTravel(bounds);
+  }
+
+  /** Finds the first subsequent grid index a covered gap cannot skip. */
   export function nextGrid(
-    bound: IPrepared,
+    bound: IWindow,
     grid: readonly number[],
     at: number,
     gap: number,
   ): number {
-    const until: number = bound.advance(grid[at]!, gap);
-    if (until === Infinity) return grid.length;
+    const until: number | undefined = bound.advance(grid[at]!, gap);
+    if (until === undefined) return at + 1;
     let lo: number = at + 1;
     let hi: number = grid.length;
     while (lo < hi) {
-      const mid: number = (lo + hi) >> 1;
-      if (grid[mid]! < until) lo = mid + 1;
+      const mid: number = lo + Math.floor((hi - lo) / 2);
+      if (grid[mid]! <= bound.interval.end && grid[mid]! < until) lo = mid + 1;
       else hi = mid;
     }
     return lo;
   }
 
   /**
-   * The time of impact of two moving shapes by conservative advancement, the
-   * loop of the Flexible Collision Library's shape-shape
-   * `conservativeAdvancement`: read the separation, report a contact at once,
-   * advance to the earliest time the gap can close, and stop once the advance
-   * is no longer than the time resolution or the motion ends.
+   * Binds a pair of sphere colliders for continuous world contact queries.
    *
-   * @param separation The shapes' separation at a time, in the bound's length
-   *   unit, zero or negative in contact: the caller's distance query (GJK or
-   *   the shape pair distance) at that time's poses.
-   * @param bound The prepared bound on the two shapes' closing speed.
-   * @param from The start of the search, seconds.
-   * @param to The end of the search, seconds, after `from`.
-   * @param resolution The time resolution, seconds, positive: the caller's
-   *   frame period or contact-time requirement.
-   * @returns The time of impact, seconds, in `[from, to]`; `Infinity` when the
-   *   shapes stay apart until `to`.
+   * Affine paths prove occurrence, earliest time and classification by their
+   * relative sphere cast. Covered rigid paths use conservative advancement.
    */
   export function timeOfImpact(
-    separation: (seconds: number) => number,
-    bound: IPrepared,
-    from: number,
-    to: number,
-    resolution: number,
-  ): number {
-    let t: number = from;
-    for (;;) {
-      const d: number = separation(t);
-      if (!(d > 0)) return t;
-      const next: number = bound.advance(t, d);
-      if (next - t <= resolution) return t;
-      if (next >= to) return Infinity;
-      t = next;
+    a: IAutoMoviePhysicalShape,
+    b: IAutoMoviePhysicalShape,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IImpactBinding>
+    | IAutoMovieEngineRefusal<"pair"> {
+    function refuse(
+      axis: string,
+      value: number,
+    ): IAutoMovieEngineRefusal<"pair"> {
+      return {
+        success: false,
+        type: "pair",
+        axis,
+        value,
+        feasible: null,
+        fix: "Supply two finite positive-radius spheres with finite local centers.",
+      };
     }
+    function finite(p: IAutoMovieVector3): boolean {
+      return (
+        Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)
+      );
+    }
+    if (a.kind !== "sphere") return refuse("a.kind", 0);
+    if (b.kind !== "sphere") return refuse("b.kind", 1);
+    if (a.radius <= 0 || a.radius === Infinity)
+      return refuse("a.radius", a.radius);
+    if (b.radius <= 0 || b.radius === Infinity)
+      return refuse("b.radius", b.radius);
+    if (!finite(a.transform.position)) return refuse("a.transform.position", 0);
+    if (!finite(b.transform.position)) return refuse("b.transform.position", 1);
+    return { success: true, value: prepareSphereImpact(a, b) };
   }
 }
 
 /*
  * A coordinate vector plus another scaled: `a + s b`, componentwise.
  */
-const combine = (
+function combine(
   a: readonly number[],
   b: readonly number[],
   s: number,
-): number[] => a.map((value: number, d: number): number => value + s * b[d]!);
+): number[] {
+  return a.map((value: number, d: number): number => value + s * b[d]!);
+}

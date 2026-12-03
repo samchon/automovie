@@ -1,12 +1,14 @@
+import type { IAutoMovieBuildup } from "../buildup/IAutoMovieBuildup";
 import type { AutoMovieInspectionShade } from "./AutoMovieInspectionShade";
-import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
+import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest";
 
 /**
  * One still of a capture, as data planned before anything is drawn: fixed by
  * its selection, its time, its view and its pass, which is how
- * `.agents/skills/visual-debugging/capture.md` defines a cell.
+ * `.agents/skills/visual-debugging/capture.md` defines a cell, and by its
+ * build-up stage when the plan draws stages.
  *
  * A host's draw function receives it and draws `request` through `view` at
  * `time.seconds`; the capture names, captions, records and compares it.
@@ -20,7 +22,7 @@ export interface IAutoMovieCaptureCell {
 
   /**
    * File stem of the still, unique in the plan and stable for the same fixing
-   * values: the time, the view, the pass and a swept selection.
+   * values: the time, the view, the pass, a swept selection and a stage.
    */
   name: string;
 
@@ -37,8 +39,16 @@ export interface IAutoMovieCaptureCell {
   pass: AutoMovieInspectionShade;
 
   /**
+   * The build-up stage whose completed state the still draws, present only when
+   * the plan draws stages.
+   */
+  stage?: IAutoMovieBuildup.IStage;
+
+  /**
    * The inspection request the still is drawn with, the plan's own with this
-   * cell's pass and selection.
+   * cell's pass and selection. A stage cell also hides every part absent at its
+   * stage and, under `stages=color` in a beauty or clay pass, colours each
+   * present part by the stage it entered.
    */
   request: IAutoMovieInspectionRequest;
 
@@ -51,7 +61,9 @@ export interface IAutoMovieCaptureCell {
   /**
    * Caption stamped on the still's sheet cell: the frame and second, the
    * instant's label, then whichever of view, pass and selection vary in the
-   * plan.
+   * plan, then the stage's label when the plan draws stages, followed under
+   * `stages=color` in a beauty or clay pass by the legend of the stages so far,
+   * each as its label and colour name.
    */
   caption: string;
 }

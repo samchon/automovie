@@ -10,7 +10,7 @@ import type {
  */
 export interface IAutoMovieRecoveryObservationTransported {
   /** An ordered and representable geometric chart was admitted. */
-  admitted: true;
+  success: true;
 
   /** Output row in the retained canonical phase. */
   row: IAutoMovieRecoveryTransportedObservationRow;

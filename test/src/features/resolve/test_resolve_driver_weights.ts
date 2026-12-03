@@ -12,43 +12,43 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 
-const node: (id: string) => IAutoMovieNode = (id: string): IAutoMovieNode => ({
-  id,
-  name: null,
-  parent: null,
-  kind: "mesh",
-  transform: {
-    translation: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  },
-  mesh: "m",
-  camera: null,
-  light: null,
-  skin: null,
-});
+function node(id: string): IAutoMovieNode {
+  return {
+    id,
+    name: null,
+    parent: null,
+    kind: "mesh",
+    transform: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: "m",
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
 
-const weightsChannel: (id: string) => IAutoMovieChannel = (
-  id: string,
-): IAutoMovieChannel => ({
-  kind: "node",
-  node: id,
-  path: "weights",
-});
+function weightsChannel(id: string): IAutoMovieChannel {
+  return {
+    kind: "node",
+    node: id,
+    path: "weights",
+  };
+}
 
-const driven: (
-  over: Partial<IAutoMovieDrivenDriver>,
-) => IAutoMovieDrivenDriver = (
-  over: Partial<IAutoMovieDrivenDriver>,
-): IAutoMovieDrivenDriver => ({
-  type: "driven",
-  output: weightsChannel("k"),
-  source: { kind: "pointer", pointer: "/in", valueType: "scalar" },
-  inRange: { from: 0, to: 1 },
-  outRange: { from: 0.6, to: 1 },
-  clamp: false,
-  ...over,
-});
+function driven(over: Partial<IAutoMovieDrivenDriver>): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: weightsChannel("k"),
+    source: { kind: "pointer", pointer: "/in", valueType: "scalar" },
+    inRange: { from: 0, to: 1 },
+    outRange: { from: 0.6, to: 1 },
+    clamp: false,
+    ...over,
+  };
+}
 
 /**
  * A driven scalar may create or replace singleton node weights, which
@@ -69,9 +69,7 @@ const driven: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs resolveDrivers and resolveFrame, observing scalar weights creation/replacement and refusal of narrowing a three-weight channel or writing one scalar into TRS.
  * @evidence contracts/development/testing.md#independent-expectations An absent source uses the authored input `from` endpoint, which maps to outRange.from=0.6; a width-one morph channel can carry that scalar while three-component scale cannot.
- * @evidence contracts/development/testing.md#distinguishing-cases Unsampled and sampled singleton weights are positive neighbors to existing three-weight and scale-output refusals; general curve mapping and dependency ordering belong to their driver tests.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_driver_weights entry directly executes portable value-driving and frame output semantics; it checks numerical morph weights without asserting rendered deformation.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: End-to-end: a driven driver writing `node:k:weights` with no sampled weights).
+ * @evidence contracts/development/common.md#meaningful-documentation An absent or scalar weights sample accepts the driven value through frame resolution. A three-morph sample and a transform channel reject the scalar write.
  */
 export function test_resolve_driver_weights(): void {
   // 1. unsampled weights: the driver creates the scalar channel and it folds

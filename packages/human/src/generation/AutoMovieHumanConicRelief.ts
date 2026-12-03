@@ -117,13 +117,13 @@ export namespace AutoMovieHumanConicRelief {
    */
   export function list(
     entries: readonly (
-      | IAutoMovieHumanConicRelief.Entry
-      | IAutoMovieHumanConicRelief.LegacyEntry
+      | IAutoMovieHumanConicRelief.IEntry
+      | IAutoMovieHumanConicRelief.ILegacyEntry
     )[],
   ): IAutoMovieLoftRelief[] {
     const out: IAutoMovieLoftRelief[] = [];
     for (const raw of entries) {
-      const entry: IAutoMovieHumanConicRelief.Entry = admitEntry(raw);
+      const entry: IAutoMovieHumanConicRelief.IEntry = admitEntry(raw);
       if (entry.type === "direct") {
         out.push(entry.net);
         continue;
@@ -164,8 +164,8 @@ export namespace AutoMovieHumanConicRelief {
  * twin exactly when it names the net it reflects.
  */
 function admitEntry(
-  entry: IAutoMovieHumanConicRelief.Entry | IAutoMovieHumanConicRelief.LegacyEntry,
-): IAutoMovieHumanConicRelief.Entry {
+  entry: IAutoMovieHumanConicRelief.IEntry | IAutoMovieHumanConicRelief.ILegacyEntry,
+): IAutoMovieHumanConicRelief.IEntry {
   if (entry.type !== undefined) return entry;
   return entry.twin === undefined
     ? { type: "direct", net: entry }

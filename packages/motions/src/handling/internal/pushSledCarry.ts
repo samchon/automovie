@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -53,14 +56,14 @@ export namespace pushSledCarry {
     arrived: IAutoMovieResolvedBone,
   ): (chest: IAutoMovieResolvedBone) => IFrame {
     const facing: number = heading(arrived.worldRotation);
+    // The turn about world up, the same axis at every chest.
+    const about: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     return (chest: IAutoMovieResolvedBone): IFrame => {
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
+      const turn: IAutoMovieQuaternion = about(
         heading(chest.worldRotation) - facing,
       );
-      const moved: (point: IAutoMovieVector3) => IAutoMovieVector3 = (
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 => {
+      function moved(point: IAutoMovieVector3): IAutoMovieVector3 {
         const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           chest.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -69,7 +72,7 @@ export namespace pushSledCarry {
           ),
         );
         return { x: carried.x, y: point.y, z: carried.z };
-      };
+      }
       return {
         hold: (hold: pushSledCarry.IHold): pushSledCarry.IHold => ({
           wrist: {
@@ -90,10 +93,13 @@ export namespace pushSledCarry {
  * Read a quaternion's world heading with the push's original +Z convention.
  */
 function heading(rotation: IAutoMovieQuaternion): number {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }

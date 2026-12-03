@@ -1,217 +1,267 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanLogRoll,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionManner } from "../../compose/internal/motionManner";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { knockdown } from "../../reaction/internal/knockdown";
-import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import "./lieDownPoses";
-import { logRollTurns } from "./logRollTurns";
-import { lyingTurn } from "./lyingTurn";
-import { LogRollData } from "./LogRollData";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
- * Log-roll across the floor. The lying body straightens into a log, legs
- * extended and arms overhead, and rolls about its long axis (`lyingTurn`)
- * toward the named side, half a turn per `HALF` seconds. It rolls without
- * slipping: the pelvis advances along that side by the arc of the trunk's
- * cross-section rolled, half the perimeter of the chest's ellipse (Ramanujan's
- * approximation) per half turn, and the root rests the lowest collision shape
- * on the floor at every second (`knockdown.rest`). A count gives the half
- * turns; a place gives as many as bring the pelvis nearest it, rounded to the
- * `end` position's parity. Naming both or neither, or a body not lying, is
- * refused.
+ * Log-roll across the floor. The lying body straightens into a log over the
+ * first half turn, legs extended and arms overhead, and rolls about its long
+ * axis (`AutoMovieMotionHumanPose.lying`) toward the named side, half a turn
+ * in about 0.7 s (`HALF`, provisional), varied by the performer's skill, style
+ * and seed. It rolls without slipping: the pelvis advances along
+ * that side by the arc of the trunk's cross-section rolled, half the perimeter
+ * of the chest's ellipse (Ramanujan's approximation) per half turn, and the
+ * lowest collider rests on the floor at every second
+ * (`AutoMovieMotionHumanPose.keys` with a support and a pivot). A count gives
+ * the half turns; a place gives as many as bring the pelvis nearest it,
+ * rounded to the `end` position's parity. Naming both or neither, a count
+ * below one, a place less than half a half turn along the side, or a body not
+ * lying, is refused.
+ *
+ * Events: `rolling` at the start, `rolled` and `settled` when the roll ends.
  */
-export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRoll> =
-  {
-    name: "logRoll",
-    interrupts: {
-      any: [{ window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 }],
-    },
-    plan: planLogRoll,
-  };
 
 /*
- * Log-roll across the floor. The lying body straightens into a log, legs
- * extended and arms overhead, and rolls about its long axis (`lyingTurn`)
- * toward the named side, half a turn per `HALF` seconds. It rolls without
- * slipping: the pelvis advances along that side by the arc of the trunk's
- * cross-section rolled, half the perimeter of the chest's ellipse (Ramanujan's
- * approximation) per half turn, and the root rests the lowest collision shape
- * on the floor at every second (`knockdown.rest`). A count gives the half
- * turns; a place gives as many as bring the pelvis nearest it, rounded to the
- * `end` position's parity. Naming both or neither, or a body not lying, is
- * refused.
+ * Seconds of each half turn, read at the performer's skill and scattered per
+ * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
  */
-function planLogRoll(
+const HALF: IAutoMovieMotionHumanVariation.IRange = {
+  key: "logRoll.half",
+  novice: 0.7,
+  elite: 0.7,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the duration of a lying adult's half log roll, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
+
+/*
+ * The straight log: legs extended, arms overhead along the long axis,
+ * provisional angles, missing: the joint angles of a log roll's straight
+ * body.
+ */
+const LOG: IAutoMovieMotionHumanPosture["joints"] = {
+  ...LIE_DOWN_POSES_POSES.supine.joints,
+  leftUpperLeg: [0, 3, 0],
+  rightUpperLeg: [0, 3, 0],
+  leftLowerLeg: [3, 0, 0],
+  rightLowerLeg: [3, 0, 0],
+  leftUpperArm: [160, 5, 0],
+  rightUpperArm: [160, 5, 0],
+  leftLowerArm: [10, 0, 0],
+  rightLowerArm: [10, 0, 0],
+};
+
+/*
+ * A log roll's act: the half turns' keys over the lying base, the log formed
+ * by the first, the pelvis carried along the side rolled toward and the body
+ * resting on the floor.
+ * Parameter context: The authored side, count or place, end and manner.
+ * Returns: The act.
+ * When the body is not lying, the count and the place are both or neither
+ * given, the count is below one, or the place is too near.
+ */
+export function logRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
-): IAutoMovieMotionHumanActionPlan {
-  const p: IAutoMovieMotionHumanLogRoll = context.params;
-  const body: IAutoMovieMotionHumanBody = context.body;
+): IAutoMovieMotionHumanPrepared {
   if (context.entry.base.kind !== "lying")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "toward",
-      value: p.toward,
+      value: context.params.toward,
       reason: "a log roll starts lying",
       fix: "lie down first",
     });
-  if ((p.halfTurns === undefined) === (p.to === undefined))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "halfTurns",
-      value: p.halfTurns ?? "none",
-      reason: `a log roll names ${p.to === undefined ? "neither" : "both"} a count of half turns and a place`,
-      fix: "give either the half turns or the place",
-    });
+  const p: IAutoMovieMotionHumanLogRoll = admit(context.params);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: lyingTurn.ITurn = lyingTurn(entry);
+  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(entry);
   const sign: number = p.toward === "left" ? 1 : -1;
-  // The body's left when supine; turning positive rolls the body toward it.
-  const left: IAutoMovieVector3 = {
-    x: Math.cos((from.yaw * Math.PI) / 180),
+  // The side rolled toward, level: the supine body's left, turned by the
+  // heading, for a positive turn.
+  const radians: number = (from.yaw * Math.PI) / 180;
+  const travel: IAutoMovieVector3 = {
+    x: sign * Math.cos(radians),
     y: 0,
-    z: -Math.sin((from.yaw * Math.PI) / 180),
+    z: -sign * Math.sin(radians),
   };
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(left, sign);
-  const step: number = logRollTurns.perimeter(body.measure) / 2;
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    entry.root,
-    AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), body.rest.get("hips")!),
+  // Half the chest's cross-section perimeter, the arc a half turn rolls.
+  const step: number =
+    AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(
+      context.body.measure.chestBreadth / 2,
+      context.body.measure.chestDepth / 2,
+    ) / 2;
+  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+    target: { type: "link", link: "hips" },
+  })(0).position;
+  const halves: number = count(p, from.turn, step, pelvis, travel);
+  const instants: string[] = Array.from(
+    { length: halves - 1 },
+    (_: unknown, k: number): string => `half${k + 1}`,
   );
-  const halves: number = logRollTurns.count(p, from.turn, step, hips, travel);
-  const target: number = from.turn + sign * 180 * halves;
-  const clock: IAutoMovieMotionClock = motionManner.time(
-    motionClock.sequence([
-      { name: "rolling", seconds: LogRollData.HALF * halves },
-      { name: "rolled", seconds: 0 },
-      { name: "settled", seconds: 0 },
-    ]),
-    motionManner(context, p.manner),
-    { holds: ["settled"] },
-  );
-  const progress: ReturnType<typeof motionClock.prepare> =
-    motionClock.prepare(clock, "rolling", "rolled");
-  const straighten: (w: number) => IAutoMovieMotionHumanPosture["joints"] =
-    prepareHumanShapeBlend(entry.joints, LogRollData.LOG);
-  const rest: ReturnType<typeof knockdown.prepareRest> =
-    knockdown.prepareRest(body);
-  const straight: IAutoMovieMotionHumanPosture["joints"] = straighten(1);
-  const rolledSupport: ReturnType<typeof stuntFallPose.prepareSupport> =
-    stuntFallPose.prepareSupport(body, {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: straight,
-      limbs: {},
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      ...(p.manner === undefined ? {} : { manner: p.manner }),
+      phases: [
+        { name: "rolling", length: { type: "range", range: HALF } },
+        ...instants.map(
+          (name: string): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+            name,
+            length: { type: "range", range: HALF },
+            event: false,
+          }),
+        ),
+        { name: "rolled", length: 0 },
+        { name: "settled", length: 0, still: true },
+      ],
     });
-  const at: (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ) => IAutoMovieMotionHumanPosture = (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanPosture => {
-    const u: number = progress.progress(seconds);
-    const turn: number = from.turn + (target - from.turn) * u;
-    const formed: boolean = u * halves >= 1;
-    const posture: IAutoMovieMotionHumanPosture = {
-      ...lyingTurn.tilt({ yaw: from.yaw, turn }),
-      root: { x: 0, y: 0, z: 0 },
-      // The log forms over the first half turn and is kept.
-      joints: formed ? straight : straighten(u * halves),
-      limbs: {},
-    };
-    const attitude: ReturnType<typeof humanPostureHeading> =
-      humanPostureHeading(posture);
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      attitude,
-      body.rest.get("hips")!,
-    );
-    const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      hips,
-      AutoMovieEngineVector3.scale(travel, (step * Math.abs(turn - from.turn)) / 180),
-    );
-    return {
-      ...posture,
-      root: {
-        x: pelvis.x - offset.x,
-        y: formed
-          ? -rolledSupport(
-              AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(attitude), {
-                x: 0,
-                y: 1,
-                z: 0,
-              }),
-            )
-          : rest(
-              posture,
-              prepareHumanPoseResolution(resolution),
-              projection ?? prepareHumanPostureProjection(body),
-            ),
-        z: pelvis.z - offset.z,
+  const keys: IAutoMovieMotionHumanPose.IKey<string>[] = Array.from(
+    { length: halves + 1 },
+    (_: unknown, k: number): IAutoMovieMotionHumanPose.IKey<string> => ({
+      time: k === 0 ? "rolling" : k === halves ? "rolled" : instants[k - 1]!,
+      lying: { yaw: from.yaw, turn: from.turn + sign * 180 * k },
+      posture: {
+        ...entry,
+        root: {
+          x: pelvis.x + travel.x * step * k,
+          y: entry.root.y,
+          z: pelvis.z + travel.z * step * k,
+        },
+        joints: k === 0 ? entry.joints : LOG,
+        limbs: {},
       },
-    };
-  };
-  const duration: number = clock.duration;
-  const rolling: IAutoMovieMotionHumanPrimitive = {
-    channels: [
-      "root",
-      "trunk",
-      "head",
-      "leftLeg",
-      "rightLeg",
-      "leftArm",
-      "rightArm",
-    ],
-    reads: [],
-    from: 0,
-    to: duration,
-    write: (
-      _: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture => at(seconds, resolution, projection),
-  };
-  // The contact parts have no side or chest; the trunk's window is the back's throughout.
-  const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    {
-      part: "back",
-      kind: "lie",
-      from: 0,
-      to: 1,
-      support: { kind: "ground" },
+    }),
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
     },
-  ];
-  const planned: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(duration, entry, contacts),
-      clock,
-      contact: "settled",
-      primitives: [rolling],
+    phases,
+    base: AutoMovieMotionHumanBase.lie(context, { phases }),
+    decisive: "rolled",
+    parts: [
+      AutoMovieMotionHumanPose.keys(context, {
+        phases,
+        keys,
+        channels: [
+          "root",
+          "trunk",
+          "head",
+          "leftLeg",
+          "rightLeg",
+          "leftArm",
+          "rightArm",
+        ],
+        support: { type: "surface", under: entry.root },
+        pivot: "hips",
+      }),
+    ],
+  });
+}
+
+/*
+ * The authored destination as one tagged variant: saved vocabulary
+ * parameters carry the count or the place without the tag.
+ */
+function admit(input: IRawInput): IAutoMovieMotionHumanLogRoll {
+  const { type, halfTurns, to, ...base }: IRawInput = input;
+  if (
+    halfTurns !== undefined &&
+    to === undefined &&
+    (type === undefined || type === "halfTurns")
+  )
+    return { ...base, type: "halfTurns", halfTurns };
+  if (
+    to !== undefined &&
+    halfTurns === undefined &&
+    (type === undefined || type === "to")
+  )
+    return { ...base, type: "to", to };
+  throw new AutoMovieMotionHumanRefusal({
+    kind: "parameter",
+    axis: "halfTurns",
+    value: halfTurns ?? "none",
+    reason:
+      halfTurns !== undefined && to !== undefined
+        ? "a log roll names both a count of half turns and a place"
+        : halfTurns === undefined && to === undefined
+          ? "a log roll names neither a count of half turns and a place"
+          : "the log roll's type disagrees with its destination",
+    fix: "give either the half turns or the place and use its matching type",
+  });
+}
+
+/*
+ * The half turns: the count, or as many as bring the pelvis nearest the
+ * place, rounded to the end's parity (a half turn flips the back and the
+ * front).
+ */
+function count(
+  p: IAutoMovieMotionHumanLogRoll,
+  turn: number,
+  step: number,
+  pelvis: IAutoMovieVector3,
+  travel: IAutoMovieVector3,
+): number {
+  if (p.type === "halfTurns") {
+    if (p.halfTurns < 1)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "halfTurns",
+        value: p.halfTurns,
+        reason: "a log roll turns one half turn or more",
+        fix: "give a count of at least one",
+      });
+    return p.halfTurns;
+  }
+  const along: number =
+    (p.to.x - pelvis.x) * travel.x + (p.to.z - pelvis.z) * travel.z;
+  if (along <= step / 2)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "to",
+      value: p.to,
+      reason: `the place lies ${(along * 1000).toFixed(0)} mm toward the side rolled to, less than half a half turn's ${((step / 2) * 1000).toFixed(0)} mm`,
+      fix: "name a place farther along the side rolled toward",
     });
-  return { ...planned, base: { kind: "lying" } };
+  const raw: number = Math.max(1, Math.round(along / step));
+  if (p.end === undefined) return raw;
+  const flips: boolean = (p.end === "supine") !== Math.abs(turn) < 90;
+  if ((raw % 2 === 1) === flips) return raw;
+  return raw - 1 >= 1 &&
+    Math.abs(along - (raw - 1) * step) <= Math.abs(along - (raw + 1) * step)
+    ? raw - 1
+    : raw + 1;
+}
+
+/*
+ * The parameters as authored or saved, the destination's tag optional.
+ */
+interface IRawInput extends Pick<
+  IAutoMovieMotionHumanLogRoll,
+  "toward" | "end" | "manner"
+> {
+  type?: string;
+  halfTurns?: number;
+  to?: IAutoMovieVector3;
 }

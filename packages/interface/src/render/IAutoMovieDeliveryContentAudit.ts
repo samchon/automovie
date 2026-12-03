@@ -1,4 +1,11 @@
 import type { IAutoMovieLoudnessIntent } from "../production/IAutoMovieLoudnessIntent";
+import type { IAutoMovieDeliveryContentAuditContentFinding } from "./IAutoMovieDeliveryContentAuditContentFinding";
+import type { IAutoMovieDeliveryContentAuditDecodedStream } from "./IAutoMovieDeliveryContentAuditDecodedStream";
+import type { IAutoMovieDeliveryContentAuditLoudnessFinding } from "./IAutoMovieDeliveryContentAuditLoudnessFinding";
+import type { IAutoMovieDeliveryContentAuditMissingStream } from "./IAutoMovieDeliveryContentAuditMissingStream";
+import type { IAutoMovieDeliveryContentAuditStreamFinding } from "./IAutoMovieDeliveryContentAuditStreamFinding";
+import type { IAutoMovieDeliveryContentAuditTruePeakFinding } from "./IAutoMovieDeliveryContentAuditTruePeakFinding";
+import type { IAutoMovieDeliveryContentAuditUncoveredStream } from "./IAutoMovieDeliveryContentAuditUncoveredStream";
 
 /** Timing and content evidence from decoding one hashed delivery artifact. */
 export namespace IAutoMovieDeliveryContentAudit {
@@ -74,23 +81,37 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The silence object of {@link IThresholds}. */
-  export type IThresholdsSilence = {
+  export interface IThresholdsSilence {
+    /** The shortest silence reported. */
     minimumDuration: ITimestamp;
+
+    /**
+     * The loudest amplitude, in [0, 1], still counted as quiet on every
+     * channel.
+     */
     maximumAmplitude: number;
-  };
+  }
 
   /** The frozen object of {@link IThresholds}. */
-  export type IThresholdsFrozen = {
+  export interface IThresholdsFrozen {
+    /** The shortest freeze reported. */
     minimumDuration: ITimestamp;
+
+    /** The largest mean picture change, in [0, 1], still counted as unchanged. */
     maximumMeanDifference: number;
-  };
+  }
 
   /** The black object of {@link IThresholds}. */
-  export type IThresholdsBlack = {
+  export interface IThresholdsBlack {
+    /** The shortest black interval reported. */
     minimumDuration: ITimestamp;
+
+    /** The share of the picture, in [0, 1], that must be dark. */
     minimumPictureRatio: number;
+
+    /** The darkness level, in [0, 1]: a pixel at or below it counts as dark. */
     maximumPixelThreshold: number;
-  };
+  }
 
   /**
    * Evidence from the host for the chosen stream. Continuity must be
@@ -98,35 +119,10 @@ export namespace IAutoMovieDeliveryContentAudit {
    * stream with incomplete evidence records the reason instead of supplying
    * inferred ends.
    */
-  export type Stream =
-    | { status: "missing" }
-    | { status: "uncovered"; reason: string }
-    | {
-        status: "decoded";
-        index: number;
-        start: ITimestamp;
-        end: ITimestamp;
-        continuous: boolean;
-        /** Decoded audio sample rate in Hz. Required for audio. */
-        sampleRate?: number;
-        /**
-         * Decoded audio samples after the end the container presents, all
-         * within the final codec frame. They are excluded from `end` and from
-         * the observations.
-         */
-        trailingPadding?: number;
-        /**
-         * Audio only: BS.1770-5 integrated loudness in LUFS and true peak in
-         * dBTP of the presented decoded samples, measured by engine's
-         * `createLoudnessMeter`; each is null when the samples have
-         * none. Absent when the host did not measure it.
-         */
-        loudness?: {
-          integratedLufs: number | null;
-          truePeakDbtp: number | null;
-        };
-        observations: readonly IObservation[];
-      };
+  export type IStream =
+    | IAutoMovieDeliveryContentAuditMissingStream
+    | IAutoMovieDeliveryContentAuditUncoveredStream
+    | IAutoMovieDeliveryContentAuditDecodedStream;
 
   /**
    * SHA-256 of the exact encoded file handed to the decoder and its identifying
@@ -163,7 +159,16 @@ export namespace IAutoMovieDeliveryContentAudit {
   }
 
   /** The audio object of {@link IIntent}. */
-  export type IIntentAudio = { path: string | null; required: boolean };
+  export interface IIntentAudio {
+    /**
+     * The soundtrack's path relative to the production root, or null when none
+     * is selected.
+     */
+    path: string | null;
+
+    /** Whether the delivery must carry sound. */
+    required: boolean;
+  }
 
   /** The complete evidence and commissioned presentation for a single audit. */
   export interface IProps {
@@ -181,38 +186,47 @@ export namespace IAutoMovieDeliveryContentAudit {
      */
     thresholds: IThresholds;
     /** Decoded evidence of the delivered file's primary video and audio streams. */
-    streams: Readonly<Record<Media, Stream>>;
+    streams: Readonly<Record<Media, IStream>>;
     /**
      * The encoder's own inputs measured by the same detectors and thresholds:
      * the drawn frame sequence and the padded soundtrack. An interval they also
      * show was drawn rather than introduced by encoding. A medium without
      * complete reference evidence leaves its unallowed intervals unclassified.
      */
-    reference?: Readonly<Partial<Record<Media, Stream>>>;
+    reference?: Readonly<Partial<Record<Media, IStream>>>;
   }
 
   /** The expected object of {@link IProps}. */
-  export type IPropsExpected = {
+  export interface IPropsExpected {
+    /** The commissioned number of frames. */
     frameCount: number;
+
+    /** The commissioned frame rate, frames per second. */
     frameRate: Ratio;
+
+    /** Whether the delivery must carry sound. */
     audioRequired: boolean;
+
     /**
      * Whether an interval the drawn source also shows still needs an authored
      * allowance before delivery. Defaults to true; a production without
      * declared delivery intent passes false.
      */
     contentRequired?: boolean;
+
+    /** The authored allowances for black, frozen and silent intervals. */
     allowances?: readonly IAllowance[];
+
     /**
      * Loudness targets the decoded audio must meet; absent, loudness and true
-     * peak are reported with the stream but not checked. A decoded audio
-     * stream without a `loudness` measurement then blocks.
+     * peak are reported with the stream but not checked. A decoded audio stream
+     * without a `loudness` measurement then blocks.
      */
     loudness?: Pick<
       IAutoMovieLoudnessIntent,
       "integratedLufs" | "toleranceLu" | "maximumTruePeakDbtp"
     >;
-  };
+  }
 
   /**
    * How a measured interval relates to authorship: inside an authored
@@ -225,58 +239,11 @@ export namespace IAutoMovieDeliveryContentAudit {
    * A measured interval reconciled with authorship, or a failure to establish
    * stream coverage.
    */
-  export type Finding =
-    | {
-        kind: "content";
-        outcome: Outcome;
-        blocking: boolean;
-        media: Media;
-        streamIndex: number;
-        detector: Detector;
-        start: ITimestamp;
-        end: ITimestamp;
-        /**
-         * Delivery frame containing the start of a video finding. Audio uses
-         * its own clock.
-         */
-        firstOutputFrame?: number;
-      }
-    | {
-        kind:
-          | "missing-stream"
-          | "uncovered"
-          | "timing-mismatch"
-          | "invalid-observation";
-        blocking: boolean;
-        media: Media;
-        streamIndex?: number;
-        reason: string;
-      }
-    | {
-        /** Integrated loudness outside the tolerance, or not measured. */
-        kind: "loudness";
-        blocking: true;
-        media: "audio";
-        streamIndex: number;
-        /**
-         * Measured LUFS, or null when no block passed the absolute gate or
-         * nothing was measured.
-         */
-        measuredLufs: number | null;
-        targetLufs: number;
-        toleranceLu: number;
-        reason: string;
-      }
-    | {
-        /** True peak over the maximum. */
-        kind: "true-peak";
-        blocking: true;
-        media: "audio";
-        streamIndex: number;
-        measuredDbtp: number;
-        maximumDbtp: number;
-        reason: string;
-      };
+  export type IFinding =
+    | IAutoMovieDeliveryContentAuditContentFinding
+    | IAutoMovieDeliveryContentAuditStreamFinding
+    | IAutoMovieDeliveryContentAuditLoudnessFinding
+    | IAutoMovieDeliveryContentAuditTruePeakFinding;
 
   /**
    * Audit decision with the original evidence, effective thresholds and all
@@ -294,8 +261,20 @@ export namespace IAutoMovieDeliveryContentAudit {
     /** The reference measurement of the encoder's input, when supplied. */
     reference?: IProps["reference"];
     /** Every coverage and content finding, in stream and time order. */
-    findings: Finding[];
+    findings: IFinding[];
     /** Whether no finding blocks delivery. */
     passed: boolean;
+  }
+
+  /** The loudness measurement of a decoded audio stream. */
+  export interface IDecodedLoudness {
+    /**
+     * BS.1770-5 integrated loudness, LUFS, or null when no block passed the
+     * absolute gate.
+     */
+    integratedLufs: number | null;
+
+    /** True peak, dBTP, or null when the stream has no samples. */
+    truePeakDbtp: number | null;
   }
 }

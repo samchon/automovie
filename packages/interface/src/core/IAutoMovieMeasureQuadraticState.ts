@@ -9,7 +9,7 @@ export namespace IAutoMovieMeasureQuadraticState {
    * and costs; the gap is formed before the two reported costs round to
    * individual numbers.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Homogeneous dual equation residual -P_x - Aᵀ_z - q*tau in equilibrated
      * solver coordinates; fresh array of n variable components.
@@ -90,5 +90,5 @@ export namespace IAutoMovieMeasureQuadraticState {
      * termination and infeasibility decisions.
      */
     ratio: number;
-  };
+  }
 }

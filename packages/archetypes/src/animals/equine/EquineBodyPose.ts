@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -6,13 +11,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedLimb } from "../AutoMovieArchetypeQuadrupedLimb";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedCarriage } from "../quadruped/QuadrupedCarriage";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
-import { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { QuadrupedLimb } from "../quadruped/QuadrupedLimb";
+import {
+  prepareQuadrupedPoseFloors,
+  type QuadrupedPartFloor,
+} from "../quadruped/QuadrupedRestFloor";
 
 /*
  * A whole-body pose of an equid on its own hooves: its trunk moved as one rigid
@@ -23,7 +32,7 @@ import { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
  * from the rest model by `trunk`. A placed limb keeps its terminal endpoint on
  * an anchor with the terminal bar's base direction in the world, so a flat hoof
  * stays flat, and its proximal bars are solved by the shared exact limb owner
- * (`AutoMovieArchetypeQuadrupedLimb`) with a declared relative fold; an anchor
+ * (`QuadrupedLimb`) with a declared relative fold; an anchor
  * on the floor is a planted support. A folded limb turns its joints from a
  * given chain by declared angles, forward kinematics in the trunk's own frame.
  * Each bar is then turned from its rest direction onto its posed one and every
@@ -168,43 +177,47 @@ export namespace EquineBodyPose {
   export function prepare<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
   ): IPrepared<Id, D> {
-    const rest: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(animal),
-    ).read();
-    const lengths: Map<string, number> = new Map(
-      animal.parts.map((part: IAutoMovieModelPart): [string, number] => [
-        part.id,
-        part.geometry.type === "primitive" &&
-        (part.geometry.shape.type === "capsule" ||
-          part.geometry.shape.type === "cylinder")
-          ? part.geometry.shape.height
-          : NaN,
-      ]),
-    );
-    const read = (
+    const rest: readonly (IAutoMovieTransform | undefined)[] =
+      AutoMovieEngineKinematics.prepareArticulatedRig(
+        AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal),
+      )
+        .demand()
+        .read();
+    function read(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): readonly IAutoMovieVector3[] => {
+    ): readonly IAutoMovieVector3[] {
       const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
-      const last: IAutoMovieTransform = rest.get(bones[3]!)!;
+      const last: IAutoMovieTransform = rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bones[3]!]]!;
+      // The terminal bar, found where the limb's chain enters.
+      const bar: IAutoMovieModelPart | undefined = animal.parts.find(
+        (part: IAutoMovieModelPart): boolean => part.id === bones[3],
+      );
+      const length: number | undefined =
+        bar?.geometry.type === "primitive" &&
+        (bar.geometry.shape.type === "capsule" ||
+          bar.geometry.shape.type === "cylinder")
+          ? bar.geometry.shape.height
+          : undefined;
+      if (length === undefined)
+        throw new Error(
+          `equine part ${bones[3]} is not a capsule or cylinder bar`,
+        );
       return [
         ...bones.map(
           (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieVector3 =>
-            rest.get(bone)!.translation,
+            rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!.translation,
         ),
         AutoMovieEngineVector3.add(
           last.translation,
           AutoMovieEngineQuaternion.rotateVector(last.rotation, {
             x: 0,
-            y: lengths.get(bones[3]!)!,
+            y: length,
             z: 0,
           }),
         ),
       ];
-    };
+    }
     const chains: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     > = {
@@ -214,38 +227,34 @@ export namespace EquineBodyPose {
       rightHind: read("rightHind"),
     };
     const solvers: Readonly<
-      Record<
-        AutoMovieArchetypeQuadrupedBody.Limb,
-        AutoMovieArchetypeQuadrupedLimb.IPrepared
-      >
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, QuadrupedLimb.IPrepared>
     > = {
-      leftFore: AutoMovieArchetypeQuadrupedLimb.prepare(chains.leftFore, true),
-      rightFore: AutoMovieArchetypeQuadrupedLimb.prepare(
-        chains.rightFore,
-        true,
-      ),
-      leftHind: AutoMovieArchetypeQuadrupedLimb.prepare(chains.leftHind, false),
-      rightHind: AutoMovieArchetypeQuadrupedLimb.prepare(
-        chains.rightHind,
-        false,
-      ),
+      leftFore: QuadrupedLimb.prepare(chains.leftFore, true),
+      rightFore: QuadrupedLimb.prepare(chains.rightFore, true),
+      leftHind: QuadrupedLimb.prepare(chains.leftHind, false),
+      rightHind: QuadrupedLimb.prepare(chains.rightHind, false),
     };
     const carriers: ReturnType<typeof QuadrupedCarriage.of> =
       QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
+    // Each part's floor reader, at the part's place; every posed model keeps the parts in order.
+    const floors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(animal);
 
-    const chain = (
+    function chain(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
       trunk: AutoMovieArchetypeFrame.IMotion,
       state: Limb,
-    ): readonly IAutoMovieVector3[] => {
+    ): readonly IAutoMovieVector3[] {
       const source: readonly IAutoMovieVector3[] = chains[limb];
       if (state.kind === "folded") return fold(state.chain, state.turns);
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(trunk.rotation);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        trunk.rotation,
+      );
       return solvers[limb]
         .oriented(
           AutoMovieEngineQuaternion.rotateVector(
             inverse,
-            state.direction ?? AutoMovieEngineVector3.subtract(source[4]!, source[3]!),
+            state.direction ??
+              AutoMovieEngineVector3.subtract(source[4]!, source[3]!),
           ),
           true,
         )
@@ -257,14 +266,15 @@ export namespace EquineBodyPose {
           ),
           state.fold,
         );
-    };
-    const terminal = (
+    }
+    function terminal(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): IAutoMovieModelPart =>
-      animal.parts.find(
+    ): IAutoMovieModelPart {
+      return animal.parts.find(
         (part: IAutoMovieModelPart): boolean =>
           part.id === AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
       )!;
+    }
     const soles: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieModelPart>
     > = {
@@ -276,7 +286,7 @@ export namespace EquineBodyPose {
     return {
       chains,
       centre: animal.properties.centerOfMass,
-      trunk: rest.get("trunk")!,
+      trunk: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!,
       chain,
       sole: (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -289,7 +299,8 @@ export namespace EquineBodyPose {
             geometry.shape.type !== "cylinder")
         )
           throw new RangeError(`The ${limb}'s terminal part is not a bar`);
-        const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
+        const unit: IAutoMovieVector3 =
+          AutoMovieEngineVector3.normalize(direction);
         return geometry.shape.type === "capsule"
           ? geometry.shape.radius
           : geometry.shape.radius * Math.hypot(unit.x, unit.z);
@@ -298,32 +309,31 @@ export namespace EquineBodyPose {
         goal: IGoal,
         placement: IAutoMovieTransform,
       ): AutoMovieArchetype<Id, D> => {
-        const posed: Map<
-          AutoMovieArchetypeQuadrupedBody.Bone,
-          IAutoMovieTransform
-        > = new Map();
-        for (const [bone, frame] of rest)
-          posed.set(bone, AutoMovieArchetypeFrame.move(goal.trunk, frame));
+        const posed: IAutoMovieTransform[] = rest.map(
+          (frame: IAutoMovieTransform | undefined): IAutoMovieTransform =>
+            AutoMovieArchetypeFrame.move(goal.trunk, frame!),
+        );
 
         // The tail turns about its dock on the trunk's lateral axis.
         if (goal.tail !== undefined && goal.tail !== 0) {
-          const tail: IAutoMovieTransform = posed.get("tail")!;
-          const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-            AutoMovieEngineQuaternion.rotateVector(goal.trunk.rotation, { x: 1, y: 0, z: 0 }),
-            goal.tail,
-          );
-          posed.set(
-            "tail",
-            AutoMovieArchetypeFrame.move(
-              {
-                rotation: turn,
-                translation: AutoMovieEngineVector3.subtract(
-                  tail.translation,
-                  AutoMovieEngineQuaternion.rotateVector(turn, tail.translation),
-                ),
-              },
-              tail,
-            ),
+          const tail: IAutoMovieTransform = posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!;
+          const turn: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.prepareAxisAngle(
+              AutoMovieEngineQuaternion.rotateVector(goal.trunk.rotation, {
+                x: 1,
+                y: 0,
+                z: 0,
+              }),
+            )(goal.tail);
+          posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieArchetypeFrame.move(
+            {
+              rotation: turn,
+              translation: AutoMovieEngineVector3.subtract(
+                tail.translation,
+                AutoMovieEngineQuaternion.rotateVector(turn, tail.translation),
+              ),
+            },
+            tail,
           );
         }
         for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -335,20 +345,21 @@ export namespace EquineBodyPose {
           );
           AutoMovieArchetypeQuadrupedBody.BONES[limb].forEach(
             (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): void => {
-              const frame: IAutoMovieTransform = rest.get(bone)!;
-              const turn: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-                AutoMovieEngineVector3.subtract(source[k + 1]!, source[k]!),
-                AutoMovieEngineVector3.subtract(solved[k + 1]!, solved[k]!),
-              );
-              posed.set(
-                bone,
-                AutoMovieArchetypeFrame.move(goal.trunk, {
+              const frame: IAutoMovieTransform = rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
+              const turn: IAutoMovieQuaternion =
+                AutoMovieEngineMath.rotationBetween(
+                  AutoMovieEngineVector3.subtract(source[k + 1]!, source[k]!),
+                  AutoMovieEngineVector3.subtract(solved[k + 1]!, solved[k]!),
+                );
+              posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = AutoMovieArchetypeFrame.move(
+                goal.trunk,
+                {
                   ...frame,
                   translation: { ...solved[k]! },
                   rotation: AutoMovieEngineQuaternion.normalize(
                     AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
                   ),
-                }),
+                },
               );
             },
           );
@@ -361,17 +372,13 @@ export namespace EquineBodyPose {
             carriers.parts,
             carriers.contacts,
           );
-        const cells: AutoMovieArchetype["convexCells"] = model.convexCells;
-        for (const part of model.parts) {
-          if (part.transform === null || part.transform === undefined) continue;
-          const lowest: number = QuadrupedRestFloor(
-            {
-              ...part,
-              transform: AutoMovieArchetypeFrame.compose(placement, part.transform),
-            },
-            cells,
+        for (const [place, part] of model.parts.entries()) {
+          if (part.transform === null) continue;
+          const lowest: number = floors[place]!(
+            part,
+            AutoMovieArchetypeFrame.compose(placement, part.transform),
           );
-          if (!(lowest >= -1e-9))
+          if (lowest < -1e-9)
             throw new RangeError(
               `The ${part.id} reaches ${-lowest} m under the floor in this pose`,
             );
@@ -401,8 +408,8 @@ export namespace EquineBodyPose {
     heading?: IAutoMovieQuaternion,
   ): AutoMovieArchetypeFrame.IMotion {
     const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, roll),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -pitch),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(roll),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-pitch),
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       heading === undefined
@@ -415,7 +422,10 @@ export namespace EquineBodyPose {
     return {
       rotation,
       translation: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.subtract(pivot, AutoMovieEngineQuaternion.rotateVector(rotation, pivot)),
+        AutoMovieEngineVector3.subtract(
+          pivot,
+          AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        ),
         shift,
       ),
     };
@@ -450,10 +460,8 @@ export namespace EquineBodyPose {
     );
     turns.forEach((degrees: number, k: number): void => {
       if (degrees === 0) return;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        degrees,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
       const joint: IAutoMovieVector3 = points[k]!;
       for (let j: number = k + 1; j < points.length; j++)
         points[j] = AutoMovieEngineVector3.add(

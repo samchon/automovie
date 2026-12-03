@@ -1,5 +1,5 @@
-import type { AuthoredLayer } from "../AuthoredLayer";
-import type { IProductionConfigProps } from "../IProductionConfigProps";
+import type { AuthoredLayer } from "./AuthoredLayer";
+import type { IProductionConfigProps } from "./IProductionConfigProps";
 
 /*
  * Selects the narrative layers authored by the declared production route.

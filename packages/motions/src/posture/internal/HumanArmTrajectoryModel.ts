@@ -1,24 +1,27 @@
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmGeometryTypes } from "./HumanArmGeometryTypes";
-import type { HumanArmSurfaceLift } from "./HumanArmSurfaceLift";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
-import { HumanArmTrajectoryInvalid } from "./HumanArmTrajectoryInvalid";
-import { HumanArmTrajectoryPairs as P } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
+import type { IHumanArmBase } from "./IHumanArmBase";
+import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
+import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
+import type { HumanArmPart } from "./HumanArmPart";
+import type { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The objective and the constraints of an arms' trajectory
  * (`HumanArmTrajectory`), evaluated at an iterate; its context is built by
  * `HumanArmTrajectoryContext` and its convex model by
- * `HumanArmTrajectoryConvex`, both on the terms of `HumanArmTrajectoryTerms`.
+ * `HumanArmTrajectoryConvex`, both on the `HUMAN_ARM_TRAJECTORY_*` terms.
  *
  * Objective: each arm's squared coordinate accelerations; its elbow's and
  * wrist's squared Cartesian steps, CHOMP's arc length (Zucker et al. 2013, IJRR
@@ -30,8 +33,8 @@ import { HumanArmTrajectoryTerms as T } from "./HumanArmTrajectoryTerms";
  * contact on its site's disc and each declared effector point within its
  * physical displacement bound; every collider probe of the arm (the tangle
  * audit's corners) no deeper in any shape than its allowance at every waypoint,
- * and the arm's axis spheres swept between two waypoints no deeper (the
- * sphere's motion is a capsule, TrajOpt's continuous check); two arms' probes
+ * and swept between two waypoints no deeper (its parts' cast hulls, TrajOpt's
+ * continuous check on the same colliders); two arms' probes
  * as clear of each other; the elbow's, wrist's and fingertips' speed within the
  * audit's travel bound; and, hard, the joints' ranges. The hand's contact is a
  * unilateral contact on its site: its place along the surface is within the
@@ -79,6 +82,18 @@ export namespace HumanArmTrajectoryModel {
      * it). A site of the body or another body rides nothing.
      */
     on?: ISiteOn;
+    /*
+     * Whether the hand touches the site here (`IAutoMovieHumanLimbGoal.touch`):
+     * it is met to `HUMAN_ARM_TRAJECTORY_TOUCH` or the waypoint fails.
+     */
+    touch?: true;
+    /*
+     * How the hand may turn off `rotation` without breaking the hold
+     * (`IAutoMovieHumanLimbGoal.freedom`): every reading of the hand's turn
+     * reads the swing left once the free turns are taken
+     * (`HumanContactFreedom`).
+     */
+    freedom?: IAutoMovieMotionContactFreedom;
   }
 
   /*
@@ -102,13 +117,6 @@ export namespace HumanArmTrajectoryModel {
   }
 
   /*
-   * The largest violation of a constraint other than clearance accepted as
-   * feasible: a millimetre, or a millimetre per step; the solve refuses past
-   * it.
-   */
-  export const TOLERANCE: number = T.TOLERANCE;
-
-  /*
    * A minimum-jerk movement's peak speed over its mean, 1.875 (Flash and Hogan
    * 1985, J Neurosci 5:1688): the peak a law's own timed straight path reaches,
    * `UNIT` times its length over its time.
@@ -121,7 +129,7 @@ export namespace HumanArmTrajectoryModel {
    * 20 controls (Alt Murphy, Sunnerhagen, Johnels and Willén 2006, J NeuroEng
    * Rehabil 3:18, table 2, the faster of its reaching and returning phases), at
    * its mean plus three standard deviations. A span fixed from outside (a
-   * weight, a meeting, a cue) cannot stretch for a detour, so there the course
+   * weight, a meeting, a cue) cannot stretch for a detour, so there the trajectory
    * may move as fast as this or the law's own pace, whichever is larger.
    */
   export const ENVELOPE: number = 0.56 + 3 * 0.0791;
@@ -132,16 +140,47 @@ export namespace HumanArmTrajectoryModel {
    * over it less the tolerance a violation is accepted within, so a step the
    * model accepts at its tolerance still lies within the pace.
    * Parameter c: The context.
-   * Parameter k: The interval's first waypoint.
-   * Returns: The bound, millimetres.
+   * Returns: The reader of the bound, millimetres, at the interval's first
+   * waypoint.
    */
-  export function stepLimit(c: IContext, k: number): number {
-    const dt: number = c.times[k + 1]! - c.times[k]!;
-    return 1000 * c.speed((c.times[k]! + c.times[k + 1]!) / 2) * dt - TOLERANCE;
+  export function prepareStepLimit(c: IContext): (k: number) => number {
+    const { times, speed }: IContext = c;
+    return (k: number): number => {
+      const start: number = times[k]!;
+      const end: number = times[k + 1]!;
+      return (
+        1000 * speed((start + end) / 2) * (end - start) -
+        HUMAN_ARM_TRAJECTORY_TOLERANCE
+      );
+    };
   }
 
   /*
-   * The authored self-support bones and native body for an arm course.
+   * The frame's shapes a reading of an arm at a waypoint can name: those any
+   * placement reaches, and those of its authored support, which a native
+   * encounter may read from the interval's other end.
+   * Parameter c: The context.
+   * Parameter a: The arm.
+   * Parameter k: The waypoint.
+   * Returns: The shapes' indices.
+   */
+  export function pairShapes(
+    c: Pick<IContext, "frames" | "reachable" | "material">,
+    a: number,
+    k: number,
+  ): number[] {
+    const support: number = c.material?.parts[a] ?? -1;
+    const supports: number[] = c.frames[a]![k]!.shapes.flatMap(
+      (
+        shape: IAutoMovieMotionHumanArmGeometry.IShape,
+        s: number,
+      ): number[] => (support >= 0 && shape.part === support ? [s] : []),
+    );
+    return [...c.reachable[a]![k]!, ...supports];
+  }
+
+  /*
+   * The authored self-support bones and native body for an arm trajectory.
    */
   export interface IMaterialSource {
     /*
@@ -151,7 +190,7 @@ export namespace HumanArmTrajectoryModel {
     /*
      * The action's original base at a second on its waypoints' clock.
      */
-    at(seconds: number): HumanArmGeometryTypes.IBase;
+    at(t: number): IHumanArmBase;
   }
 
   /*
@@ -165,7 +204,7 @@ export namespace HumanArmTrajectoryModel {
     /*
      * Actual arm and obstacle geometry at an interior encounter.
      */
-    frame(a: number, seconds: number): IAutoMovieMotionHumanArmGeometry.IFrame;
+    frame(a: number, t: number): IAutoMovieMotionHumanArmGeometry.IFrame;
   }
 
   /*
@@ -203,23 +242,23 @@ export namespace HumanArmTrajectoryModel {
     times: readonly number[];
     /*
      * The fastest any speed-bounded probe may move at a second, metres a
-     * second: the peak the law's own timing gives its straight course there
+     * second: the peak the law's own timing gives its straight trajectory there
      * (`UNIT` times the fastest probe's straight arc over the transport's
      * seconds, and on the hold the fastest of the hold's own motion and the
-     * transports'), so no course moves a point faster than the law's own timed
+     * transports'), so no trajectory moves a point faster than the law's own timed
      * arm, and a detour takes proportionally longer, the time scaling of a
      * fixed path (Hollerbach and Flash 1982, Biol Cybern 44:67); on a span
      * fixed from outside, which cannot stretch, no less than `ENVELOPE`, a
-     * daily reach's fastest hand. Set by the laid course
-     * (`HumanArmTrajectoryLaid`), kept by its refinements; a problem no course
+     * daily reach's fastest hand. Set by the laid trajectory
+     * (`HumanArmTrajectoryLaid`), kept by its refinements; a problem no trajectory
      * is laid for has no law's pace to read and none bounds it.
      */
-    speed: (seconds: number) => number;
+    speed: (t: number) => number;
     /*
      * Each arm's coordinates one frame before the first waypoint and one after
      * the last, where the arm goes on moving there: a stretch cut from a laid
-     * course (`HumanArmTrajectory.solve`), whose ends' accelerations read the
-     * course beyond them; absent at an end, the arm is at rest beyond it, as at
+     * trajectory (`HumanArmTrajectory.solve`), whose ends' accelerations read the
+     * trajectory beyond them; absent at an end, the arm is at rest beyond it, as at
      * an action's own rest and return.
      */
     beyond?: IContextBeyond;
@@ -227,6 +266,8 @@ export namespace HumanArmTrajectoryModel {
      * Each arm's setup.
      */
     setups: IAutoMovieMotionHumanArmGeometry.ISetup[];
+    /** The body part constraints by arm and fixed part, absent in probe-only fixtures. */
+    partContacts?: ReturnType<typeof prepareHumanArmPartContacts>;
     /*
      * Each arm's frame at each waypoint.
      */
@@ -280,7 +321,7 @@ export namespace HumanArmTrajectoryModel {
      * links that grasp an object. As the hands close on it and part from it, it
      * is the segment's own depth in that shape with both arms on the hold (the
      * goal's own solution, `guess`), read at that waypoint's base as the rest
-     * reference is, scaled by the share of the reach made, so it falls to the
+     * reference is, scaled by the ratio of the reach made, so it falls to the
      * margin every pair keeps at rest and a parting hand cannot pass through
      * the other arm. Clearance against the body stays.
      */
@@ -305,7 +346,7 @@ export namespace HumanArmTrajectoryModel {
     lying: (
       a: number,
       k: number,
-      segment: ContextLyingSegment,
+      segment: HumanArmPart,
       bone: string,
     ) => boolean;
     /*
@@ -328,8 +369,8 @@ export namespace HumanArmTrajectoryModel {
     /*
      * Each arm's frame's shapes any placement of the arm can come within the
      * pairs' reach of, at each waypoint, ascending
-     * (`HumanArmShapes.reachable`): the only shapes a sphere screen reads
-     * there.
+     * (`HumanArmShapes.prepareReachable`): the only shapes a sphere screen
+     * reads there.
      */
     reachable: readonly (readonly number[])[][];
   }
@@ -405,12 +446,11 @@ export namespace HumanArmTrajectoryModel {
     /*
      * The one-sided clearance of each hand on a touched surface.
      */
-    lifts: (HumanArmSurfaceLift.IReading | undefined)[][];
+    lifts: (IHumanArmSurfaceLiftReading | undefined)[][];
     /*
      * Each arm's probes' sweeps over each interval, by its first waypoint: the
-     * axis spheres' (`HumanArmTrajectorySweep.of`) and the collider probes'
-     * (`HumanArmTrajectorySweep.links`), as the reading found them; none for a
-     * still configuration.
+     * collider probes' (`HumanArmTrajectorySweep.links`), as the reading found
+     * them; none for a still configuration.
      */
     swept: HumanArmTrajectorySweep.ISwept[][][];
     /*
@@ -419,7 +459,7 @@ export namespace HumanArmTrajectoryModel {
      * them; no entry at a waypoint that is not solved for, and none for one
      * arm.
      */
-    crossing: Map<string, P.ICrossing>[];
+    crossing: HumanArmTrajectoryOverlap.ICrossing[][];
     /*
      * Whether each waypoint takes part in a violation past its slack and
      * `TOLERANCE`, the test a trajectory is refused by: the waypoint a site, a
@@ -434,18 +474,14 @@ export namespace HumanArmTrajectoryModel {
    * first, where the arm leaves its rest, and the last, where it returns,
    * unless the hold lasts to the end (`IContext.open`).
    * Parameter c: The context.
-   * Parameter k: The waypoint.
-   * Returns: Whether the waypoint is solved for.
+   * Returns: The reader of whether a waypoint is solved for.
    */
-  export function inner(c: Pick<IContext, InnerC>, k: number): boolean {
-    return k > 0 && (k < c.n - 1 || (c.open && k === c.n - 1));
+  export function prepareInner(
+    c: Pick<IContext, InnerC>,
+  ): (k: number) => boolean {
+    const last: number = c.open ? c.n - 1 : c.n - 2;
+    return (k: number): boolean => k > 0 && k <= last;
   }
-
-  /*
-   * The iterate after a step of the convex subproblem
-   * (`HumanArmTrajectoryStep`).
-   */
-  export const stepped: typeof HumanArmTrajectoryStep = HumanArmTrajectoryStep;
 
   /*
    * An arm's coordinates projected onto its hard ranges, the nearest point of
@@ -457,71 +493,35 @@ export namespace HumanArmTrajectoryModel {
    * every iterate.
    * Parameter c: The context.
    * Parameter a: The arm.
-   * Parameter v: The coordinates.
-   * Returns: The coordinates in range.
+   * Returns: The reader of the coordinates in range.
    */
-  export function ranged(
+  export function prepareRanged(
     c: RangeContext,
     a: number,
-    v: readonly number[],
-  ): number[] {
-    const out: number[] = [...v];
-    const xy: number = Math.hypot(out[0]!, out[1]!);
-    const disc: number = swing(c, a);
-    if (xy > disc) {
-      out[0] = (out[0]! * disc) / xy;
-      out[1] = (out[1]! * disc) / xy;
-    }
-    c.free[a]!.forEach((d: number): void => {
-      const b: [number, number] | null | undefined = c.bounds[a]![d];
-      if (b !== null && b !== undefined)
-        out[d] = Math.min(b[1], Math.max(b[0], out[d]!));
-    });
-    return out;
+  ): (v: readonly number[]) => number[] {
+    const disc: number = humanArmSwingRadius(c, a);
+    const free: readonly number[] = c.free[a]!;
+    const bounds: IContext["bounds"][number] = c.bounds[a]!;
+    return (v: readonly number[]): number[] => {
+      const out: number[] = [...v];
+      const xy: number = Math.hypot(out[0]!, out[1]!);
+      if (xy > disc) {
+        out[0] = (out[0]! * disc) / xy;
+        out[1] = (out[1]! * disc) / xy;
+      }
+      free.forEach((d: number): void => {
+        const b: [number, number] | null | undefined = bounds[d];
+        if (b !== null && b !== undefined)
+          out[d] = Math.min(b[1], Math.max(b[0], out[d]!));
+      });
+      return out;
+    };
   }
-
-  /*
-   * The chart radius owned by HumanArmTrajectoryInvalid.swing.
-   */
-  export const swing: typeof HumanArmTrajectoryInvalid.swing =
-    HumanArmTrajectoryInvalid.swing;
-
-  /*
-   * The objective and the constraints' violations at an iterate, read in full
-   * or, given an earlier reading and the waypoints changed since it, at those
-   * waypoints only (`HumanArmTrajectoryEvaluate`, which owns the reading).
-   * Parameter c: The context.
-   * Parameter x: Each arm's coordinates at each waypoint.
-   * Parameter kept: An earlier reading of this context and the waypoints whose
-   * coordinates changed since it; absent, every waypoint is read.
-   * Parameter contact: The waypoints whose clearance pairs are read
-   * (`HumanArmTrajectoryEvaluate`); absent, every waypoint's.
-   * Returns: The arms placed, the objective, the summed violation and the worst
-   * one past its slack.
-   */
-  export function evaluate(
-    c: IContext,
-    x: readonly (readonly number[])[][],
-    kept?: IEvaluateKept,
-    contact?: readonly boolean[],
-  ): IEvaluation {
-    return HumanArmTrajectoryEvaluate(c, x, kept, contact);
-  }
-  /*
-   * Configuration validity owned by HumanArmTrajectoryInvalid.of.
-   */
-  export const invalid: typeof HumanArmTrajectoryInvalid =
-    HumanArmTrajectoryInvalid;
 
   /*
    * The chart and coordinate ranges needed to project one arm.
    */
   type RangeContext = Pick<IContext, "rest" | "back" | "free" | "bounds">;
-
-  /*
-   * The record of `IEvaluateKept`'s site.
-   */
-  type IEvaluateKept = { reading: IEvaluation; laid: readonly boolean[] };
 }
 
 /*
@@ -533,14 +533,9 @@ type InnerC = "n" | "open";
  * The record of `IPairsItemItem`'s site.
  */
 type IPairsItemItem = {
-  deepest: Map<number, P.IPair>;
-  embedded: Map<number, P.IEmbedded>;
+  deepest: HumanArmTrajectoryPairs.IPair[];
+  embedded: HumanArmTrajectoryOverlap.IEmbedded[];
 };
-
-/*
- * The alternatives of `ContextLyingSegment`'s site.
- */
-type ContextLyingSegment = "upperArm" | "lowerArm" | "hand";
 
 /*
  * The record of `IContextBeyond`'s site.
@@ -566,7 +561,7 @@ type ISiteOn = {
   /*
    * Its segment.
    */
-  owner: SiteOnOwner;
+  owner: HumanArmSegment;
   /*
    * The point in the segment's frame.
    */
@@ -582,8 +577,3 @@ type ISiteOn = {
    */
   rotation?: IAutoMovieQuaternion;
 };
-
-/*
- * The alternatives of `SiteOnOwner`'s site.
- */
-type SiteOnOwner = "upper" | "lower" | "hand";

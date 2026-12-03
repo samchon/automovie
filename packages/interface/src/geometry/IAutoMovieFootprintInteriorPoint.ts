@@ -1,3 +1,5 @@
+import type { IAutoMovieFootprintInteriorPointAnchor } from "./IAutoMovieFootprintInteriorPointAnchor";
+
 /**
  * An interior plan anchor selected from the largest-area convex footprint
  * piece.
@@ -16,17 +18,5 @@ export namespace IAutoMovieFootprintInteriorPoint {
    * area centroid or the whole footprint's centroid; height is deliberately
    * absent.
    */
-  export type IResult = {
-    /**
-     * Fresh anchor's world X coordinate in metres, the arithmetic mean of the
-     * chosen convex piece's vertex x values.
-     */
-    x: number;
-
-    /**
-     * Fresh anchor's world Z coordinate in metres, paired with x; height must
-     * be evaluated by the surface owner.
-     */
-    z: number;
-  } | null;
+  export type IResult = IAutoMovieFootprintInteriorPointAnchor | null;
 }

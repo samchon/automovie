@@ -23,78 +23,69 @@ export function wearableSoftBodyTestAdmission(
   nodeDomain: IAutoMovieSoftBodyDomain,
   capsuleOnly: IAutoMovieSoftBodyDomain,
 ): void {
+  const solveWearable =
+    AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
+      domain: domain(),
+      subjectIndex: 0,
+      maxSubjects: 1,
+    });
   TestValidator.equals(
     "wearable admission, frame identity, lookup, and transform failures are closed",
     {
       missingFrame: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-            domain: domain(),
-            step: 1,
-            frames: [actorFrame(0, 0)],
-            subjectIndex: 0,
-            maxSubjects: 1,
-          }),
+        () => solveWearable({ step: 1, frames: [actorFrame(0, 0)] }),
         "frames 0 through 1",
       ),
       noMovingBoundary: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: staticDomain,
-            step: 0,
-            frames: [{ step: 0, nodes: [], actors: [] }],
             subjectIndex: 0,
             maxSubjects: 1,
+          })({
+            step: 0,
+            frames: [{ step: 0, nodes: [], actors: [] }],
           }),
         "declares no moving boundary",
       ),
       wrongFrameStep: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-            domain: domain(),
-            step: 0,
-            frames: [actorFrame(1, 0)],
-            subjectIndex: 0,
-            maxSubjects: 1,
-          }),
+        () => solveWearable({ step: 0, frames: [actorFrame(1, 0)] }),
         "must name absolute step 0",
       ),
       missingNode: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: nodeDomain,
-            step: 0,
-            frames: [{ step: 0, nodes: [], actors: [] }],
             subjectIndex: 0,
             maxSubjects: 1,
+          })({
+            step: 0,
+            frames: [{ step: 0, nodes: [], actors: [] }],
           }),
         'missing node "pole"',
       ),
       missingCapsuleActor: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: capsuleOnly,
-            step: 0,
-            frames: [{ step: 0, nodes: [], actors: [] }],
             subjectIndex: 0,
             maxSubjects: 1,
+          })({
+            step: 0,
+            frames: [{ step: 0, nodes: [], actors: [] }],
           }),
         "missing capsule actor",
       ),
       duplicateActor: throwsError((): void => {
         const frame: ReturnType<typeof actorFrame> = actorFrame(0, 0);
-        AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-          domain: domain(),
+        solveWearable({
           step: 0,
           frames: [{ ...frame, actors: [...frame.actors, frame.actors[0]!] }],
-          subjectIndex: 0,
-          maxSubjects: 1,
         });
       }, "ids must be unique"),
       missingBone: throwsError((): void => {
         const frame: ReturnType<typeof actorFrame> = actorFrame(0, 0);
-        AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-          domain: domain(),
+        solveWearable({
           step: 0,
           frames: [
             {
@@ -110,14 +101,11 @@ export function wearableSoftBodyTestAdmission(
               ],
             },
           ],
-          subjectIndex: 0,
-          maxSubjects: 1,
         });
       }, "missing bone"),
       duplicateBone: throwsError((): void => {
         const frame: ReturnType<typeof actorFrame> = actorFrame(0, 0);
-        AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
-          domain: domain(),
+        solveWearable({
           step: 0,
           frames: [
             {
@@ -133,30 +121,24 @@ export function wearableSoftBodyTestAdmission(
               ],
             },
           ],
-          subjectIndex: 0,
-          maxSubjects: 1,
         });
       }, "repeats bone"),
       invalidMaxSubjects: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: domain(),
-            step: 0,
-            frames: [actorFrame(0, 0)],
             subjectIndex: 0,
             maxSubjects: -1,
-          }),
+          })({ step: 0, frames: [actorFrame(0, 0)] }),
         "max subjects",
       ),
       invalidSubjectIndex: throwsError(
-        (): ReturnType<typeof AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody> =>
-          AutoMovieEngineSoftBody.simulateAutoMovieWearableSoftBody({
+        () =>
+          AutoMovieEngineSoftBody.prepareSimulateAutoMovieWearableSoftBody({
             domain: domain(),
-            step: 0,
-            frames: [actorFrame(0, 0)],
             subjectIndex: -1,
             maxSubjects: 1,
-          }),
+          })({ step: 0, frames: [actorFrame(0, 0)] }),
         "subject index must",
       ),
     },

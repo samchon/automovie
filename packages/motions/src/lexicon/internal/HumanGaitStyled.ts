@@ -6,13 +6,15 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 
 /*
  * A walk in a gait of its own, under a name: the walk's cuts and yields,
  * planned by its stepping plan.
  */
-export function HumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
+export function prepareHumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
   name: string,
   gait: (
     context: IAutoMovieMotionHumanActionContext<P>,
@@ -20,11 +22,12 @@ export function HumanGaitStyled<P extends IAutoMovieMotionHumanGait.IParams>(
 ): IAutoMovieMotionHumanActionLaw<P> {
   return {
     name,
-    family: walk.name,
-    interrupts: walk.interrupts,
-    yields: walk.yields,
+    family: "walk",
+    interrupts: walkCuts,
+    yields: WALK_YIELDS,
     plan: (
       context: IAutoMovieMotionHumanActionContext<P>,
-    ): IAutoMovieMotionHumanActionPlan => walk.locomote(context, gait(context)),
+    ): IAutoMovieMotionHumanActionPlan =>
+      planHumanGait(context, { gait: gait(context) }),
   };
 }

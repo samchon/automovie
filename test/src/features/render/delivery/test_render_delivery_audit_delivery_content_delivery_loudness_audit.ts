@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 type Audit = IAutoMovieDeliveryContentAudit.IProps;
 
 /** One finding of the audit. */
-type Finding = IAutoMovieDeliveryContentAudit.Finding;
+type Finding = IAutoMovieDeliveryContentAudit.IFinding;
 
 /**
  * The delivery audit checks the decoded audio's measured loudness and true peak
@@ -23,6 +23,10 @@ type Finding = IAutoMovieDeliveryContentAudit.Finding;
  * 4. A decoded stream with no loudness measurement blocks when targets apply, and
  *    the same stream without targets passes with no loudness finding.
  * 5. Targets with a negative tolerance are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Reports decoded loudness and true-peak violations only under the commissioned audio targets.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls delivery auditing with known measurements, absent measurements, no targets and a negative tolerance.
+ * @evidence contracts/development/testing.md#independent-expectations A 1.2 LU shortfall exceeds the 0.5 LU bound and −0.3 dBTP exceeds the −1 dBTP ceiling. A −23.2 LUFS measure with compliant peak passes.
  */
 export function test_render_delivery_audit_delivery_content_delivery_loudness_audit(): void {
   const targets: NonNullable<Audit["expected"]["loudness"]> = {
@@ -30,64 +34,61 @@ export function test_render_delivery_audit_delivery_content_delivery_loudness_au
     toleranceLu: 0.5,
     maximumTruePeakDbtp: -1,
   };
-  const props: (
-    loudness:
-      | { integratedLufs: number | null; truePeakDbtp: number | null }
-      | undefined,
-    expected?: Audit["expected"]["loudness"] | null,
-  ) => Audit = (
+  function props(
     loudness:
       | { integratedLufs: number | null; truePeakDbtp: number | null }
       | undefined,
     // Null states no targets; an omitted argument takes the default ones.
     expected: Audit["expected"]["loudness"] | null = targets,
-  ): Audit => ({
-    source: { file: "film.partial.mp4", sha256: "ad".repeat(32) },
-    expected: {
-      frameCount: 30,
-      frameRate: [30, 1],
-      audioRequired: true,
-      ...(expected === null ? {} : { loudness: expected }),
-    },
-    thresholds: {
-      black: {
-        minimumDuration: { ticks: 1, timeBase: [1, 5] },
-        minimumPictureRatio: 0.98,
-        maximumPixelThreshold: 0.1,
+  ): Audit {
+    return {
+      source: { file: "film.partial.mp4", sha256: "ad".repeat(32) },
+      expected: {
+        frameCount: 30,
+        frameRate: [30, 1],
+        audioRequired: true,
+        ...(expected === null ? {} : { loudness: expected }),
       },
-      frozen: {
-        minimumDuration: { ticks: 1, timeBase: [1, 2] },
-        maximumMeanDifference: 0.001,
+      thresholds: {
+        black: {
+          minimumDuration: { ticks: 1, timeBase: [1, 5] },
+          minimumPictureRatio: 0.98,
+          maximumPixelThreshold: 0.1,
+        },
+        frozen: {
+          minimumDuration: { ticks: 1, timeBase: [1, 2] },
+          maximumMeanDifference: 0.001,
+        },
+        silence: {
+          minimumDuration: { ticks: 1, timeBase: [1, 2] },
+          maximumAmplitude: 0.001,
+        },
       },
-      silence: {
-        minimumDuration: { ticks: 1, timeBase: [1, 2] },
-        maximumAmplitude: 0.001,
+      streams: {
+        video: {
+          success: true,
+          index: 0,
+          start: { ticks: 0, timeBase: [1, 30] },
+          end: { ticks: 30, timeBase: [1, 30] },
+          continuous: true,
+          observations: [],
+        },
+        audio: {
+          success: true,
+          index: 1,
+          start: { ticks: 0, timeBase: [1, 48_000] },
+          end: { ticks: 48_000, timeBase: [1, 48_000] },
+          sampleRate: 48_000,
+          continuous: true,
+          observations: [],
+          ...(loudness === undefined ? {} : { loudness }),
+        },
       },
-    },
-    streams: {
-      video: {
-        status: "decoded",
-        index: 0,
-        start: { ticks: 0, timeBase: [1, 30] },
-        end: { ticks: 30, timeBase: [1, 30] },
-        continuous: true,
-        observations: [],
-      },
-      audio: {
-        status: "decoded",
-        index: 1,
-        start: { ticks: 0, timeBase: [1, 48_000] },
-        end: { ticks: 48_000, timeBase: [1, 48_000] },
-        sampleRate: 48_000,
-        continuous: true,
-        observations: [],
-        ...(loudness === undefined ? {} : { loudness }),
-      },
-    },
-  });
-  const kinds: (findings: readonly Finding[]) => string[] = (
-    findings: readonly Finding[],
-  ): string[] => findings.map((finding: Finding): string => finding.kind);
+    };
+  }
+  function kinds(findings: readonly Finding[]): string[] {
+    return findings.map((finding: Finding): string => finding.kind);
+  }
 
   const quiet: IAutoMovieDeliveryContentAudit.IResult =
     AutoMovieRenderDelivery.auditContent(

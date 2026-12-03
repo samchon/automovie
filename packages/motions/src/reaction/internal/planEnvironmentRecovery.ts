@@ -1,6 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -9,9 +11,14 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanEnvironmentRecovery,
+  IAutoMovieMotionHumanEnvironmentRecoverySlip,
+  IAutoMovieMotionHumanEnvironmentRecoveryTrip,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanSupportFrame,
@@ -21,13 +28,15 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { environmentRailCatch } from "./environmentRailCatch";
 import { environmentRecoveryCue } from "./environmentRecoveryCue";
 import { perturb } from "./perturb";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is
@@ -47,12 +56,13 @@ import { perturb } from "./perturb";
  */
 export function planEnvironmentRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEnvironmentRecovery.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const asked: IAutoMovieMotionHumanEnvironmentRecovery.IParams =
     context.params;
   const side: AutoMovieHumanSide = asked.foot;
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const part: IAutoMovieMotionHumanSupport.Part = `${side}Foot`;
+  const part: IAutoMovieMotionHumanSupport.Part =
+    side === "left" ? "leftFoot" : "rightFoot";
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
   if (entry.from?.family !== "walk" && entry.from?.name !== "walk")
@@ -72,7 +82,10 @@ export function planEnvironmentRecovery(
     asked.kind === "trip" ? trip(context, asked) : slip(context, asked);
   const released: IAutoMovieMotionHumanEntryState = {
     ...entry,
-    feet: { ...entry.feet, [side]: { ...foot, planted: false } },
+    feet:
+      side === "left"
+        ? { ...entry.feet, left: { ...foot, planted: false } }
+        : { ...entry.feet, right: { ...foot, planted: false } },
     supports: entry.supports.filter(
       (window: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
         window.part !== part,
@@ -81,7 +94,7 @@ export function planEnvironmentRecovery(
   const local: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEnvironmentRecovery.IParams> =
     { ...context, entry: released };
   const body: IAutoMovieMotionHumanBody = context.body;
-  let reacted: IAutoMovieMotionHumanActionPlan;
+  let reacted: IAutoMovieMotionHumanPrepared;
   if (asked.outcome === "rail") {
     if (asked.rail === undefined)
       throw environmentRecoveryCue.refuse(
@@ -89,7 +102,14 @@ export function planEnvironmentRecovery(
         null,
         "a braced recovery needs a named rail",
       );
-    reacted = environmentRailCatch(local, asked.rail, side, cue.direction);
+    const braced: IAutoMovieMotionHumanActionPlan =
+      environmentRailCatch(local, asked.rail, side, cue.direction);
+    reacted = {
+      ...prepareHumanPlan(planHumanAction(braced, local)),
+      end: braced.end,
+      interrupts: {},
+      ...(braced.contact === undefined ? {} : { decisive: braced.contact }),
+    };
   } else {
     if (asked.rail !== undefined)
       throw environmentRecoveryCue.refuse(
@@ -100,15 +120,18 @@ export function planEnvironmentRecovery(
     const impact: IAutoMovieMotionHumanImpulse = {
       kind: "impulse",
       subject: context.subject,
-      at: { bone: part, point: { x: 0, y: 0, z: 0 } },
-      seconds: context.start,
-      impulse: AutoMovieEngineVector3.scale(cue.direction, body.massModel.mass * cue.severity),
+      at: { type: "bone", bone: part, point: { x: 0, y: 0, z: 0 } },
+      time: context.offset,
+      impulse: AutoMovieEngineVector3.scale(
+        cue.direction,
+        body.massModel.mass * cue.severity,
+      ),
     };
-    reacted = perturb.plan({
+    reacted = perturb.prepare({
       ...local,
       params: { outcome: asked.outcome ?? "auto" },
-      forces: (from: number, to: number): IAutoMovieMotionHumanForce[] => [
-        ...(context.forces?.(from, to) ?? []),
+      forces: (start: number, end: number): IAutoMovieMotionHumanForce[] => [
+        ...(context.forces?.(start, end) ?? []),
         impact,
       ],
     });
@@ -116,54 +139,84 @@ export function planEnvironmentRecovery(
 
   // The lost foot's contact ends within the release, and a slipping sole
   // glides along the slide over it.
-  const release: number = Math.min(RELEASE, reacted.duration * 0.25);
-  const until: number = release / reacted.duration;
-  const limb: AutoMovieHumanLimb = `${side}Leg`;
+  const release: number = Math.min(RELEASE, reacted.end * 0.25);
+  const ratio: number = release / reacted.end;
   const glide: number =
     asked.kind === "slip" ? GLIDE * body.measure.footLength : 0;
+  const slid: (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal =
+    prepareSlide(cue.direction, glide, release);
+  const { physical: _physical, ...response } = reacted;
   return {
-    ...reacted,
-    ...(asked.outcome === "fall" ? { base: { kind: "lying" as const } } : {}),
+    ...response,
+    accepts: perturb.accepts,
+    interrupts: {},
+    ...(asked.outcome === "fall" ? { ends: { kind: "lying" as const } } : {}),
     events: [
-      { name: `${asked.kind}:${cue.source}`, share: 0 },
-      { name: "supportLost", share: 0 },
+      { name: `${asked.kind}:${cue.source}`, time: 0 },
+      { name: "supportLost", time: 0 },
       ...reacted.events,
     ],
     contacts: reacted.contacts.flatMap(
       (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow[] => {
-        if (window.part !== part || window.from >= until) return [window];
-        return window.to <= until ? [] : [{ ...window, from: until }];
+        window: IAutoMovieMotionHumanPreparedContact,
+      ): IAutoMovieMotionHumanPreparedContact[] => {
+        if (window.part !== part || window.start >= ratio) return [window];
+        return window.end <= ratio ? [] : [{ ...window, start: ratio }];
       },
     ),
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const t: number = args[0];
-      const pose: IAutoMovieMotionHumanPosture = reacted.posture(...args);
-      const goal: IAutoMovieHumanLimbGoal | undefined = pose.limbs[limb];
+    tracks: reacted.tracks.map((track): IAutoMovieMotionHumanPreparedTrack => {
+      if (track.type !== "posture") return track;
+      const { prepareRead, ...sliding } = track;
+      return {
+        ...sliding,
+        read: prepareReleased(track.read),
+        ...(prepareRead === undefined ? {} : { prepareRead: (channels) => prepareReleased(prepareRead(channels)) }),
+      };
+    }),
+    yields: [],
+  };
+
+  function prepareReleased(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const pose: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+      const goal: IAutoMovieHumanLimbGoal | undefined =
+        side === "left" ? pose.limbs.leftLeg : pose.limbs.rightLeg;
       if (goal === undefined || t < 0 || t >= release) return pose;
       return {
         ...pose,
-        limbs: {
-          ...pose.limbs,
-          [limb]: {
-            ...goal,
-            planted: false,
-            point: AutoMovieEngineVector3.add(
-              goal.point,
-              AutoMovieEngineVector3.scale(
-                cue.direction,
-                glide * Math.sin((Math.PI * t) / release),
-              ),
-            ),
-          },
-        },
+        limbs:
+          side === "left"
+            ? { ...pose.limbs, leftLeg: slid(t, goal) }
+            : { ...pose.limbs, rightLeg: slid(t, goal) },
       };
-    },
-    yields: [],
-  };
+    };
+  }
+}
+
+/*
+ * Prepare the lost foot's glide over its release.
+ * Parameter direction: The slide's direction.
+ * Parameter glide: The glide's length, metres.
+ * Parameter release: The release's seconds.
+ * Returns: The reader of the lost leg's goal, unplanted and glided, by a second
+ * within the release and the leg's goal.
+ */
+function prepareSlide(
+  direction: IAutoMovieVector3,
+  glide: number,
+  release: number,
+): (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal {
+  return (t: number, goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal => ({
+    ...goal,
+    planted: false,
+    point: AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineVector3.scale(
+        direction,
+        glide * Math.sin((Math.PI * t) / release),
+      ),
+    ),
+  });
 }
 
 /*
@@ -182,12 +235,12 @@ const GLIDE: number = 0.09;
  */
 function trip(
   context: IAutoMovieMotionHumanActionContext,
-  asked: IAutoMovieMotionHumanEnvironmentRecovery.ITrip,
+  asked: IAutoMovieMotionHumanEnvironmentRecoveryTrip,
 ): environmentRecoveryCue.ICue {
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     context.entry.feet[asked.foot];
   const reader: IAutoMovieMotionHumanPropReader = context.prop(asked.obstacle);
-  const pose: IAutoMovieRigidTransform = reader.frame(context.start);
+  const pose: IAutoMovieRigidTransform = reader.frame(context.offset);
   if (
     foot.planted ||
     reader.prop.fixed !== true ||
@@ -200,20 +253,21 @@ function trip(
       asked.obstacle,
       "the swinging foot needs a fixed shaped obstruction",
     );
-  const sockets: ReturnType<typeof HumanFoot.sockets> = HumanFoot.sockets(
-    context.body,
-    poseBones(context.body, context.entry.pose),
-    asked.foot,
-  );
+  const sockets: ReturnType<ReturnType<typeof prepareHumanFootSockets>> =
+    prepareHumanFootSockets(
+      context.body,
+      asked.foot,
+    )(preparePoseBones(context.body)(context.entry.pose));
   const ball: IAutoMovieVector3 = sockets[1]!.point;
   const toe: IAutoMovieVector3 = sockets[2]!.point;
   const nearest: number = Math.min(
     ...reader.prop.shapes.map(
       (shape: IAutoMoviePhysicalShape): number =>
-        AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, ball, toe).distance,
+        AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(pose, ball, toe)
+          .distance,
     ),
   );
-  const heading: IAutoMovieVector3 = HumanFrame.forward(
+  const heading: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
   return environmentRecoveryCue.trip(
@@ -229,15 +283,18 @@ function trip(
  */
 function slip(
   context: IAutoMovieMotionHumanActionContext,
-  asked: IAutoMovieMotionHumanEnvironmentRecovery.ISlip,
+  asked: IAutoMovieMotionHumanEnvironmentRecoverySlip,
 ): environmentRecoveryCue.ICue {
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[asked.foot];
-  const surface: IAutoMovieMotionHumanContactWindow.Support =
-    HumanSupportFrame.contact(context, `${asked.foot}Foot`);
+  const surface: IAutoMovieMotionHumanContactWindow.ISupport =
+    HumanSupportFrame.contact(
+      context,
+      asked.foot === "left" ? "leftFoot" : "rightFoot",
+    );
   if (
     !foot.planted ||
-    !(asked.coefficient >= 0) ||
+    asked.coefficient < 0 ||
     (asked.support === undefined
       ? surface.kind !== "ground"
       : surface.kind !== "prop" || surface.subject !== asked.support)
@@ -251,7 +308,7 @@ function slip(
   // Friction answers the load relative to the support, so a moving deck's
   // own acceleration is taken out first.
   const carrier: IAutoMovieMotionHumanSupportFrame.IFrame =
-    HumanSupportFrame.at(context, context.start, surface);
+    HumanSupportFrame.prepareAt(context, surface)(context.offset);
   const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     entry.acceleration,
     carrier.acceleration,

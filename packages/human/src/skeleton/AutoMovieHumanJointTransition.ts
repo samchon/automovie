@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanJointTransition,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 import { AutoMovieHumanSkinStep } from "./AutoMovieHumanSkinStep";
 
 /**
@@ -48,8 +48,8 @@ export namespace AutoMovieHumanJointTransition {
   ): IAutoMovieHumanJointTransition.ISectors {
     const n: AutoMovieVector3Tuple = input.normal;
     const a: AutoMovieVector3Tuple = Math.abs(n[0]) < 0.9 ? FORWARD : LEFT;
-    const u: AutoMovieVector3Tuple = Math3D.unit(
-      Math3D.sub(a, Math3D.times(n, dot(a, n))),
+    const u: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
+      AutoMovieHumanSkeletonMath.sub(a, AutoMovieHumanSkeletonMath.times(n, dot(a, n))),
     );
     const v: AutoMovieVector3Tuple = cross(n, u);
     const most: number = Math.max(input.least, input.most);

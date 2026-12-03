@@ -26,9 +26,11 @@ import { AutoMovieRenderCaptureRecord } from "./AutoMovieRenderCaptureRecord";
  *    unfinished.
  * 2. Create the folder, list it, read its previous record, and refuse an entry
  *    that record does not own.
- * 3. Delete the previous capture's files, leaving its record.
+ * 3. Delete the previous capture's files, leaving its record. A folder opened with
+ *    `resume` keeps them until its first claim.
  * 4. On `claim`, write a `running` record listing every file about to be written,
- *    replacing the previous record.
+ *    replacing the previous record. A resumed folder's first claim first
+ *    deletes the kept files it does not name.
  * 5. Write the claimed files; a name not claimed is refused.
  * 6. On `close`, write the `complete` record listing the files written.
  *
@@ -80,6 +82,14 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
   private readonly written: Set<string>;
 
   /*
+   * The previous capture's files a resumed folder kept, until the first claim
+   * deletes those it does not name; null once claimed or when not resumed.
+   * The previous record owns them meanwhile, so an interruption before that
+   * claim leaves no foreign entry.
+   */
+  private kept: readonly string[] | null;
+
+  /*
    * Hold an opened folder; `open` prepares it.
    */
   private constructor(props: IOpenedFolder) {
@@ -91,12 +101,13 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
     this.earlier = props.earlier;
     this.claimed = new Set();
     this.written = new Set();
+    this.kept = props.kept;
   }
 
   /**
    * Open the folder of a capture: confirm the compared round, refuse a folder
    * holding files the previous capture did not write, and delete the previous
-   * capture's files.
+   * capture's files, or with `resume` keep them for the first claim to sort.
    *
    * It rejects, before deleting anything: a compared round whose record is
    * missing, unreadable or unfinished; a previous record that is unreadable;
@@ -172,8 +183,12 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
       );
 
     // 3. Delete the previous capture's files; its record stays until the next claim replaces it.
-    for (const file of previous)
-      if (file !== RECORD && !(props.round === null && file === ROUNDS))
+    const files: string[] = previous.filter(
+      (file: string): boolean =>
+        file !== RECORD && !(props.round === null && file === ROUNDS),
+    );
+    if (props.resume !== true)
+      for (const file of files)
         await storage.rm(`${directory}/${file}`, { force: true });
     return new AutoMovieRenderCaptureFolder({
       storage,
@@ -182,12 +197,14 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
       compare: props.compare,
       reference,
       earlier,
+      kept: props.resume === true ? files : null,
     });
   }
 
   /**
    * Own the given file names before writing them, by writing a `running` record
-   * that lists every name claimed so far.
+   * that lists every name claimed so far. In a resumed folder, the first claim
+   * first deletes every kept file it does not name.
    *
    * It rejects a name that is not one plain file name, or the record's own
    * name.
@@ -197,6 +214,14 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
       if (!AutoMovieEngineCaptureRecord.isFileName(name) || name === RECORD)
         throw new Error(`A capture cannot write "${name}" in its folder`);
       this.claimed.add(name);
+    }
+    // The previous record still owns the kept files, so they go before the
+    // new record replaces it.
+    if (this.kept !== null) {
+      for (const file of this.kept)
+        if (!this.claimed.has(file))
+          await this.storage.rm(`${this.directory}/${file}`, { force: true });
+      this.kept = null;
     }
     const record: IAutoMovieCaptureRecord = {
       state: "running",
@@ -254,10 +279,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
    * itself.
    */
   public async close(
-    record: Omit<
-      IAutoMovieCaptureCompleteRecord,
-      "files" | "state"
-    >,
+    record: Omit<IAutoMovieCaptureCompleteRecord, "files" | "state">,
   ): Promise<IAutoMovieCaptureCompleteRecord> {
     const complete: IAutoMovieCaptureCompleteRecord = {
       state: "complete",
@@ -311,4 +333,6 @@ interface IOpenedFolder {
   readonly reference: string | null;
   /** Admitted comparison data, when requested. */
   readonly earlier: IAutoMovieCaptureRecord.IComparison | null;
+  /** The previous capture's files a resumed folder kept, or null. */
+  readonly kept: readonly string[] | null;
 }

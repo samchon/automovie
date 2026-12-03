@@ -1,80 +1,51 @@
 import type {
-  IAutoMovieRecoveryCameraConsensus,
   IAutoMovieRecoveryCameraFeaturePopulation,
   IAutoMovieRecoveryCameraMatch,
   IAutoMovieRecoveryCameraPairInput,
-  IAutoMovieRecoveryCameraRelativePose,
   IAutoMovieRecoveryCameraSource,
 } from "..";
+import type { IAutoMovieRecoveryCameraPairEstimateAccepted } from "./IAutoMovieRecoveryCameraPairEstimateAccepted";
+import type { IAutoMovieRecoveryCameraPairEstimateRefused } from "./IAutoMovieRecoveryCameraPairEstimateRefused";
 
 /**
- * Automatic image correspondences and conditional calibrated relative pose. A
- * successful computation may still refuse a camera. Accepted pose is in the
- * first-camera unit-baseline gauge, with unknown physical scale and no
- * recovered surface, unseen-region completion, covariance or
- * correspondence-truth claim.
+ * Tentative correspondences and the qualification outcome for two calibrated
+ * images. Use `status` to determine whether the observation supports a pose. An
+ * accepted pose uses the first camera's unit-baseline gauge. Physical scale
+ * remains unknown, and the correspondences remain tentative.
  */
-export interface IAutoMovieRecoveryCameraPairEstimate {
-  /** Versioned automatic relative-camera observation artifact. */
-  schema: "automovie-recovery-camera-pair-estimate-v1";
+export type IAutoMovieRecoveryCameraPairEstimate =
+  | IAutoMovieRecoveryCameraPairEstimateAccepted
+  | IAutoMovieRecoveryCameraPairEstimateRefused;
 
-  /** Fixed scene identity asserted by the acquisition caller. */
-  objectId: string;
+/** Observations of a camera pair estimate. */
+export namespace IAutoMovieRecoveryCameraPairEstimate {
+  /** Observations retained whether or not the camera qualifies. */
+  export interface IObservations {
+    /** Version of the camera-pair evidence record. */
+    schema: "automovie-recovery-camera-pair-estimate-v1";
 
-  /**
-   * Keeps analytic measurements, real photographs and inconsistent controls
-   * separate.
-   */
-  cohort: IAutoMovieRecoveryCameraPairInput["cohort"];
+    /** Fixed scene identity supplied by the caller. */
+    objectId: string;
 
-  /**
-   * Conditional camera qualification; refused evidence still records completed
-   * observations.
-   */
-  status: "accepted-relative-pose" | "refused";
+    /** Source category for the evidence, copied from the acquisition input. */
+    cohort: IAutoMovieRecoveryCameraPairInput["cohort"];
 
-  /**
-   * Every observed failed qualification, empty only for conditional camera
-   * acceptance.
-   */
-  refusalReasons: string[];
+    /** Qualification policy used for this observation. */
+    policy: IAutoMovieRecoveryCameraPairInput["policy"];
 
-  /**
-   * Complete operating point used for this artifact, copied without mutable
-   * pixel buffers.
-   */
-  policy: IAutoMovieRecoveryCameraPairInput["policy"];
+    /**
+     * Declared work limits. The feature and consensus counts report actual
+     * work.
+     */
+    budget: IAutoMovieRecoveryCameraPairInput["budget"];
 
-  /**
-   * Complete declared work limits; actual counters below distinguish work from
-   * a limit.
-   */
-  budget: IAutoMovieRecoveryCameraPairInput["budget"];
+    /** Caller-supplied source identities and camera assertions. */
+    sources: IAutoMovieRecoveryCameraSource[];
 
-  /**
-   * Source identities and caller assertions; resident operation does not verify
-   * original-file SHA or lens history.
-   */
-  sources: IAutoMovieRecoveryCameraSource[];
+    /** Feature counts in source order. */
+    features: IAutoMovieRecoveryCameraFeaturePopulation[];
 
-  /** Actual populations for each automatic image observation, in source order. */
-  features: IAutoMovieRecoveryCameraFeaturePopulation[];
-
-  /**
-   * Tentative unique mutual appearance matches; epipolar support does not prove
-   * material identity.
-   */
-  matches: IAutoMovieRecoveryCameraMatch[];
-
-  /**
-   * Null when fewer than eight tentative correspondences permit any epipolar
-   * proposal.
-   */
-  consensus: IAutoMovieRecoveryCameraConsensus | null;
-
-  /**
-   * Present only after every qualification passes; this transform is camera
-   * evidence, not saved surface geometry.
-   */
-  pose: IAutoMovieRecoveryCameraRelativePose | null;
+    /** Tentative mutual appearance matches and their fitted support flags. */
+    matches: IAutoMovieRecoveryCameraMatch[];
+  }
 }

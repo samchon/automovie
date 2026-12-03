@@ -1,9 +1,10 @@
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationLod,
-  IAutoMovieFormationSlot,
 } from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 
 /*
  * Describes one compiled chunk and its resident display-selection state.
@@ -41,7 +42,7 @@ export interface IChunkObject {
    * Retains exact compiled placements for the anonymous members represented by
    * this chunk.
    */
-  slots: IAutoMovieFormationSlot[];
+  slots: IFormationChunkSlot[];
 
   /*
    * Maps each declared display tier to its resident instance buffer.

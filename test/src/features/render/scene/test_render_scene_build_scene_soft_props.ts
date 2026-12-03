@@ -1,8 +1,12 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderSceneSoftProps, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderSceneSoftProps,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { buildSceneSoftProps } from "../../../../../packages/render/src/scene/internal/buildSceneSoftProps";
 import { nclose } from "../../internal/predicates";
 
 /**
@@ -16,6 +20,10 @@ import { nclose } from "../../internal/predicates";
  * 2. A collapsed frame hides the same mesh; seeking back restores its tube.
  * 3. An omitted cord detaches. Rejected radii or particles leave the prior tube
  *    mounted.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names valid unequal cord segments, collapse and seek recovery, invalid updates and omission.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the soft props layer on a Three.js scene and submits typed cord states. Inspect the mounted mesh and its ring positions through visible, collapsed, restored and omitted frames. Refuses malformed inputs through the same layer.
+ * @evidence contracts/development/testing.md#independent-expectations The three particle coordinates determine ring centers, and the declared radius determines each ring extent. A collapsed frame hides the existing mesh. Invalid radii or particle tuples leave the earlier visible instance intact, and omission detaches it.
  */
 export function test_render_scene_build_scene_soft_props(): void {
   const centres: readonly THREE.Vector3[] = [
@@ -46,7 +54,7 @@ export function test_render_scene_build_scene_soft_props(): void {
     },
   };
   const scene: THREE.Scene = new THREE.Scene();
-  const layer: IAutoMovieRenderSceneSoftProps = AutoMovieRenderSceneLayout.buildSceneSoftProps(scene);
+  const layer: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(scene);
   try {
     layer.update([frame]);
     const mesh: THREE.Object3D | undefined = scene.getObjectByName("soft:cord");
@@ -120,7 +128,11 @@ function hasTube(
   centres: readonly THREE.Vector3[],
   radius: number,
 ): boolean {
-  if (mesh === undefined || !AutoMovieRenderThreeKind.isMesh(mesh) || !mesh.visible)
+  if (
+    mesh === undefined ||
+    !AutoMovieRenderThreeKind.isMesh(mesh) ||
+    !mesh.visible
+  )
     return false;
   const geometry: THREE.BufferGeometry = mesh.geometry;
   const vertex: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =

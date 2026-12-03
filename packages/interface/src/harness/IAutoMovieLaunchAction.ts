@@ -8,8 +8,8 @@ import type { IAutoMovieOnHitReaction } from "./IAutoMovieOnHitReaction";
  * engine schedules the struck node's recoil at the computed impact ("shoot him
  * off his horse" without knowing when the arrow arrives).
  *
- * PerformShot requires finite positive speed, a staged projectile distinct from
- * its launching actors and a resolvable aim; a node aim cannot name that
+ * PerformShot requires positive speed, a staged projectile distinct from its
+ * launching actors and a resolvable aim; a node aim cannot name that
  * projectile, and onHit needs a single non-camera actor. compileLaunch uses the
  * direct ballistic arc under Earth gravity from staged projectile position,
  * optionally leading a live bone or a node with locomote actions. An

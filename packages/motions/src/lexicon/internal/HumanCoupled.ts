@@ -6,9 +6,8 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-
-import { supportAssist } from "../../actions/internal/supportAssist";
-import { getUp } from "../../floor/internal/getUp";
+import { supportAssistStep } from "../../compose/locomotion/supportAssist";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * The two-body compositions: carries with their lift and set-down, a supported
@@ -26,7 +25,8 @@ import { getUp } from "../../floor/internal/getUp";
  *   through it (`perturb`) with the author's outcome, turning over the throw's
  *   fulcrum on the thrower when thrown. The pull itself is the performance's
  *   force input (`AutoMovieMotionHumanPerformance.IInput.forces`, sized by
- *   `HumanForceExchange.breaking` or `pull`), since a force starts no action.
+ *   `AutoMovieMotionHumanForce.breaking` or `pull`), since a force starts no
+ *   action.
  *
  * The fulcrum of each throw is the thrower's region the thrown body turns over
  * in the throw's common description: seoi-nage over the upper back and
@@ -72,14 +72,14 @@ export namespace HumanCoupled {
       params: {
         ...params,
         role,
-        partner: cast[role === "initiator" ? "receiver" : "initiator"],
+        partner: role === "initiator" ? cast.receiver : cast.initiator,
       },
     }),
   };
 
   /*
    * One person carries another: the bearer `bearing`, the borne `borne`,
-   * coupled. It lasts `seconds`, 2 s when absent, lift and set-down inside
+   * coupled. It lasts `hold` seconds, 2 s when absent, lift and set-down inside
    * (`IAutoMovieMotionHumanCoupled.ICarry`, provisional); a rescue, a
    * piggyback, carrying a child or a casualty.
    */
@@ -100,6 +100,7 @@ export namespace HumanCoupled {
         ...(params?.mass === undefined ? {} : { mass: params.mass }),
         lift: params?.lift ?? 0,
         ...(params?.setDown === undefined ? {} : { setDown: params.setDown }),
+        ...(params?.down === undefined ? {} : { down: params.down }),
       };
       return role === "bearer"
         ? { name: "bearing", params: { ...shared, of: cast.borne } }
@@ -141,7 +142,7 @@ export namespace HumanCoupled {
         { part: "leftFoot", kind: "bear" },
         { part: "rightFoot", kind: "bear" },
       ] as const;
-      const partner: string = cast[role === "helper" ? "helped" : "helper"];
+      const partner: string = role === "helper" ? cast.helped : cast.helper;
       const grip: IAutoMovieMotionHumanSupport.IContact = {
         part,
         kind: "grip",
@@ -151,7 +152,7 @@ export namespace HumanCoupled {
           region: side === "left" ? "palmLeft" : "palmRight",
         },
       };
-      const seconds: number = supportAssist.step();
+      const seconds: number = supportAssistStep();
       const paramsOf: IAutoMovieMotionHumanSupport.IParams = {
         assist: { role, partner, hand: side },
         stances: [
@@ -160,8 +161,8 @@ export namespace HumanCoupled {
               role === "helped"
                 ? [{ part: "back", kind: "bear" }, grip]
                 : [...feet, grip],
-            ...(role === "helped" ? {} : { prefer: getUp.POSES.squat }),
-            seconds,
+            ...(role === "helped" ? {} : { prefer: GET_UP_POSES_POSES.squat }),
+            duration: seconds,
             event: "take",
           },
           {
@@ -169,20 +170,20 @@ export namespace HumanCoupled {
               role === "helped"
                 ? [{ part: "seat", kind: "bear" }, ...feet, grip]
                 : [...feet, grip],
-            prefer: role === "helped" ? getUp.POSES.sit : getUp.POSES.squat,
-            seconds,
+            prefer: role === "helped" ? GET_UP_POSES_POSES.sit : GET_UP_POSES_POSES.squat,
+            duration: seconds,
             event: "seat",
           },
           {
             contacts: [...feet, grip],
-            prefer: getUp.POSES.squat,
-            seconds,
+            prefer: GET_UP_POSES_POSES.squat,
+            duration: seconds,
             event: "lift",
           },
           {
             contacts: feet,
-            prefer: getUp.POSES.stood,
-            seconds,
+            prefer: GET_UP_POSES_POSES.stood,
+            duration: seconds,
             event: "standing",
           },
         ],
@@ -198,7 +199,7 @@ export namespace HumanCoupled {
    * One person walked between two helpers: each helper `bearing` on its side of
    * a supported walk, the helped person `borne` on both. The walk speed is the
    * bearers' own walk's (use the slow pace of `IAutoMovieMotionHumanWalkParams`
-   * for a frail person), and the pair lasts `seconds`, 2 s when absent
+   * for a frail person), and the pair lasts `duration` seconds, 2 s when absent
    * (provisional); helping a frail or injured person walk.
    */
   export const supportWalk: IAutoMovieMotionHumanMutual<
@@ -212,22 +213,22 @@ export namespace HumanCoupled {
       params: IAutoMovieMotionHumanCoupled.ISupportWalk,
       cast: Readonly<Record<CastEntryItem2, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => {
-      const seconds: object =
-        params?.duration === undefined ? {} : { seconds: params.duration };
+      const hold: object =
+        params?.duration === undefined ? {} : { hold: params.duration };
       return role === "helped"
         ? {
             name: "borne",
             params: {
-              ...seconds,
+              ...hold,
               carry: "supported",
-              by: cast.helper,
+              partner: cast.helper,
               with: cast.second,
             },
           }
         : {
             name: "bearing",
             params: {
-              ...seconds,
+              ...hold,
               carry: role === "helper" ? "supported" : "supportedLeft",
               of: cast.helped,
               beside: role === "helper" ? cast.second : cast.helper,
@@ -257,7 +258,8 @@ export namespace HumanCoupled {
   /*
    * One person throws another: the thrower grips (`clinch`), the thrown answers
    * the pull (`perturb`). Timing is the clinch's and the force input's
-   * (`clinch`, `HumanForceExchange`); no timing of its own (provisional); a
+   * (`clinch`, `AutoMovieMotionHumanForce`); no timing of its own
+   * (provisional); a
    * judo or wrestling throw.
    */
   export const throwing: IAutoMovieMotionHumanMutual<
@@ -270,18 +272,17 @@ export namespace HumanCoupled {
       role: ThrowingRole,
       params: IAutoMovieMotionHumanCoupled.IThrow,
       cast: Readonly<Record<CastEntryItem3, string>>,
-    ): IAutoMovieMotionHumanMutual.IAct =>
-      role === "thrower"
+    ): IAutoMovieMotionHumanMutual.IAct => {
+      const fulcrum: AutoMovieHumanoidRegion =
+        FULCRUMS[params?.kind ?? "seoiNage"];
+      return role === "thrower"
         ? {
             name: "clinch",
             params: {
               partner: cast.thrown,
               grip: "collarSleeve",
               ...(params?.hold === undefined ? {} : { hold: params.hold }),
-              under: {
-                fulcrum: FULCRUMS[params?.kind ?? "seoiNage"],
-                on: ON,
-              },
+              under: { fulcrum, on: ON },
             },
           }
         : {
@@ -289,10 +290,11 @@ export namespace HumanCoupled {
             params: {
               outcome: params?.outcome ?? "thrown",
               by: cast.thrower,
-              fulcrum: FULCRUMS[params?.kind ?? "seoiNage"],
+              fulcrum,
               on: ON,
             },
-          },
+          };
+    },
   };
 }
 

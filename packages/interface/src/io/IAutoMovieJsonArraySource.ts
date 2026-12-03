@@ -1,9 +1,10 @@
 /**
- * Immutable UTF-8 JSON-array fragment streamed into a larger artifact. The
- * producer owns JSON validity and the exact item population. The artifact
- * writer checks a nonnegative safe count, SHA-256, outer brackets and the exact
- * empty representation `[]`; it streams nonempty interiors without parsing or
- * recounting them. Paths use the publishing host's namespace.
+ * Immutable UTF-8 JSON-array fragment streamed into a larger artifact.
+ *
+ * The producer owns JSON validity and the exact item population. The writer
+ * checks a nonnegative safe-integer count, SHA-256, the outer brackets and the
+ * exact empty form `[]`; nonempty interiors stream unparsed and uncounted.
+ * Paths use the publishing host's namespace.
  */
 
 export interface IAutoMovieJsonArraySource {

@@ -1,27 +1,38 @@
 # @automovie/render
 
-Draw AutoMovie scenes and plan captures and video exports. Use the `automovie` CLI for its built-in browser and FFmpeg hosts or supply your own host to the library.
+Draws AutoMovie films with three.js and plans their stills and video exports. It reaches pages, files and processes only through hosts, which `@automovie/viewer` and the `automovie` CLI provide.
 
-## Start
+## Register films
 
-Use Node.js 22.23.2 or later for Node hosts.
+A film is an `IAutoMovieRenderFilm`: its duration, frame rate, raster and a `create` that returns a three.js scene, a camera and `seek(seconds)`. Register films by name with `AutoMovieRenderFilm.subjects`, so the inspector, captures and exports draw the same subjects.
 
-```powershell
-npm install @automovie/render
+```ts
+import {
+  AutoMovieRenderFilm,
+  type IAutoMovieRenderFilm,
+} from "@automovie/render";
+
+const starter: IAutoMovieRenderFilm = AutoMovieRenderFilm.empty({
+  durationSeconds: 15,
+  fps: 30,
+});
+
+export const subjects = AutoMovieRenderFilm.subjects({ starter });
 ```
 
-### The draw-only page
+The `automovie capture` and `automovie render` commands import `subjects` from the file `--module` names, such as `src/subjects.ts`. Build scenes with the `three` version `@automovie/render` depends on.
 
-Use `AutoMovieRenderDraw.installAutoMovieDraw` in a browser page over the same `IAutoMovieRenderDrawSubject` records your inspector uses. `AutoMovieRenderDrawSession` lets a host describe a subject, draw a planned still or draw a delivery frame. If you import Three.js in the host, use the same version as the render package.
+## Entry points
 
-## Capture
+| Entry | Use |
+| --- | --- |
+| `AutoMovieRenderFilm.subjects` | Register films by name for every host |
+| `AutoMovieRenderFilm.empty` | Start a film with no scene objects |
+| `AutoMovieRenderSceneLayout.buildModel` | Build a model's three.js object |
+| `AutoMovieRenderHumanPolygon.build` | Draw a skeleton as the polygon man |
+| `AutoMovieRenderDraw.installAutoMovieDraw` | Install the draw-only page |
+| `AutoMovieRenderCapture.plan`, `run` | Plan, draw and record stills |
+| `AutoMovieRenderVideo.renderDrawnVideo` | Draw and encode a video |
+| `AutoMovieRenderInspectionRequest.parseRequest` | Read an inspection request |
 
-`AutoMovieRenderCapture.plan` turns the subject and request into cells. `AutoMovieRenderCapture.run` draws them with your host and writes stills, contact sheets and `record.json`. Use `AutoMovieRenderVideo.renderDrawnVideo` to draw and encode an entire subject.
-
-## Inspection
-
-`AutoMovieRenderInspectionRequest.parseRequest` reads the shared URL and CLI request. `AutoMovieRenderInspection.apply` applies the selected view and marks to a scene.
-
-## Request keys
-
-Use `subject` to choose a film, `at` for exact seconds, and `views` and `passes` to change what the still shows. Copy the inspector's capture command to repeat a view. See [all request keys and host options](https://github.com/samchon/automovie/blob/master/packages/render/docs/capture-requests.md).
+The inspector address and the CLI share the [capture request keys](https://github.com/samchon/automovie/blob/master/packages/render/docs/capture-requests.md).

@@ -1,7 +1,7 @@
 import { AutoMovieEngineTypography } from "@automovie/engine";
 import type {
   IAutoMovieFont,
-  IAutoMovieSurfaceGraphicLayer,
+  IAutoMovieSurfaceGraphicLayerText,
   IAutoMovieTessellation,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -26,7 +26,7 @@ import * as THREE from "three";
 export function createSurfaceGraphicText(
   faceWidth: number,
   faceDepth: number,
-  layer: IAutoMovieSurfaceGraphicLayer.IText,
+  layer: IAutoMovieSurfaceGraphicLayerText,
   font: IAutoMovieFont,
 ): THREE.BufferGeometry {
   const tessellation: IAutoMovieTessellation = AutoMovieEngineTypography.buildTextGeometry({

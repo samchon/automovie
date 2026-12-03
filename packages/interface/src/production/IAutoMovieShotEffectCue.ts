@@ -16,14 +16,20 @@ export interface IAutoMovieShotEffectCue {
   end: number;
 
   /** Bounded intensity envelope. */
-  intensity: {
+  intensity: IAutoMovieShotEffectCue.IIntensity;
+
+  /** Optional authoritative shot event that must realize inside this cue. */
+  event?: string;
+}
+
+/** Named shapes of `IAutoMovieShotEffectCue`. */
+export namespace IAutoMovieShotEffectCue {
+  /** The `intensity` of `IAutoMovieShotEffectCue`. */
+  export interface IIntensity {
     /** Intensity at cue start. */
     from: number;
 
     /** Intensity at cue end. */
     to: number;
-  };
-
-  /** Optional authoritative shot event that must realize inside this cue. */
-  event?: string;
+  }
 }

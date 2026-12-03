@@ -1,3 +1,7 @@
+import type { IAutoMovieMotionHumanTreeClimbClimb } from "./IAutoMovieMotionHumanTreeClimbClimb";
+import type { IAutoMovieMotionHumanTreeClimbDescend } from "./IAutoMovieMotionHumanTreeClimbDescend";
+import type { IAutoMovieMotionHumanTreeClimbSit } from "./IAutoMovieMotionHumanTreeClimbSit";
+
 /**
  * Climbing a tree by its lower branches, sitting astride one, and climbing
  * down. Register `HumanTreeClimb.climbTree` to use it.
@@ -16,48 +20,9 @@
  * of {@link IAutoMovieMotionHumanLadder}.
  */
 export namespace IAutoMovieMotionHumanTreeClimb {
-  /** Climb from the ground to stand on a branch. */
-  export interface IClimb {
-    /** Discriminant: a climb. */
-    kind: "climb";
-
-    /** Subject of the tree prop. */
-    tree: string;
-
-    /** The branch stood on at the end, from 0, the lowest. */
-    branch: number;
-  }
-
-  /** Sit astride the branch stood on. */
-  export interface ISit {
-    /** Discriminant: a sit. */
-    kind: "sit";
-
-    /** Subject of the tree prop. */
-    tree: string;
-
-    /** The branch stood on and then sat astride, from 0. */
-    branch: number;
-  }
-
-  /** Climb down from the branch stood on. */
-  export interface IDescend {
-    /** Discriminant: a descent. */
-    kind: "descend";
-
-    /** Subject of the tree prop. */
-    tree: string;
-
-    /** The branch stood on at the start, from 0. */
-    branch: number;
-
-    /**
-     * Hang from the lowest branch and drop to the ground; walk down the bole
-     * when false. True when absent.
-     */
-    drop?: boolean;
-  }
-
   /** Parameters: a climb, a sit or a descent. */
-  export type IParams = IClimb | ISit | IDescend;
+  export type IParams =
+    | IAutoMovieMotionHumanTreeClimbClimb
+    | IAutoMovieMotionHumanTreeClimbSit
+    | IAutoMovieMotionHumanTreeClimbDescend;
 }

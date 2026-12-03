@@ -1,4 +1,10 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineSchedule } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSchedule,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,16 +14,18 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { AutoMovieMotionHumanAuditSkin } from "./AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanAuditTangleMargin as Margin } from "./AutoMovieMotionHumanAuditTangleMargin";
-import { AutoMovieMotionHumanAuditTangleModel as M } from "./AutoMovieMotionHumanAuditTangleModel";
-import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoMovieMotionHumanAuditExemption";
+import { personContactSupport } from "../../law/internal/personContactSupport";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
+import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
+import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
+import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a
@@ -29,7 +37,10 @@ import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoM
  * that crosses another like an X, with no corner inside, is still read by its
  * axis. A probe's depth in another segment is how far it lies below that
  * segment's surface, exactly for a convex hull (the least distance to its face
- * planes) and by the engine's shape distance otherwise.
+ * planes) and by the engine's shape distance otherwise. The probes screen a
+ * pair; wherever they read one whose shapes meet, the two segments' exact
+ * convex depth is read too (`AutoMovieMotionHumanAuditTangleMargin.exact`), so
+ * a face that passes between another's corners is not read short.
  *
  * Two readings are removed because they are the body's build and not the
  * motion's doing:
@@ -54,7 +65,7 @@ import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoM
  *   self-collision matrix, which sets aside the pairs that collide in the
  *   default pose (Chitta, Sucan and Cousins 2012, MoveIt, IEEE Robot Autom Mag
  *   19:18). Where that reference depth is itself more than the skin gives
- *   (`BUILT`), the two convex colliders occupy one volume by their build, as
+ *   (`AutoMovieEngineFilmTolerance.SELF`), the two convex colliders occupy one volume by their build, as
  *   the upper arm's and the trunk's do along the flank, and their corners are
  *   set aside altogether, as that matrix does; below it the reference depth is
  *   kept as the allowance. A point of a bone's axis keeps its own reference
@@ -67,22 +78,15 @@ import type { IAutoMovieMotionHumanAuditExemption as IExemption } from "./IAutoM
  * contact window (`exemptions`): the hand is meant to lie there. An arm's
  * segment a law declares lying on a segment of the same person (a self-hug's
  * forearm on the other forearm or on the chest) is read against that segment
- * only beyond `BUILT` over its window: a resting forearm may press the skin as
+ * only beyond `AutoMovieEngineFilmTolerance.SELF` over its window: a resting forearm may press the skin as
  * far as it gives, and no deeper.
  */
 export namespace AutoMovieMotionHumanAuditTangle {
   /*
-   * The reference overlap beyond which two segments' surfaces are one volume by
-   * their build, metres: the 10 mm a pressed skin gives, the audit's own limit
-   * for a tangle. Two colliders deeper in each other than that while the body
-   * stands at rest cannot be told apart by their corners.
-   */
-  export const BUILT: number = AutoMovieMotionHumanAuditSkin.BUILT;
-  /*
    * Read a person's self-penetration over the whole motion.
    *
    * The result is the one reading every pair at every grid instant gives
-   * (pose at each instant, each pair keeping its deepest, first instant
+   * (`preparePose` at each instant, each pair keeping its deepest, first instant
    * on a tie), from fewer pair readings: a pair read at an instant is read
    * again only at the first instant its margin does not certify
    * (`AutoMovieMotionHumanAuditTangleMargin`, `advanceGrid`), the
@@ -102,83 +106,90 @@ export namespace AutoMovieMotionHumanAuditTangle {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditTangle.IResult {
     const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-    const exempt: IExemption[] = exemptions(motion, subject, body);
-    const deepest: Map<string, IAutoMovieMotionHumanAuditTangle.IPair> =
-      new Map();
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const exempt: IAutoMovieMotionHumanAuditExemption[] = exemptions(
+      motion,
+      subject,
+      body,
+    );
+    const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.end,
+      rate,
+    );
 
     // Every instant's placed segments and each segment's travel to it, so a
     // pair read at an instant is next read at the first instant its margin
     // does not certify (`advanceGrid`); `due` holds that instant
     // per pair, by the pair's index.
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    const bonesAt: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
+      motion.bones(subject);
     const frames: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
       (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-        HumanColliders.placed(body, motion.bones(subject, t)),
+        place(bonesAt(t)),
     );
-    const travelled: Float64Array[] = Margin.travel(m, frames);
+    const travelled: Float64Array[] =
+      AutoMovieMotionHumanAuditTangleMargin.prepareTravel(m)(frames);
+    const within: ReturnType<
+      typeof AutoMovieMotionHumanAuditTangleMargin.prepareWithin
+    > = AutoMovieMotionHumanAuditTangleMargin.prepareWithin(m, exempt);
     const count: number = m.parts.length;
-    const due: Int32Array = new Int32Array(count * count);
 
-    // Each pair's record, by its index: the greatest depth it read, or the
-    // nanometre a first record must pass.
-    const recorded: Float64Array = new Float64Array(count * count).fill(
-      Margin.NANOMETRE,
+    // Each pair's record, by its index: the instant it is next due, the place
+    // among those kept (-1 for none), the greatest depth it read (or the
+    // nanometre a first record must pass), and its advance over the grid,
+    // whose bound is how far its two segments can have moved.
+    const records: IPairRecord[] = Array.from(
+      { length: count * count },
+      (_: unknown, index: number): IPairRecord => {
+        const i: number = Math.floor(index / count);
+        const j: number = index % count;
+        return {
+          due: 0,
+          kept: -1,
+          recorded: AutoMovieMotionHumanAuditTangleMargin.NANOMETRE,
+          advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
+            times.length - 1,
+            (from: number, to: number): number =>
+              travelled[to]![i]! -
+              travelled[from]![i]! +
+              (travelled[to]![j]! - travelled[from]![j]!),
+          ),
+        };
+      },
     );
     for (let k: number = 0; k < times.length; k++) {
       const t: number = times[k]!;
-      const skip: Set<string> = new Set();
-      const pressed: Map<string, number> = new Map();
-      for (const e of exempt)
-        if (t >= e.from && t <= e.to)
-          for (const key of e.pairs)
-            if (e.depth === undefined) skip.add(key);
-            else pressed.set(key, Math.max(pressed.get(key) ?? 0, e.depth));
-      for (const pair of Margin.within(
-        m,
+      for (const { index, base, apart, depth, pair } of within(
         frames[k]!,
-        skip,
-        pressed,
-        unordered,
-        {
-          due: (index: number): boolean => k >= due[index]!,
-
-          // A pair read here cannot add to its record while both segments
-          // travel less than its base plus the depth recorded for it (the
-          // nanometre a depth must pass to be recorded at all, before any);
-          // a pressed allowance only lowers what is read, so it is left
-          // out. A pair whose bounding spheres were apart is not read
-          // before the two travel the gap between them.
-          heard: (
-            index: number,
-            base: number,
-            apart: boolean,
-            depth: number,
-          ): void => {
-            recorded[index] = Math.max(recorded[index]!, depth);
-            const i: number = Math.floor(index / count);
-            const j: number = index % count;
-            due[index] = AutoMovieEngineSchedule.advanceGrid(
-              k,
-              times.length - 1,
-              apart ? base : base + recorded[index]!,
-              (from: number, to: number): number =>
-                travelled[to]![i]! -
-                travelled[from]![i]! +
-                (travelled[to]![j]! - travelled[from]![j]!),
-            );
-          },
-        },
+        exempt.map((e: IAutoMovieMotionHumanAuditExemption): boolean =>
+          e.holds(t),
+        ),
+        (index: number): boolean => k >= records[index]!.due,
       )) {
-        const key: string = unordered(pair.a, pair.b);
-        const known: IAutoMovieMotionHumanAuditTangle.IPair | undefined =
-          deepest.get(key);
-        if (known === undefined || pair.depth > known.depth)
-          deepest.set(key, { ...pair, seconds: t });
+        // A pair read here cannot add to its record while both segments
+        // travel less than its base plus the depth recorded for it (the
+        // nanometre a depth must pass to be recorded at all, before any);
+        // a pressed allowance only lowers what is read, so it is left
+        // out. A pair whose bounding spheres were apart is not read
+        // before the two travel the gap between them.
+        const record: IPairRecord = records[index]!;
+        record.recorded = Math.max(record.recorded, depth);
+        record.due = record.advance(
+          k,
+          apart ? base : base + record.recorded,
+        );
+        if (pair === undefined) continue;
+        if (record.kept < 0) {
+          record.kept = pairs.length;
+          pairs.push({ ...pair, time: t });
+        } else if (pair.depth > pairs[record.kept]!.depth)
+          pairs[record.kept] = { ...pair, time: t };
       }
     }
-    const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [
-      ...deepest.values(),
-    ].sort(
+    pairs.sort(
       (
         x: IAutoMovieMotionHumanAuditTangle.IPair,
         y: IAutoMovieMotionHumanAuditTangle.IPair,
@@ -187,10 +198,10 @@ export namespace AutoMovieMotionHumanAuditTangle {
     return {
       worst:
         pairs.length === 0
-          ? { value: 0, seconds: 0, where: "none" }
+          ? { value: 0, time: 0, where: "none" }
           : {
               value: pairs[0]!.depth,
-              seconds: pairs[0]!.seconds,
+              time: pairs[0]!.time,
               where: `${pairs[0]!.a} in ${pairs[0]!.b}`,
             },
       pairs,
@@ -200,25 +211,35 @@ export namespace AutoMovieMotionHumanAuditTangle {
   /*
    * Every pair of segments that pass into each other in one pose.
    * Parameter body: The body.
-   * Parameter bones: Its displayed bones.
-   * Parameter skip: Unordered pair keys (`unordered`) not to read.
-   * Parameter pressed: Unordered pair keys read only beyond a depth, metres: a
-   * declared rest's give.
-   * Returns: The pairs, each once, with the deeper direction.
+   * Parameter exempt: The declared contacts not to read, or to read only beyond a
+   * depth.
+   * Returns: The reader of the pairs on the body's displayed bones, each once,
+   * with the deeper direction.
    */
-  export function pose(
+  export function preparePose(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    skip: ReadonlySet<string> = new Set(),
-    pressed: ReadonlyMap<string, number> = new Map(),
-  ): IAutoMovieMotionHumanAuditTangle.IPair[] {
-    return Margin.within(
+    exempt: readonly IAutoMovieMotionHumanAuditExemption[] = [],
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
+    const within: ReturnType<
+      typeof AutoMovieMotionHumanAuditTangleMargin.prepareWithin
+    > = AutoMovieMotionHumanAuditTangleMargin.prepareWithin(
       body.tangle,
-      HumanColliders.placed(body, bones),
-      skip,
-      pressed,
-      unordered,
+      exempt,
     );
+    const holds: readonly boolean[] = exempt.map((): boolean => true);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    return (
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+      within(place(bones), holds).flatMap(
+        ({
+          pair,
+        }: AutoMovieMotionHumanAuditTangleMargin.IReading): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+          pair === undefined ? [] : [pair],
+      );
   }
 
   /*
@@ -226,23 +247,32 @@ export namespace AutoMovieMotionHumanAuditTangle {
    * pose. Two bodies share no joint and no rest pose, so every pair is read at
    * its full depth.
    * Parameter body: The body whose probes are read.
-   * Parameter bones: Its displayed bones.
    * Parameter other: The body they are read against.
-   * Parameter otherBones: That body's displayed bones.
-   * Returns: The pairs, `a` of `body` in `b` of `other`, with `seconds` zero.
+   * Returns: The reader of the pairs on the two bodies' displayed bones, `a` of
+   * `body` in `b` of `other`, with `seconds` zero.
    */
-  export function across(
+  export function prepareAcross(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     other: IAutoMovieMotionHumanBody,
-    otherBones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): IAutoMovieMotionHumanAuditTangle.IPair[] {
-    return Margin.entering(
+  ): (
+    bones: IAutoMovieResolvedBones,
+    otherBones: IAutoMovieResolvedBones,
+  ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
+    const entering: ReturnType<
+      typeof AutoMovieMotionHumanAuditTangleMargin.prepareEntering
+    > = AutoMovieMotionHumanAuditTangleMargin.prepareEntering(
       body.tangle,
-      HumanColliders.placed(body, bones),
       other.tangle,
-      HumanColliders.placed(other, otherBones),
     );
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    const placeOther: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(other);
+    return (
+      bones: IAutoMovieResolvedBones,
+      otherBones: IAutoMovieResolvedBones,
+    ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+      entering(place(bones), placeOther(otherBones));
   }
 
   /*
@@ -253,167 +283,292 @@ export namespace AutoMovieMotionHumanAuditTangle {
    * arm, in the unit a range of motion overshoot has, so a law that keeps an
    * arm clear keeps it clear by this audit's measure.
    * Parameter body: The body.
-   * Parameter bones: Its posed bones.
    * Parameter side: The arm.
-   * Parameter prepared: Optional exact placement of this body and bone map in the
-   * same unchanged evaluation, in original profile order; computed here when
-   * absent.
-   * Parameter targets: The caller's list of the segments already prepared as
-   * read-in targets (`prepareMotionHumanAuditDepths`), by index in
-   * `prepared`; an entry must belong to the very placed segment at its index,
-   * so a caller that replaces a placed segment between reads clears that
-   * entry. A list of this read's own when absent.
-   * Parameter exceeded: A monotone predicate for an optional lower-bound decision.
-   * When absent every part is scored for the maximum.
-   * Returns: Degrees; 0 when no probe of the arm lies deeper than at rest or in
-   * the quiet stance.
+   * Parameter among: Which of the arm's segments are read, against which of the
+   * body's, and the depth past the reference each probe is allowed
+   * (`IAmong`); every segment of the arm against the rest of the body, with
+   * none allowed, when absent.
+   * Returns: The reader on the body's posed bones, their placement in the
+   * profile's order, made there when absent, and a monotone predicate for an
+   * optional lower-bound decision, every part scored for the maximum when
+   * absent: degrees; 0 when no probe of the arm lies deeper than at rest or in
+   * the quiet stance, by more than `among`'s allowance.
+   *
+   * The reading's broad phase: a pair whose parts' bounding spheres
+   * (`IPart.radius` about `centre`) do not meet is read as clear without its
+   * probes, and only a pair whose spheres meet has its probes read. A part's
+   * sphere bounds its shapes, so two parts whose spheres do not meet touch
+   * nowhere, and no corner probe of either lies in the other, while a corner's
+   * reference depth is never below 0. The sphere test therefore proves a pair
+   * clear and never refuses one; the probes alone refuse.
    */
-  export function arm(
+  export function prepareArm(
     body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     side: AutoMovieHumanSide,
-    prepared?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-    targets: NonNullable<Parameters<typeof M.beyond>[4]> = [],
+    among?: IAutoMovieMotionHumanAuditTangle.IAmong,
+  ): (
+    bones: IAutoMovieResolvedBones,
+    placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     exceeded?: (degrees: number) => boolean,
-  ): number {
+  ) => number {
+    const allowance: number = among?.allowance ?? 0;
     const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-    const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      prepared ?? HumanColliders.placed(body, bones);
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
-    const mine: readonly boolean[] = m.arms[side];
+    const upper: number =
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
 
-    // Geometry stays fixed for this arm read; share only completed first-use
-    // world placements, never depth or score results.
-    const centres: IAutoMovieVector3[] = [];
-    const points: IAutoMovieVector3[][] = [];
-    const centre: (part: number) => IAutoMovieVector3 = (
-      part: number,
-    ): IAutoMovieVector3 => {
-      let point: IAutoMovieVector3 | undefined = centres[part];
-      if (point === undefined) {
-        point = M.centre(placed[part]!, m.parts[part]!);
-        centres[part] = point;
-      }
-      return point;
-    };
-
-    // A positive depth still measures and clamps its lever on every query.
-    const lever: (part: number, corner: number) => number = (
-      part: number,
-      corner: number,
+    // The pairs the reading visits, in the order it visits them.
+    const pairs: readonly IArmPair[] = armPairs(m, side, among);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    return (
+      bones: IAutoMovieResolvedBones,
+      placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+      exceeded?: (degrees: number) => boolean,
     ): number => {
-      let list: IAutoMovieVector3[] | undefined = points[part];
-      if (list === undefined) {
-        list = [];
-        points[part] = list;
-      }
-      let point: IAutoMovieVector3 | undefined = list[corner];
-      if (point === undefined) {
-        point = AutoMovieEngineVector3.add(
-          placed[part]!.pose.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            placed[part]!.pose.rotation,
-            m.parts[part]!.probes[corner]!,
+      const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+        placement ?? place(bones);
+      const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
+
+      // A positive depth measures and clamps its lever.
+      function lever(part: number, probe: IAutoMovieVector3): number {
+        const { position, rotation }: IAutoMovieRigidTransform =
+          placed[part]!.pose;
+        return Math.max(
+          1e-3,
+          AutoMovieEngineVector3.distance(
+            AutoMovieEngineVector3.add(
+              position,
+              AutoMovieEngineQuaternion.rotateVector(rotation, probe),
+            ),
+            shoulder,
           ),
         );
-        list[corner] = point;
       }
-      return Math.max(1e-3, AutoMovieEngineVector3.distance(point, shoulder));
-    };
-
-    let worst: number = 0;
-    for (let i: number = 0; i < placed.length; i++) {
-      if (!mine[i]) continue;
-      const a: IAutoMovieVector3 = centre(i);
-      for (let j: number = 0; j < placed.length; j++) {
-        if (m.related[i]![j]! || mine[j]) continue;
-        const reach: number = m.parts[i]!.radius + m.parts[j]!.radius;
-        if (AutoMovieEngineVector3.distance(a, centre(j)) >= reach) continue;
-        const over: Float64Array = M.beyond(m, placed, i, j, targets);
+      // Each placed part's depths, staged once for this placement on the first
+      // pair that reads them.
+      const staged: (ReturnType<IArmPart["depths"]> | undefined)[] = [];
+      function depthsOf(
+        part: IArmPart,
+        k: number,
+      ): ReturnType<IArmPart["depths"]> {
+        return (staged[k] ??= part.depths(placed[k]!));
+      }
+      let worst: number = 0;
+      for (const pair of pairs) {
+        const { i, j, mine, theirs }: IArmPair = pair;
+        if (
+          AutoMovieEngineVector3.distance(
+            mine.centre(placed[i]!),
+            theirs.centre(placed[j]!),
+          ) >= pair.reach
+        )
+          continue;
+        const over: Float64Array = pair.over(
+          placed[i]!,
+          depthsOf(theirs, j),
+        );
         for (let k: number = 0; k < over.length; k++) {
-          if (!(over[k]! > 0)) continue;
-          const radius: number = lever(i, k);
-          worst = Math.max(worst, ((over[k]! / radius) * 180) / Math.PI);
+          const excess: number = over[k]! - allowance;
+          if (excess <= 0) continue;
+          const radius: number = lever(i, mine.probes[k]!);
+          worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
         }
 
         // The other part's probes inside the arm's part: a corner of the
         // belly lying in the forearm is the same tangle read from the other
-        // side, and `pose` takes the deeper of the two, so an arm is clear
-        // only when neither direction reads a depth.
-        const under: Float64Array = M.beyond(m, placed, j, i, targets);
+        // side, and `preparePose` takes the deeper of the two, so an arm is
+        // clear only when neither direction reads a depth.
+        const under: Float64Array = pair.under(
+          placed[j]!,
+          depthsOf(mine, i),
+        );
         for (let k: number = 0; k < under.length; k++) {
-          if (!(under[k]! > 0)) continue;
-          const radius: number = lever(j, k);
-          worst = Math.max(worst, ((under[k]! / radius) * 180) / Math.PI);
+          const excess: number = under[k]! - allowance;
+          if (excess <= 0) continue;
+          const radius: number = lever(j, theirs.probes[k]!);
+          worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
           if (exceeded?.(worst)) return worst;
         }
       }
-    }
-    return worst;
-  }
-
-  /*
-   * The key of an unordered pair of bones.
-   * Parameter a: One bone.
-   * Parameter b: The other.
-   * Returns: The same key for either order.
-   */
-  export function unordered(
-    a: AutoMovieHumanoidBone,
-    b: AutoMovieHumanoidBone,
-  ): string {
-    return a < b ? `${a}|${b}` : `${b}|${a}`;
+      return worst;
+    };
   }
 }
 
 /*
- * The declared contacts of a person with their own body, as pair keys and
+ * One pair's record over the grid: the instant it is next due, its place among
+ * those kept (-1 for none), the greatest depth it read (or the nanometre a
+ * first record must pass) and its advance over the grid.
+ */
+interface IPairRecord {
+  due: number;
+  kept: number;
+  recorded: number;
+  advance: (at: number, margin: number) => number;
+}
+
+/*
+ * A part the arm's reading places.
+ */
+interface IArmPart {
+  /*
+   * Its probes, in its frame.
+   */
+  probes: readonly IAutoMovieVector3[];
+
+  /*
+   * Its bounding sphere's centre as placed.
+   */
+  centre: ReturnType<typeof AutoMovieMotionHumanAuditTangleModel.prepareCentre>;
+
+  /*
+   * Its depths as placed.
+   */
+  depths: ReturnType<typeof prepareMotionHumanAuditDepths>;
+}
+
+/*
+ * A segment of the arm and one of the rest of the body it is read against.
+ */
+interface IArmPair {
+  /*
+   * The arm's segment.
+   */
+  i: number;
+
+  /*
+   * The body's segment.
+   */
+  j: number;
+
+  /*
+   * The distance of their centres at which their bounding spheres meet.
+   */
+  reach: number;
+
+  /*
+   * The arm's part.
+   */
+  mine: IArmPart;
+
+  /*
+   * The body's part.
+   */
+  theirs: IArmPart;
+
+  /*
+   * The arm's probes in the body's segment.
+   */
+  over: ReturnType<typeof AutoMovieMotionHumanAuditTangleModel.prepareBeyond>;
+
+  /*
+   * The body's probes in the arm's segment.
+   */
+  under: ReturnType<typeof AutoMovieMotionHumanAuditTangleModel.prepareBeyond>;
+}
+
+/*
+ * The (arm segment, body segment) pairs `AutoMovieMotionHumanAuditTangle.prepareArm`
+ * reads, in the order it reads them: each of the arm's segments that `among`
+ * names, against each segment of the rest of the body it names that is neither
+ * the same part nor joined to it.
+ *
+ * They depend only on the model, the arm and the bones `among` names, so they
+ * are filtered once for those, as Bullet filters a pair once when it enters the
+ * overlapping pair cache and dispatches only the pairs kept there
+ * (`btHashedOverlappingPairCache::addOverlappingPair`, bullet3 d3afe76,
+ * src/BulletCollision/BroadphaseCollision/btOverlappingPairCache.h:123).
+ */
+function armPairs(
+  m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  side: AutoMovieHumanSide,
+  among: IAutoMovieMotionHumanAuditTangle.IAmong | undefined,
+): IArmPair[] {
+  const mine: readonly boolean[] =
+    side === "left" ? m.arms.left : m.arms.right;
+  // The arm's parts and the body's that the reading may pair, by their places.
+  const arm: (IArmPart | undefined)[] = [];
+  const rest: (IArmPart | undefined)[] = [];
+  for (let k: number = 0; k < m.parts.length; k++) {
+    const part: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[k]!;
+    if (
+      among !== undefined &&
+      !(mine[k] ? among.segments : among.obstacles).includes(part.bone)
+    )
+      continue;
+    (mine[k] ? arm : rest)[k] = {
+      probes: part.probes,
+      centre: AutoMovieMotionHumanAuditTangleModel.prepareCentre(part),
+      depths: prepareMotionHumanAuditDepths(part.shapes),
+    };
+  }
+  const out: IArmPair[] = [];
+  for (let i: number = 0; i < arm.length; i++) {
+    const a: IArmPart | undefined = arm[i];
+    if (a === undefined) continue;
+    for (let j: number = 0; j < rest.length; j++) {
+      const b: IArmPart | undefined = rest[j];
+      if (b === undefined || m.related[i]![j]!) continue;
+      out.push({
+        i,
+        j,
+        reach: m.parts[i]!.radius + m.parts[j]!.radius,
+        mine: a,
+        theirs: b,
+        over: AutoMovieMotionHumanAuditTangleModel.prepareBeyond(m, i, j),
+        under: AutoMovieMotionHumanAuditTangleModel.prepareBeyond(m, j, i),
+      });
+    }
+  }
+  return out;
+}
+
+/*
+ * The declared contacts of a person with their own body, as bone pairs and
  * spans.
  */
-const exemptions: (
+function exemptions(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
   body: IAutoMovieMotionHumanBody,
-) => IExemption[] = (
-  motion: IAutoMovieMotionHumanAuditMotion,
-  subject: string,
-  body: IAutoMovieMotionHumanBody,
-): IExemption[] => {
-  const out: IExemption[] = [];
-  for (const window of HumanAuditMotion.windows(motion, subject)) {
+): IAutoMovieMotionHumanAuditExemption[] {
+  const out: IAutoMovieMotionHumanAuditExemption[] = [];
+  for (const window of AutoMovieMotionHumanAuditMotion.windows(
+    motion,
+    subject,
+  )) {
     const support: typeof window.contact.support = window.contact.support;
     if (support.kind !== "person" || support.subject !== subject) continue;
 
     // An arm's segment declared lying on a segment of the same person: read
-    // only beyond the skin's give (`BUILT`).
-    if ("bone" in support) {
+    // only beyond the skin's give (`AutoMovieEngineFilmTolerance.SELF`).
+    const destination: ReturnType<typeof personContactSupport> =
+      personContactSupport(support);
+    if (destination.type === "bone") {
       out.push({
-        from: window.from,
-        to: window.to,
+        holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
         pairs: [
-          AutoMovieMotionHumanAuditTangle.unordered(
-            window.contact.part as AutoMovieHumanoidBone,
-            support.bone,
-          ),
+          [window.contact.part as AutoMovieHumanoidBone, destination.bone],
         ],
-        depth: AutoMovieMotionHumanAuditTangle.BUILT,
+        depth: AutoMovieEngineFilmTolerance.SELF,
       });
       continue;
     }
     const part: string = window.contact.part;
     if (part !== "leftHand" && part !== "rightHand") continue;
     const touched: AutoMovieHumanoidBone =
-      body.surfaces.regions[support.region].bone;
-    const pairs: string[] = [];
+      body.surfaces.regions[destination.region].bone;
+    const pairs: IAutoMovieMotionHumanAuditExemption.Pair[] = [];
     for (const bone of body.skeleton.bones as IAutoMovieBone[])
-      if (M.group(bone.bone) === part)
-        pairs.push(
-          AutoMovieMotionHumanAuditTangle.unordered(bone.bone, touched),
-        );
-    out.push({ from: window.from, to: window.to, pairs });
+      if (AutoMovieMotionHumanAuditTangleModel.group(bone.bone) === part)
+        pairs.push([bone.bone, touched]);
+    out.push({
+      holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
+      pairs,
+    });
   }
   return out;
-};
+}

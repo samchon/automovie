@@ -25,61 +25,49 @@ export namespace AutoMovieMotionHumanCue {
    *
    * @param wave The sections' film seconds or their distances, origin second
    *   and speed.
-   * @returns A cue track ready for `AutoMovieMotionHumanPerformance` or the schedule resolver.
-   * @throws {Error} If timing sources conflict, the list is empty, values are
-   *   outside the documented ranges, or computed seconds are nonfinite or fail
-   *   to advance at distinct distances.
+   * @returns A cue track ready for `AutoMovieMotionHumanPerformance` or the
+   *   schedule resolver.
+   * @throws {Error} If the list is empty, values are outside the documented
+   *   ranges, or computed seconds fail to advance at distinct distances.
    */
   export function sectionWave(
     wave: IAutoMovieMotionHumanCue.ISectionWave,
   ): IAutoMovieScheduleCue[] {
-    const {
-      seconds,
-      distances,
-      from,
-      speed,
-    }: IAutoMovieMotionHumanCue.ISectionWave = wave;
-    if (
-      seconds !== undefined &&
-      (distances !== undefined || from !== undefined || speed !== undefined)
-    )
-      throw new Error("A section wave needs exactly one timing source");
-
-    const values: readonly number[] | undefined = seconds ?? distances;
-    if (values === undefined || values.length === 0)
-      throw new Error("A section wave needs at least one section");
-
+    // An untagged wave predates the tag; the type gives each form the other's
+    // fields as `never`, so `times` marks the seconds form.
+    const metres: boolean = wave.times === undefined;
+    let values: readonly number[];
     let origin: number = 0;
     let rate: number = 1;
-    if (seconds === undefined) {
-      if (from === undefined || !(from >= 0))
-        throw new Error(
-          "A section wave needs a finite nonnegative origin second",
-        );
-      if (speed === undefined || !(speed > 0))
-        throw new Error("A section wave needs a finite positive speed");
-      origin = from;
-      rate = speed;
+    if (wave.times !== undefined) values = wave.times;
+    else {
+      if (wave.start < 0)
+        throw new Error("A section wave needs a nonnegative origin second");
+      if (wave.speed <= 0)
+        throw new Error("A section wave needs a positive speed");
+      values = wave.distances;
+      origin = wave.start;
+      rate = wave.speed;
     }
+    if (values.length === 0)
+      throw new Error("A section wave needs at least one section");
 
     const track: IAutoMovieScheduleCue[] = [];
     let previous: number = 0;
-    let previousSecond: number = origin;
+    let previousTime: number = origin;
     for (let index: number = 0; index < values.length; ++index) {
       const value: number = values[index]!;
-      if (!(value >= 0))
-        throw new Error(`Section ${index} needs a finite nonnegative value`);
+      if (value < 0)
+        throw new Error(`Section ${index} needs a nonnegative value`);
       if (value < previous) throw new Error(`Section ${index} is out of order`);
 
-      const at: number = seconds === undefined ? origin + value / rate : value;
-      if (value > previous && at <= previousSecond)
-        throw new Error(
-          `Section ${index} needs a finite, advancing film second`,
-        );
+      const t: number = metres ? origin + value / rate : value;
+      if (value > previous && t <= previousTime)
+        throw new Error(`Section ${index} needs an advancing film second`);
 
-      track.push({ name: "section", seconds: at });
+      track.push({ name: "section", time: t });
       previous = value;
-      previousSecond = at;
+      previousTime = t;
     }
     return track;
   }
@@ -94,9 +82,9 @@ export namespace AutoMovieMotionHumanCue {
    *
    * @param orders The commands, in the order given.
    * @returns The track.
-   * @throws {Error} When a second is not finite, a caution is not positive, a
-   *   preparatory word falls before the film, or one falls at or before an
-   *   earlier command's word of execution, naming both words.
+   * @throws {Error} When a caution is not positive, a preparatory word falls
+   *   before the film, or one falls at or before an earlier command's word of
+   *   execution, naming both words.
    */
   export function orders(
     orders: readonly IAutoMovieMotionHumanCue.IOrder[],
@@ -106,39 +94,39 @@ export namespace AutoMovieMotionHumanCue {
       (
         a: IAutoMovieMotionHumanCue.IOrder,
         b: IAutoMovieMotionHumanCue.IOrder,
-      ): number => a.at - b.at,
+      ): number => a.time - b.time,
     );
     sorted.forEach(
       (order: IAutoMovieMotionHumanCue.IOrder, i: number): void => {
         if (order.caution !== undefined) {
-          if (!(order.caution > 0))
+          if (order.caution <= 0)
             throw new Error(
               `The command ${order.word}'s preparatory word comes ${order.caution} s before it; a positive time is expected`,
             );
-          const caution: number = order.at - order.caution;
+          const caution: number = order.time - order.caution;
           if (caution < 0)
             throw new Error(
               `The command ${order.word}'s preparatory word would fall at ${caution.toFixed(3)} s, before the film begins`,
             );
           const before: IAutoMovieMotionHumanCue.IOrder | undefined =
             sorted[i - 1];
-          if (before !== undefined && caution <= before.at)
+          if (before !== undefined && caution <= before.time)
             throw new Error(
-              `The command ${order.word}'s preparatory word at ${caution.toFixed(3)} s falls at or before the word of execution of ${before.word} at ${before.at.toFixed(3)} s`,
+              `The command ${order.word}'s preparatory word at ${caution.toFixed(3)} s falls at or before the word of execution of ${before.word} at ${before.time.toFixed(3)} s`,
             );
           track.push({
-            cue: { name: `${order.word}Caution`, seconds: caution },
+            cue: { name: `${order.word}Caution`, time: caution },
             order: 2 * i,
           });
         }
         track.push({
-          cue: { name: order.word, seconds: order.at },
+          cue: { name: order.word, time: order.time },
           order: 2 * i + 1,
         });
       },
     );
     return track
-      .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
+      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
       .map((each) => each.cue);
   }
 
@@ -158,44 +146,48 @@ export namespace AutoMovieMotionHumanCue {
   ): IAutoMovieScheduleCue[] {
     return source.instants
       .filter(
-        (i: IInstantsI): boolean =>
+        (i: IAutoMovieMotionHumanCue.IInstantsInstant): boolean =>
           names === undefined || names.includes(i.label),
       )
-      .map((i: IInstantsI2, order: number) => ({
-        cue: { name: i.label, seconds: i.seconds },
+      .map((i: IAutoMovieMotionHumanCue.IInstantsInstant, order: number) => ({
+        cue: { name: i.label, time: i.time },
         order,
       }))
-      .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
+      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
       .map((each) => each.cue);
   }
 
   /**
-   * A beat track: `beat` at every beat and `downbeat` at the first beat of
-   * every bar, so `{ event: "beat", index: 5 }` is the sixth beat and `{ event:
-   * "downbeat", index: 1 }` the start of the second bar.
+   * Emit a beat track: a `beat` at every beat, and at the first beat of each
+   * bar a `downbeat` at the same second, listed before that beat.
+   *
+   * Supply a positive tempo in beats per minute and a positive beat count. The
+   * first film second defaults to 0 and the positive meter defaults to four
+   * beats per bar. Read the sixth beat as `{ event: "beat", index: 5 }` and the
+   * second bar's first beat as `{ event: "downbeat", index: 1 }`.
    *
    * @param beats The tempo, the first beat, the count and the meter.
    * @returns The track.
-   * @throws {Error} When the tempo is not positive, or the count or the meter
-   *   is not a positive whole number.
+   * @throws {Error} When the tempo, count or meter is not positive, or the
+   *   number of cues exceeds array capacity.
    */
   export function beats(
     beats: IAutoMovieMotionHumanCue.IBeats,
   ): IAutoMovieScheduleCue[] {
+    const { bpm, count }: IAutoMovieMotionHumanCue.IBeats = beats;
+    const start: number = beats.start ?? 0;
     const meter: number = beats.meter ?? 4;
-    if (!(beats.bpm > 0))
-      throw new Error("A beat track needs a positive tempo");
-    for (const [name, value] of [
-      ["count", beats.count],
-      ["meter", meter],
-    ] as const)
-      if (!(value > 0))
-        throw new Error(`A beat track's ${name} is a positive whole number`);
+    if (bpm <= 0) throw new Error("A beat track needs a positive tempo");
+    if (count <= 0) throw new Error("A beat track's count must be positive");
+    if (meter <= 0) throw new Error("A beat track's meter must be positive");
+    if (count + Math.ceil(count / meter) > 2 ** 32 - 1)
+      throw new Error("A beat track's cue count exceeds array capacity");
+
     const track: IAutoMovieScheduleCue[] = [];
-    for (let i: number = 0; i < beats.count; ++i) {
-      const seconds: number = (beats.from ?? 0) + (i * 60) / beats.bpm;
-      if (i % meter === 0) track.push({ name: "downbeat", seconds });
-      track.push({ name: "beat", seconds });
+    for (let i: number = 0; i < count; ++i) {
+      const t: number = start + (i * 60) / bpm;
+      if (i % meter === 0) track.push({ name: "downbeat", time: t });
+      track.push({ name: "beat", time: t });
     }
     return track;
   }
@@ -214,42 +206,39 @@ export namespace AutoMovieMotionHumanCue {
   export function dialogue(
     lines: readonly IAutoMovieMotionHumanCue.ILine[],
   ): IAutoMovieScheduleCue[] {
-    const track: IAutoMovieScheduleCue[] = [];
-    lines.forEach(
-      (line: IAutoMovieMotionHumanCue.ILine, index: number): void => {
-        if (!(line.to >= line.from))
-          throw new Error(`Line ${index} ends before it starts`);
-        const inside = (name: string, list: readonly number[] = []): void => {
-          for (const seconds of list) {
-            if (!(seconds >= line.from && seconds <= line.to))
-              throw new Error(
-                `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.from} to ${line.to} s`,
-              );
-            track.push({ name, seconds });
+    return lines
+      .flatMap(
+        (
+          line: IAutoMovieMotionHumanCue.ILine,
+          index: number,
+        ): IAutoMovieScheduleCue[] => {
+          if (line.end < line.start)
+            throw new Error(`Line ${index} ends before it starts`);
+          function inside(
+            name: string,
+            list: readonly number[] = [],
+          ): IAutoMovieScheduleCue[] {
+            return list.map((t: number): IAutoMovieScheduleCue => {
+              if (t < line.start || t > line.end)
+                throw new Error(
+                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${t} s, outside its ${line.start} to ${line.end} s`,
+                );
+              return { name, time: t };
+            });
           }
-        };
-        track.push({ name: "lineStart", seconds: line.from });
-        inside("accent", line.accents);
-        inside("phraseEnd", line.phrases);
-        track.push({ name: "lineEnd", seconds: line.to });
-      },
-    );
-    return track
+          return [
+            { name: "lineStart", time: line.start },
+            ...inside("accent", line.accents),
+            ...inside("phraseEnd", line.phrases),
+            { name: "lineEnd", time: line.end },
+          ];
+        },
+      )
       .map((cue, order) => ({ cue, order }))
-      .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
+      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
       .map((each) => each.cue);
   }
 }
-
-/*
- * The record of `IInstantsI2`'s site.
- */
-type IInstantsI2 = { label: string; seconds: number };
-
-/*
- * The record of `IInstantsI`'s site.
- */
-type IInstantsI = { label: string };
 
 /*
  * The record of `IOrdersTrackItem`'s site.

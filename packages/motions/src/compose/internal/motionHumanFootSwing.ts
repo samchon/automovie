@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
+import { prepareHumanFootLowest } from "../../posture/internal/humanFootLowest";
 
 /*
  * A stepping foot's placement through its swing: it travels and turns on a
@@ -20,7 +20,7 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  * toe below the ankle's path, so an ankle raised by the half sine let the toe
  * reach the floor while it still travelled. The ankle therefore rises by the
  * half sine and by how far the foot's turn at that share carries its sole's
- * lowest point (`HumanFoot.lowest`) below that line. Near either end the rise
+ * lowest point (`humanFootLowest`) below that line. Near either end the rise
  * changes at first order in time while the travel and the turn change at third
  * order, so the foot leaves its support before it moves along it and comes down
  * after it has stopped: no point of the sole slides on the support at lift-off
@@ -32,38 +32,40 @@ import { HumanFoot } from "../../posture/internal/HumanFoot";
  * Parameter from: The placement the foot leaves.
  * Parameter to: The placement it lands on.
  * Parameter clearance: The sole's greatest rise above its line, metres.
- * Parameter time: How far through the swing in time, 0 to 1.
- * Returns: The placement.
+ * Returns: The placement at how far through the swing in time, 0 to 1.
  */
-export function motionHumanFootSwing(
+export function prepareHumanFootSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanFoot.IPlacement,
   to: IAutoMovieMotionHumanFoot.IPlacement,
   clearance: number,
-  time: number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  const u: number = Math.min(1, Math.max(0, time));
-  const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
-  const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(from.ankle, to.ankle, s);
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-    from.rotation,
-    to.rotation,
-    s,
-  );
-  // How far the turn carries the sole's lowest point below its line between
-  // the ends.
-  const low: number = HumanFoot.lowest(body, side, from);
-  const line: number = low + (HumanFoot.lowest(body, side, to) - low) * s;
-  const drop: number = Math.max(
-    0,
-    line - HumanFoot.lowest(body, side, { ankle, rotation }),
-  );
-  return {
-    ankle: {
-      ...ankle,
-      y: ankle.y + clearance * Math.sin(Math.PI * u) + drop,
-    },
-    rotation,
+): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  const place: (s: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
+  const turn: (s: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+  const lowest: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
+    prepareHumanFootLowest(body, side);
+  const low: number = lowest(from);
+  const fall: number = lowest(to) - low;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
+    const u: number = Math.min(1, Math.max(0, ratio));
+    const s: number = share(u);
+    const ankle: IAutoMovieVector3 = place(s);
+    const rotation: IAutoMovieQuaternion = turn(s);
+    // How far the turn carries the sole's lowest point below its line between
+    // the ends.
+    const line: number = low + fall * s;
+    const drop: number = Math.max(0, line - lowest({ ankle, rotation }));
+    return {
+      ankle: {
+        ...ankle,
+        y: ankle.y + clearance * Math.sin(Math.PI * u) + drop,
+      },
+      rotation,
+    };
   };
 }

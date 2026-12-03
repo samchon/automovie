@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieConstructionOutlineRange,
@@ -11,9 +14,9 @@ import { TestValidator } from "@nestia/e2e";
 type Created = IAutoMovieViewOutline.IResult;
 
 /**
- * `AutoMovieEngineViewOutline.create` and `at` admit a floating-point excess
- * within the shared relative construction tolerance, 5e-3 of the outline's own
- * extent, and refuse a real excess.
+ * Outline creation and `AutoMovieEngineViewOutlineRead.at` admit a
+ * floating-point excess within the shared relative construction tolerance,
+ * 5e-3 of the outline's own extent, and refuse a real excess.
  *
  * Scenarios:
  *
@@ -71,7 +74,7 @@ export function test_engine_geometry_view_outline_tolerance(): void {
     station: number,
   ): IAutoMovieViewOutline.IReading {
     const reading: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-      AutoMovieEngineViewOutline.at(source, station);
+      AutoMovieEngineViewOutlineRead.at(source, station);
     if (!reading.success) throw new Error(reading.reason);
     return reading.value;
   }
@@ -125,7 +128,7 @@ export function test_engine_geometry_view_outline_tolerance(): void {
     [end.value, end.parameter],
   );
   const far: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-    AutoMovieEngineViewOutline.at(angle, 4.1);
+    AutoMovieEngineViewOutlineRead.at(angle, 4.1);
   TestValidator.predicate(
     "4.1 outside the domain",
     !far.success &&

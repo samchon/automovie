@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -7,7 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "./HumanFoot";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { HumanFootOutline } from "./HumanFootOutline";
+import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 
 /*
  * Prepare a flat-toed foot's ankle-local sole points for changing placements.
@@ -19,27 +25,32 @@ export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  const ankle: IAutoMovieVector3 = body.rest.get(`${side}Foot`)!;
+  const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const ankle: IAutoMovieVector3 = body.rest[index]!;
   const local: IAutoMovieVector3[] = [
-    ...HumanFoot.SOCKETS.map(
+    ...HUMAN_FOOT_SOCKETS.map(
       (socket: IAutoMovieMotionHumanFoot.Socket): IAutoMovieVector3 =>
-        HumanFoot.offset(body, side, socket),
+        prepareHumanFootOffset(body, side, socket)(),
     ),
-    ...HumanFoot.outline(body, side).map(
+    ...HumanFootOutline(body, side).map(
       (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
-        frame.bone === `${side}Foot`
+        AutoMovieEngineBoneIndex[frame.bone] === index
           ? frame.point
           : AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(body.rest.get(frame.bone)!, ankle),
+              AutoMovieEngineVector3.subtract(
+                body.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
+                ankle,
+              ),
               frame.point,
             ),
     ),
   ];
-  return (
-    foot: IAutoMovieMotionHumanFoot.IPlacement,
-  ): IAutoMovieVector3[] =>
+  return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3[] =>
     local.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(foot.ankle, AutoMovieEngineQuaternion.rotateVector(foot.rotation, point)),
+        AutoMovieEngineVector3.add(
+          foot.ankle,
+          AutoMovieEngineQuaternion.rotateVector(foot.rotation, point),
+        ),
     );
 }

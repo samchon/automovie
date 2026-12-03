@@ -1,17 +1,9 @@
-import {
-  HumanArmGeometry
-} from "../../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import {
-  HumanArmTrajectoryKnots
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
-import {
-  HumanArmTrajectoryRangeExcess
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRangeExcess";
-import {
-  HumanArmTrajectoryRateProjection
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRateProjection";
 import { TestValidator } from "@nestia/e2e";
 
+import { HUMAN_ARM_CHART_SCALE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_CHART_SCALE";
+import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
+import { prepareHumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRangeExcess";
+import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryRateProjection";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -23,7 +15,7 @@ const ROUNDING: number = 2 * 5_000 * Number.EPSILON;
 /**
  * The arm planner's range primitives: what passes a joint's range, read at
  * every frame (`HumanArmTrajectoryRangeExcess`), and the knots' rates held on a
- * bound (`HumanArmTrajectoryRateProjection`), so the course between knots keeps
+ * bound (`HumanArmTrajectoryRateProjection`), so the trajectory between knots keeps
  * the ranges the knots are held to.
  *
  * One arm, three coordinates: the shoulder chart's two, unbounded but held to
@@ -44,29 +36,33 @@ const ROUNDING: number = 2 * 5_000 * Number.EPSILON;
  *    The same derivative serves the incoming interval.
  * 4. At 3/5 of the swing radius, a perpendicular second control can move 4/5 of
  *    that radius before reaching the circle.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes weighted range excess, projected knot derivatives and admissibility of the between-knot curve.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks a boxed coordinate and shoulder disc then projects outgoing and incoming controls at and within their limits.
+ * @evidence contracts/development/testing.md#independent-expectations Position 12 gives weighted excess 200 on [−10, 10]. An outgoing control 13 from position 9 must scale its derivative by 1/4 to reach the bound 10.
  */
 export function test_motions_posture_arm_trajectory_ranges(): void {
-  const scale: number = HumanArmGeometry.SCALE;
-  const c: Parameters<typeof HumanArmTrajectoryRangeExcess>[0] = {
+  const scale: number = HUMAN_ARM_CHART_SCALE;
+  const c: Parameters<typeof prepareHumanArmTrajectoryRangeExcess>[0] = {
     free: [[0, 1, 2]],
     bounds: [[null, null, [-10, 10]]],
   };
   TestValidator.predicate(
     "the excess",
-    HumanArmTrajectoryRangeExcess(c, 0, [0, 0, 5], scale) < 0 &&
+    prepareHumanArmTrajectoryRangeExcess(c, 0, scale)([0, 0, 5]) < 0 &&
       nclose(
-        HumanArmTrajectoryRangeExcess(c, 0, [0, 0, 12], scale),
+        prepareHumanArmTrajectoryRangeExcess(c, 0, scale)([0, 0, 12]),
         200,
         ROUNDING,
       ) &&
       nclose(
-        HumanArmTrajectoryRangeExcess(c, 0, [1.5 * scale, 0, 0], scale),
+        prepareHumanArmTrajectoryRangeExcess(c, 0, scale)([1.5 * scale, 0, 0]),
         50 * scale,
         ROUNDING,
       ),
   );
 
-  const knots: Parameters<typeof HumanArmTrajectoryRateProjection>[0] = {
+  const knots: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0] = {
     n: 3,
     open: false,
     times: [0, 1, 2],
@@ -76,22 +72,16 @@ export function test_motions_posture_arm_trajectory_ranges(): void {
     back: [[0]],
   };
   const x: number[][][] = [[[0], [1], [0]]];
-  const out: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryRateProjection(
-    knots,
-    x,
-    {
+  const out: HumanArmTrajectoryKnots.IRates =
+    prepareHumanArmTrajectoryRateProjection(knots)(x, {
       velocities: [[[5], [2], [5]]],
       accelerations: [[[5], [3], [5]]],
-    },
-  );
-  const back: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryRateProjection(
-    knots,
-    x,
-    {
+    });
+  const back: HumanArmTrajectoryKnots.IRates =
+    prepareHumanArmTrajectoryRateProjection(knots)(x, {
       velocities: [[[5], [2], [5]]],
       accelerations: [[[5], [-3], [5]]],
-    },
-  );
+    });
   TestValidator.equals(
     "a knot on its bound is held",
     [out.velocities, out.accelerations, back.accelerations],
@@ -99,7 +89,9 @@ export function test_motions_posture_arm_trajectory_ranges(): void {
   );
 
   const zero: number[] = [0, 0, 0];
-  const interior: Parameters<typeof HumanArmTrajectoryRateProjection>[0] = {
+  const interior: Parameters<
+    typeof prepareHumanArmTrajectoryRateProjection
+  >[0] = {
     ...knots,
     free: [[0, 1, 2]],
     bounds: [[null, null, [0, 10]]],
@@ -111,23 +103,20 @@ export function test_motions_posture_arm_trajectory_ranges(): void {
     velocities: [[zero, [0, (5 * scale) / 2, 10], zero]],
     accelerations: [[zero, zero, zero]],
   };
-  const fit: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryRateProjection(
-    interior,
-    points,
-    raw,
-  );
+  const fit: HumanArmTrajectoryKnots.IRates =
+    prepareHumanArmTrajectoryRateProjection(interior)(points, raw);
   TestValidator.equals(
     "both control limits preserve the shared feasible rates",
     fit.velocities[0]![1],
     [0, 2 * scale, 2.5],
   );
-  const point = (rates: HumanArmTrajectoryKnots.IRates): number =>
-    HumanArmTrajectoryKnots.positions(
-      interior.times,
+  function point(rates: HumanArmTrajectoryKnots.IRates): number {
+    return HumanArmTrajectoryKnots.preparePositions(interior.times)(
       points[0]!,
       rates.velocities[0]!,
       rates.accelerations[0]!,
     )(1.2).coordinates[2]!;
+  }
   TestValidator.predicate(
     "the between-knot curve stays within its box",
     point(raw) > 10 && point(fit) < 10,

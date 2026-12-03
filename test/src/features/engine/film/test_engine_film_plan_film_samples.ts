@@ -6,9 +6,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `planFilmSamples` gives each frame's samples a lens point and eye
- * offset when the optics hold a lens, and a time spread when they hold a
- * shutter.
+ * `planFilmSamples` gives each frame's samples a lens point and eye offset when
+ * the optics hold a lens, and a time spread when they hold a shutter.
  *
  * Scenarios:
  *
@@ -18,26 +17,32 @@ import { TestValidator } from "@nestia/e2e";
  *    identity, so time and aperture position are not correlated.
  * 4. Every eye offset lies within the aperture radius 12 mm / tan(fovY / 2) /
  *    fNumber / 2.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify lens-only and shutter-only sampling, the deterministic combined permutation and the physically derived aperture bound.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls the film-response sample planner with each optics combination and observes point indices, time offsets, eye vectors and repeatability.
+ * @evidence contracts/development/testing.md#independent-expectations The independent radius is 12 mm divided by tan(fovY/2), f-number and two. Eye offsets must lie inside that circle. The index population is fixed at 0 through N minus one, so a repeatable nonidentity permutation must preserve every lens point.
  */
 export function test_engine_film_plan_film_samples(): void {
   const lens: IAutoMovieFilmOptics.ILens = { fNumber: 2.8, focusDistance: 3 };
-  const plan = (
+  function plan(
     samples: number,
     members: Partial<IAutoMovieFilmOptics>,
-  ): IAutoMoviePlanFilmSamples.ISample[] =>
-    AutoMovieEngineFilmResponse.planAutoMovieFilmSamples({
+  ): IAutoMoviePlanFilmSamples.ISample[] {
+    return AutoMovieEngineFilmResponse.planAutoMovieFilmSamples({
       seconds: 2,
       fps: 24,
       fovY: 40,
       optics: { ev100: 10, toneMapping: "none", samples, ...members },
     });
-  const points = (
+  }
+  function points(
     samples: IAutoMoviePlanFilmSamples.ISample[],
-  ): (number | null)[] =>
-    samples.map(
+  ): (number | null)[] {
+    return samples.map(
       (sample: IAutoMoviePlanFilmSamples.ISample): number | null =>
         sample.point,
     );
+  }
 
   for (const count of [7, 16]) {
     const identity: number[] = Array.from(
@@ -61,7 +66,8 @@ export function test_engine_film_plan_film_samples(): void {
     );
     TestValidator.predicate(
       `${count} samples of both take a permutation`,
-      [...both].sort((a: number | null, b: number | null): number => a! - b!)
+      [...both]
+        .sort((a: number | null, b: number | null): number => a! - b!)
         .join() === identity.join() &&
         both.join() !== identity.join() &&
         both.join() ===

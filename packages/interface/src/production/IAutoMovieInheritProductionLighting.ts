@@ -33,7 +33,7 @@ export namespace IAutoMovieInheritProductionLighting {
    * that snapshot. Returned light objects are staged or resolved objects
    * themselves, not copies.
    */
-  export type IProps = {
+  export interface IProps {
     /** The production's declared sources, or `null` when it declares none. */
     lighting: IAutoMovieProductionLighting | null;
 
@@ -45,5 +45,5 @@ export namespace IAutoMovieInheritProductionLighting {
 
     /** The instant to evaluate, in shot-local seconds. */
     seconds: number;
-  };
+  }
 }

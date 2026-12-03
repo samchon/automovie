@@ -1,13 +1,15 @@
-import {
-  HumanKnotTiming
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTiming";
-import {
-  HumanKnotTimingExcess
-} from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
-import {
-  HumanQuinticSegment
-} from "../../../../../packages/motions/src/posture/internal/HumanQuinticSegment";
 import { TestValidator } from "@nestia/e2e";
+
+import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
+import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
+import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
+import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
+import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
+import { prepareHumanKnotTimingExcess } from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
+import type { IHumanKnotTimingExcessExcess } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingExcessExcess";
+import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;
@@ -19,7 +21,7 @@ const PRECISION: number = 1e-4;
 const OVERSHOOT: number = 0.01;
 
 /** The piece's limits: 2 m/s and 1 m/s², over 2 m. */
-const LIMIT: HumanKnotTiming.ILimit = { velocity: 2, acceleration: 1 };
+const LIMIT: IHumanKnotTimingLimit = { velocity: 2, acceleration: 1 };
 
 /** Rounding of a quintic's derivatives and the time map, units of the bound. */
 const ROUNDING: number = 1e-9;
@@ -37,17 +39,15 @@ const CHECK_POINTS: number = 17;
 const SUBFRAME: number = 1 / 24 / 1000;
 
 /** The path's first four derivatives by s at a path parameter. */
-function derivatives(timed: HumanKnotTiming.ITimed, s: number): number[] {
+function derivatives(timed: IHumanKnotTimingTimed, s: number): number[] {
   let j: number = 0;
   while (j + 1 < timed.segments.length && timed.stations[j + 1]! <= s) ++j;
-  const segment: HumanQuinticSegment.ISegment = timed.segments[j]!;
+  const segment: IHumanQuinticSegmentSegment = timed.segments[j]!;
   const local: number = s - timed.stations[j]!;
-  const state: HumanQuinticSegment.IState = HumanQuinticSegment.state(
-    segment,
-    local,
-  );
+  const state: IHumanQuinticSegmentState =
+    prepareHumanQuinticSegmentState(segment)(local);
   const b: readonly number[] = segment.coefficients[0]!;
-  const T: number = segment.duration;
+  const T: number = segment.end;
   return [
     state.velocity[0]!,
     state.acceleration[0]!,
@@ -68,7 +68,7 @@ function derivatives(timed: HumanKnotTiming.ITimed, s: number): number[] {
  * (q''² + q' q''') x + 8 q' q'' u; `HumanKnotTimingExcess` bounds that excess
  * in closed form, and the grid is bisected wherever it passes the overshoot, so
  * the bound holds on every interval of the returned grid above the resolution
- * floor (`HumanKnotTiming.floor`).
+ * floor (`floorHumanKnotTiming`).
  *
  * Scenarios, one rest-to-rest piece of 2 m under 2 m/s and 1 m/s² (it cannot
  * reach its rate, so the acceleration limit binds) at an overshoot of a
@@ -83,19 +83,24 @@ function derivatives(timed: HumanKnotTiming.ITimed, s: number): number[] {
  *    greatest |f''| and |h''| sampled at 33 points, and above the floor within
  *    the overshoot.
  * 4. The intervals left at the floor last a thousandth of a frame at most.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains interval excess certification and refinement down to the clock resolution floor.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples a two-metre timed trajectory at gridpoints and interior times and compares its bound to 33 sampled curvature values per interval.
+ * @evidence contracts/development/testing.md#independent-expectations The independent Δ²/8 curvature bound checks every excess. Speed 2.02 and acceleration 1.01 define the admitted between-gridpoint ceiling.
  */
 export function test_motions_posture_knot_timing_bound(): void {
-  const timed: HumanKnotTiming.ITimed = HumanKnotTiming.parametrize({
+  const timed: IHumanKnotTimingTimed = parametrizeHumanKnots({
     positions: [[0], [2]],
     segments: [LIMIT],
     precision: PRECISION,
     overshoot: OVERSHOOT,
   });
+  const readState = prepareReadHumanKnotTimingState(timed);
   const g: number[] = timed.gridpoints;
   const x: number[] = timed.velocities.map((v: number): number => v * v);
 
   // f, h and their second derivatives at s on interval i.
-  const read = (i: number, s: number): number[] => {
+  function read(i: number, s: number): number[] {
     const d: number[] = derivatives(timed, s);
     const d1: number = d[0]!;
     const d2: number = d[1]!;
@@ -109,12 +114,14 @@ export function test_motions_posture_knot_timing_bound(): void {
       5 * d3 * u + d4 * xs,
       2 * (d2 * d2 + d1 * d3) * xs + 8 * d1 * d2 * u,
     ];
-  };
+  }
   const intervals: number[] = g
     .slice(0, -1)
     .map((_: number, i: number): number => i);
-  const least: number = HumanKnotTiming.floor(timed.stations.at(-1)!);
-  const floored = (i: number): boolean => (g[i + 1]! - g[i]!) / 2 < least;
+  const least: number = floorHumanKnotTiming(timed.stations.at(-1)!);
+  function floored(i: number): boolean {
+    return (g[i + 1]! - g[i]!) / 2 < least;
+  }
 
   // 1. The gridpoints.
   TestValidator.predicate(
@@ -140,10 +147,8 @@ export function test_motions_posture_knot_timing_bound(): void {
         (_: unknown, k: number): number =>
           from + (span * k) / (CHECK_POINTS - 1),
       ).every((t: number): boolean => {
-        const state: HumanQuinticSegment.IState = HumanKnotTiming.state(
-          timed,
-          t,
-        );
+        const state: IHumanQuinticSegmentState =
+          readState(t);
         return (
           Math.abs(state.acceleration[0]!) <=
             LIMIT.acceleration * (1 + OVERSHOOT) + ROUNDING &&
@@ -164,16 +169,14 @@ export function test_motions_posture_knot_timing_bound(): void {
         (_: unknown, k: number): number[] =>
           read(i, g[i]! + (delta * k) / (CURVATURE_POINTS - 1)),
       );
-      const curve = (c: number): number =>
-        Math.max(...samples.map((r: number[]): number => Math.abs(r[c]!)));
-      const bound: HumanKnotTimingExcess.IExcess = HumanKnotTimingExcess(
+      function curve(c: number): number {
+        return Math.max(
+          ...samples.map((r: number[]): number => Math.abs(r[c]!)),
+        );
+      }
+      const bound: IHumanKnotTimingExcessExcess = prepareHumanKnotTimingExcess(
         timed.segments[0]!,
-        g[i]!,
-        g[i + 1]!,
-        x[i]!,
-        x[i + 1]!,
-        timed.accelerations[i]!,
-      );
+      )(g[i]!, g[i + 1]!)(x[i]!, x[i + 1]!, timed.accelerations[i]!);
       return (
         bound.acceleration >= ((delta * delta) / 8) * curve(2) - ROUNDING &&
         bound.speed >= ((delta * delta) / 8) * curve(3) - ROUNDING &&

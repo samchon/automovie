@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -7,8 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame } from "../../core";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
  * An equid's body between two posed models of it at their placements, read in
@@ -21,54 +25,73 @@ import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
  * passing through it. It is the transition between a stride or a stance and a
  * lying pose, where the two poses share no common rig path.
  * Parameter from: The first posed model.
- * Parameter fromPlacement: Its placement.
  * Parameter to: The second posed model, whose parts and contacts the blend keeps.
- * Parameter toPlacement: Its placement, the blend's own.
- * Parameter share: 0 for the first pose, 1 for the second.
- * Returns: The blended model in the second's placement.
+ * Returns: The reader of the first model's placement, the second's placement,
+ * the blend's own, and the share, 0 for the first pose and 1 for the second:
+ * the blended model in the second's placement.
  */
-export function EquineBlend<Id extends string, D extends string>(
+export function prepareEquineBlend<Id extends string, D extends string>(
   from: AutoMovieArchetype<Id, D>,
-  fromPlacement: IAutoMovieTransform,
   to: AutoMovieArchetype<Id, D>,
+): (
+  fromPlacement: IAutoMovieTransform,
   toPlacement: IAutoMovieTransform,
   share: number,
-): AutoMovieArchetype<Id, D> {
+) => AutoMovieArchetype<Id, D> {
+  // Each part's floor reader, at the part's place, over the second model's cells.
+  const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+    to.parts.map(
+      (
+        part: IAutoMovieModelPart,
+      ): ((transform: IAutoMovieTransform | null) => number) =>
+        prepareQuadrupedRestFloor(part, to.convexCells),
+    );
+  return blend;
+
+  function blend(
+    fromPlacement: IAutoMovieTransform,
+    toPlacement: IAutoMovieTransform,
+    share: number,
+  ): AutoMovieArchetype<Id, D> {
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     toPlacement.rotation,
   );
-  const local = (frame: IAutoMovieTransform): IAutoMovieTransform => ({
-    ...frame,
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-    translation: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(frame.translation, toPlacement.translation),
-    ),
-  });
-  const mix = (
+  function local(frame: IAutoMovieTransform): IAutoMovieTransform {
+    return {
+      ...frame,
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+      translation: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(
+          frame.translation,
+          toPlacement.translation,
+        ),
+      ),
+    };
+  }
+  function mix(
     a: IAutoMovieTransform,
     b: IAutoMovieTransform,
-  ): IAutoMovieTransform =>
-    local({
+  ): IAutoMovieTransform {
+    return local({
       ...b,
-      rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, share),
-      translation: AutoMovieEngineVector3.lerp(a.translation, b.translation, share),
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+        a.rotation,
+        b.rotation,
+      )(share),
+      translation: AutoMovieEngineVector3.prepareLerp(
+        a.translation,
+        b.translation,
+      )(share),
     });
-  const source: ReadonlyMap<string, IAutoMovieModelPart> = new Map(
-    from.parts.map(
-      (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
-        part.id,
-        part,
-      ],
-    ),
-  );
+  }
+  // Both poses are of one animal, so a part or contact of one stands at the same place in the other.
   let parts: IAutoMovieModelPart[] = to.parts.map(
-    (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-      const was: IAutoMovieModelPart | undefined = source.get(part.id);
+    (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
+      const was: IAutoMovieModelPart | undefined = from.parts[index];
       if (
         was?.transform === undefined ||
         was.transform === null ||
-        part.transform === undefined ||
         part.transform === null
       )
         return part;
@@ -83,71 +106,59 @@ export function EquineBlend<Id extends string, D extends string>(
   );
 
   // Hold the blended body on the floor by its lowest part.
-  const cells: AutoMovieArchetype["convexCells"] = to.convexCells;
   const lowest: number = Math.min(
-    ...parts
-      .filter(
-        (part: IAutoMovieModelPart): boolean =>
-          part.transform !== undefined && part.transform !== null,
-      )
-      .map((part: IAutoMovieModelPart): number =>
-        QuadrupedRestFloor(
-          {
-            ...part,
-            transform: AutoMovieArchetypeFrame.compose(
-              toPlacement,
-              part.transform!,
+    ...parts.flatMap((part: IAutoMovieModelPart, place: number): number[] =>
+      part.transform === null
+        ? []
+        : [
+            floors[place]!(
+              AutoMovieArchetypeFrame.compose(toPlacement, part.transform),
             ),
-          },
-          cells,
-        ),
-      ),
+          ],
+    ),
   );
-  const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, {
-    x: 0,
-    y: Math.max(0, -lowest),
-    z: 0,
-  });
+  const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    inverse,
+    {
+      x: 0,
+      y: Math.max(0, -lowest),
+      z: 0,
+    },
+  );
   parts = parts.map(
     (part: IAutoMovieModelPart): IAutoMovieModelPart =>
-      part.transform === undefined || part.transform === null
+      part.transform === null
         ? part
         : {
             ...part,
             transform: {
               ...part.transform,
-              translation: AutoMovieEngineVector3.add(part.transform.translation, lift),
+              translation: AutoMovieEngineVector3.add(
+                part.transform.translation,
+                lift,
+              ),
             },
           },
   );
-  const contacts: ReadonlyMap<string, IAutoMovieTransform> = new Map(
-    from.affordances.map(
-      (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
-        contact.id,
-        contact.frame,
-      ],
-    ),
-  );
   return to.reposed(
     parts,
-    new Map(
-      to.affordances.map(
-        (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => {
-          const was: IAutoMovieTransform =
-            contacts.get(contact.id) ?? contact.frame;
-          const frame: IAutoMovieTransform = mix(
-            AutoMovieArchetypeFrame.compose(fromPlacement, was),
-            AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
-          );
-          return [
-            contact.id,
-            {
-              ...frame,
-              translation: AutoMovieEngineVector3.add(frame.translation, lift),
-            },
-          ];
-        },
-      ),
+    to.affordances.map(
+      (
+        contact: IAutoMovieAffordance,
+        index: number,
+      ): IAutoMovieTransform => {
+        const was: IAutoMovieTransform =
+          from.affordances[index]?.frame ?? contact.frame;
+        const frame: IAutoMovieTransform = mix(
+          AutoMovieArchetypeFrame.compose(fromPlacement, was),
+          AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
+        );
+        return {
+          ...frame,
+          translation: AutoMovieEngineVector3.add(frame.translation, lift),
+        };
+      },
     ),
   );
+  }
 }

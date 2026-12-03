@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm, AutoMovieEngineResolve } from "@automovie/engine";
+import { AutoMovieEngineProp, AutoMovieEngineResolve } from "@automovie/engine";
 import {
   IAutoMovieConstraintViolation,
   type IAutoMovieForgedProp,
@@ -65,10 +65,14 @@ function drives(index: number, part: string): IAutoMoviePropSpec {
  *    part rides one frame.
  * 4. Every joint leaving `mesh` null still forges, which is the contract every
  *    prop authored before the reference existed was written against.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify a prop-owned driven part, its lowered node identity, unknown and duplicate part claims, and legacy null part references.
+ * @evidence contracts/development/testing.md#behavioral-verification The test forges each joint/part combination, lowers the admitted scene to nodes and observes the real driven part on the placement child. It compares the addressed failure for unknown and duplicated ownership.
+ * @evidence contracts/development/testing.md#independent-expectations The model declares panel and no sash. A previously bound part cannot belong to a second joint. The authored placement and hinge IDs determine the target child, and an omitted mesh adds no part association.
  */
 export function test_engine_film_forge_prop_articulation_mesh(): void {
   const driven: IAutoMoviePropSpec = drives(1, "panel");
-  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(driven);
+  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(driven);
   TestValidator.equals(
     "a hinge driving a declared part forges",
     forged.success,
@@ -104,7 +108,7 @@ export function test_engine_film_forge_prop_articulation_mesh(): void {
     [[AutoMovieEngineResolve.placementChildNode("frontDoor", "hinge"), "panel"]],
   );
 
-  const unknown: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(drives(1, "sash"));
+  const unknown: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(drives(1, "sash"));
   TestValidator.predicate(
     "a joint driving a part the model does not declare violates",
     hasViolation(unknown, "type", "$input.articulation.nodes[1].mesh"),
@@ -120,7 +124,7 @@ export function test_engine_film_forge_prop_articulation_mesh(): void {
     1,
   );
 
-  const twice: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(
+  const twice: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
     withNodes((nodes: IAutoMovieNode[]): IAutoMovieNode[] =>
       nodes.map(
         (node: IAutoMovieNode, i: number): IAutoMovieNode =>
@@ -151,7 +155,7 @@ export function test_engine_film_forge_prop_articulation_mesh(): void {
 
   TestValidator.equals(
     "a prop whose joints drive nothing still forges",
-    AutoMovieEngineFilm.forgeProp(createDoorPropSpec()).success,
+    AutoMovieEngineProp.forgeProp(createDoorPropSpec()).success,
     true,
   );
 }

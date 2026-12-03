@@ -8,10 +8,12 @@ import { canonicalDrawingPlace as drawingPlace } from "./canonicalDrawingPlace";
 /**
  * An authored atelier with elements below, through and above the plan cut.
  *
- * Literal dimensions support hand calculations for the slab, wall, beam, child door and footing. The boundaries include a rectangular door, a two-arc oculus and an opening without geometry.
+ * Literal dimensions support hand calculations for the slab, wall, beam, child
+ * door and footing. The boundaries include a rectangular door, a two-arc oculus
+ * and an opening without geometry.
  */
-export const canonicalDrawingEnvironment: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+export function canonicalDrawingEnvironment(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "atelier",
     units: "meter",
@@ -227,4 +229,5 @@ export const canonicalDrawingEnvironment: () => IAutoMovieBuiltEnvironment =
       },
     ],
     walkable: ["hall-floor"],
-  });
+  };
+}

@@ -9,11 +9,11 @@ import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
- * The trim-loop readings of a face's tessellation (`AutoMovieEngineSolidMesh.face`):
- * which grid vertices a loop keeps with a local metric margin, how
- * chart-distance scores rank drawn-cell cycles, and the polyline-chord
- * parameter and heuristic alignment the zipper (`AutoMovieEngineSolidZip`) uses for
- * stitching.
+ * The trim-loop readings of a face's tessellation
+ * (`AutoMovieEngineSolidMesh.face`): which grid vertices a loop keeps with a
+ * local metric margin, how chart-distance scores rank drawn-cell cycles, and
+ * the polyline-chord parameter and heuristic alignment the zipper
+ * (`AutoMovieEngineSolidZip`) uses for stitching.
  */
 export namespace AutoMovieEngineSolidMeshLoop {
   /**
@@ -70,9 +70,9 @@ export namespace AutoMovieEngineSolidMeshLoop {
       jet: IAutoMovieSolidSurface.IJet,
       margin: number,
     ): boolean => {
-      const E: number = dot(jet.u, jet.u);
-      const F: number = dot(jet.u, jet.v);
-      const G: number = dot(jet.v, jet.v);
+      const E: number = AutoMovieEngineSolidVector.dot(jet.u, jet.u);
+      const F: number = AutoMovieEngineSolidVector.dot(jet.u, jet.v);
+      const G: number = AutoMovieEngineSolidVector.dot(jet.v, jet.v);
       for (const state of states) {
         if (!state.side(u, v)) return false;
 
@@ -87,8 +87,9 @@ export namespace AutoMovieEngineSolidMeshLoop {
         // An unbounded half width leaves no phase gap.
         const gapV: number = Math.max(
           0,
-          Math.abs(AutoMovieEngineSolidCycle.shift(v, box[2], period) - box[2]) -
-            box[3],
+          Math.abs(
+            AutoMovieEngineSolidCycle.shift(v, box[2], period) - box[2],
+          ) - box[3],
         );
         const shear: number =
           E > 0 && G > 0 ? Math.abs(F) / Math.sqrt(E * G) : 1;
@@ -97,11 +98,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
           margin * margin * (1 + 1e-9)
         )
           continue;
-        if (
-          !(
-            distance(state.chart, u, v, E, F, G, period, state.deltas) >= margin
-          )
-        )
+        if (distance(state.chart, u, v, E, F, G, period, state.deltas) < margin)
           return false;
       }
       return true;
@@ -113,12 +110,11 @@ export namespace AutoMovieEngineSolidMeshLoop {
    * drawn-cell cycle to its loop.
    *
    * @param loop The loop.
-   * @param points The cycle's chart points.
+   * @param points The cycle's chart points, at least one.
    * @param period The face's phase period, or undefined.
    * @returns The mean distance. Coordinates use their raw chart units, so this
-   *   ranking is not a world-distance or topology certificate. No points gives
-   *   NaN; no loop segments gives infinite distance for each nonempty point
-   *   query.
+   *   ranking is not a world-distance or topology certificate. No loop segments
+   *   gives infinite distance.
    */
   export function nearest(
     loop: IAutoMovieSolidMesh.ILoop,
@@ -149,16 +145,18 @@ export namespace AutoMovieEngineSolidMeshLoop {
     mesh: IAutoMovieSolidMesh.IMesh,
     ids: readonly number[],
   ): number[] {
-    const p = (v: number): Vec3 => [
-      mesh.positions[3 * v]!,
-      mesh.positions[3 * v + 1]!,
-      mesh.positions[3 * v + 2]!,
-    ];
+    function p(v: number): AutoMovieVector3Tuple {
+      return [
+        mesh.positions[3 * v]!,
+        mesh.positions[3 * v + 1]!,
+        mesh.positions[3 * v + 2]!,
+      ];
+    }
     const out: number[] = [0];
     for (let k: number = 1; k < ids.length; k++)
-      out.push(out[k - 1]! + norm(sub(p(ids[k]!), p(ids[k - 1]!))));
+      out.push(out[k - 1]! + AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(ids[k]!), p(ids[k - 1]!))));
     const total: number =
-      out[ids.length - 1]! + norm(sub(p(ids[0]!), p(ids[ids.length - 1]!)));
+      out[ids.length - 1]! + AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(ids[0]!), p(ids[ids.length - 1]!)));
     return out.map((x: number): number =>
       total > 0 ? (2 * Math.PI * x) / total : 0,
     );
@@ -183,28 +181,30 @@ export namespace AutoMovieEngineSolidMeshLoop {
     loop: readonly number[],
     cycle: readonly number[],
   ): number[] {
-    const p = (v: number): Vec3 => [
-      mesh.positions[3 * v]!,
-      mesh.positions[3 * v + 1]!,
-      mesh.positions[3 * v + 2]!,
-    ];
-    const head: Vec3 = p(loop[0]!);
+    function p(v: number): AutoMovieVector3Tuple {
+      return [
+        mesh.positions[3 * v]!,
+        mesh.positions[3 * v + 1]!,
+        mesh.positions[3 * v + 2]!,
+      ];
+    }
+    const head: AutoMovieVector3Tuple = p(loop[0]!);
     let start: number = 0;
     cycle.forEach((v: number, k: number): void => {
-      if (norm(sub(p(v), head)) < norm(sub(p(cycle[start]!), head))) start = k;
+      if (AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(v), head)) < AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(p(cycle[start]!), head))) start = k;
     });
     const forward: number[] = cycle.map(
       (_: number, k: number): number => cycle[(start + k) % cycle.length]!,
     );
     const backward: number[] = [forward[0]!, ...forward.slice(1).reverse()];
-    const quarter = (ids: readonly number[]): Vec3 => {
+    function quarter(ids: readonly number[]): AutoMovieVector3Tuple {
       const a: number[] = arc(mesh, ids);
       const k: number = a.findIndex((x: number): boolean => x >= Math.PI / 2);
       return p(ids[k < 0 ? 0 : k]!);
-    };
-    const target: Vec3 = quarter(loop);
-    return norm(sub(quarter(forward), target)) <=
-      norm(sub(quarter(backward), target))
+    }
+    const target: AutoMovieVector3Tuple = quarter(loop);
+    return AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(quarter(forward), target)) <=
+      AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(quarter(backward), target))
       ? forward
       : backward;
   }
@@ -223,10 +223,7 @@ export namespace AutoMovieEngineSolidMeshLoop {
      */ chart: Chart;
     /*
      * Existing kept-side predicate over that copy.
-     */ side: (
-      u: number,
-      v: number,
-    ) => boolean;
+     */ side: (u: number, v: number) => boolean;
     /*
      * Metric segment differences, dx/dy per edge.
      */ deltas: Float64Array;
@@ -262,7 +259,8 @@ export namespace AutoMovieEngineSolidMeshLoop {
       const a: [number, number] = points[k]!;
       const b: [number, number] = points[(k + 1) % points.length]!;
       deltas[2 * k] = b[0] - a[0];
-      deltas[2 * k + 1] = AutoMovieEngineSolidCycle.shift(b[1], a[1], period) - a[1];
+      deltas[2 * k + 1] =
+        AutoMovieEngineSolidCycle.shift(b[1], a[1], period) - a[1];
       low = Math.min(low, a[0]);
       high = Math.max(high, a[0]);
       first = Math.min(first, phase);
@@ -298,9 +296,9 @@ export namespace AutoMovieEngineSolidMeshLoop {
     margin: number,
     period: number | undefined,
   ): boolean {
-    const E: number = dot(jet.u, jet.u);
-    const F: number = dot(jet.u, jet.v);
-    const G: number = dot(jet.v, jet.v);
+    const E: number = AutoMovieEngineSolidVector.dot(jet.u, jet.u);
+    const F: number = AutoMovieEngineSolidVector.dot(jet.u, jet.v);
+    const G: number = AutoMovieEngineSolidVector.dot(jet.v, jet.v);
     return distance(loop, u, v, E, F, G, period) >= margin;
   }
 
@@ -364,7 +362,3 @@ export namespace AutoMovieEngineSolidMeshLoop {
     return Math.sqrt(Math.max(0, E * x * x + 2 * F * x * y + G * y * y));
   }
 }
-
-const { dot, norm, sub } = AutoMovieEngineSolidVector;
-
-type Vec3 = AutoMovieVector3Tuple;

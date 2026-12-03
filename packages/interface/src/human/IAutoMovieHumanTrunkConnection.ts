@@ -1,12 +1,11 @@
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieLoftSectionSource } from "../construction/IAutoMovieLoftSectionSource";
+import type { IAutoMovieLoftSectionSourceFamilyNative } from "../construction/IAutoMovieLoftSectionSourceFamilyNative";
 import type { IAutoMovieLoftViewSource } from "../construction/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 
 /**
- * Native neck boundary fields and physical-station frame derivatives before
- * coefficient construction. Runtime construction and admission remain with
- * AutoMovieHumanTrunkConnection in Human.
+ * Native neck boundary fields and their station frame derivatives, before
+ * coefficient construction.
  */
 export namespace IAutoMovieHumanTrunkConnection {
   /**
@@ -18,13 +17,7 @@ export namespace IAutoMovieHumanTrunkConnection {
     boundary: IBoundary;
 
     /** Whole phase family, not just four supports or fitted coefficients. */
-    field: Extract<
-      IAutoMovieLoftSectionSource.IEndpoint["field"],
-      {
-        /** Discriminant selecting the native representation. */
-        kind: "native";
-      }
-    >;
+    field: IAutoMovieLoftSectionSourceFamilyNative;
   }
 
   /**
@@ -55,7 +48,7 @@ export namespace IAutoMovieHumanTrunkConnection {
   }
 
   /** The original object of {@link IConnection}. */
-  export type IConnectionOriginal = {
+  export interface IConnectionOriginal {
     /**
      * Geometric part with its original axis and section laws; its declared
      * source frame and units apply.
@@ -66,5 +59,5 @@ export namespace IAutoMovieHumanTrunkConnection {
      * consumers read its declared source parameter.
      */
     source: IAutoMovieLoftViewSource.ISource;
-  };
+  }
 }

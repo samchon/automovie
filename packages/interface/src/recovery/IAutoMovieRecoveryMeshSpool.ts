@@ -33,7 +33,7 @@ export interface IAutoMovieRecoveryMeshSpool {
 
   /** Append one admitted globally indexed engine chunk. */
   append: (
-    chunk: IAutoMovieLocalHermiteStream64.Chunk,
+    chunk: IAutoMovieLocalHermiteStream64.IChunk,
     owner: IAutoMovieRecoveryMeshChunkOwner,
   ) => void;
 

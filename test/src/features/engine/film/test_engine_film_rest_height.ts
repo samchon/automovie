@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -23,34 +23,45 @@ import { nclose, throwsError } from "../../internal/predicates";
  *    bones[0].bone.
  * 4. A spine whose parent hips is absent is refused naming the missing bone.
  * 5. A hips and spine parent cycle is refused instead of recursing.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the independent 1.2-metre joint span, empty skeleton and missing, duplicate or cyclic bone identities.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls computeRestHeight for both valid fixtures and each malformed hierarchy, then checks the span and refusal addresses.
+ * @evidence contracts/development/testing.md#independent-expectations Identity rest rotations make world height the sum of local Y offsets. The authored highest joint is at 1.7 and the lowest at 0.5, giving 1.2 metres. An empty skeleton has no span and invalid identity graphs cannot be traversed.
  */
 export function test_engine_film_rest_height(): void {
-  const bone = (
+  function bone(
     name: AutoMovieHumanoidBone,
     parent: AutoMovieHumanoidBone | null,
-  ): IAutoMovieBone => ({
-    bone: name,
-    parent,
-    rest: IDENTITY_TRANSFORM,
-    constraint: null,
-  });
-  const rig = (bones: IAutoMovieBone[]): IAutoMovieSkeleton => ({
-    id: "bad-skeleton",
-    bones,
-  });
+  ): IAutoMovieBone {
+    return {
+      bone: name,
+      parent,
+      rest: IDENTITY_TRANSFORM,
+      constraint: null,
+    };
+  }
+  function rig(bones: IAutoMovieBone[]): IAutoMovieSkeleton {
+    return {
+      id: "bad-skeleton",
+      bones,
+    };
+  }
   TestValidator.predicate(
     "fixture",
-    nclose(AutoMovieEngineFilm.computeRestHeight(createSkeleton()), 1.2, 1e-12),
+    nclose(AutoMovieEngineFraming.computeRestHeight(createSkeleton()), 1.2, 1e-12),
   );
   TestValidator.equals(
     "boneless",
-    AutoMovieEngineFilm.computeRestHeight({ id: "empty", bones: [] }),
+    AutoMovieEngineFraming.computeRestHeight({ id: "empty", bones: [] }),
     0,
   );
   TestValidator.predicate(
     "duplicate",
     throwsError(
-      () => AutoMovieEngineFilm.computeRestHeight(rig([bone("hips", null), bone("hips", null)])),
+      () =>
+        AutoMovieEngineFraming.computeRestHeight(
+          rig([bone("hips", null), bone("hips", null)]),
+        ),
       [
         'skeleton "bad-skeleton" bone "hips" is duplicated at bones[1].bone; first declared at bones[0].bone',
       ],
@@ -59,7 +70,7 @@ export function test_engine_film_rest_height(): void {
   TestValidator.predicate(
     "missing parent",
     throwsError(
-      () => AutoMovieEngineFilm.computeRestHeight(rig([bone("spine", "hips")])),
+      () => AutoMovieEngineFraming.computeRestHeight(rig([bone("spine", "hips")])),
       ['skeleton "bad-skeleton" bone "hips" was not provided'],
     ),
   );
@@ -67,7 +78,9 @@ export function test_engine_film_rest_height(): void {
     "cycle",
     throwsError(
       () =>
-        AutoMovieEngineFilm.computeRestHeight(rig([bone("hips", "spine"), bone("spine", "hips")])),
+        AutoMovieEngineFraming.computeRestHeight(
+          rig([bone("hips", "spine"), bone("spine", "hips")]),
+        ),
       ['skeleton "bad-skeleton" bone parent cycle includes "hips"'],
     ),
   );

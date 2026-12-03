@@ -2,6 +2,7 @@ import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
+import { AutoMovieEngineSolidMeshConstraints } from "../../AutoMovieEngineSolidMeshConstraints";
 
 /*
  * Label each triangle with its region: the triangles joined across sides that
@@ -33,7 +34,7 @@ export function regionSolidMesh(
 ): number[] {
   const fixed: Set<string> = new Set(
     constraints.map((edge: IAutoMovieSolidMeshConstraints.ISegment): string =>
-      key(edge.a, edge.b, edge.turn),
+      AutoMovieEngineSolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
     ),
   );
   const parent: number[] = triangles.map(
@@ -43,20 +44,20 @@ export function regionSolidMesh(
   /*
    * The region's least index, halving the path on the way.
    */
-  const find: (index: number) => number = (index: number): number => {
+  function find(index: number): number {
     let at: number = index;
     while (parent[at] !== at) {
       parent[at] = parent[parent[at]!]!;
       at = parent[at]!;
     }
     return at;
-  };
+  }
   const first: Map<string, number> = new Map();
   for (let index: number = 0; index < triangles.length; index++)
     for (let corner: number = 0; corner < 3; corner++) {
       const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
       const next: number = (corner + 1) % 3;
-      const name: string = key(
+      const name: string = AutoMovieEngineSolidMeshConstraints.turnKey(
         triangle.vertices[corner]!,
         triangle.vertices[next]!,
         triangle.lifts[next]! - triangle.lifts[corner]!,
@@ -76,16 +77,4 @@ export function regionSolidMesh(
     (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): number =>
       find(index),
   );
-}
-
-/*
- * Canonical indexed edge identity retaining the relative period turn, as the
- * insertion and legalization owners read it.
- */
-function key(a: number, b: number, turn: number): string {
-  return a === b
-    ? `${a}/${b}/${Math.abs(turn)}`
-    : a < b
-      ? `${a}/${b}/${turn}`
-      : `${b}/${a}/${-turn}`;
 }

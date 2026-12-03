@@ -40,11 +40,8 @@ export function archetypeExtent(
   let high: number = -Infinity;
   for (const shape of "shapes" in archetype ? archetype.shapes() : archetype) {
     if (parts !== undefined && !parts.includes(shape.id)) continue;
-    const [from, to]: readonly [number, number] = AutoMovieEnginePhysics.physicalShapeSpan(
-      origin,
-      shape,
-      direction,
-    );
+    const [from, to]: readonly [number, number] =
+      AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(origin, direction);
     low = Math.min(low, from);
     high = Math.max(high, to);
   }

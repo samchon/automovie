@@ -27,13 +27,12 @@ import type { IAutoMovieMotionHumanFrame } from "./IAutoMovieMotionHumanFrame";
  * the limb one of `rightHand`, `rightFoot`, `leftHand`, `leftFoot`.
  *
  * Support climbing, the model of the ladder, the rope and the tree: one limb
- * moves at a time so three contacts always bear, each move a beat. A beat is
- * 0.8 s on a ladder (`climbLadder.BEAT`) and 0.6 s on a rope or a tree
- * (`ropeSupport.BEAT`); all provisional, no study of a climbing tempo was read.
- * A ladder gains one rung every four beats, 3.2 s, so about 0.08 to 0.11 m/s at
- * the rung spacings the rule admits; a rope climb moves a hand 0.45 arm lengths
- * a beat (`ropeSupport.STEP`). `manner.pace` scales the beat (`1.5` makes it
- * 1.5 times faster).
+ * moves at a time so three contacts always bear, each move a beat. A ladder
+ * is climbed at four beats a rung, at a cadence read at the climber's skill
+ * between the 17 and 34.5 rungs a minute measured on short fixed ladders
+ * (Barron et al. 2017), so a beat lasts 0.44 to 0.88 s. A rope's beat is the defaults key `rope.beat` and a rope climb moves a hand
+ * `rope.step` arm lengths a beat, both provisional. `manner.pace` scales the
+ * beat (`1.5` makes it 1.5 times faster).
  *
  * Not yet: the two-beat patterns, rail grips, climbing down, the top-out, and
  * hanging, traversing, mantling and vaulting (not yet staged); the A8 `bar` and

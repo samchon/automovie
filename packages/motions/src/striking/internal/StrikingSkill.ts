@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionHumanStrikingSkill,
   IAutoMovieRandom,
-  IAutoMovieReactionTimeDistribution,
 } from "@automovie/interface";
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -47,19 +46,18 @@ export namespace StrikingSkill {
    * Cybern 44:67), then by the skill's delivery factor (strike). Derived
    * and provisional, so a jab, whose lead hand starts nearer the target, stays
    * faster than the cross.
-   * Parameter path: This punch's guard-to-target path, metres.
-   * Parameter cross: The rear hand's guard-to-target path to the same target,
-   * metres.
    * Parameter skill: The performer's skill.
-   * Returns: Seconds.
+   * Returns: A reader of seconds, at this punch's guard-to-target path, metres,
+   * and the rear hand's guard-to-target path to the same target, metres.
    */
-  export function lone(
-    path: number,
-    cross: number,
+  export function prepareLone(
     skill: IAutoMovieMotionHumanSkill,
-  ): number {
-    const share: number = cross > 1e-9 ? path / cross : 1;
-    return CROSS_DELIVERY * share * strike(skill);
+  ): (path: number, cross: number) => number {
+    const factor: number = strike(skill);
+    return (path: number, cross: number): number => {
+      const ratio: number = cross > 1e-9 ? path / cross : 1;
+      return CROSS_DELIVERY * ratio * factor;
+    };
   }
 
   /*
@@ -184,14 +182,15 @@ export namespace StrikingSkill {
    * provisional: Piorkowski et al. 2011 split no skill levels, so the intervals
    * take the delivery's own skill scaling.
    * Parameter skill: The skill.
-   * Parameter same: Whether the punch follows a punch of the same hand.
-   * Returns: Seconds.
+   * Returns: A reader of seconds, at whether the punch follows a punch of the
+   * same hand.
    */
-  export function interval(
+  export function prepareInterval(
     skill: IAutoMovieMotionHumanSkill,
-    same: boolean,
-  ): number {
-    return (same ? SAME_HAND_INTERVAL : ALTERNATING_INTERVAL) * strike(skill);
+  ): (same: boolean) => number {
+    const factor: number = strike(skill);
+    return (same: boolean): number =>
+      (same ? SAME_HAND_INTERVAL : ALTERNATING_INTERVAL) * factor;
   }
 
   /*
@@ -230,79 +229,6 @@ export namespace StrikingSkill {
   }
 
   /*
-   * One simple reaction time, seconds, drawn from an ex-Gaussian (a normal plus
-   * an exponential): mu 335, sigma 60, tau 40 ms for a novice to 290, 40, 20 ms
-   * for an elite on the `reaction` axis (Liu et al. 2018, combat athletes'
-   * reaction times). The draw is clamped to its 1 to 99 % band so no
-   * implausible reaction is ever used.
-   * Parameter skill: The skill.
-   * Parameter random: The stream.
-   * Parameter index: The first of the three indices it reads.
-   * Returns: Seconds.
-   */
-  export function reaction(
-    skill: IAutoMovieMotionHumanSkill,
-    random: IAutoMovieRandom,
-    index: number,
-  ): number {
-    const draw: number = HumanSkill.reaction(reactionLaw(skill), random, index);
-    const [low, high] = reactionBand(skill);
-    return Math.min(high, Math.max(low, draw));
-  }
-
-  /*
-   * The ex-Gaussian reaction law of a skill (Liu et al. 2018).
-   * Parameter skill: The skill.
-   * Returns: Its parameters, seconds.
-   */
-  export function reactionLaw(
-    skill: IAutoMovieMotionHumanSkill,
-  ): IAutoMovieReactionTimeDistribution {
-    return {
-      mu: HumanSkill.quantity(skill, "reaction", 0.335, 0.29),
-      sigma: HumanSkill.quantity(skill, "reaction", 0.06, 0.04),
-      tau: HumanSkill.quantity(skill, "reaction", 0.04, 0.02),
-    };
-  }
-
-  /*
-   * The 1 % and 99 % points of a skill's reaction time, seconds: the normal
-   * part's 2.326 sigma below the mean, and above it the normal's 2.326 sigma
-   * plus the exponential's 99 % point (tau ln 100), a conservative bound of the
-   * sum's upper tail.
-   * Parameter skill: The skill.
-   * Returns: The plausible band.
-   */
-  export function reactionBand(
-    skill: IAutoMovieMotionHumanSkill,
-  ): readonly [number, number] {
-    const r: IAutoMovieReactionTimeDistribution = reactionLaw(skill);
-    return [
-      r.mu - 2.326 * r.sigma,
-      r.mu + 2.326 * r.sigma + r.tau * Math.log(100),
-    ];
-  }
-
-  /*
-   * The anticipation lead band, seconds: how much earlier than a pure reaction
-   * a defender can start by reading the attacker's preparation. Provisional 0
-   * to 0.03 s for a novice and 0.08 to 0.15 s for an elite on the
-   * `anticipation` axis, after the expert advantage of occlusion and
-   * video-response studies (Mori, Ohtani and Imanaka 2002, Hum Mov Sci 21:213);
-   * no study located measures the lead in live striking.
-   * Parameter skill: The skill.
-   * Returns: Lower and upper lead, seconds.
-   */
-  export function anticipation(
-    skill: IAutoMovieMotionHumanSkill,
-  ): readonly [number, number] {
-    return [
-      HumanSkill.quantity(skill, "anticipation", 0, 0.08),
-      HumanSkill.quantity(skill, "anticipation", 0.03, 0.15),
-    ];
-  }
-
-  /*
    * Movement time of a defensive limb or head displacement, seconds: 0.30 s for
    * a novice to 0.20 s for an elite on the `speed` axis. Provisional: a 10 to
    * 20 cm guard or head displacement on a minimum-jerk profile at the hand
@@ -322,24 +248,29 @@ export namespace StrikingSkill {
    * the dropped guard as the novice's error, but no study measuring its rate or
    * size was located.
    * Parameter skill: The skill.
-   * Parameter random: The stream.
-   * Parameter index: The first of the three indices it reads.
-   * Returns: The drop.
+   * Returns: A reader of the drop at the stream and the first of the three
+   * indices it reads.
    */
-  export function guardDrop(
+  export function prepareGuardDrop(
     skill: IAutoMovieMotionHumanSkill,
+  ): (
     random: IAutoMovieRandom,
     index: number,
-  ): IAutoMovieMotionHumanStrikingSkill.IGuardDrop {
+  ) => IAutoMovieMotionHumanStrikingSkill.IGuardDrop {
     const probability: number = HumanSkill.quantity(skill, "guard", 0.6, 0.1);
-    if (random.float(index) >= probability) return { depth: 0, seconds: 0 };
     const low: number = HumanSkill.quantity(skill, "guard", 0.08, 0.01);
     const high: number = HumanSkill.quantity(skill, "guard", 0.15, 0.03);
     const shortest: number = HumanSkill.quantity(skill, "guard", 0.3, 0.08);
     const longest: number = HumanSkill.quantity(skill, "guard", 0.6, 0.15);
-    return {
-      depth: low + (high - low) * random.float(index + 1),
-      seconds: shortest + (longest - shortest) * random.float(index + 2),
+    return (
+      random: IAutoMovieRandom,
+      index: number,
+    ): IAutoMovieMotionHumanStrikingSkill.IGuardDrop => {
+      if (random.float(index) >= probability) return { depth: 0, duration: 0 };
+      return {
+        depth: low + (high - low) * random.float(index + 1),
+        duration: shortest + (longest - shortest) * random.float(index + 2),
+      };
     };
   }
 }

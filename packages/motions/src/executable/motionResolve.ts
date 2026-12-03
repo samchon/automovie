@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanResolve } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanResolve } from "../compose/internal/AutoMovieMotionHumanResolve";
+import { humanResolveSwivel } from "../compose/internal/humanResolveSwivel";
+import { humanResolveTable } from "../compose/internal/humanResolveTable";
 import { MotionBodies } from "./internal/MotionBodies";
 import type { humanPolygonMan } from "./internal/humanPolygonMan";
 
@@ -13,13 +14,13 @@ import type { humanPolygonMan } from "./internal/humanPolygonMan";
  *
  * Run it with `pnpm --filter
  */
-const main = (): void => {
+function main(): void {
   const men: humanPolygonMan.IPolygonMan[] = MotionBodies.SWEEP.map(
     (name: string): humanPolygonMan.IPolygonMan =>
       MotionBodies.population(name),
   );
   console.log(
-    AutoMovieMotionHumanResolve.table(
+    humanResolveTable(
       men.map(
         (
           man: humanPolygonMan.IPolygonMan,
@@ -32,15 +33,16 @@ const main = (): void => {
   );
   console.log("");
   console.log(
-    AutoMovieMotionHumanResolve.swivel(
+    humanResolveSwivel(
       men.map((man: humanPolygonMan.IPolygonMan) => ({
         name: man.id,
         body: AutoMovieMotionHumanBody.create(
           man.body.skeleton,
           man.body.profile,
+          man.body.anthropometry,
         ),
       })),
     ),
   );
-};
+}
 main();

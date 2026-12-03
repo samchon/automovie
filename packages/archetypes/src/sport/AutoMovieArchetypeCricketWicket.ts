@@ -1,18 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /** Constructs the adult cricket wicket from its recipe. */
 export namespace AutoMovieArchetypeCricketWicket {
   /**
-   * An adult cricket wicket at the origin, with three separately named stumps and
-   * two separately named bails across X.
+   * An adult cricket wicket at the origin, with three separately named stumps
+   * and two separately named bails across X.
    *
    * @param params Optional scene id.
    * @param seed Seed for stump diameter.
@@ -21,7 +19,10 @@ export namespace AutoMovieArchetypeCricketWicket {
   export function create(
     params: AutoMovieArchetypeCricketWicket.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeCricketWicket.Affordance, "diameter"> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCricketWicket.Affordance,
+    "diameter"
+  > {
     const draw: AutoMovieArchetypeDrawSession<"diameter"> =
       new AutoMovieArchetypeDrawSession(
         "cricketWicket",
@@ -45,7 +46,6 @@ export namespace AutoMovieArchetypeCricketWicket {
       name: "cricket wicket",
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const height: number = 0.7112;
     const offset: number = (0.2286 - diameter) / 2;
     for (const [id, x] of [
@@ -53,13 +53,21 @@ export namespace AutoMovieArchetypeCricketWicket {
       ["middleStump", 0],
       ["rightStump", offset],
     ] as const) {
-      builder.rod(id, diameter / 2, v(x, 0, 0), v(x, height, 0), {
-        color: "#ead5ad",
-      });
+      builder.rod(
+        id,
+        diameter / 2,
+        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieEngineVector3.create(x, height, 0),
+        {
+          color: "#ead5ad",
+        },
+      );
       builder.affordance({
         id,
         kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(v(x, height / 2, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, height / 2, 0),
+        ),
         extent: null,
       });
     }
@@ -70,20 +78,28 @@ export namespace AutoMovieArchetypeCricketWicket {
       const x: number = (sign * offset) / 2;
       const y: number = height + 0.003;
       const barrel: number = 0.054 / 2;
-      builder.rod(id, 0.009, v(x - barrel, y, 0), v(x + barrel, y, 0), {
-        color: "#ead5ad",
-      });
+      builder.rod(
+        id,
+        0.009,
+        AutoMovieEngineVector3.create(x - barrel, y, 0),
+        AutoMovieEngineVector3.create(x + barrel, y, 0),
+        {
+          color: "#ead5ad",
+        },
+      );
       builder.rod(
         `${id}Spigot`,
         0.004,
-        v(x - sign * (barrel + 0.0206), y, 0),
-        v(x + sign * (barrel + 0.035), y, 0),
+        AutoMovieEngineVector3.create(x - sign * (barrel + 0.0206), y, 0),
+        AutoMovieEngineVector3.create(x + sign * (barrel + 0.035), y, 0),
         { color: "#ead5ad" },
       );
       builder.affordance({
         id,
         kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(v(x, y, 0)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, y, 0),
+        ),
         extent: null,
       });
     }
@@ -95,7 +111,17 @@ export namespace AutoMovieArchetypeCricketWicket {
    * Authorable settings and named aiming and inspection points for an adult wicket. The three stump
    * centers and two bail barrel centers have frames in model metres.
    */
-  /** Three stump centers and two bail barrel centers. */
+  /**
+   * The affordance ids, each an unrotated socket frame with `+Y` up that a
+   * delivery aims at or an inspection reads:
+   *
+   * - `leftStump`, `middleStump`, `rightStump`: each stump's centre, halfway up
+   *   its 28 in (0.7112 m) height, the outer two on `-X` and `+X` so the wicket
+   *   is 9 in (0.2286 m) wide over the stumps.
+   * - `leftBail`, `rightBail`: each bail's barrel centre, 3 mm above the stumps'
+   *   tops, the left bail over the gap between the left and middle stumps on
+   *   `-X` and the right bail over the other gap on `+X`.
+   */
   export type Affordance =
     | "leftStump"
     | "middleStump"

@@ -30,7 +30,7 @@ export const PLAYGROUND_BODY_F2: IAutoMovieHumanParameters = {
       underbustCircumference: 761.8000786778941,
       // ISO 8559-1 5.4.5 back neck point to waist: taut down the back's median skin from cervicale to the natural waist; measured on the reference.
       backNeckToWaist: 386.69612918782747,
-      // ISO 8559-1 5.4.3 across back shoulder width: shoulder point to shoulder point through the back neck point, taut over the skin; measured on the reference by test_human_anatomy_course.
+      // ISO 8559-1 5.4.3 across back shoulder width: shoulder point to shoulder point through the back neck point, taut over the skin; measured on the reference by test_human_anatomy_trajectory.
       acrossBackShoulderWidth: 401.7,
       sideNeckToBustPoint: 268.69110107421875,
       // Natural waist girth (ANSUR 1988): horizontal least girth between rib and iliac crest, taut tape; measured on the reference.

@@ -1,7 +1,10 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 
 /*
  * Prepare the kneel's phase-start lookup while retaining the same eased
@@ -15,39 +18,41 @@ import { motionClock } from "../../compose/internal/motionClock";
 export function prepareKneelClock<T extends IPrepareKneelClock>(
   clock: IAutoMovieMotionClock,
   phases: readonly T[],
-): (seconds: number) => { phase: T; index: number; u: number; linear: number } {
+): (t: number) => IPrepareKneelClockResult<T> {
   const starts: number[] = phases.map(
-    (phase: T): number => clock.at(phase.name) - 1e-9,
+    (phase: T): number => clock.time(phase.name) - 1e-9,
   );
-  const intervals: ReturnType<typeof motionClock.prepare>[] =
+  // Each phase with its own interval, so one index reads both.
+  const entries: { phase: T; interval: ReturnType<typeof prepareMotionClock> }[] =
     phases.map(
       (
         phase: T,
         index: number,
-      ): ReturnType<typeof motionClock.prepare> =>
-        motionClock.prepare(
+      ): { phase: T; interval: ReturnType<typeof prepareMotionClock> } => ({
+        phase,
+        interval: prepareMotionClock(
           clock,
           phase.name,
           index + 1 < phases.length ? phases[index + 1]!.name : "end",
         ),
+      }),
     );
-  return (
-    seconds: number,
-  ): { phase: T; index: number; u: number; linear: number } => {
-    let lo: number = 0;
-    let hi: number = starts.length;
-    while (lo < hi) {
-      const mid: number = Math.floor((lo + hi) / 2);
-      if (seconds >= starts[mid]!) lo = mid + 1;
-      else hi = mid;
-    }
-    const index: number = Math.max(0, lo - 1);
-    const phase: T = phases[index]!;
-    const linear: number = intervals[index]!.linear(seconds);
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      starts.length,
+      (index: number): number => starts[index]!,
+    );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (t: number): { phase: T; index: number; u: number; linear: number } => {
+    const index: number = Math.max(0, after(t) - 1);
+    const entry: (typeof entries)[number] = entries[index]!;
+    const linear: number = entry.interval.linear(t);
     return {
-      phase,
+      phase: entry.phase,
       index,
-      u: AutoMovieEngineMotionSampling.minimumJerkShare(linear),
+      u: share(linear),
       linear,
     };
   };
@@ -57,3 +62,10 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
  * The record of `IPrepareKneelClock`'s site.
  */
 type IPrepareKneelClock = { name: string };
+
+interface IPrepareKneelClockResult<T extends IPrepareKneelClock> {
+  phase: T;
+  index: number;
+  u: number;
+  linear: number;
+}

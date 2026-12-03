@@ -6,7 +6,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
  * Apply `upper` on the chain-root joint and `lower` on the mid joint; each is
  * multiplied after the bone's rest rotation, as `resolvePose` composes
  * articulation. The caller lowers them into clinical angles with its own axes
- * and rest frames. `solvePreparedChainPlant`, which `fitChainToTarget` runs for
+ * and rest frames. `solvePreparedChainPlant`, which `prepareFitChainToTarget` runs for
  * planted legs, applies it to hips and knees.
  */
 export interface IAutoMovieTwoBoneArticulation {

@@ -3,14 +3,12 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Operations and parameter types for loads on a pack saddle. */
@@ -21,12 +19,13 @@ export namespace AutoMovieArchetypeEquinePackLoad {
    * with the trunk wherever the pack horse's ride takes it.
    *
    * Each `leftLoad` and `rightLoad` contact is a surface frame whose `+Y` faces
-   * out of the pad, whose `+X` runs along the back and whose `width` and `depth`
-   * give the pad's extent along the back and down the side (`EquinePack.lay`). A
-   * load is a box `length` along the back, `height` down the side and `thickness`
-   * out from the pad, its inner face centred on the contact; both sides take the
+   * out of the pad, whose `+X` runs along the back and whose `width` and
+   * `depth` give the pad's extent along the back and down the side. A load is a
+   * box `length` along the back, `height` down the side and `thickness` out
+   * from the pad, its inner face centred on the contact; both sides take the
    * same box, an authored balanced pair. A load longer than the pad along the
-   * back or taller than the pad down the side does not sit on it and is refused.
+   * back or taller than the pad down the side does not sit on it and is
+   * refused.
    *
    * @param horse A horse under a pack saddle.
    * @param load The box hung on each side, metres and kilograms.
@@ -42,7 +41,7 @@ export namespace AutoMovieArchetypeEquinePackLoad {
     >,
     load: AutoMovieArchetypeEquinePackLoad.ILoad,
   ): AutoMovieArchetypeEquinePackLoad.IPrepared {
-    const refuse = (axis: string, value: unknown, reason: string): never => {
+    function refuse(axis: string, value: unknown, reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: horse.archetype,
@@ -52,10 +51,9 @@ export namespace AutoMovieArchetypeEquinePackLoad {
         reason,
         fix: "Hang loads that fit the pack saddle's pads on a horse under a pack saddle.",
       });
-    };
+    }
     for (const key of ["length", "height", "thickness", "mass"] as const)
-      if (!(load[key] > 0))
-        refuse(`load.${key}`, load[key], "must be finite and positive");
+      if (load[key] <= 0) refuse(`load.${key}`, load[key], "must be positive");
     const models: Record<
       AutoMovieArchetypeEquinePackLoad.Side,
       AutoMovieArchetype<"base", never>
@@ -146,13 +144,13 @@ export namespace AutoMovieArchetypeEquinePackLoad {
 
   /** A side load's box, metres, and its mass, kilograms. */
   export interface ILoad {
-    /** Along the back. */
+    /** The box's length along the horse's back, metres. */
     length: number;
-    /** Down the side. */
+    /** The box's height down the horse's side, metres. */
     height: number;
-    /** Out from the pad. */
+    /** The box's thickness out from the pad, metres. */
     thickness: number;
-    /** Each side's mass. */
+    /** The load's mass on each side, kilograms. */
     mass: number;
   }
 

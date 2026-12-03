@@ -1,6 +1,5 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -46,7 +45,7 @@ export namespace lineWalkFootprints {
   ): IPace {
     const steps: number =
       asked ?? Math.max(1, Math.ceil(Math.abs(stop - start) / foot));
-    HumanBound.whole("steps", steps);
+    AutoMovieMotionHumanRefusal.Bound.whole("steps", steps);
     return { steps, step: (stop - start) / steps };
   }
 
@@ -59,7 +58,7 @@ export namespace lineWalkFootprints {
    * When the tension exceeds the working load.
    */
   export function sagged(mass: number, half: number, sag: number): void {
-    if (!(sag > 0 && half < Infinity)) return;
+    if (sag <= 0 || half >= Infinity) return;
     const tension: number =
       (mass * AutoMovieEngineGravity.STANDARD * 2 * half) / (4 * sag);
     if (tension > LOAD) {

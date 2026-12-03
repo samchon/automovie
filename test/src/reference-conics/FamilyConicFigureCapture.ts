@@ -6,7 +6,11 @@ import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import { AutoMovieHumanF1 } from "@automovie/human";
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieLoftRelief,
+} from "@automovie/interface";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -53,11 +57,16 @@ export namespace FamilyConicFigureCapture {
     )
       .split(",")
       .filter((name: string): boolean => name.length > 0);
-    if (context === null && bare.length > 0)
-      for (const family of Object.values(AutoMovieHumanF1.BODY))
+    if (context === null && bare.length > 0) {
+      const families: IAutoMovieHumanConicLoft.IFamily[] = Object.values(
+        AutoMovieHumanF1.BODY,
+      );
+      for (const family of families)
         family.reliefs = family.reliefs?.filter(
-          (relief): boolean => !bare.includes(relief.name),
+          (relief: IAutoMovieLoftRelief): boolean =>
+            !bare.includes(relief.name),
         );
+    }
 
     // Generation first, timed, before any reference byte is read.
     const started: number = performance.now();

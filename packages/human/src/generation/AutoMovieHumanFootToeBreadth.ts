@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootToePulp } from "./AutoMovieHumanFootToePulp";
 import { AutoMovieHumanFootToeRootFlare } from "./AutoMovieHumanFootToeRootFlare";
 import { AutoMovieHumanFootToeShaft } from "./AutoMovieHumanFootToeShaft";
@@ -27,10 +27,10 @@ export namespace AutoMovieHumanFootToeBreadth {
   ): IAutoMovieHumanFootToeBreadth.IBreadth {
     const head: AutoMovieVector3Tuple = input.lines[input.index]!.head;
     const tip: AutoMovieVector3Tuple = input.lines[input.index]!.tip;
-    const length: number = Math.hypot(...G.sub(tip, head));
-    const tangent: AutoMovieVector3Tuple = G.unit(G.sub(tip, head));
+    const length: number = Math.hypot(...AutoMovieHumanFootGeometry.sub(tip, head));
+    const tangent: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.unit(AutoMovieHumanFootGeometry.sub(tip, head));
     function pointAt(s: number): AutoMovieVector3Tuple {
-      return G.plus(head, G.scale(tangent, s));
+      return AutoMovieHumanFootGeometry.plus(head, AutoMovieHumanFootGeometry.scale(tangent, s));
     }
     const neighbours: IAutoMovieHumanFootToeLines.ILine[] = [
       input.index - 1,
@@ -45,11 +45,20 @@ export namespace AutoMovieHumanFootToeBreadth {
 
     // The toe's own half breadth: the shaft tapered by the span law, widened
     // by the root's flare and the pulp.
+    const flare: (s: number) => number =
+      AutoMovieHumanFootToeRootFlare.prepareFactor(length);
+    const taper = AutoMovieHumanFootToeTaper.prepareTaper(
+      input.index,
+      length,
+      shaft,
+    );
+    const pulp: (ratio: number) => number =
+      AutoMovieHumanFootToePulp.prepareFactor(input.index);
     function shape(s: number): number {
       return shaft *
-      AutoMovieHumanFootToeTaper.at(input.index, length, shaft, s)[0] *
-      AutoMovieHumanFootToeRootFlare.factor(s, length) *
-      AutoMovieHumanFootToePulp.factor(input.index, s / length);
+      taper(s)[0] *
+      flare(s) *
+      pulp(s / length);
     }
 
     return {
@@ -58,6 +67,7 @@ export namespace AutoMovieHumanFootToeBreadth {
       length,
       tangent,
       pointAt,
+      taper,
       shape,
       half: (s: number): number =>
         AutoMovieHumanFootToeSpacing.limit(shape(s), pointAt(s), neighbours),

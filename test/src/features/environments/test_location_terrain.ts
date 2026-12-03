@@ -1,7 +1,9 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineWorld, AutoMovieEnginePopulationRuntime, AutoMovieEngineSpace, AutoMovieEngineGeometry } from "@automovie/engine";
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineSpace,
+  AutoMovieEngineWorld,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieSpace,
@@ -10,6 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { nclose, throwsError } from "../internal/predicates";
 
 /**
@@ -27,17 +30,13 @@ import { nclose, throwsError } from "../internal/predicates";
  * 4. A two-metre track can meet a pond rim. The same centerline with a three-metre
  *    corridor would overlap water and refuses that width.
  *
- * @evidence contracts/development/common.md#meaningful-documentation States seed, amplitude, mesh measurements, vegetation placement, grade conflicts and full-width route cases.
+ * @evidence contracts/development/common.md#meaningful-documentation Compares triangle interior heights with staged and world queries and checks seeded instance placement. Exercises seed changes, overlapping pads, excessive grade and two corridor widths near a pond.
  * @evidence contracts/development/testing.md#behavioral-verification Runs the public environment producer, compares actual triangle interiors with independent scene and world query paths, and performs one real compact slot regeneration.
  * @evidence contracts/development/testing.md#independent-expectations The chosen relief's mean is 3 m and amplitude is 1 m. The authored error ceiling is 0.015 m. Triangle barycenters come from actual render topology. The refusal sites are literal overlapping squares, a two-metre rise over five metres and a pond rim one metre beside the path's centerline.
- * @evidence contracts/development/testing.md#distinguishing-cases Tests a different seed, positive observed triangle error, two independent height readers and non-level scatter. The same path with two widths distinguishes boundary contact from positive exclusion overlap.
- * @evidence contracts/development/testing.md#execution-ownership CPU-only feature scenario, with render coverage shared by the production fixture. No mocked globals or native GPU resources.
  */
 export function test_location_terrain(): void {
-  const build: (seed: number) => IAutoMovieEnvironment = (
-    seed: number,
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({
+  function build(seed: number): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
       id: "relief",
       seed,
       items: {
@@ -48,17 +47,29 @@ export function test_location_terrain(): void {
             relief: { kind: "rolling", amplitude: 1, wavelength: 7 },
             meshTolerance: 0.015,
             trees: {
-              grove: { center: { x: 5, z: 5 }, radius: 1.2, count: 16, scale: 0.2 },
+              grove: {
+                center: { x: 5, z: 5 },
+                radius: 1.2,
+                count: 16,
+                scale: 0.2,
+              },
             },
           }),
         },
       },
     });
+  }
   const environment: IAutoMovieEnvironment = build(1);
   const space: IAutoMovieSpace = environment.stage.space!;
   const ground: IAutoMovieSpace["surfaces"][number] = space.surfaces[0]!;
-  const mesh: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellateSurface(ground)!;
-  const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> = AutoMovieEngineSpace.prepareSpace(space);
+  const mesh: IAutoMovieTessellation =
+    AutoMovieEngineGeometry.tessellateSurface(ground)!;
+  const prepared: ReturnType<typeof AutoMovieEngineSpace.prepareSpace> =
+    AutoMovieEngineSpace.prepareSpace(space);
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(space, prepared);
+  const groundHeight = AutoMovieEngineWorld.prepareGroundHeight(
+    environment.runtime.world.surfaces,
+  );
   let minimum: number = Infinity;
   let maximum: number = -Infinity;
   let error: number = 0;
@@ -79,11 +90,8 @@ export function test_location_terrain(): void {
         mesh.positions[b + 2]! +
         mesh.positions[c + 2]!) /
       3;
-    const scene: number | null = AutoMovieEngineSpace.heightAt(space, x, z, prepared);
-    const world: number | null = AutoMovieEngineWorld.groundHeight(
-      environment.runtime.world.surfaces,
-      { x, z },
-    );
+    const scene: number | null = heightAt(x, z);
+    const world: number | null = groundHeight({ x, z });
     if (scene === null || world === null) {
       agrees = false;
       continue;
@@ -106,19 +114,27 @@ export function test_location_terrain(): void {
       JSON.stringify(ground.height) !==
         JSON.stringify(build(2).stage.space!.surfaces[0]!.height),
   );
-  const compiled: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory> =
-    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
-      world: environment.runtime.world,
-    });
-  const point: IAutoMovieVector3 = AutoMovieEnginePopulationRuntime.instanceSlot(
-    compiled["relief/land/trees/grove"]!,
-    7,
-  ).position;
+  const compiled: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory
+  > = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
+    world: environment.runtime.world,
+  });
+  const point: IAutoMovieVector3 =
+    AutoMovieEnginePopulationRuntime.prepareInstanceSlot(
+      compiled["relief/land/trees/grove"]!,
+    )(7).position;
   TestValidator.predicate(
     "a regenerated tree is on the rolled support in the authored disk",
     Math.hypot(point.x - 1, point.z - 2) <= 1.2 &&
       Math.abs(point.y - 3) > 1e-4 &&
-      nclose(point.y, AutoMovieEngineSpace.heightAt(space, point.x, point.z, prepared)!, 1e-12),
+      nclose(
+        point.y,
+        heightAt(
+          point.x,
+          point.z,
+        )!,
+        1e-12,
+      ),
   );
   TestValidator.predicate(
     "hard level and slope conflicts name their sources",
@@ -166,7 +182,10 @@ export function test_location_terrain(): void {
                   size: { width: 10, depth: 10 },
                   paths: {
                     hill: {
-                      points: [{ x: 1, z: 3 }, { anchor: "door" }],
+                      points: [
+                        { type: "local", x: 1, z: 3 },
+                        { type: "anchor", anchor: "door" },
+                      ],
                       width: 1,
                       maxSlope: 0.1,
                     },
@@ -179,10 +198,8 @@ export function test_location_terrain(): void {
         ["paths/hill", "requires slope"],
       ),
   );
-  const shoreTrail: (width: number) => IAutoMovieEnvironment = (
-    width: number,
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({
+  function shoreTrail(width: number): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
       id: "shore",
       items: {
         land: {
@@ -212,6 +229,7 @@ export function test_location_terrain(): void {
         },
       },
     });
+  }
   TestValidator.predicate(
     "a route can meet a shoreline rim but cannot claim width across the pond",
     shoreTrail(2).runtime.world.routes[0]?.allowedFormationWidth === 2 &&

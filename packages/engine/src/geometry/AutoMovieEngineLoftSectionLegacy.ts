@@ -8,11 +8,11 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { overflowsBinary64 } from "../math/internal/overflowsBinary64";
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
+import { loftChainSampling } from "./internal/loftChainSampling";
 
 /** The actual legacy spline generating field used by a mixed native boundary. */
 export namespace AutoMovieEngineLoftSectionLegacy {
@@ -26,7 +26,7 @@ export namespace AutoMovieEngineLoftSectionLegacy {
       throw new Error(
         "A mixed continuation requires the existing complete spline basis.",
       );
-    const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(
+    const [lo, hi]: [number, number] = loftChainSampling.bracket(
       chain,
       station,
     );
@@ -130,7 +130,7 @@ export namespace AutoMovieEngineLoftSectionLegacy {
             representable(representable(0.5 * displacement) * displacement) *
               rows[2][q]!,
           ),
-        "The declared basis extension has no finite value row.",
+        "The declared basis extension value row overflows.",
       ),
     );
     if (derivative === 0) return { kind: "value", order, rows: [value] };
@@ -139,9 +139,9 @@ export namespace AutoMovieEngineLoftSectionLegacy {
         v +
           representable(
             displacement * rows[2][q]!,
-            "The declared basis extension has no finite physical first derivative row.",
+            "The declared basis extension physical first derivative row overflows.",
           ),
-        "The declared basis extension has no finite physical first derivative row.",
+        "The declared basis extension physical first derivative row overflows.",
       ),
     );
     return { kind: "jet", order, rows: [value, first, [...rows[2]]] };
@@ -161,8 +161,8 @@ function admit<T extends IAutoMovieLoftSectionPhase>(out: T): T {
  */
 function representable(
   result: number,
-  message: string = "The declared basis extension has no finite value row.",
+  message: string = "The declared basis extension value row overflows.",
 ): number {
-  if (overflowsBinary64(result)) throw new Error(message);
+  if (AutoMovieEngineMath.overflowsBinary64(result)) throw new Error(message);
   return result;
 }

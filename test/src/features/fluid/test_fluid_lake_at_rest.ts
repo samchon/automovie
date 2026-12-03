@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -14,16 +12,20 @@ const BED: number[] = [
 ];
 /** Authored common free-surface elevation of wet cells in metres. */
 const LEVEL: number = 0.5;
-/** Independently authored level-minus-bed wet depth, with zero on tied or higher shore. */
+/**
+ * Independently authored level-minus-bed wet depth, with zero on tied or higher
+ * shore.
+ */
 const DEPTH: number[] = BED.map((bed: number): number =>
   bed < LEVEL ? LEVEL - bed : 0,
 );
 
-/** Construct the original stepped pond, borrowing either the level depths or the owning entry's one-cell disturbance without running the solver. */
-const restingPond: (depth?: number[]) => IAutoMovieFluidDomain = (
-  depth: number[] = DEPTH,
-): IAutoMovieFluidDomain =>
-  fluidDomain({
+/**
+ * Construct the original stepped pond, borrowing either the level depths or the
+ * owning entry's one-cell disturbance without running the solver.
+ */
+function restingPond(depth: number[] = DEPTH): IAutoMovieFluidDomain {
+  return fluidDomain({
     id: "still-pond",
     grid: {
       columns: 4,
@@ -33,7 +35,7 @@ const restingPond: (depth?: number[]) => IAutoMovieFluidDomain = (
       origin: { x: 0, y: 0, z: 0 },
     },
     solver: {
-      fixedStepSeconds: 0.015625,
+      fixedStepDuration: 0.015625,
       gravity: 8,
       drag: 0,
       dryDepth: 0,
@@ -44,6 +46,7 @@ const restingPond: (depth?: number[]) => IAutoMovieFluidDomain = (
     depth,
     solid: new Array<boolean>(16).fill(false),
   });
+}
 
 /**
  * An indoor still pond over an uneven bed with a dry shore is a numerically
@@ -74,16 +77,12 @@ const restingPond: (depth?: number[]) => IAutoMovieFluidDomain = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Simulates the authored level pond over stepped bed at step 300 and requires unchanged depth, zero velocities, exact volume and zero source/drain/outflow ledgers; raising the first wet cell distinguishes depth and both velocity-axis changes after one step.
  * @evidence contracts/development/testing.md#independent-expectations Bed plus wet depth equals the authored half-metre level, with dry tie/above-level shore and hand-summed volume 0.5625; literal dyadic values and strict identity avoid output snapshots, without proving unbounded future stability.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves wet cells, above-level and exact-tie dry shore, the 300-step fixed point and one-cell 0.0625 disturbance at step 1; reachable wetting and other wall/flow decisions have separate entries.
- * @evidence contracts/development/testing.md#execution-ownership This named portable unit owns both absolute CPU solves and field/ledger assertions; it does not run another platform, a GPU solver, browser or native artifact.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: After 300 steps every depth is bit-identical to the authored one.).
+ * @evidence contracts/development/common.md#meaningful-documentation The level pond over stepped bed retains its depths, zero velocities and empty ledger after 300 steps. Raising one wet cell makes depth and both velocity fields move.
  */
 export function test_fluid_lake_at_rest(): void {
   const domain: ReturnType<typeof restingPond> = restingPond();
-  const settled: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    domain,
-    300,
-  );
+  const settled: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(domain, 300);
   TestValidator.predicate(
     "step 300 unchanged depth",
     exactArray(settled.depth, DEPTH) &&
@@ -122,10 +121,8 @@ export function test_fluid_lake_at_rest(): void {
 
   const tilted: number[] = DEPTH.slice();
   tilted[0] = DEPTH[0] + 0.0625;
-  const disturbed: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> = AutoMovieEngineFluid.simulateFluidDomain(
-    restingPond(tilted),
-    1,
-  );
+  const disturbed: ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =
+    AutoMovieEngineFluid.simulateFluidDomain(restingPond(tilted), 1);
   TestValidator.predicate(
     "disturbed depth moves at step 1",
     (exactArray(disturbed.depth, tilted) &&

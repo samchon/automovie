@@ -1,6 +1,11 @@
 import { FamilyConicSection as C } from "./FamilyConicSection";
 import { FamilyConicSource as R } from "./FamilyConicSource";
-import { AutoMovieEngineLoftChain, AutoMovieEngineMeshExtract as M, AutoMovieEngineViewAxis, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineMeshExtract as M,
+  AutoMovieEngineViewAxis,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicSection,
@@ -15,26 +20,26 @@ import type {
   IAutoMovieMeshSectionChain,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
- * Survey of candidate courses on the f1 reference: for each course, every
+ * Survey of candidate paths on the f1 reference: for each path, every
  * station's count of loops round the axis, the loop's area and its vertex
  * count, so each part's single-loop domain is read from the data before any
  * family is fitted.
  *
  * Its modes (the first argument) read one place each. Among them, `saddles`
  * reads the hand's dorsal hollows and the stations where its digits part,
- * along the hand family's own course, with the wall's standoff. `thumbweb`
+ * along the hand family's own path, with the wall's standoff. `thumbweb`
  * reads where the thumb's skin ends toward the web, against the hand nets'
  * hold round the thumb. `shoulders` lists every stored shoulder the section
  * model cannot draw as stored, `nets` every relief whose controls alternate,
  * `strips` the gap and the turn each realized band spans and each join's
  * column spacing, `roots` the digits' root sections against their limb's end
- * ring, `turns` every course turn against the turn rule, `tips` every digit's
+ * ring, `turns` every path turn against the turn rule, `tips` every digit's
  * closed end against the reference, and `ala` the star-shape of a candidate
- * course for the nose's wing. `star` reads the star-shape of any candidate
- * course on the body and head skin, and `mound` reads the breast as one mound
+ * path for the nose's wing. `star` reads the star-shape of any candidate
+ * path on the body and head skin, and `mound` reads the breast as one mound
  * over the bare thoracic wall interpolated under it: the wall's sections, the
  * footprint, the fold and the cone that cuts the footprint.
  */
@@ -70,7 +75,7 @@ namespace FamilyConicScan {
 
   /** Print the survey. */
   export async function main(): Promise<void> {
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     function joint(name: string): R.V {
       const p: R.V | undefined = source.joints.get(name);
       if (p === undefined) throw new Error("No joint " + name);
@@ -108,7 +113,7 @@ namespace FamilyConicScan {
     }
     if (process.argv[2] === "nostril") {
       // Level planes up through the nose's underside, 1 mm apart: every closed loop on the +Z side within the nose's width by its centre
-      // forward and across, its extents and its area, so a nostril's course and girth are read before a cutter is declared for it.
+      // forward and across, its extents and its area, so a nostril's path and girth are read before a cutter is declared for it.
       for (let y: number = 1540; y <= 1560; y += 1) {
         const frame = { origin: [0, y, 0] as R.V, u: [1, 0, 0] as R.V, v: [0, 0, 1] as R.V } as Parameters<typeof R.loops>[1];
         const cells: string[] = R.loops(source.head, frame)
@@ -306,7 +311,7 @@ namespace FamilyConicScan {
         const family = { ...(which === "arm" ? AutoMovieHumanF1.BODY.hand : AutoMovieHumanF1.BODY.leg), tips: undefined };
         const loft = AutoMovieHumanConicLoft.create(family, family.knots);
         function ring(t: number): R.V {
-          return AutoMovieEngineLoftChain.point(loft.chain!, station, t) as R.V;
+          return AutoMovieEngineLoftPoint.point(loft.chain!, station, t) as R.V;
         }
         const mesh = source.body;
         function castMesh(o: R.V, d: R.V): number[] {
@@ -536,7 +541,7 @@ namespace FamilyConicScan {
       for (let j: number = 0; j < 32; ++j) {
         const psi: number = (2 * Math.PI * j) / 32;
         const off: number[] = stations.map((s: number): number => {
-          const p: R.V = AutoMovieEngineLoftChain.point(chain, s, psi) as R.V;
+          const p: R.V = AutoMovieEngineLoftPoint.point(chain, s, psi) as R.V;
           return Math.min(...triangles.map((t: R.V[]): number => toTriangle(p, t)));
         });
         const at: number = off.findIndex((_: number, i: number): boolean => i + 4 < off.length && off.slice(i, i + 5).every((d: number): boolean => d < 0.3));
@@ -548,7 +553,7 @@ namespace FamilyConicScan {
       // `helix [floor] [band]`: the helix's crest from the outermost skin over the ear, its side distance on a quarter-millimetre grid of
       // forward position and height. Along rays from the ear's middle (x 7, y 1572) every 10 degrees: the outline's edge (the last cell
       // whose skin stands past `floor`, 79 mm), the crest (the highest cell within `band`, 7 mm, inside the edge) and the scapha's floor
-      // (the lowest cell within a further `band` inside the crest), so the rim's course and its width are read before a tube is declared.
+      // (the lowest cell within a further `band` inside the crest), so the rim's path and its width are read before a tube is declared.
       const floor: number = Number(process.argv[3] ?? 79);
       const band: number = Number(process.argv[4] ?? 7);
       // With `ridges`, the rays may leave from another middle (`ridges <x> <y>`): one in the concha sees the antihelix square across.
@@ -578,7 +583,7 @@ namespace FamilyConicScan {
       }
       // `helix [floor] [band] ridges`: along rays every 5 degrees, inside the scapha's floor, every ridge of the side-distance profile (a cell
       // higher than every cell within 1.5 mm either side and at least 0.8 mm above the lowest cell between it and the ridge outside it),
-      // so the antihelix and its two crura are read as crests inside the rim: their courses and their heights over the hollows beside them.
+      // so the antihelix and its two crura are read as crests inside the rim: their paths and their heights over the hollows beside them.
       if (process.argv[5] === "ridges") {
         // The auricle stands off the head at an angle, so its ridges are crests over its own mean plane, not over the median plane: the
         // side distance less the least-squares plane through every cell past `floor`.
@@ -653,18 +658,18 @@ namespace FamilyConicScan {
       return;
     }
     if (process.argv[2] === "saddles") {
-      // `saddles [from] [to] [family]`: along the family's own course (`hand`, the default, `AutoMovieHumanF1Hand`; or `leg`,
+      // `saddles [from] [to] [family]`: along the family's own path (`hand`, the default, `AutoMovieHumanF1Hand`; or `leg`,
       // `AutoMovieHumanF1Leg`, whose end the toes split), open at its last knot as the construction lofts
-      // it), every millimetre: the reference's loops in the plane (count, chart centre, area), and on the loop nearest the course every
+      // it), every millimetre: the reference's loops in the plane (count, chart centre, area), and on the loop nearest the path every
       // hollow under its hull deeper than 0.3 mm (polar phase range and deepest point, rad and mm), with the family wall's standoff from the
       // skin at that deepest phase where the family reaches the station. A saddle is where a hollow's floor opens into a second loop: the
       // station at which the plane first cuts two digits apart along that phase.
-      // The foot's dorsal forks stand where the leg's end ring meets the toes' bands, so the same reading on the leg's course places each
+      // The foot's dorsal forks stand where the leg's end ring meets the toes' bands, so the same reading on the leg's path places each
       // dorsal saddle against that ring (975 mm) and its seam.
       const which: string = process.argv[5] ?? "hand";
       if (which !== "hand" && which !== "leg") throw new Error("saddles: family " + which + " is neither hand nor leg");
       const family: IAutoMovieHumanConicLoft.IFamily = { ...(which === "leg" ? AutoMovieHumanF1.BODY.leg : AutoMovieHumanF1.BODY.hand), tips: [null, null] };
-      const course: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
+      const path: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
       const last: number = family.knots.at(-1)!;
       const chain = AutoMovieHumanConicLoft.create(family, family.knots).chain;
       function polar(p: C.P): number {
@@ -673,7 +678,7 @@ namespace FamilyConicScan {
       const from: number = Number(process.argv[3] ?? (which === "leg" ? 940 : 556));
       const to: number = Number(process.argv[4] ?? (which === "leg" ? 995 : 610));
       for (let s: number = from; s <= to; s += 1) {
-        const frame = course.at(s);
+        const frame = path.at(s);
         const loops: C.P[][] = R.loops(source.body, frame).filter((loop: C.P[]): boolean => Math.hypot(...centre(loop)) < 90);
         const main: C.P[] | undefined = loops.reduce((best: C.P[] | undefined, loop: C.P[]): C.P[] => (best === undefined || Math.hypot(...centre(loop)) < Math.hypot(...centre(best)) ? loop : best), undefined);
         const cells: string[] = loops.map((loop: C.P[]): string => "(" + centre(loop).map((x: number): string => x.toFixed(0)).join(",") + " a" + (R.area(loop) / 100).toFixed(1) + ")");
@@ -709,7 +714,7 @@ namespace FamilyConicScan {
               }
               let best: C.P | null = null;
               for (let j: number = 0; j < 720; ++j) {
-                const q: number[] = AutoMovieEngineLoftChain.point(chain, s, (2 * Math.PI * j) / 720);
+                const q: number[] = AutoMovieEngineLoftPoint.point(chain, s, (2 * Math.PI * j) / 720);
                 const d: number[] = [q[0]! - frame.origin[0], q[1]! - frame.origin[1], q[2]! - frame.origin[2]];
                 const c: C.P = [d[0]! * frame.u[0] + d[1]! * frame.u[1] + d[2]! * frame.u[2], d[0]! * frame.v[0] + d[1]! * frame.v[1] + d[2]! * frame.v[2]];
                 if (best === null || gap(c) < gap(best)) best = c;
@@ -771,17 +776,17 @@ namespace FamilyConicScan {
       return;
     }
     if (process.argv[2] === "hand" || process.argv[2] === "foot") {
-      // Where the digits leave: along the limb's own course, every closed loop of each plane near the limb's end by its centre and area, so the
+      // Where the digits leave: along the limb's own path, every closed loop of each plane near the limb's end by its centre and area, so the
       // order and the stations at which the digits part from the hand or the foot are read before any branch is declared.
       const hand: boolean = process.argv[2] === "hand";
-      // Each course ends past the digit on the thumb or big-toe side, so its planes reach the webs one after another from the little side.
+      // Each path ends past the digit on the thumb or big-toe side, so its planes reach the webs one after another from the little side.
       function past(a: R.V, b: R.V, length: number): R.V {
         const d: number = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
         return [b[0] + ((b[0] - a[0]) * length) / d, b[1] + ((b[1] - a[1]) * length) / d, b[2] + ((b[2] - a[2]) * length) / d];
       }
       const reach: number = Number(process.argv[3] ?? "20");
 
-      // `square`: the course's last segment leaves its joint square to the row of first digit joints, so its planes lie along the webs.
+      // `square`: the path's last segment leaves its joint square to the row of first digit joints, so its planes lie along the webs.
       function square(from: R.V, toward: R.V, a: R.V, b: R.V): R.V {
         const k: number[] = [0, 1, 2].map((c: number): number => (b[c]! - a[c]!) / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
         const m: number[] = [0, 1, 2].map((c: number): number => toward[c]! - from[c]!);
@@ -973,7 +978,7 @@ namespace FamilyConicScan {
     if (process.argv[2] === "roots") {
       // The hand's and the foot's end rings overlaid on their digits' root sections in the end's own plane
       // (`AutoMovieHumanF1.fanRoots`): each digit's root centre and extents in the plane's chart, and at sixteen points round its root
-      // section how far that point stands outside the end ring along the ray from the limb's course point (mm; negative inside). Where a
+      // section how far that point stands outside the end ring along the ray from the limb's path point (mm; negative inside). Where a
       // digit continues the limb's back or its palm or sole the two lines are one and the gap is nothing; a gap there is what the
       // digit's band spans (construction.md, Connections).
       for (const which of ["arm", "leg"] as const) {
@@ -984,7 +989,7 @@ namespace FamilyConicScan {
         const roots = AutoMovieHumanF1.fanRoots(which);
         const plane = roots[0]!.root.plane;
         const ring: C.P[] = Array.from({ length: 720 }, (_: unknown, k: number): C.P => {
-          const p: number[] = AutoMovieEngineLoftChain.point(chain, station, (2 * Math.PI * k) / 720);
+          const p: number[] = AutoMovieEngineLoftPoint.point(chain, station, (2 * Math.PI * k) / 720);
           const d: number[] = [p[0]! - plane.origin[0], p[1]! - plane.origin[1], p[2]! - plane.origin[2]];
           return [d[0]! * plane.u[0] + d[1]! * plane.u[1] + d[2]! * plane.u[2], d[0]! * plane.v[0] + d[1]! * plane.v[1] + d[2]! * plane.v[2]];
         });
@@ -1016,9 +1021,9 @@ namespace FamilyConicScan {
       return;
     }
     if (process.argv[2] === "turns") {
-      // Every stored family's and cutter's course turns against the turn rule (`packages/human/docs/techniques/joint-logic.md`, Turn half
+      // Every stored family's and cutter's path turns against the turn rule (`packages/human/docs/techniques/joint-logic.md`, Turn half
       // length): a `jointed` turn of angle `theta` over the half length `h` has a greatest curvature of `15 theta / (16 h)`, and sections
-      // square to the course stay apart on the turn's concave side only while the reach `r` there is under the radius of curvature, so
+      // square to the path stay apart on the turn's concave side only while the reach `r` there is under the radius of curvature, so
       // `h > (15 / 16) theta r`. For each interior centre: the angle, the stored half length, the wall's reach toward the centre of
       // curvature at the turn's middle station (the farthest point of its section along the inward normal, reliefs off) and the half
       // length the rule asks.
@@ -1031,7 +1036,7 @@ namespace FamilyConicScan {
         if (!result.success)
           throw new Error(family.name + ": " + result.reason);
         const runs: IAutoMovieViewAxis.IRun[] = result.value;
-        const course: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
+        const path: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
         function unit(a: readonly number[], b: readonly number[]): number[] {
           const d: number[] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
           const length: number = Math.hypot(...d);
@@ -1051,10 +1056,10 @@ namespace FamilyConicScan {
           if (size > 1e-9 && middle >= family.knots[0]! && middle <= family.knots.at(-1)!) {
             const chain = AutoMovieHumanConicLoft.create(family, [...new Set([family.knots[0]!, middle, family.knots.at(-1)!])].sort((a: number, b: number): number => a - b)).chain;
             if (chain !== null) {
-              const origin = course.at(middle).origin;
+              const origin = path.at(middle).origin;
               let far: number = 0;
               for (let j: number = 0; j < 360; ++j) {
-                const p: number[] = AutoMovieEngineLoftChain.point(chain, middle, (2 * Math.PI * j) / 360);
+                const p: number[] = AutoMovieEngineLoftPoint.point(chain, middle, (2 * Math.PI * j) / 360);
                 far = Math.max(far, ((p[0]! - origin[0]) * inward[0]! + (p[1]! - origin[1]) * inward[1]! + (p[2]! - origin[2]) * inward[2]!) / size);
               }
               reach = far.toFixed(1) + " mm";
@@ -1070,15 +1075,15 @@ namespace FamilyConicScan {
       // `tips [name]`: every digit's closed end read against the reference (or the one digit named). For each: its cap's first station
       // and its tip, the four extremes of its stored section at its last two knots with each extreme's own coordinate's taper over the
       // cap's length as a share of that coordinate (`AutoMovieHumanConicLoft.ITip.own`; the mean extent's beside it), and along its own
-      // course every half millimetre from 2 mm before the cap to its tip the reference loop nearest the course by its extents in the
-      // chart, mm. The cap closes on the course point, so where the reference's loop closes away from it the dome's pole stands off the
+      // path every half millimetre from 2 mm before the cap to its tip the reference loop nearest the path by its extents in the
+      // chart, mm. The cap closes on the path point, so where the reference's loop closes away from it the dome's pole stands off the
       // skin's.
       for (const digit of AutoMovieHumanF1.DIGITS) {
         const family: IAutoMovieHumanConicLoft.IFamily = digit.family;
         if (process.argv[3] !== undefined && family.name !== process.argv[3]) continue;
         const end: IAutoMovieHumanConicLoft.ITip | null | undefined = family.tips?.[1];
         if (end === null || end === undefined) continue;
-        const course: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
+        const path: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
         const last: number = family.knots.length - 1;
         const span: number = family.knots[last]! - family.knots[last - 1]!;
         const at: number[] = AutoMovieHumanConicSection.offsets(family.layout).at;
@@ -1093,7 +1098,7 @@ namespace FamilyConicScan {
         }
         process.stdout.write(family.name + ": cap from " + end.from + " to " + end.tip + " mm" + (end.own === true ? ", own" : "") + "; last knots " + family.knots[last - 1] + " and " + family.knots[last] + "; " + tapers.join(", ") + "; mean extent " + mean(before).toFixed(2) + " to " + mean(own).toFixed(2) + " (" + ((((mean(before) - mean(own)) / span) * length) / mean(own)).toFixed(2) + ")\n");
         for (let s: number = end.from - 2; s <= end.tip + 0.5; s += 0.5) {
-          const loops: C.P[][] = R.loops(source.body, course.at(s)).filter((loop: C.P[]): boolean => Math.hypot(...centre(loop)) < 12);
+          const loops: C.P[][] = R.loops(source.body, path.at(s)).filter((loop: C.P[]): boolean => Math.hypot(...centre(loop)) < 12);
           const near: C.P[] | undefined = loops.reduce((best: C.P[] | undefined, loop: C.P[]): C.P[] => (best === undefined || Math.hypot(...centre(loop)) < Math.hypot(...centre(best)) ? loop : best), undefined);
           process.stdout.write("  " + s.toFixed(1) + ": " + (near === undefined ? "no loop" : "u " + Math.min(...near.map((p: C.P): number => p[0])).toFixed(2) + ".." + Math.max(...near.map((p: C.P): number => p[0])).toFixed(2) + " v " + Math.min(...near.map((p: C.P): number => p[1])).toFixed(2) + ".." + Math.max(...near.map((p: C.P): number => p[1])).toFixed(2)) + "\n");
         }
@@ -1101,9 +1106,9 @@ namespace FamilyConicScan {
       return;
     }
     if (process.argv[2] === "ala") {
-      // `ala [centres] [halves] [reach]`: a candidate course for the nose's wing (JSON lists, mm, on the +Z side), read before any family
-      // is fitted on it (lofting.md, One section family: each section is star-shaped about the course). In the plane square to the course
-      // every millimetre, from the course point along 360 rays: whether the point lies in the flesh (an odd count of crossings), and how
+      // `ala [centres] [halves] [reach]`: a candidate path for the nose's wing (JSON lists, mm, on the +Z side), read before any family
+      // is fitted on it (lofting.md, One section family: each section is star-shaped about the path). In the plane square to the path
+      // every millimetre, from the path point along 360 rays: whether the point lies in the flesh (an odd count of crossings), and how
       // many rays meet the skin never, once or more than once within `reach` mm (9 by default). A ray that meets it more than once has
       // left the flesh and entered it again: each run of such rays is listed by its angles (0 along the chart's `u`, up; a quarter turn
       // along `v`) with the first crossing's distance and where the second lies in the reference frame, so the wing's own fold is told
@@ -1119,7 +1124,7 @@ namespace FamilyConicScan {
         AutoMovieEngineViewAxis.runs(centres, halves);
       if (!runs.success) throw new Error(runs.reason);
       const length: number = runs.value.at(-1)!.end;
-      process.stdout.write("course " + JSON.stringify(centres) + " halves " + JSON.stringify(halves) + " length " + length.toFixed(1) + " mm, reach " + reach + " mm\n");
+      process.stdout.write("path " + JSON.stringify(centres) + " halves " + JSON.stringify(halves) + " length " + length.toFixed(1) + " mm, reach " + reach + " mm\n");
       for (let s: number = 0; s <= length; s += 1) {
         const frame = made.at(s);
         const loops: C.P[][] = R.loops(source.head, frame);
@@ -1173,16 +1178,16 @@ namespace FamilyConicScan {
       return;
     }
     if (process.argv[2] === "star") {
-      // `star [centres] [halves] [up] [reach] [side] [from] [to] [step]`: the star-shape of a candidate course on the body and head skin
-      // (lofting.md, One section family: every ray from the course point meets the section once), read before any family is fitted on
-      // it, as `ala` reads the nose's wing. The course is `jointed` centres, turn half lengths and an up vector (JSON lists, mm, written
-      // for the +Z side; `side` -1 reflects them in z = 0). In the plane square to the course every `step` mm from `to` back to `from`
-      // (stations from the first centre; they may run before it and past the last), from the course point along 360 rays: whether the
+      // `star [centres] [halves] [up] [reach] [side] [from] [to] [step]`: the star-shape of a candidate path on the body and head skin
+      // (lofting.md, One section family: every ray from the path point meets the section once), read before any family is fitted on
+      // it, as `ala` reads the nose's wing. The path is `jointed` centres, turn half lengths and an up vector (JSON lists, mm, written
+      // for the +Z side; `side` -1 reflects them in z = 0). In the plane square to the path every `step` mm from `to` back to `from`
+      // (stations from the first centre; they may run before it and past the last), from the path point along 360 rays: whether the
       // point lies in the flesh (an odd count of crossings on most rays); how many rays meet the skin never, once or more than once
       // within `reach` mm; each run of rays that never meet it, the arc where the section is open into its host; each run of refused
       // rays, which have left the flesh and entered it again, by its angles (0 along the chart's `u`, a quarter turn along `v`, both
       // printed in the reference frame) with the first crossing's distance and where the second lies; the first crossing's radius every
-      // 15 degrees; and whether the section closes, by the closed loop round the course point of least reach against `reach`.
+      // 15 degrees; and whether the section closes, by the closed loop round the path point of least reach against `reach`.
       const side: number = Number(process.argv[7] ?? 1) < 0 ? -1 : 1;
       const centres: R.V[] = (JSON.parse(process.argv[3] ?? "[[97.4,1258.41,65.14],[134.64,1261.94,71.8]]") as R.V[]).map((p: R.V): R.V => [p[0], p[1], side * p[2]]);
       const halves: number[] = JSON.parse(process.argv[4] ?? "[]") as number[];
@@ -1200,7 +1205,7 @@ namespace FamilyConicScan {
       const to: number = Number(process.argv[9] ?? Math.ceil(length) + 4);
       const step: number = Number(process.argv[10] ?? 1);
       const first = made.at(0);
-      process.stdout.write("course " + JSON.stringify(centres) + " halves " + JSON.stringify(halves) + " length " + length.toFixed(2) + " mm, reach " + reach + " mm; chart u [" + first.u.map((x: number): string => x.toFixed(4)).join(", ") + "] v [" + first.v.map((x: number): string => x.toFixed(4)).join(", ") + "]\n");
+      process.stdout.write("path " + JSON.stringify(centres) + " halves " + JSON.stringify(halves) + " length " + length.toFixed(2) + " mm, reach " + reach + " mm; chart u [" + first.u.map((x: number): string => x.toFixed(4)).join(", ") + "] v [" + first.v.map((x: number): string => x.toFixed(4)).join(", ") + "]\n");
       for (let s: number = to; s >= from - 1e-9; s -= step) {
         const frame = made.at(s);
         const n: R.V = [frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1], frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2], frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0]];
@@ -1242,7 +1247,7 @@ namespace FamilyConicScan {
           return ", first " + Math.min(...run.map((ray): number => ray.hits[0]!)).toFixed(1) + ".." + Math.max(...run.map((ray): number => ray.hits[0]!)).toFixed(1) + " mm, second at x " + range(0) + " y " + range(1) + " z " + range(2);
         });
 
-        // The closed loop round the course point of least reach: the section closes when it lies within the reach.
+        // The closed loop round the path point of least reach: the section closes when it lies within the reach.
         const round: number[] = pieces
           .filter((piece: C.P[]): boolean => piece.length > 3 && piece[0] === piece.at(-1) && cast([piece], 0.1234).length % 2 === 1)
           .map((piece: C.P[]): number => Math.max(...piece.map((p: C.P): number => Math.hypot(p[0], p[1]))));
@@ -1253,7 +1258,7 @@ namespace FamilyConicScan {
         });
         process.stdout.write(
           s.toFixed(1).padStart(6) + " at [" + frame.origin.map((x: number): string => x.toFixed(1)).join(", ") + "] " + (inside > 180 ? "in the flesh" : "in the air") + " (" + inside + " of 360 rays odd); rays none " + count(0) + " once " + count(1) + " refused " + count(2) +
-            "; " + (round.length === 0 ? "no closed loop round the course" : least <= reach ? "closes within " + least.toFixed(1) + " mm" : "its loop reaches " + least.toFixed(1) + " mm, past the reach") +
+            "; " + (round.length === 0 ? "no closed loop round the path" : least <= reach ? "closes within " + least.toFixed(1) + " mm" : "its loop reaches " + least.toFixed(1) + " mm, past the reach") +
             "\n        r/15deg " + radii.join(" ") + (open.length === 0 ? "" : "\n        open " + open.join(" ")) + (refused.length === 0 ? "" : "\n        refused " + refused.join(" ")) + "\n",
         );
       }
@@ -1261,7 +1266,7 @@ namespace FamilyConicScan {
     }
     if (process.argv[2] === "mound") {
       // `mound [yLow] [yHigh] [phaseLow] [phaseHigh] [limit]`: the breast as one mound over the bare thoracic wall, read once and whole
-      // (joint-logic.md, Breast-chest wall: a mound with a fold on a footprint the wall's skin is cut to by a cone about the course).
+      // (joint-logic.md, Breast-chest wall: a mound with a fold on a footprint the wall's skin is cut to by a cone about the path).
       //
       // The skin is read as level sections 2 mm apart from y 1100 to 1460, the first crossing's radius about the vertical line through
       // the origin every degree over 0 to 120 (0 forward, 90 to +Z). That chart is only where the reading is taken; every result is a
@@ -1276,12 +1281,12 @@ namespace FamilyConicScan {
       // The spreads |Q - H| and |Q - L| are the wall's uncertainty. The mound's height is the skin's radius less Q's, times the cosine
       // between the radial line and Q's normal; the footprint is the region higher than `limit` (2 mm) joined to the highest point.
       //
-      // The root centre is the footprint's centroid carried onto Q. Two bust points give two courses from it: the foremost skin of the
+      // The root centre is the footprint's centroid carried onto Q. Two bust points give two paths from it: the foremost skin of the
       // footprint (ISO 8559-1 5.3.4 as `AutoMovieHumanF1NativeSites` reads it) and the highest point over the wall. About each: the
-      // skin's and the wall's profiles in 72 half-planes (clock 0 up, 90 toward +Z, heights along the course); the footprint's radius
+      // skin's and the wall's profiles in 72 half-planes (clock 0 up, 90 toward +Z, heights along the path); the footprint's radius
       // at three limits; the fold as the profile's sharpest concave bend with its turn, the wall's turn there and its radius by three
       // readings; the inflection inside it; the mound's bulge off its chord; the two surfaces' principal curvatures; the sections
-      // square to the course with the phases that are mound and wall; and the cone about the course that cuts the footprint.
+      // square to the path with the phases that are mound and wall; and the cone about the path that cuts the footprint.
       const yLo: number = Number(process.argv[3] ?? 1196);
       const yHi: number = Number(process.argv[4] ?? 1384);
       const tLo: number = Number(process.argv[5] ?? 4);
@@ -1547,7 +1552,7 @@ namespace FamilyConicScan {
         for (let y: number = yLo - 8; y <= yHi + 8; y += 4) say("MERIDIAN " + name + " y " + y + ": " + [skin, wall, cubic, level, height].map((grid: number[][]): string => show(grid[iyOf(y)]![it]!, 2).padStart(8)).join(""));
       }
 
-      // Everything about one course from the root centre to a bust point.
+      // Everything about one path from the root centre to a bust point.
       function analyse(label: string, B: R.V): void {
         const k: R.V = unit(add(B, C, -1));
         const length: number = Math.hypot(...add(B, C, -1));
@@ -1557,7 +1562,7 @@ namespace FamilyConicScan {
           return add(add(add(C, e0, p), e1, q), k, a);
         }
 
-        // A surface's height along the course over a point of the plane square to it through the root centre: the first crossing met
+        // A surface's height along the path over a point of the plane square to it through the root centre: the first crossing met
         // coming in from 80 mm ahead, by bisection of the grid's radius.
         const surface = (grid: number[][]): ((p: number, q: number) => number) => (p: number, q: number): number => {
           function g(a: number): number {
@@ -1629,16 +1634,16 @@ namespace FamilyConicScan {
         }
 
         say("");
-        say("==== COURSE " + label + ": from the root centre " + at(C, 2) + " to " + at(B, 2) + ", direction " + at(k, 4) + " (thorax " + at(local("thorax", k, true), 4) + "; stored breast frame " + at(local("breast", k, true), 4) + ", " + show(Math.acos(Math.min(1, local("breast", k, true)[0])) / rad, 2) + " deg off its X), length " + show(length, 2) + " mm; clock 0 along " + at(e0, 4) + ", 90 along " + at(e1, 4));
+        say("==== PATH " + label + ": from the root centre " + at(C, 2) + " to " + at(B, 2) + ", direction " + at(k, 4) + " (thorax " + at(local("thorax", k, true), 4) + "; stored breast frame " + at(local("breast", k, true), 4) + ", " + show(Math.acos(Math.min(1, local("breast", k, true)[0])) / rad, 2) + " deg off its X), length " + show(length, 2) + " mm; clock 0 along " + at(e0, 4) + ", 90 along " + at(e1, 4));
         say("root centre and bust point in the stored breast frame: " + at(local("breast", C), 2) + " and " + at(local("breast", B), 2));
         let pole: { a: number; c: number; r: number } = { a: S[0]![0]!, c: 0, r: 0 };
         for (let c: number = 0; c < CLOCKS; ++c) for (let r: number = 0; r <= 40; ++r) if (S[c]![r]! > pole.a) pole = { a: S[c]![r]!, c, r };
-        say("skin on the course " + show(S[0]![0]!, 2) + " mm along it, wall " + show(W[0]![0]!, 2) + "; the skin's farthest point along the course " + show(pole.a, 2) + " mm, " + pole.r + " mm off the course at clock " + (pole.c * 360) / CLOCKS + " deg " + at(worldAt(pole.c, pole.r, pole.a)));
+        say("skin on the path " + show(S[0]![0]!, 2) + " mm along it, wall " + show(W[0]![0]!, 2) + "; the skin's farthest point along the path " + show(pole.a, 2) + " mm, " + pole.r + " mm off the path at clock " + (pole.c * 360) / CLOCKS + " deg " + at(worldAt(pole.c, pole.r, pole.a)));
 
         // Per clock: the footprint, the fold, the inflection and the bulge.
         interface IClock { foot: number[]; fold: number; turn: number; wallTurn: number; full: number; wallFull: number; sharp: number; sharper: number; mean: number; inflection: number; kind: string }
         const rows: IClock[] = [];
-        say("CLOCK table: clock deg | footprint radius at limits 1/" + limit + "/4 mm | footprint point on the wall | fold radius from the course, point | turn of the fillet (run over 15% of the peak bend) skin/wall, deg | turn between inflections skin/wall, deg | fillet radius: 1/peak bend faired 3 mm, faired 1.5 mm, arc/turn | inflection radius | height " + "5/10/15/20 mm inside the footprint | bulge off the chord / chord");
+        say("CLOCK table: clock deg | footprint radius at limits 1/" + limit + "/4 mm | footprint point on the wall | fold radius from the path, point | turn of the fillet (run over 15% of the peak bend) skin/wall, deg | turn between inflections skin/wall, deg | fillet radius: 1/peak bend faired 3 mm, faired 1.5 mm, arc/turn | inflection radius | height " + "5/10/15/20 mm inside the footprint | bulge off the chord / chord");
         for (let c: number = 0; c < CLOCKS; ++c) {
           const s3: number[] = fair(through(S, c), 3);
           const s15: number[] = fair(through(S, c), 1.5);
@@ -1708,7 +1713,7 @@ namespace FamilyConicScan {
         const arcs: string[] = [];
         for (let c: number = 0; c < CLOCKS; ++c) if (rows[c]!.kind !== rows[(c + CLOCKS - 1) % CLOCKS]!.kind) arcs.push(rows[c]!.kind + " from " + (c * 360) / CLOCKS);
         say("ARCS round the clock: " + (arcs.length === 0 ? "all " + rows[0]!.kind : arcs.join(", ")));
-        say("base about the course at the " + limit + " mm limit: up " + show(rows[0]!.foot[1]!) + " down " + show(rows[CLOCKS / 2]!.foot[1]!) + " lateral " + show(rows[CLOCKS / 4]!.foot[1]!) + " medial " + show(rows[(3 * CLOCKS) / 4]!.foot[1]!) + " mm");
+        say("base about the path at the " + limit + " mm limit: up " + show(rows[0]!.foot[1]!) + " down " + show(rows[CLOCKS / 2]!.foot[1]!) + " lateral " + show(rows[CLOCKS / 4]!.foot[1]!) + " medial " + show(rows[(3 * CLOCKS) / 4]!.foot[1]!) + " mm");
 
         // The two surfaces' principal curvatures (convex positive, 1/mm, with their radii) from the least-squares quadric through the
         // heights within 10 mm, and the normal curvature along the radial line: at the pole, and every 15 degrees on the wall at the
@@ -1748,9 +1753,9 @@ namespace FamilyConicScan {
           say("CURVATURE " + String((c * 360) / CLOCKS).padStart(3) + " | wall at the footprint " + curvature(wallAt, edge * x, edge * y) + " | skin at the footprint " + curvature(skinAt, edge * x, edge * y) + " | skin 15 mm inside " + curvature(skinAt, (edge - 15) * x, (edge - 15) * y));
         }
 
-        // The sections square to the course from the pole back: where the skin stands at that height in each half-plane, and whether
+        // The sections square to the path from the pole back: where the skin stands at that height in each half-plane, and whether
         // that is the mound's skin (inside the footprint) or the wall's. The section is a loop of the mound alone while every phase is.
-        say("SECTION table: station along the course | phases on the mound of " + CLOCKS + " | the wall's phases, clock deg | radius every 15 deg (m mound, w wall, . none within " + REACH + " mm)");
+        say("SECTION table: station along the path | phases on the mound of " + CLOCKS + " | the wall's phases, clock deg | radius every 15 deg (m mound, w wall, . none within " + REACH + " mm)");
         const sections: string[] = [];
         for (let s: number = Math.floor(pole.a); s >= -24; s -= 3) {
           const radii: number[] = S.map((line: number[]): number => {
@@ -1769,8 +1774,8 @@ namespace FamilyConicScan {
         say("section point sets, the mound's skin only (x,y,z in the reference frame, clocks in order):");
         for (const line of sections) say(line);
 
-        // The cone about the course that cuts the footprint out of the wall: for each apex along the course the half angle is the
-        // footprint points' mean angle from the course, and a point's miss is its angle's difference times its distance from the
+        // The cone about the path that cuts the footprint out of the wall: for each apex along the path the half angle is the
+        // footprint points' mean angle from the path, and a point's miss is its angle's difference times its distance from the
         // apex (square to the cone), or that over the sine between the cone's generator and the wall's profile (along the wall).
         for (const [k3, T] of [1, limit, 4].entries()) {
           const points: { rho: number; a: number; slope: number }[] = rows.flatMap((row: IClock, c: number): { rho: number; a: number; slope: number }[] => {
@@ -1792,9 +1797,9 @@ namespace FamilyConicScan {
           }
           function line(t: number): string {
             const made = cone(t);
-            return made === null ? "apex " + t + ": too near the footprint" : "apex " + t + " mm along the course " + at(add(C, k, t)) + " (thorax " + at(local("thorax", add(C, k, t))) + ") half angle " + show(made.alpha, 2) + " deg: miss square to the cone rms " + show(made.rms, 2) + " most " + show(made.most, 2) + ", along the wall mean " + show(made.along, 2) + " most " + show(made.alongMost, 2) + " mm";
+            return made === null ? "apex " + t + ": too near the footprint" : "apex " + t + " mm along the path " + at(add(C, k, t)) + " (thorax " + at(local("thorax", add(C, k, t))) + ") half angle " + show(made.alpha, 2) + " deg: miss square to the cone rms " + show(made.rms, 2) + " most " + show(made.most, 2) + ", along the wall mean " + show(made.along, 2) + " most " + show(made.alongMost, 2) + " mm";
           }
-          say("CONE for the footprint at " + T + " mm (" + points.length + " of " + CLOCKS + " clocks; radius from the course " + show(Math.min(...points.map((p: { rho: number }): number => p.rho))) + ".." + show(Math.max(...points.map((p: { rho: number }): number => p.rho))) + " mm): best " + (Number.isNaN(best) ? "none" : line(best)));
+          say("CONE for the footprint at " + T + " mm (" + points.length + " of " + CLOCKS + " clocks; radius from the path " + show(Math.min(...points.map((p: { rho: number }): number => p.rho))) + ".." + show(Math.max(...points.map((p: { rho: number }): number => p.rho))) + " mm): best " + (Number.isNaN(best) ? "none" : line(best)));
           for (const t of [-600, -300, -150, -100, -60, -40, -30, -20, -10, 60, 100, 150, 300, 600]) say("  " + line(t));
         }
       }
@@ -1802,25 +1807,25 @@ namespace FamilyConicScan {
       analyse("to the apex", apex);
       return;
     }
-    const courses: { name: string; centres: R.V[]; halves: number[]; up: R.V; step: number }[] = [];
-    courses.push({ name: "arm", centres: [joint("upperarm_r"), joint("lowerarm_r"), joint("hand_r"), joint("middle_01_r")], halves: [30, 10], up: [1, 0, 0], step: 6 });
-    courses.push({ name: "leg", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157]], halves: [40, 62], up: [1, 0, 0], step: 6 });
-    courses.push({ name: "trunk", centres: [[0, 780, 0], [0, 1705, 0]], halves: [], up: [1, 0, 0], step: 12 });
-    for (const course of courses) {
+    const paths: { name: string; centres: R.V[]; halves: number[]; up: R.V; step: number }[] = [];
+    paths.push({ name: "arm", centres: [joint("upperarm_r"), joint("lowerarm_r"), joint("hand_r"), joint("middle_01_r")], halves: [30, 10], up: [1, 0, 0], step: 6 });
+    paths.push({ name: "leg", centres: [joint("thigh_r"), joint("calf_r"), joint("foot_r"), [133, 20, 157]], halves: [40, 62], up: [1, 0, 0], step: 6 });
+    paths.push({ name: "trunk", centres: [[0, 780, 0], [0, 1705, 0]], halves: [], up: [1, 0, 0], step: 12 });
+    for (const path of paths) {
       const placed: ReturnType<typeof AutoMovieEngineViewAxis.jointed> =
-        AutoMovieEngineViewAxis.jointed(course.centres, course.halves, course.up);
+        AutoMovieEngineViewAxis.jointed(path.centres, path.halves, path.up);
       if (!placed.success)
-        throw new Error(course.name + ": " + placed.reason);
+        throw new Error(path.name + ": " + placed.reason);
       const axis: IAutoMovieViewAxis.IAxis = placed.value;
       const runs: ReturnType<typeof AutoMovieEngineViewAxis.runs> =
-        AutoMovieEngineViewAxis.runs(course.centres, course.halves);
+        AutoMovieEngineViewAxis.runs(path.centres, path.halves);
       const length: number = !runs.success ? 0 : runs.value.at(-1)!.end;
       const cells: string[] = [];
-      for (let s: number = -24; s <= length + 24; s += course.step) {
+      for (let s: number = -24; s <= length + 24; s += path.step) {
         const cut: R.ICut = R.cut(source.body, axis.at(s));
         cells.push(s.toFixed(0) + ":" + cut.around + "/" + cut.pieces + (cut.loop === null ? "" : " a" + (R.area(cut.loop) / 100).toFixed(0) + " n" + cut.loop.length));
       }
-      process.stdout.write(course.name + " length " + length.toFixed(1) + " centres " + JSON.stringify(course.centres.map((c: R.V): number[] => c.map((x: number): number => Math.round(x)))) + "\n  " + cells.join(" | ") + "\n");
+      process.stdout.write(path.name + " length " + length.toFixed(1) + " centres " + JSON.stringify(path.centres.map((c: R.V): number[] => c.map((x: number): number => Math.round(x)))) + "\n  " + cells.join(" | ") + "\n");
     }
   }
 }

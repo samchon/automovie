@@ -1,7 +1,7 @@
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { transformDrawingPoint } from "../../drawing/internal/transformDrawingPoint";
-import { triangleIndicesOf } from "./triangleIndicesOf";
+import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineGeometry } from "../AutoMovieEngineGeometry";
 
 /*
  * Carry one part's realized mesh into its model's frame.
@@ -18,20 +18,16 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * Returns: The mesh with positions in model metres.
  * The `triangleIndicesOf` refusal for a malformed index buffer.
  */
-export const placeModelPartMesh: (
+export function placeModelPartMesh(
   mesh: IAutoMovieMesh,
   matrix: readonly number[] | null,
   label: string,
-) => IAutoMovieMesh = (
-  mesh: IAutoMovieMesh,
-  matrix: readonly number[] | null,
-  label: string,
-): IAutoMovieMesh => {
-  triangleIndicesOf(mesh, label);
+): IAutoMovieMesh {
+  AutoMovieEngineGeometry.triangleIndicesOf(mesh, label);
   if (matrix === null) return mesh;
   const positions: number[] = [];
   for (let at: number = 0; at < mesh.positions.length; at += 3) {
-    const point: IAutoMovieVector3 = transformDrawingPoint(matrix, {
+    const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, {
       x: mesh.positions[at]!,
       y: mesh.positions[at + 1]!,
       z: mesh.positions[at + 2]!,
@@ -39,4 +35,4 @@ export const placeModelPartMesh: (
     positions.push(point.x, point.y, point.z);
   }
   return { ...mesh, positions };
-};
+}

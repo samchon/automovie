@@ -28,17 +28,17 @@ export function appendShotEventsArtifact(
         violations,
         "temporal",
         `${eventPath}.time`,
-        `shot event time must be finite and within [0, ${duration}] (the shot), but was ${time}`,
+        `shot event time must be within [0, ${duration}] (the shot), but was ${time}`,
         time,
       );
     // The hit record's optional mass (#3480) is admitted when present.
     const mass: number | undefined = event.mass;
-    if (mass !== undefined && !(mass > 0))
+    if (mass !== undefined && mass <= 0)
       pushViolation(
         violations,
         "range",
         `${eventPath}.mass`,
-        `shot event mass must be finite and positive, but was ${mass}`,
+        `shot event mass must be positive, but was ${mass}`,
         mass,
       );
   });

@@ -42,7 +42,7 @@ export function appendEditorialMarkersArtifact(
         violations,
         "range",
         `${row}.startSeconds`,
-        "editorial marker start must be finite and within the playable shot",
+        "editorial marker start must be within the playable shot",
         start,
       );
     if (end < 0 || end > duration || end < start)
@@ -50,7 +50,7 @@ export function appendEditorialMarkersArtifact(
         violations,
         "range",
         `${row}.endSeconds`,
-        "editorial marker end must be finite, at or after its start, and within the shot",
+        "editorial marker end must be at or after its start, and within the shot",
         end,
       );
   });

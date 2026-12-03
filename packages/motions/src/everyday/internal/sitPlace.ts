@@ -8,12 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRange } from "../../compose/internal/AutoMovieMotionHumanRange";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { seated } from "./seated";
+import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 
 /*
  * Where and how a sit sits: the backs it settles into, the feet the seated legs
@@ -35,7 +35,7 @@ export namespace sitPlace {
    * The distances from a hip joint at which a leg places its ankle, metres: the
    * knee flexed to the range table's limit (`AutoMovieMotionHumanRange`) at the
    * near end, and at the far end the knee kept at the least flexion of a
-   * planted leg (`lowerHumanPosture.KNEE`, Perry and Burnfield's knee at
+   * planted leg (`HUMAN_POSTURE_KNEE`, Perry and Burnfield's knee at
    * initial contact), each by the law of cosines on the thigh and the shank.
    * Sitting, getting onto a high seat and getting off it place feet within this
    * one band.
@@ -45,57 +45,75 @@ export namespace sitPlace {
    * When the range table gives the knee no flexion limit.
    */
   export function band(
-    body: { measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> },
+    body: IBandBody,
     side: AutoMovieHumanSide,
   ): readonly [number, number] {
     const m: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> = body.measure;
-    const limit: number | null = AutoMovieMotionHumanRange.limit(
-      `${side}LowerLeg`,
+    const limit: number | null = prepareHumanRangeLimit(`${side}LowerLeg`)(
       "flexion",
     );
     if (limit === null) throw new Error(`${side}LowerLeg has no flexion limit`);
-    const chord = (flexion: number): number =>
-      Math.sqrt(
+    function chord(flexion: number): number {
+      return Math.sqrt(
         m.thigh * m.thigh +
           m.shank * m.shank +
           2 * m.thigh * m.shank * Math.cos((flexion * Math.PI) / 180),
       );
-    return [chord(limit), chord(lowerHumanPosture.KNEE)];
+    }
+    return [chord(limit), chord(HUMAN_POSTURE_KNEE)];
   }
 
   /*
-   * Refuse feet the legs cannot reach from the seated hips: each ankle must lie
-   * within the leg's reachable band from its hip joint (`band`).
+   * Prepare a body's legs, which refuse feet they cannot reach from the seated
+   * hips: each ankle must lie within the leg's reachable band from its hip joint
+   * (`band`).
    * Parameter body: The body.
-   * Parameter seat: The seat.
-   * Parameter goal: The socket's point on the seat.
-   * Parameter feet: The planted ankles.
-   * Parameter pitch: The seated pitch, degrees.
+   * Returns: The check of the seat, the socket's point on the seat, the planted
+   * ankles and the seated pitch, degrees.
    * When a foot is out of reach, with the reachable
    * distances ahead of the front edge.
    */
-  export function reach(
+  export function prepareReach(
     body: IAutoMovieMotionHumanBody,
+  ): (
     seat: IAutoMovieMotionHumanSeated.ISeat,
     goal: IAutoMovieVector3,
     feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     pitch: number,
-  ): void {
-    const root: IAutoMovieVector3 = seated.root(body, goal, {
+  ) => void {
+    const rootOf: ReturnType<typeof seated.prepareRoot> =
+      seated.prepareRoot(body);
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const legs: readonly IReachLeg[] = (["left", "right"] as const).map(
+      (side: AutoMovieHumanSide): IReachLeg => ({
+        side,
+        band: band(body, side),
+      }),
+    );
+    return (
+      seat: IAutoMovieMotionHumanSeated.ISeat,
+      goal: IAutoMovieVector3,
+      feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+      pitch: number,
+    ): void => {
+    const root: IAutoMovieVector3 = rootOf(goal, {
       yaw: seat.yaw,
       pitch,
       roll: 0,
     });
 
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
       root,
       humanPostureHeading({ yaw: seat.yaw, pitch, roll: 0 }),
     );
-    for (const side of ["left", "right"] as const) {
-      const [shortest, longest]: readonly [number, number] = band(body, side);
+    for (const {
+      side,
+      band: [shortest, longest],
+    } of legs) {
       const hip: IAutoMovieVector3 = hips[side];
-      const d: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(feet[side], hip));
+      const d: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(feet[side], hip),
+      );
       if (d > longest || d < shortest) {
         const dy: number = hip.y - feet[side].y;
         const near: number = Math.sqrt(
@@ -112,6 +130,13 @@ export namespace sitPlace {
         });
       }
     }
+    };
+  }
+
+  /** One leg and the distances at which it places its ankle. */
+  interface IReachLeg {
+    side: AutoMovieHumanSide;
+    band: readonly [number, number];
   }
 
   /*
@@ -124,6 +149,11 @@ export namespace sitPlace {
     if (a > 180) a -= 360;
     if (a <= -180) a += 360;
     return a;
+  }
+
+  /** The `body` argument of `band`. */
+  export interface IBandBody {
+    measure: Pick<IAutoMovieBodyMeasure, "thigh" | "shank">;
   }
 }
 

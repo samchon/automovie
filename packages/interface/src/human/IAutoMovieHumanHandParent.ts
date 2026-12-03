@@ -51,7 +51,7 @@ export namespace IAutoMovieHumanHandParent {
   }
 
   /** The coordinates object of {@link IOutput}. */
-  export type IOutputCoordinates = {
+  export interface IOutputCoordinates {
     /** Physical chart length unit. */
     length: "calibration-mm";
 
@@ -63,7 +63,7 @@ export namespace IAutoMovieHumanHandParent {
 
     /** Positive material orientation in the local chart. */
     phaseDirection: "+u toward +v";
-  };
+  }
 
   /** Original normal-plane frame, before any skin or mesh. */
   export type Frame = ReturnType<IAutoMovieViewPart["axis"]["at"]>;

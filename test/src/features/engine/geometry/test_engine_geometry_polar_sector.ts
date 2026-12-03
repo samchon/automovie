@@ -5,11 +5,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEnginePolarSector.radius(guides, fullness, phi)` is a closed section's
- * radius jet: between guides the quintic Hermite of both guides' (rho, rho',
- * rho'') plus the sector's fullness times 64 xi^3 (1 - xi)^3; `fullnessAt`
- * inverts the rule at a sector's middle and `point` lifts a jet to the (x, z)
- * chart.
+ * `AutoMovieEnginePolarSector.radius(guides, fullness, phi)` is a closed
+ * section's radius jet: between guides the quintic Hermite of both guides'
+ * (rho, rho', rho'') plus the sector's fullness times 64 xi^3 (1 - xi)^3;
+ * `fullnessAt` inverts the rule at a sector's middle and `point` lifts a jet to
+ * the (x, z) chart.
  *
  * Fixture: guides at 0, pi/2, pi and 3 pi/2 with values 2, 1, 1.5, 1, slopes
  * 0.3, -0.2, 0, 0.1 and curvatures -1, 0.5, 0, 2; fullness 0.1, 0, -0.2, 0.05.
@@ -28,10 +28,13 @@ import { throwsError } from "../../internal/throwsError";
  *    is 3/2, with room for the rounding of the angle reduction and basis.
  * 6. `point` of the jet (2, 0, 0) at pi/2 is (0, 2), (-2, 0), (0, -2). At zero the
  *    same jet has an exact radial acceleration of -2 along x.
- * 7. One guide is refused, and so is a sector of no width (a guide without an
- *    angle). The bisection over the guides only ever selects a sector of
- *    positive width from guides given in increasing order, so that refusal
- *    guards the angles themselves.
+ * 7. One guide is refused, and so is a sector of no width (a guide repeating the
+ *    angle before it). The bisection over the guides never selects that sector,
+ *    so the refusal guards the angles' order itself.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the periodic radial jet, C2 guide limits, fullness inversion, planar point lift and invalid guide layouts.
+ * @evidence contracts/development/testing.md#behavioral-verification Evaluates the radius, fullness and point operations across authored guide and sector cases, sampling both derivatives and both sides of the seam.
+ * @evidence contracts/development/testing.md#independent-expectations The written fullness basis is zero with its first two derivatives at each guide and equals one at midsector. Central differences verify interior derivatives. A constant radius gives the circle point jet.
  */
 export function test_engine_geometry_polar_sector(): void {
   const angles: number[] = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
@@ -44,14 +47,16 @@ export function test_engine_geometry_polar_sector(): void {
     }),
   );
   const fullness: number[] = [0.1, 0, -0.2, 0.05];
-  const jet = (phi: number): IAutoMoviePolarSector.Jet =>
-    AutoMovieEnginePolarSector.radius(guides, fullness, phi);
-  const near = (
+  function jet(phi: number): IAutoMoviePolarSector.Jet {
+    return AutoMovieEnginePolarSector.radius(guides, fullness, phi);
+  }
+  function near(
     a: readonly number[],
     b: readonly number[],
     e: number,
-  ): boolean =>
-    a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  ): boolean {
+    return a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  }
 
   // 1. and 2.
   guides.forEach((g: IAutoMoviePolarSector.IGuide, i: number): void => {
@@ -95,7 +100,8 @@ export function test_engine_geometry_polar_sector(): void {
   TestValidator.predicate(
     "fullness at",
     Math.abs(
-      AutoMovieEnginePolarSector.radius(guides, [f, 0, -0.2, 0.05], middle)[0] - 1.9,
+      AutoMovieEnginePolarSector.radius(guides, [f, 0, -0.2, 0.05], middle)[0] -
+        1.9,
     ) <= 1e-12,
   );
 
@@ -121,7 +127,11 @@ export function test_engine_geometry_polar_sector(): void {
   TestValidator.predicate(
     "negative angle selects the midpoint of the closing sector",
     Math.abs(
-      AutoMovieEnginePolarSector.radius(round, [0, 0, 0, 0.5], -Math.PI / 4)[0] - 1.5,
+      AutoMovieEnginePolarSector.radius(
+        round,
+        [0, 0, 0, 0.5],
+        -Math.PI / 4,
+      )[0] - 1.5,
     ) <= midpointRoundoff,
   );
 
@@ -152,16 +162,17 @@ export function test_engine_geometry_polar_sector(): void {
   TestValidator.predicate(
     "one guide",
     throwsError(
-      (): unknown => AutoMovieEnginePolarSector.radius(guides.slice(0, 1), [0], 0),
+      (): unknown =>
+        AutoMovieEnginePolarSector.radius(guides.slice(0, 1), [0], 0),
       "needs two guides",
     ),
   );
   TestValidator.predicate(
-    "no angle",
+    "no increasing angle",
     throwsError(
       (): unknown =>
         AutoMovieEnginePolarSector.radius(
-          [guides[0]!, { ...guides[1]!, angle: NaN }],
+          [guides[0]!, { ...guides[1]!, angle: guides[0]!.angle }],
           [0, 0],
           1,
         ),

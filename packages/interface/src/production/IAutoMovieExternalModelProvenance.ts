@@ -12,17 +12,23 @@ export interface IAutoMovieExternalModelProvenance {
   ingestProfile: "gltf-static-v1" | "gltf-humanoid-v1" | "vrm-humanoid-v1";
 
   /** Explicit LOD members rather than an inferred filename convention. */
-  lod: Array<{
-    /** Closed near-to-far level identity. */
-    level: "hero" | "near" | "far";
-
-    /** Manifest-owned asset path providing this level. */
-    asset: string;
-  }>;
+  lod: Array<IAutoMovieExternalModelProvenance.ILodItem>;
 
   /** Chosen collision proxy; absence never falls back to mesh inference. */
   collisionProxy: IAutoMovieCollisionProxyReference;
 
   /** Chosen measurement proxy; absence never falls back to mesh inference. */
   measurementProxy: IAutoMovieMeasurementProxyReference;
+}
+
+/** Named shapes of `IAutoMovieExternalModelProvenance`. */
+export namespace IAutoMovieExternalModelProvenance {
+  /** The `lod` of `IAutoMovieExternalModelProvenance`. */
+  export interface ILodItem {
+    /** Closed near-to-far level identity. */
+    level: "hero" | "near" | "far";
+
+    /** Manifest-owned asset path providing this level. */
+    asset: string;
+  }
 }

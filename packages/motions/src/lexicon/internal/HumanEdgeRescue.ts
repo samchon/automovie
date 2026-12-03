@@ -44,7 +44,7 @@ export namespace HumanEdgeRescue {
       params: {
         ...params,
         role,
-        partner: cast[role === "rescuer" ? "faller" : "rescuer"],
+        partner: role === "rescuer" ? cast.faller : cast.rescuer,
       } satisfies IAutoMovieMotionHumanEdgeRescue.IParams,
     }),
   };

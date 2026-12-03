@@ -26,7 +26,7 @@ export namespace IAutoMovieHumanGlutealConnection {
   }
 
   /** The leg object of {@link IInput}. */
-  export type IInputLeg = {
+  export interface IInputLeg {
     /**
      * Geometric part with its original axis and section laws; its declared
      * source frame and units apply.
@@ -37,7 +37,7 @@ export namespace IAutoMovieHumanGlutealConnection {
      * physical lengths in metres.
      */
     view: IAutoMovieConstructionView;
-  };
+  }
 
   /** One whole-phase root position and its actual local parent chord. */
   export interface IContact {

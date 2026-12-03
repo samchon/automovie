@@ -3,21 +3,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** The eight corners and twelve outward facets of an axis-aligned box.
+/**
+ * The eight corners and twelve outward facets of an axis-aligned box.
  *
- * Supply eight authored box vertices and twelve triangles with selectable winding. Constructing or locating this fixture alone is not a product behavior proof; its consumers own assertions.
- * The literal corner combinations and hand-listed outward facets define an axis-aligned box; reversing each triangle's last two indices changes only orientation.
- * Outward and inward cubes distinguish signed orientation, and consumers mutate vertices/indices for refusing twins. This builder does not triangulate arbitrary shells or prove closure itself.
+ * Supply eight authored box vertices and twelve triangles with selectable
+ * winding. Constructing or locating this fixture alone is not a product
+ * behavior proof; its consumers own assertions. The literal corner combinations
+ * and hand-listed outward facets define an axis-aligned box; reversing each
+ * triangle's last two indices changes only orientation. Outward and inward
+ * cubes distinguish signed orientation, and consumers mutate vertices/indices
+ * for refusing twins. This builder does not triangulate arbitrary shells or
+ * prove closure itself.
  */
-export const builtSpaceShellTestBoxShell: (
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-  outward?: boolean,
-) => IAutoMovieSpaceShell = (
+export function builtSpaceShellTestBoxShell(
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
   outward: boolean = true,
-): IAutoMovieSpaceShell => {
+): IAutoMovieSpaceShell {
   const vertices: IAutoMovieVector3[] = [
     { x: min.x, y: min.y, z: min.z },
     { x: max.x, y: min.y, z: min.z },
@@ -37,4 +39,4 @@ export const builtSpaceShellTestBoxShell: (
   for (let face: number = 0; face < triangles.length; face += 3)
     flipped.push(triangles[face]!, triangles[face + 2]!, triangles[face + 1]!);
   return { vertices, triangles: flipped };
-};
+}

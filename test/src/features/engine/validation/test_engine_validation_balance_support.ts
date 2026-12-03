@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineSupportValidation } from "@automovie/engine";
 import {
   IAutoMovieBalanceSupportWindow,
   IAutoMovieConstraintViolation,
@@ -22,84 +22,82 @@ import {
   violationCount,
 } from "../../internal/predicates";
 
-const restAt: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function restAt(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const skeleton: (centerX: number, centerZ: number) => IAutoMovieSkeleton = (
-  centerX: number,
-  centerZ: number,
-): IAutoMovieSkeleton => ({
-  id: `balance-${centerX}-${centerZ}`,
-  bones: [
-    { bone: "hips", parent: null, rest: restAt(0, 1, 0), constraint: null },
-    {
-      bone: "spine",
-      parent: "hips",
-      rest: restAt(centerX, 0.5, centerZ),
-      constraint: null,
-    },
-    {
-      bone: "leftFoot",
-      parent: "hips",
-      rest: restAt(-0.2, -1, 0),
-      constraint: null,
-    },
-    {
-      bone: "rightFoot",
-      parent: "hips",
-      rest: restAt(0.2, -1, 0),
-      constraint: null,
-    },
-    {
-      bone: "leftToes",
-      parent: "leftFoot",
-      rest: restAt(0, 0, 0.4),
-      constraint: null,
-    },
-    {
-      bone: "rightToes",
-      parent: "rightFoot",
-      rest: restAt(0, 0, 0.4),
-      constraint: null,
-    },
-  ],
-});
+function skeleton(centerX: number, centerZ: number): IAutoMovieSkeleton {
+  return {
+    id: `balance-${centerX}-${centerZ}`,
+    bones: [
+      { bone: "hips", parent: null, rest: restAt(0, 1, 0), constraint: null },
+      {
+        bone: "spine",
+        parent: "hips",
+        rest: restAt(centerX, 0.5, centerZ),
+        constraint: null,
+      },
+      {
+        bone: "leftFoot",
+        parent: "hips",
+        rest: restAt(-0.2, -1, 0),
+        constraint: null,
+      },
+      {
+        bone: "rightFoot",
+        parent: "hips",
+        rest: restAt(0.2, -1, 0),
+        constraint: null,
+      },
+      {
+        bone: "leftToes",
+        parent: "leftFoot",
+        rest: restAt(0, 0, 0.4),
+        constraint: null,
+      },
+      {
+        bone: "rightToes",
+        parent: "rightFoot",
+        rest: restAt(0, 0, 0.4),
+        constraint: null,
+      },
+    ],
+  };
+}
 
-const root: () => IAutoMovieTransform = (): IAutoMovieTransform => ({
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function root(): IAutoMovieTransform {
+  return {
+    translation: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const pose: (target: IAutoMovieSkeleton) => IAutoMoviePose = (
-  target: IAutoMovieSkeleton,
-): IAutoMoviePose => ({
-  skeleton: target.id,
-  root: root(),
-  joints: [],
-});
+function pose(target: IAutoMovieSkeleton): IAutoMoviePose {
+  return {
+    skeleton: target.id,
+    root: root(),
+    joints: [],
+  };
+}
 
-const key: (target: IAutoMovieSkeleton, time: number) => IAutoMovieKeyframe = (
-  target: IAutoMovieSkeleton,
-  time: number,
-): IAutoMovieKeyframe => ({
-  time,
-  pose: pose(target),
-  expression: null,
-  easing: "linear",
-  bezier: null,
-});
+function key(target: IAutoMovieSkeleton, time: number): IAutoMovieKeyframe {
+  return {
+    time,
+    pose: pose(target),
+    expression: null,
+    easing: "linear",
+    bezier: null,
+  };
+}
 
-const motion: (target: IAutoMovieSkeleton) => IAutoMovieMotion = (
-  target: IAutoMovieSkeleton,
-): IAutoMovieMotion => makeMotion([key(target, 0), key(target, 1)], 1);
+function motion(target: IAutoMovieSkeleton): IAutoMovieMotion {
+  return makeMotion([key(target, 0), key(target, 1)], 1);
+}
 
 /**
  * `validateBalanceSupport` pins the balance heuristic: callers declare a
@@ -124,25 +122,30 @@ const motion: (target: IAutoMovieSkeleton) => IAutoMovieMotion = (
  *    weighted joint-position estimate has pitched past them.
  * 6. Invalid support annotations and invalid sample rates report deterministic
  *    non-physics failures before sampling.
- * 7. Each nonfinite, reversed or empty support interval reports its own
- *    temporal violation before the shared grid reads it.
+ * 7. Each reversed or empty support interval reports its own temporal violation
+ *    before the shared grid reads it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers foot support margins, mass-weighted balance, intent suppression and refusal of invalid windows or settings.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls validateBalanceSupport on stock pose and support fixtures that vary the support hull, requested centre, limit and temporal input.
+ * @evidence contracts/development/testing.md#independent-expectations Projected line and polygon fixtures expose known interior, edge and outside positions. The leaned trunk moves the weighted centre past the feet while the pelvis stays within the segment. Invalid temporal windows retain their own paths.
  */
 export function test_engine_validation_balance_support(): void {
   const outsideLine: IAutoMovieSkeleton = skeleton(0.5, 0);
-  const rejected: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(outsideLine),
-    skeleton: outsideLine,
-    supports: [
-      {
-        centerBone: "spine",
-        supportBones: ["leftFoot", "rightFoot"],
-        start: 0,
-        end: 1,
-        margin: 0.05,
-      },
-    ],
-    sampleRate: 1,
-  });
+  const rejected: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: motion(outsideLine),
+      skeleton: outsideLine,
+      supports: [
+        {
+          centerBone: "spine",
+          supportBones: ["leftFoot", "rightFoot"],
+          start: 0,
+          end: 1,
+          margin: 0.05,
+        },
+      ],
+      sampleRate: 1,
+    });
   TestValidator.predicate(
     "balance support warns but succeeds",
     validationHasWarning(
@@ -173,21 +176,22 @@ export function test_engine_validation_balance_support(): void {
   );
 
   // physicsIntent (wire-fu / a deliberately off-balance pose) suppresses it.
-  const acknowledged: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(outsideLine),
-    skeleton: outsideLine,
-    supports: [
-      {
-        centerBone: "spine",
-        supportBones: ["leftFoot", "rightFoot"],
-        start: 0,
-        end: 1,
-        margin: 0.05,
-      },
-    ],
-    sampleRate: 1,
-    physicsIntent: "wire-fu",
-  });
+  const acknowledged: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: motion(outsideLine),
+      skeleton: outsideLine,
+      supports: [
+        {
+          centerBone: "spine",
+          supportBones: ["leftFoot", "rightFoot"],
+          start: 0,
+          end: 1,
+          margin: 0.05,
+        },
+      ],
+      sampleRate: 1,
+      physicsIntent: "wire-fu",
+    });
   TestValidator.predicate(
     "acknowledged imbalance is clean",
     validationHasNoWarnings("acknowledged imbalance", acknowledged),
@@ -195,7 +199,7 @@ export function test_engine_validation_balance_support(): void {
 
   TestValidator.equals(
     "margin accepts line support",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(outsideLine),
       skeleton: outsideLine,
       supports: [
@@ -215,7 +219,7 @@ export function test_engine_validation_balance_support(): void {
   const oneFoot: IAutoMovieSkeleton = skeleton(-0.2, 0);
   TestValidator.equals(
     "one-foot support succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(oneFoot),
       skeleton: oneFoot,
       supports: [
@@ -235,7 +239,7 @@ export function test_engine_validation_balance_support(): void {
   const defaultCenter: IAutoMovieSkeleton = skeleton(0, 0);
   TestValidator.equals(
     "whole-body COM over an upright rig stays within the foot segment",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(defaultCenter),
       skeleton: defaultCenter,
       supports: [{ supportBones: ["leftFoot", "rightFoot"], start: 0, end: 1 }],
@@ -270,19 +274,20 @@ export function test_engine_validation_balance_support(): void {
       },
     ],
   };
-  const leanDefault: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(leaningTrunk),
-    skeleton: leaningTrunk,
-    supports: [
-      {
-        supportBones: ["leftFoot", "rightFoot"],
-        start: 0,
-        end: 1,
-        margin: 0.05,
-      },
-    ],
-    sampleRate: 1,
-  });
+  const leanDefault: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: motion(leaningTrunk),
+      skeleton: leaningTrunk,
+      supports: [
+        {
+          supportBones: ["leftFoot", "rightFoot"],
+          start: 0,
+          end: 1,
+          margin: 0.05,
+        },
+      ],
+      sampleRate: 1,
+    });
   TestValidator.predicate(
     "mass-weighted COM warns on a forward-leaning trunk",
     validationHasWarning(
@@ -292,20 +297,21 @@ export function test_engine_validation_balance_support(): void {
       "$input.supports[0].samples[0].centerOfMass.supportDistance",
     ),
   );
-  const leanHips: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(leaningTrunk),
-    skeleton: leaningTrunk,
-    supports: [
-      {
-        centerBone: "hips",
-        supportBones: ["leftFoot", "rightFoot"],
-        start: 0,
-        end: 1,
-        margin: 0.05,
-      },
-    ],
-    sampleRate: 1,
-  });
+  const leanHips: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: motion(leaningTrunk),
+      skeleton: leaningTrunk,
+      supports: [
+        {
+          centerBone: "hips",
+          supportBones: ["leftFoot", "rightFoot"],
+          start: 0,
+          end: 1,
+          margin: 0.05,
+        },
+      ],
+      sampleRate: 1,
+    });
   TestValidator.predicate(
     "the single-hips proxy misses the same lean (pelvis stays over the feet)",
     validationHasNoWarnings("single-hips balance proxy", leanHips),
@@ -314,7 +320,7 @@ export function test_engine_validation_balance_support(): void {
   const insidePolygon: IAutoMovieSkeleton = skeleton(0, 0.2);
   TestValidator.equals(
     "polygon support succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(insidePolygon),
       skeleton: insidePolygon,
       supports: [
@@ -334,7 +340,7 @@ export function test_engine_validation_balance_support(): void {
   const edgePolygon: IAutoMovieSkeleton = skeleton(0, 0);
   TestValidator.equals(
     "polygon edge support succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(edgePolygon),
       skeleton: edgePolygon,
       supports: [
@@ -353,7 +359,7 @@ export function test_engine_validation_balance_support(): void {
 
   TestValidator.equals(
     "fractional sample window succeeds",
-    AutoMovieEngineValidation.validateBalanceSupport({
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
       motion: motion(insidePolygon),
       skeleton: insidePolygon,
       supports: [
@@ -371,21 +377,22 @@ export function test_engine_validation_balance_support(): void {
   );
 
   const outsidePolygon: IAutoMovieSkeleton = skeleton(0.5, 0.2);
-  const polygonRejected: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(outsidePolygon),
-    skeleton: outsidePolygon,
-    supports: [
-      {
-        centerBone: "spine",
-        supportBones: ["leftFoot", "rightFoot", "rightToes", "leftToes"],
-        start: 0,
-        end: 1,
-        margin: 0.05,
-      },
-    ],
-    sampleRate: 1,
-    path: "$balance",
-  });
+  const polygonRejected: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: motion(outsidePolygon),
+      skeleton: outsidePolygon,
+      supports: [
+        {
+          centerBone: "spine",
+          supportBones: ["leftFoot", "rightFoot", "rightToes", "leftToes"],
+          start: 0,
+          end: 1,
+          margin: 0.05,
+        },
+      ],
+      sampleRate: 1,
+      path: "$balance",
+    });
   TestValidator.predicate(
     "polygon support warns but succeeds",
     validationHasWarning(
@@ -399,28 +406,25 @@ export function test_engine_validation_balance_support(): void {
   assertBalanceSupportInputRefusals(defaultCenter, motion);
 
   const windows: readonly (readonly [number, number])[] = [
-    [NaN, 1],
-    [0, NaN],
-    [-Infinity, 1],
-    [0, Infinity],
     [1, 0],
     [1, 1],
   ];
-  const invalidWindows: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: motion(defaultCenter),
-    skeleton: defaultCenter,
-    supports: windows.map(
-      ([start, end]): IAutoMovieBalanceSupportWindow => ({
-        supportBones: ["leftFoot"],
-        start,
-        end,
-      }),
-    ),
-    sampleRate: 2,
-    path: "$clock",
-  });
+  const invalidWindows: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: motion(defaultCenter),
+      skeleton: defaultCenter,
+      supports: windows.map(
+        ([start, end]): IAutoMovieBalanceSupportWindow => ({
+          supportBones: ["leftFoot"],
+          start,
+          end,
+        }),
+      ),
+      sampleRate: 2,
+      path: "$clock",
+    });
   TestValidator.predicate(
-    "each malformed support window has exactly its own temporal finding",
+    "each empty or reversed support window has exactly its own temporal finding",
     violationCount(invalidWindows) === windows.length &&
       windows.every(
         (_window: readonly [number, number], index: number): boolean =>

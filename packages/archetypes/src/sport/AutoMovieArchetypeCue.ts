@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCueData } from "./internal/AutoMovieArchetypeCueData";
 
 /** Canonical producer and authoring contract for Cue. */
@@ -19,9 +17,9 @@ export namespace AutoMovieArchetypeCue {
    * The butt and the shaft are each half the cue's length, the butt at one of
    * Viking's diameters and the shaft tapering from it to one of McDermott's tip
    * diameters, each given or drawn from the seed. `butt` is the butt, a handle
-   * the back hand closes on, its diameter the aperture; `shaft` the shaft, a bar
-   * the bridge hand guides; `tip` the tip, the working point whose `+Y` runs out
-   * along the cue toward the ball.
+   * the back hand closes on, its diameter the aperture; `shaft` the shaft, a
+   * bar the bridge hand guides; `tip` the tip, the working point whose `+Y`
+   * runs out along the cue toward the ball.
    *
    * @param params The butt, the shaft and any dimension the author fixes.
    * @param seed The seed that draws the butt and the shaft when they are not
@@ -34,7 +32,10 @@ export namespace AutoMovieArchetypeCue {
   export function create(
     params: AutoMovieArchetypeCue.IParams = {},
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeCue.Affordance, AutoMovieArchetypeCue.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCue.Affordance,
+    AutoMovieArchetypeCue.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCue.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCue.Dimension>(
         "cue",
@@ -42,14 +43,16 @@ export namespace AutoMovieArchetypeCue {
         seed,
         params,
       );
-    const buttModel: {
-      name: AutoMovieArchetypeCue.Butt | undefined;
-      figures: Readonly<Partial<Record<AutoMovieArchetypeCue.Dimension, number>>>;
-    } = draw.model<AutoMovieArchetypeCue.Butt>("buttSize", params.buttSize, AutoMovieArchetypeCue.BUTTS);
-    const shaft: {
-      name: AutoMovieArchetypeCue.Shaft | undefined;
-      figures: Readonly<Partial<Record<AutoMovieArchetypeCue.Dimension, number>>>;
-    } = draw.model<AutoMovieArchetypeCue.Shaft>("shaft", params.shaft, AutoMovieArchetypeCue.SHAFTS);
+    const buttModel: ICreateButtModel = draw.model<AutoMovieArchetypeCue.Butt>(
+      "buttSize",
+      params.buttSize,
+      AutoMovieArchetypeCue.BUTTS,
+    );
+    const shaft: ICreateShaft = draw.model<AutoMovieArchetypeCue.Shaft>(
+      "shaft",
+      params.shaft,
+      AutoMovieArchetypeCue.SHAFTS,
+    );
     const d: Record<AutoMovieArchetypeCue.Dimension, number> = {
       ...draw.dimensions(AutoMovieArchetypeCue.BANDS),
       butt: buttModel.figures.butt!,
@@ -60,24 +63,30 @@ export namespace AutoMovieArchetypeCue {
       AutoMovieArchetypeCue.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "wood",
       id: params.id,
       name: `pool cue, ${buttModel.name} butt, ${shaft.name} shaft`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const butt: number = d.butt / 2;
     const half: number = d.length / 2;
     const back: number = -half;
     const tip: number = d.tip / 2;
     const middle: number = (butt + tip) / 2;
-    builder.rod("butt", butt, v(back, butt, 0), v(0, butt, 0), {
-      color: "#3b2414",
-    });
+    builder.rod(
+      "butt",
+      butt,
+      AutoMovieEngineVector3.create(back, butt, 0),
+      AutoMovieEngineVector3.create(0, butt, 0),
+      {
+        color: "#3b2414",
+      },
+    );
     builder.rod(
       "shaft-back",
       (butt + middle) / 2,
-      v(0, butt, 0),
-      v(half / 2, butt, 0),
+      AutoMovieEngineVector3.create(0, butt, 0),
+      AutoMovieEngineVector3.create(half / 2, butt, 0),
       {
         color: "#e8d8b8",
       },
@@ -85,8 +94,8 @@ export namespace AutoMovieArchetypeCue {
     builder.rod(
       "shaft-front",
       (middle + tip) / 2,
-      v(half / 2, butt, 0),
-      v(half, butt, 0),
+      AutoMovieEngineVector3.create(half / 2, butt, 0),
+      AutoMovieEngineVector3.create(half, butt, 0),
       {
         color: "#e8d8b8",
       },
@@ -96,9 +105,9 @@ export namespace AutoMovieArchetypeCue {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(back / 2, butt, 0),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(back / 2, butt, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -110,9 +119,9 @@ export namespace AutoMovieArchetypeCue {
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(half / 2, butt, 0),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(half / 2, butt, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -123,9 +132,9 @@ export namespace AutoMovieArchetypeCue {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(half, butt, 0),
-        v(1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(half, butt, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -230,4 +239,14 @@ export namespace AutoMovieArchetypeCue {
       AutoMovieArchetypeCueData.WEIGHT,
     ),
   };
+
+  interface ICreateButtModel {
+    name: AutoMovieArchetypeCue.Butt | undefined;
+    figures: Readonly<Partial<Record<AutoMovieArchetypeCue.Dimension, number>>>;
+  }
+
+  interface ICreateShaft {
+    name: AutoMovieArchetypeCue.Shaft | undefined;
+    figures: Readonly<Partial<Record<AutoMovieArchetypeCue.Dimension, number>>>;
+  }
 }

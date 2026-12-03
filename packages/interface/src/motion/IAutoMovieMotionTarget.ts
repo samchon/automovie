@@ -1,5 +1,8 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionTargetPerson } from "./IAutoMovieMotionTargetPerson";
+import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
+import type { IAutoMovieMotionTargetProp } from "./IAutoMovieMotionTargetProp";
+import type { IAutoMovieMotionTargetSelf } from "./IAutoMovieMotionTargetSelf";
+import type { IAutoMovieMotionTargetShadow } from "./IAutoMovieMotionTargetShadow";
 
 /**
  * What a directed action aims at: another person's anatomical region, a region
@@ -24,56 +27,8 @@ import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegio
  *   checks become extension checks.
  */
 export type IAutoMovieMotionTarget =
-  | {
-      /** Discriminator. */
-      kind: "person";
-      /** The other subject's id. */
-      subject: string;
-      /** The region aimed at. */
-      region: AutoMovieHumanoidRegion;
-    }
-  | {
-      /** Discriminator. */
-      kind: "self";
-      /** The region of the performer's own body. */
-      region: AutoMovieHumanoidRegion;
-    }
-  | {
-      /** Discriminator. */
-      kind: "prop";
-      /** The prop subject's id. */
-      subject: string;
-      /** The prop's named point. */
-      point: string;
-    }
-  | {
-      /** Discriminator. */
-      kind: "point";
-      /**
-       * The point: metres in "world" and "performer", statures of the performer
-       * in "stature".
-       */
-      at: IAutoMovieVector3;
-      /**
-       * The frame the point is stated in: the world's, the performer's own in
-       * metres, or the performer's own in statures.
-       */
-      frame: "world" | "performer" | "stature";
-      /**
-       * The outward direction of the surface at the point, in the same frame;
-       * any non-zero vector. Faces the performer when absent.
-       */
-      normal?: IAutoMovieVector3;
-    }
-  | {
-      /** Discriminator. */
-      kind: "none";
-      /** The virtual opponent's height line; `middle` when absent. */
-      line?: "low" | "middle" | "high";
-      /**
-       * Distance to the virtual opponent, metres; the performer's own arm
-       * length (upper arm, forearm and hand) when absent
-       * ({@link IAutoMovieMotionHumanPerformanceAim.range}).
-       */
-      range?: number;
-    };
+  | IAutoMovieMotionTargetPerson
+  | IAutoMovieMotionTargetSelf
+  | IAutoMovieMotionTargetProp
+  | IAutoMovieMotionTargetPoint
+  | IAutoMovieMotionTargetShadow;

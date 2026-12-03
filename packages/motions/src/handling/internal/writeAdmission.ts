@@ -19,12 +19,18 @@ export namespace writeAdmission {
     prop: Pick<Tool, "fixed" | "motion">,
     stationary: () => boolean,
   ): void {
-    if (on === tool || prop.fixed === true || prop.motion !== undefined || !stationary())
+    if (
+      on === tool ||
+      prop.fixed === true ||
+      prop.motion !== undefined ||
+      !stationary()
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "on",
         value: on,
-        reason: "writing needs a carried tool and a separate stationary surface",
+        reason:
+          "writing needs a carried tool and a separate stationary surface",
         fix: "give a fixed support without articulation and a grip-driven tool",
       });
   }
@@ -39,7 +45,8 @@ export namespace writeAdmission {
     if (
       prop.point !== undefined ||
       (prop.articulate !== undefined &&
-        (site.rides !== undefined || AutoMovieEngineAffordanceArticulation.KINDS.has(site.kind)))
+        (site.rides !== undefined ||
+          AutoMovieEngineAffordanceArticulation.KINDS.includes(site.kind)))
     )
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",

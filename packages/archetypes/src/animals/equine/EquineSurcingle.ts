@@ -1,11 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../AutoMovieArchetypeEquine";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 
 /*
  * An equid's vaulting tack, laid on its body: a surcingle round the barrel
@@ -38,7 +37,7 @@ export namespace EquineSurcingle {
    * The handles' grip above the pad's top, metres, and the length of the
    * gripped bar: estimates inside the 280 mm between a handle's fixing points.
    */
-  export const HANDLE: Readonly<{ rise: number; length: number }> = {
+  export const HANDLE: Readonly<IHandle> = {
     rise: 0.12,
     length: 0.12,
   };
@@ -48,12 +47,11 @@ export namespace EquineSurcingle {
    * the 3 cm thickness limit, and 0.6 and 0.5 (estimates inside the 80 cm
    * length and 90 cm width limits).
    */
-  export const PAD: Readonly<{ thick: number; length: number; width: number }> =
-    {
-      thick: 0.03,
-      length: 0.6,
-      width: 0.5,
-    };
+  export const PAD: Readonly<IPad> = {
+    thick: 0.03,
+    length: 0.6,
+    width: 0.5,
+  };
 
   /*
    * The surcingle ahead of the rig's hitch, metres: the girth's place at a
@@ -80,7 +78,6 @@ export namespace EquineSurcingle {
     >,
     rig: AutoMovieArchetypeEquine.IRig,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const back: number = rig.back;
     const z: number = rig.hitch.z + AHEAD;
     const top: number = back + PAD.thick;
@@ -88,15 +85,42 @@ export namespace EquineSurcingle {
       color: "#2f3a4a",
       share: 0,
     };
-    builder.box("surcingle", v(0.3, 0.03, 0.1), v(0, back + 0.015, z), quiet);
-    for (const sign of [1, -1] as const)
-      builder.rod(
-        `surcingle-${sign > 0 ? "left" : "right"}`,
-        0.02,
-        v(sign * 0.15, back - 0.01, z),
-        v(sign * (rig.barrel + 0.01), back - rig.barrel, z),
-        quiet,
+    builder.box(
+      "surcingle",
+      AutoMovieEngineVector3.create(0.3, 0.03, 0.1),
+      AutoMovieEngineVector3.create(0, back + 0.015, z),
+      quiet,
+    );
+
+    // Each side strap wraps the barrel's oval a strap's radius out, from under the box's edge down to the flank at the axis.
+    const axis: number = back - rig.barrel.halfDepth;
+    const from: number = Math.acos(Math.min(1, 0.15 / rig.barrel.halfWidth));
+    for (const sign of [1, -1] as const) {
+      const points: IAutoMovieVector3[] = Array.from(
+        { length: STRAP.segments + 1 },
+        (_: unknown, k: number): IAutoMovieVector3 => {
+          const at: QuadrupedBarrel.IWrap = QuadrupedBarrel.wrap(
+            rig.barrel,
+            from * (1 - k / STRAP.segments),
+            STRAP.radius,
+          );
+          return AutoMovieEngineVector3.create(
+            sign * at.across,
+            axis + at.along,
+            z,
+          );
+        },
       );
+      points.slice(1).forEach((to: IAutoMovieVector3, k: number): void => {
+        builder.rod(
+          `surcingle-${sign > 0 ? "left" : "right"}-${k + 1}`,
+          STRAP.radius,
+          points[k]!,
+          to,
+          quiet,
+        );
+      });
+    }
 
     // Each handle is a bar running fore and aft, gripped from above, on its own side of the spine.
     for (const [side, sign] of [
@@ -104,21 +128,33 @@ export namespace EquineSurcingle {
       ["right", -1],
     ] as const) {
       const x: number = (sign * SPREAD) / 2;
-      const grip: IAutoMovieVector3 = v(x, top + HANDLE.rise, z);
-      const fore: IAutoMovieVector3 = v(x, grip.y, z + HANDLE.length / 2);
-      const aft: IAutoMovieVector3 = v(x, grip.y, z - HANDLE.length / 2);
+      const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        top + HANDLE.rise,
+        z,
+      );
+      const fore: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        grip.y,
+        z + HANDLE.length / 2,
+      );
+      const aft: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        x,
+        grip.y,
+        z - HANDLE.length / 2,
+      );
       builder.rod(`handle-${side}`, 0.015, aft, fore, quiet);
       builder.rod(
         `handle-${side}-fore`,
         0.012,
-        v(x, back + 0.03, fore.z),
+        AutoMovieEngineVector3.create(x, back + 0.03, fore.z),
         fore,
         quiet,
       );
       builder.rod(
         `handle-${side}-aft`,
         0.012,
-        v(x, back + 0.03, aft.z),
+        AutoMovieEngineVector3.create(x, back + 0.03, aft.z),
         aft,
         quiet,
       );
@@ -126,7 +162,11 @@ export namespace EquineSurcingle {
         id: `${side}Handle`,
         kind: "handle",
         symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(grip, v(0, 1, 0), v(0, 0, 1)),
+        frame: AutoMovieArchetypeFrame.facing(
+          grip,
+          AutoMovieEngineVector3.create(0, 1, 0),
+          AutoMovieEngineVector3.create(0, 0, 1),
+        ),
         extent: null,
         grip: "power",
         aperture: 0.03,
@@ -138,14 +178,16 @@ export namespace EquineSurcingle {
     const middle: number = z - 0.05 - PAD.length / 2;
     builder.box(
       "pad",
-      v(PAD.width, PAD.thick, PAD.length),
-      v(0, back + PAD.thick / 2, middle),
+      AutoMovieEngineVector3.create(PAD.width, PAD.thick, PAD.length),
+      AutoMovieEngineVector3.create(0, back + PAD.thick / 2, middle),
       { color: "#d8d2c4", share: 0 },
     );
     builder.affordance({
       id: "pad",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, middle)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, middle),
+      ),
       extent: null,
       width: PAD.width,
       depth: PAD.length,
@@ -153,7 +195,9 @@ export namespace EquineSurcingle {
     builder.affordance({
       id: "seat",
       kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, z - 0.08)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, top, z - 0.08),
+      ),
       extent: null,
       depth: SEAT,
       width: PAD.width,
@@ -161,4 +205,23 @@ export namespace EquineSurcingle {
       mount: "left",
     });
   }
+
+  /** The `HANDLE`. */
+  export interface IHandle {
+    rise: number;
+    length: number;
+  }
+
+  /** The `PAD`. */
+  export interface IPad {
+    thick: number;
+    length: number;
+    width: number;
+  }
 }
+
+/*
+ * The surcingle's side strap: its round radius, metres, and the straight
+ * pieces that draw its wrap from the box's edge to the flank (estimates).
+ */
+const STRAP = { radius: 0.02, segments: 8 };

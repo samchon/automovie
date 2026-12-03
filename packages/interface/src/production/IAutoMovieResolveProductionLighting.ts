@@ -17,11 +17,11 @@ export namespace IAutoMovieResolveProductionLighting {
    * story moment a pinned shot's instant maps to and merges the result into the
    * shot's staged lights.
    */
-  export type IProps = {
+  export interface IProps {
     /** The production's declared sources and their story-clock motion. */
     lighting: IAutoMovieProductionLighting;
 
     /** The instant to evaluate, in story-clock seconds. */
     storySeconds: number;
-  };
+  }
 }

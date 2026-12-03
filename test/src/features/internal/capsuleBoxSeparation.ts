@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -22,9 +25,10 @@ export function capsuleBoxSeparation(
     throw new Error("capsuleBoxSeparation needs a capsule and a box");
   const axis: IAutoMovieRigidTransform = place(capsulePose, capsule);
   const solid: IAutoMovieRigidTransform = place(boxPose, box);
-  const distance: (parameter: number) => number = (
-    parameter: number,
-  ): number => {
+  // The narrowed dimensions, read by the hoisted distance below.
+  const halfLength: number = capsule.halfLength;
+  const halfExtents: IAutoMovieVector3 = box.halfExtents;
+  function distance(parameter: number): number {
     const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(solid.rotation),
       AutoMovieEngineVector3.subtract(
@@ -32,7 +36,7 @@ export function capsuleBoxSeparation(
           axis.position,
           AutoMovieEngineQuaternion.rotateVector(axis.rotation, {
             x: 0,
-            y: parameter * capsule.halfLength,
+            y: parameter * halfLength,
             z: 0,
           }),
         ),
@@ -40,11 +44,11 @@ export function capsuleBoxSeparation(
       ),
     );
     return Math.hypot(
-      Math.max(Math.abs(local.x) - box.halfExtents.x, 0),
-      Math.max(Math.abs(local.y) - box.halfExtents.y, 0),
-      Math.max(Math.abs(local.z) - box.halfExtents.z, 0),
+      Math.max(Math.abs(local.x) - halfExtents.x, 0),
+      Math.max(Math.abs(local.y) - halfExtents.y, 0),
+      Math.max(Math.abs(local.z) - halfExtents.z, 0),
     );
-  };
+  }
   let low: number = -1;
   let high: number = 1;
   for (let iteration: number = 0; iteration < 200; ++iteration) {
@@ -66,8 +70,14 @@ function place(
   return {
     position: AutoMovieEngineVector3.add(
       pose.position,
-      AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+      AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        shape.transform.position,
+      ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation),
+    rotation: AutoMovieEngineQuaternion.multiply(
+      pose.rotation,
+      shape.transform.rotation,
+    ),
   };
 }

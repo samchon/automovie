@@ -6,22 +6,16 @@ import type { IAutoMovieGeometry } from "./IAutoMovieGeometry";
  * One piece of a model: a chunk of geometry, the material on it, and how it
  * attaches to the rig.
  *
- * A model is assembled from parts so a character can mix paths (a primitive
- * torso here, an imported mesh head there) and so each surface can carry its
- * own material. How a part follows the skeleton is captured by two mutually
- * informing fields: a _skinned_ part deforms via its mesh's
- * {@link IAutoMovieMeshSkin} (`attachedBone` is `null`); a _rigid_ part (a prop,
- * a sword, a primitive limb) is parented wholesale to one bone via
- * `attachedBone` and rides its transform.
+ * A _skinned_ part deforms via its mesh's {@link IAutoMovieMeshSkin}
+ * (`attachedBone` is `null`); a _rigid_ part (a prop, a sword, a primitive
+ * limb) is parented wholesale to one bone via `attachedBone` and rides its
+ * transform.
  */
 export interface IAutoMovieModelPart {
   /** Stable id within the model. */
   id: string;
 
-  /**
-   * Human / LLM readable label (e.g. `"head"`, `"left forearm"`). Null if
-   * unnamed.
-   */
+  /** Human or LLM readable label, such as `"head"`; `null` if unnamed. */
   name: string | null;
 
   /** This part's geometry: a primitive or a mesh. */
@@ -29,21 +23,21 @@ export interface IAutoMovieModelPart {
 
   /**
    * Id of the material applied to this part, into the owning model's
-   * `materials`. Null uses the renderer's default material.
+   * `materials`. `null` uses the renderer's default material.
    */
   material: string | null;
 
   /**
-   * Bone for rigid parenting, or null for mesh skinning/static root geometry.
-   * If both this field and mesh skin are present, the current viewer chooses
+   * Bone for rigid parenting, or `null` for mesh skinning or static root
+   * geometry. If both this field and mesh skin are present, the viewer chooses
    * rigid attachment and ignores skin deformation; admission does not enforce
-   * mutual exclusion.
+   * exclusion.
    */
   attachedBone: AutoMovieHumanoidBone | null;
 
   /**
    * Local transform of the part relative to its attachment (bone or model
-   * root). `null` = identity.
+   * root); `null` means identity.
    */
   transform: IAutoMovieTransform | null;
 }

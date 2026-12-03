@@ -54,11 +54,14 @@ export namespace AutoMovieHumanNailFold {
 
     // Past the free edge the sides' fold fades out along the line.
     const fade: number =
-      u <= 1 ? 1 : bump(((u - 1) * size.length) / BAND).value;
+      u <= 1
+        ? 1
+        : AutoMovieHumanHandWindow.bump(((u - 1) * size.length) / BAND).value;
     return (
-      HEIGHT_SHARE * size.width * bump((d - BAND / 2) / (BAND / 2)).value * fade
+      HEIGHT_SHARE *
+      size.width *
+      AutoMovieHumanHandWindow.bump((d - BAND / 2) / (BAND / 2)).value *
+      fade
     );
   }
 }
-
-const { bump }: typeof AutoMovieHumanHandWindow = AutoMovieHumanHandWindow;

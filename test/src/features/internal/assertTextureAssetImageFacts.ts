@@ -1,4 +1,4 @@
-import type { AutoMovieEngineValidation } from "@automovie/engine";
+import type { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -9,7 +9,7 @@ import { hasViolation, namedFacts } from "./predicates";
 export function assertTextureAssetImageFacts(
   closure: (
     props: ITextureAssetClosureOverrides,
-  ) => ReturnType<typeof AutoMovieEngineValidation.validateTextureAssets>,
+  ) => ReturnType<typeof AutoMovieEngineModelValidation.validateTextureAssets>,
   facts: (asset: string) => IAutoMovieTextureImageFacts | undefined,
 ): void {
   TestValidator.equals(

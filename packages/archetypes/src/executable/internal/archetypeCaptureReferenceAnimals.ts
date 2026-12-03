@@ -189,23 +189,24 @@ function lead(
   return {
     width: AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(rig.poll, rig.neck)) / 8,
     thickness: rig.neckRadius / 16,
-    leadLength: rig.barrel * 2,
+    leadLength: rig.barrel.halfDepth * 2,
     leadRadius: rig.neckRadius / 32,
   };
 }
 
 /*
  * Explicit gallery pack dimensions use the free trunk span, barrel and neck
- * footprint.
+ * footprint: the pads' thickness from the barrel's half-width, their upright
+ * width from its half-depth.
  */
 function pack(
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
 ): AutoMovieArchetypeQuadrupedEquipment.IPack {
   const length: number = (rig.trunk - 2 * rig.neckRadius) / 2;
-  const thickness: number = rig.barrel / 8;
+  const thickness: number = rig.barrel.halfWidth / 8;
   return {
     length,
-    width: rig.barrel / 2,
+    width: rig.barrel.halfDepth / 2,
     thickness,
     railRadius: thickness / 4,
     clearance: thickness,

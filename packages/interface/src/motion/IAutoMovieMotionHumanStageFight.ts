@@ -1,59 +1,16 @@
-
-import type { IAutoMovieMotionHumanChainCore } from "./IAutoMovieMotionHumanChainCore";
-import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
-import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanClinch } from "./IAutoMovieMotionHumanClinch";
-import type { IAutoMovieMotionHumanStageBladeFootwork } from "./IAutoMovieMotionHumanStageBladeFootwork";
-import type { IAutoMovieMotionHumanGive } from "./IAutoMovieMotionHumanGive";
-import type { IAutoMovieMotionHumanStagger } from "./IAutoMovieMotionHumanStagger";
 import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCloseStrike";
+import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
+import type { IAutoMovieMotionHumanGive } from "./IAutoMovieMotionHumanGive";
+import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
+import type { IAutoMovieMotionHumanStageBladeFootwork } from "./IAutoMovieMotionHumanStageBladeFootwork";
+import type { IAutoMovieMotionHumanStagger } from "./IAutoMovieMotionHumanStagger";
 import type { IAutoMovieMotionHumanStep } from "./IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
 
-/**
- * Stage fighting: a staged blade exchange between two performers, a visual prop
- * beat with an optional partner response, the padded blade footwork, and the
- * non-contact slaps, grabs, holds and the receiver's responses short of a
- * strike.
- *
- * Each blow is a row of a shipped action on a partner the composition names;
- * the row leaves the target or the partner open. The receiver's response is its
- * own row (`slapped`, `shoved`, `grabbed`, `pushed`), whose start the
- * composition syncs to the attacker's contact. A stage palm strike and a stage
- * headbutt are driven at the target and stopped short at 0.85 of their delivery
- * (provisional) with no contact declared, and a stage slap passes half a hand's
- * length clear of the cheek (provisional). The partner's flinch in `stageProp`
- * starts at the prop beat's named `stroke` event plus any authored delay, and
- * the timing adds no contact between performers.
- *
- * The presets are the constants of `AutoMovieMotionHumanStageFight` that the
- * rows of `HumanStageFight` read; each names the members of its law that the
- * row fixes.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanStageFight` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
- */
-
-
 /** The parameter and preset types of the family's methods. */
 export namespace IAutoMovieMotionHumanStageFight {
-  /** The optional authored partner response of a prop beat. */
-  export interface IResponse {
-    /** The other performer's chain. */
-    performer: IAutoMovieMotionHumanChainCore;
-
-    /** Seconds after the visual cue. Defaults to zero. */
-    delay?: number;
-  }
-
   /**
    * The parameters of `stageBladeFootwork`: the law's own
    * `IAutoMovieMotionHumanStageBladeFootwork.IParams`, unchanged.

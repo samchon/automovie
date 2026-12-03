@@ -1,17 +1,15 @@
 import type {
   IAutoMovieChain,
   IAutoMovieMotionHumanBladeExchange,
-  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanLexiconBladeParams,
 } from "@automovie/interface";
 
-import { HumanBlade } from "./HumanBlade";
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 
 /*
  * Compose a blocked opening and an optional reply for a staged blade exchange.
- * Register the cut and parry rows of HumanBlade with AutoMovieMotionHumanPerformance, and
- * bind, riposte, taken and enGarde when the exchange has a reply. Each chain
- * prepares its performer and prop. The block starts at the authored lead before
+ * Each chain prepares its performer and prop. The block starts at the authored lead before
  * the opening's decisive cue, and a reply starts when the block ends. The
  * block's stroke cue comes from the resolved action timing. Answered, the
  * opening is `taken`: the block is a bind that carries its blade aside, the
@@ -26,8 +24,8 @@ import { HumanBlade } from "./HumanBlade";
  * invalid.
  */
 export function composeHumanBladeExchange(
-  opening: IAutoMovieMotionHumanChainCore,
-  responding: IAutoMovieMotionHumanChainCore,
+  opening: AutoMovieMotionHumanChainCore,
+  responding: AutoMovieMotionHumanChainCore,
   exchange: IAutoMovieMotionHumanBladeExchange,
 ): IAutoMovieChain {
   if (opening.subject === responding.subject)
@@ -40,12 +38,8 @@ export function composeHumanBladeExchange(
     throw new Error("Give each performer a distinct stage prop");
   if (exchange.cue.trim() === "")
     throw new Error("Name the staged blade exchange with a nonblank cue");
-  if (
-    !(exchange.blockLeadSeconds >= 0)
-  )
-    throw new Error(
-      "Give the staged block a finite nonnegative lead in seconds",
-    );
+  if (exchange.blockLeadDuration < 0)
+    throw new Error("Give the staged block a nonnegative lead in seconds");
 
   const openingCue: string = `${exchange.cue}.opening`;
   const blockCue: string = `${exchange.cue}.block`;
@@ -61,18 +55,20 @@ export function composeHumanBladeExchange(
     blade: exchange.respondingProp,
     against: openingCue,
   };
-  const lead: IAutoMovieMotionHumanChainCore = opening.registered(
-    HumanBlade.cut.name,
-    cue,
-    openingCue,
-  );
-  const answer: IAutoMovieMotionHumanChainCore = responding
-    .registered(
-      replied ? HumanBlade.bind.name : HumanBlade.parry.name,
-      blocked,
-      blockCue,
-    )
-    .sync({ of: openingCue, offset: -exchange.blockLeadSeconds });
+  const lead: AutoMovieMotionHumanChainCore = opening.play({
+    name: "cut",
+    template: AutoMovieMotionHumanStrike.cut,
+    params: cue,
+    anchor: openingCue,
+  });
+  const answer: AutoMovieMotionHumanChainCore = responding
+    .play({
+      name: replied ? "bind" : "parry",
+      template: replied ? AutoMovieMotionHumanStrike.bind : AutoMovieMotionHumanStrike.parry,
+      params: blocked,
+      anchor: blockCue,
+    })
+    .sync({ of: openingCue, offset: -exchange.blockLeadDuration });
   if (exchange.replyMark === undefined) return lead.with(answer);
 
   // Answered, the block is a bind that takes the opening's blade and carries
@@ -91,7 +87,22 @@ export function composeHumanBladeExchange(
     target: exchange.replyMark,
   };
   return lead
-    .registered(HumanBlade.taken.name, taken, `${exchange.cue}.taken`)
-    .registered(HumanBlade.enGarde.name, guard, `${exchange.cue}.guard`)
-    .with(answer.registered(HumanBlade.riposte.name, reply, replyCue));
+    .play({
+      name: "taken",
+      template: AutoMovieMotionHumanStrike.taken,
+      params: taken,
+      anchor: `${exchange.cue}.taken`,
+    })
+    .play({
+      name: "enGarde",
+      template: AutoMovieMotionHumanStrike.enGarde,
+      params: guard,
+      anchor: `${exchange.cue}.guard`,
+    })
+    .with(answer.play({
+      name: "riposte",
+      template: AutoMovieMotionHumanStrike.riposte,
+      params: reply,
+      anchor: replyCue,
+    }));
 }

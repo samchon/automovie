@@ -44,7 +44,7 @@ export namespace FamilyConicValley {
    * Read every pair of neighbouring children on one plane.
    *
    * @param chains The reference's skin cut by the plane, in the plane's chart.
-   * @param pierced Where each child's course pierces the plane, in order along the row; null for a child whose course does not.
+   * @param pierced Where each child's path pierces the plane, in order along the row; null for a child whose path does not.
    *
    * @evidence contracts/development/implementation.md#principled-implementation A chain holds a child when it winds about the child's piercing point; the valley on a side is the greatest distance, among the skin's points between the two piercing points on that side, to the boundary of the convex hull of that side's skin over the two children with the two piercing points.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Ownership by winding, then one hull a side a pair.

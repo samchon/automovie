@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
-import { ExerciseKey } from "./ExerciseKey";
+import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
 
 /*
  * Prepare one key interpolation per distinct endpoint pair in a workout.
@@ -11,35 +11,22 @@ import { ExerciseKey } from "./ExerciseKey";
  */
 export function prepareWorkoutBlends(
   spans: readonly IPair[],
-): ReturnType<typeof ExerciseKey.prepareBlend>[] {
-  const pairs: Map<
-    IAutoMovieMotionHumanExerciseKey.IKey,
-    Map<
-      IAutoMovieMotionHumanExerciseKey.IKey,
-      ReturnType<typeof ExerciseKey.prepareBlend>
-    >
-  > = new Map();
-  return spans.map(
-    (span: IPair): ReturnType<typeof ExerciseKey.prepareBlend> => {
-      let destinations:
-        | Map<
-            IAutoMovieMotionHumanExerciseKey.IKey,
-            ReturnType<typeof ExerciseKey.prepareBlend>
-          >
-        | undefined = pairs.get(span.a);
-      if (destinations === undefined) {
-        destinations = new Map();
-        pairs.set(span.a, destinations);
-      }
-      let blend: ReturnType<typeof ExerciseKey.prepareBlend> | undefined =
-        destinations.get(span.b);
-      if (blend === undefined) {
-        blend = ExerciseKey.prepareBlend(span.a, span.b);
-        destinations.set(span.b, blend);
-      }
-      return blend;
-    },
-  );
+): ReturnType<typeof prepareExerciseKeyBlend>[] {
+  type Key = IAutoMovieMotionHumanExerciseKey.IKey;
+  type Blend = ReturnType<typeof prepareExerciseKeyBlend>;
+  const byStart: Map<Key, Map<Key, Blend>> = new Map();
+  return spans.map(({ a, b }: IPair): Blend => {
+    let byEnd: Map<Key, Blend> | undefined = byStart.get(a);
+    if (byEnd === undefined) {
+      byEnd = new Map();
+      byStart.set(a, byEnd);
+    }
+    const kept: Blend | undefined = byEnd.get(b);
+    if (kept !== undefined) return kept;
+    const blend: Blend = prepareExerciseKeyBlend(a, b);
+    byEnd.set(b, blend);
+    return blend;
+  });
 }
 
 /*

@@ -18,17 +18,7 @@ export interface IAutoMovieShotContract {
   beat: string;
 
   /** Coding-agent-owned source export. */
-  source: {
-    /**
-     * Intended canonical project-relative POSIX TypeScript path. The production
-     * path resolver is retired; direct compileDefinedShot uses a synthetic
-     * source address and does not load this path.
-     */
-    module: string;
-
-    /** Named exported builder. */
-    export: string;
-  };
+  source: IAutoMovieShotContract.ISource;
 
   /**
    * Screenplay scenes and optional canon claims this shot intends to realize.
@@ -71,7 +61,32 @@ export interface IAutoMovieShotContract {
   closing: IAutoMovieNamedState[];
 
   /** Camera readability constraints. */
-  camera: {
+  camera: IAutoMovieShotContract.ICamera;
+
+  /** Timed semantic events. */
+  events: IAutoMovieShotEventContract[];
+
+  /** At least one required visual-review frame. */
+  reviewFrames: IAutoMovieShotReviewFrame[];
+}
+
+/** Named shapes of `IAutoMovieShotContract`. */
+export namespace IAutoMovieShotContract {
+  /** The `source` of `IAutoMovieShotContract`. */
+  export interface ISource {
+    /**
+     * Intended canonical project-relative POSIX TypeScript path. The production
+     * path resolver is retired; direct compileDefinedShot uses a synthetic
+     * source address and does not load this path.
+     */
+    module: string;
+
+    /** Named exported builder. */
+    export: string;
+  }
+
+  /** The `camera` of `IAutoMovieShotContract`. */
+  export interface ICamera {
     /** Non-blank creative camera intent. */
     intent: string;
 
@@ -90,11 +105,5 @@ export interface IAutoMovieShotContract {
      * outline or beauty frames against the authored threshold.
      */
     maxOcclusionRatio: number;
-  };
-
-  /** Timed semantic events. */
-  events: IAutoMovieShotEventContract[];
-
-  /** At least one required visual-review frame. */
-  reviewFrames: IAutoMovieShotReviewFrame[];
+  }
 }

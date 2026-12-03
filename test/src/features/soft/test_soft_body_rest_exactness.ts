@@ -9,30 +9,32 @@ import { namedFacts, nclose, throwsError } from "../internal/predicates";
 import { exactValues, softPanel } from "../internal/softFixtures";
 
 /** A panel in free space with no body force and every anchor left where it is. */
-const undisturbed: () => IAutoMovieSoftBodyDomain =
-  (): IAutoMovieSoftBodyDomain =>
-    softPanel({
-      columns: 4,
-      rows: 3,
-      overrides: {
-        id: "still",
-        solver: {
-          fixedStepSeconds: 0.015625,
-          gravity: { x: 0, y: 0, z: 0 },
-          drag: 0,
-          iterations: 4,
-          stiffness: { structural: 1, shear: 1, bend: 1 },
-          referenceSpeed: 4,
-          maxSteps: 512,
-        },
-        anchors: [
-          { id: "left", particle: 0, position: null },
-          { id: "right", particle: 3, position: null },
-        ],
+function undisturbed(): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: 4,
+    rows: 3,
+    overrides: {
+      id: "still",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: 0, z: 0 },
+        drag: 0,
+        iterations: 4,
+        stiffness: { structural: 1, shear: 1, bend: 1 },
+        referenceSpeed: 4,
+        maxSteps: 512,
       },
-    });
+      anchors: [
+        { id: "left", particle: 0, position: null },
+        { id: "right", particle: 3, position: null },
+      ],
+    },
+  });
+}
 
-/** Verify the anchored rest configuration and an undisturbed cloth replay, with gravity as a control that must change the result.
+/**
+ * Verify the anchored rest configuration and an undisturbed cloth replay, with
+ * gravity as a control that must change the result.
  *
  * Scenarios:
  *
@@ -48,17 +50,15 @@ const undisturbed: () => IAutoMovieSoftBodyDomain =
  * 4. Turning gravity on breaks the property, proving the assertion above is
  *    measuring the solver and not an accidental no-op: the same panel under
  *    gravity moves.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Static solver positions/velocities and rest-target precedence are observed directly; a changed canonical distance expression, lost anchor/state override or accidental no-op fails preserved assertions.
  * @evidence contracts/development/testing.md#independent-expectations Authored rest coordinates, exact zero velocities/measurements and explicitly authored anchor targets supply the expectations. Repeated digest equality is only an auxiliary collision-prone diagnostic, not independent proof of whole-state identity.
- * @evidence contracts/development/testing.md#distinguishing-cases The preserved 256-step rest, null target, gravity control, explicit target, named override and missing-state refusal cases distinguish integration from boundary setup; moving boundaries belong to the wearable owning tests.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_soft_body_rest_exactness; fixture builders supply only authored records and no browser, native solver artifact or live host is installed.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Two hundred and fifty-six steps of an undisturbed panel leave every position).
+ * @evidence contracts/development/common.md#meaningful-documentation An undisturbed panel retains its rest coordinates and zero velocities, including a rest-position anchor. Named holds and a gravity twin distinguish rest from a solver that never moves.
  */
 export function test_soft_body_rest_exactness(): void {
   const domain: IAutoMovieSoftBodyDomain = undisturbed();
-  const settled: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 256);
+  const settled: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(256);
   TestValidator.equals(
     "an undisturbed panel is bit-identical to its rest mesh",
     namedFacts([
@@ -77,7 +77,9 @@ export function test_soft_body_rest_exactness(): void {
         "digest",
         (): boolean =>
           AutoMovieEngineSoftBody.softBodyStateDigest(settled) ===
-          AutoMovieEngineSoftBody.softBodyStateDigest(AutoMovieEngineSoftBody.simulateSoftBody(domain, 256)),
+          AutoMovieEngineSoftBody.softBodyStateDigest(
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(256),
+          ),
       ],
     ]),
     {
@@ -90,7 +92,8 @@ export function test_soft_body_rest_exactness(): void {
     },
   );
 
-  const anchored: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 1);
+  const anchored: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(1);
   TestValidator.equals(
     "a null anchor position holds the particle at its own rest coordinate",
     namedFacts([
@@ -101,17 +104,17 @@ export function test_soft_body_rest_exactness(): void {
     { x: true, y: true, z: true },
   );
 
-  const falling: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(
-    softPanel({
-      columns: 4,
-      rows: 3,
-      overrides: {
-        id: "falling",
-        anchors: [{ id: "left", particle: 0, position: null }],
-      },
-    }),
-    64,
-  );
+  const falling: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(
+      softPanel({
+          columns: 4,
+          rows: 3,
+          overrides: {
+            id: "falling",
+            anchors: [{ id: "left", particle: 0, position: null }],
+          },
+        }),
+    )(64);
   TestValidator.equals(
     "the same panel under gravity does move, so the rest claim measures something",
     namedFacts([
@@ -143,7 +146,7 @@ export function test_soft_body_rest_exactness(): void {
         (): boolean =>
           exactValues(
             AutoMovieEngineSoftBody.softBodyRestConfiguration(domain),
-            AutoMovieEngineSoftBody.simulateSoftBody(domain, 0).positions,
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(0).positions,
           ),
       ],
       [
@@ -151,30 +154,53 @@ export function test_soft_body_rest_exactness(): void {
         (): boolean =>
           exactValues(
             AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered),
-            AutoMovieEngineSoftBody.simulateSoftBody(gathered, 0).positions,
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(gathered)(0).positions,
           ),
       ],
       [
         "named",
         (): boolean =>
           exactValues(
-            AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered, "drawn"),
-            AutoMovieEngineSoftBody.simulateSoftBody(gathered, 0, "drawn").positions,
+            AutoMovieEngineSoftBody.softBodyRestConfiguration(
+              gathered,
+              "drawn",
+            ),
+            AutoMovieEngineSoftBody.prepareSimulateSoftBody(gathered, "drawn")(
+              0,
+            )
+              .positions,
           ),
       ],
       [
         "notTheAuthoredMesh",
         (): boolean =>
-          exactValues(AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered), gathered.rest) ===
-            false &&
-          nclose(AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered)[0], 2, 0) &&
-          nclose(AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered, "drawn")[0], -3, 0),
+          exactValues(
+            AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered),
+            gathered.rest,
+          ) === false &&
+          nclose(
+            AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered)[0],
+            2,
+            0,
+          ) &&
+          nclose(
+            AutoMovieEngineSoftBody.softBodyRestConfiguration(
+              gathered,
+              "drawn",
+            )[0],
+            -3,
+            0,
+          ),
       ],
       [
         "undeclaredStateThrows",
         (): boolean =>
           throwsError(
-            (): number[] => AutoMovieEngineSoftBody.softBodyRestConfiguration(gathered, "shut"),
+            (): number[] =>
+              AutoMovieEngineSoftBody.softBodyRestConfiguration(
+                gathered,
+                "shut",
+              ),
             'does not declare a named state "shut"',
           ),
       ],

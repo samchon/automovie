@@ -17,7 +17,7 @@ import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../IAutoMovieRe
  * axes with its frustum sheared so the plane at the lens's `focusDistance`
  * projects unchanged (Haeberli and Akeley 1990, "The accumulation buffer",
  * SIGGRAPH). The stage then renders and adds that sample. Samples come in
- * ascending time, which the scene's springs require. After the last sample the
+ * ascending time. After the last sample the
  * scene is placed at `seconds` again, so marks, diagnostics and labels read
  * afterwards describe the frame's own second.
  *
@@ -29,15 +29,16 @@ import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../IAutoMovieRe
  * host's placement and camera callbacks.
  * Returns: The samples drawn, in drawing order.
  */
-export async function accumulateFilmSamples(props: IAutoMovieRenderAccumulateFilmSamplesProps): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
-  const samples: IAutoMoviePlanFilmSamples.ISample[] = AutoMovieEngineFilmResponse.planAutoMovieFilmSamples(
-    {
+export async function accumulateFilmSamples(
+  props: IAutoMovieRenderAccumulateFilmSamplesProps,
+): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
+  const samples: IAutoMoviePlanFilmSamples.ISample[] =
+    AutoMovieEngineFilmResponse.planAutoMovieFilmSamples({
       seconds: props.seconds,
       fps: props.fps,
       optics: props.optics,
       fovY: props.fovY,
-    },
-  );
+    });
   const focus: number | null = props.optics.lens?.focusDistance ?? null;
   for (const [index, sample] of samples.entries()) {
     await props.seek(sample.seconds);
@@ -48,8 +49,8 @@ export async function accumulateFilmSamples(props: IAutoMovieRenderAccumulateFil
       AutoMovieRenderThreeKind.isPerspectiveCamera(base)
         ? offsetLens(props.scratch, base, sample.eye, focus)
         : base;
-    const draw: () => void = (): void =>
-      props.stage.accumulate({
+    function draw(): void {
+      return props.stage.accumulate({
         renderer: props.renderer,
         scene: props.scene,
         camera,
@@ -61,6 +62,7 @@ export async function accumulateFilmSamples(props: IAutoMovieRenderAccumulateFil
         count: samples.length,
         ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
       });
+    }
     if (props.around === undefined) draw();
     else props.around({ camera, seconds: sample.seconds, index }, draw);
   }
@@ -76,7 +78,7 @@ export async function accumulateFilmSamples(props: IAutoMovieRenderAccumulateFil
 function offsetLens(
   scratch: THREE.PerspectiveCamera,
   base: THREE.PerspectiveCamera,
-  eye: { x: number; y: number },
+  eye: IOffsetLensEye,
   focusDistance: number,
 ): THREE.PerspectiveCamera {
   base.updateMatrixWorld();
@@ -109,4 +111,9 @@ function offsetLens(
   elements[9] = elements[9]! - (eye.y * elements[5]!) / focusDistance;
   scratch.projectionMatrixInverse.copy(scratch.projectionMatrix).invert();
   return scratch;
+}
+
+interface IOffsetLensEye {
+  x: number;
+  y: number;
 }

@@ -22,7 +22,7 @@ const LEGACY: readonly unknown[] = [
 
 /** Their canonical tagged forms. */
 const CANONICAL: readonly IAutoMovieIntent.IUntil[] = [
-  { type: "share", share: 0.5 },
+  { type: "share", ratio: 0.5 },
   { type: "event", event: "impact" },
   { type: "anchor-event", of: "strike", event: "impact", index: 1 },
   {
@@ -74,17 +74,16 @@ export function checkPlaygroundScheduleCuts(): void {
   ])
     assert.throws(() => PlaygroundAddress.decode(hash(saved(3, invalid))));
 
-  const composition: IPlaygroundComposition = saved(3, LEGACY[0]) as
-    IPlaygroundComposition;
+  const composition: IPlaygroundComposition =
+    PlaygroundAddress.decode(hash(saved(3, LEGACY[0])))!;
   const code = formatSceneChain(composition, {
     bodySex: {},
     rows: {},
-    mutuals: {},
+    mutuals: [],
     frames: [],
     formats: [],
-    laws: [],
   });
-  assert.match(code, /\.until\(\{\s*type: "share",\s*share: 0\.5\s*\}\)/);
+  assert.match(code, /\.until\(\{\s*type: "share",\s*ratio: 0\.5\s*\}\)/);
 }
 
 /** A saved v1, v2 or v3 payload with a legacy cut and an overlaid cut. */

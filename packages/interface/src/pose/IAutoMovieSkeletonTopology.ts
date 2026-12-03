@@ -1,6 +1,5 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieBone } from "../skeleton/IAutoMovieBone";
-import type { AutoMovieSkeletonParentKey } from "./AutoMovieSkeletonParentKey";
 
 /**
  * Pose-independent hierarchy index for a skeleton's forward-kinematics walk.
@@ -13,15 +12,15 @@ import type { AutoMovieSkeletonParentKey } from "./AutoMovieSkeletonParentKey";
  * `skeleton.bones` must rebuild it too.
  */
 export interface IAutoMovieSkeletonTopology {
-  /**
-   * The skeleton's bones grouped by parent name, `"__root__"` for null-parent
-   * roots, in declaration order.
-   */
-  readonly childrenByParent: ReadonlyMap<
-    AutoMovieSkeletonParentKey,
-    readonly IAutoMovieBone[]
-  >;
+  /** The bones without a parent, in declaration order. */
+  readonly roots: readonly IAutoMovieBone[];
 
-  /** The exact bone names the walk from the roots reaches. */
-  readonly reachableBones: ReadonlySet<AutoMovieHumanoidBone>;
+  /**
+   * Each bone's children in declaration order, by the parent's fixed index
+   * (`AutoMovieEngineBoneIndex`); undefined for a bone without children.
+   */
+  readonly children: readonly (readonly IAutoMovieBone[] | undefined)[];
+
+  /** The bones the walk from the roots reaches, in the order of the walk. */
+  readonly reachableBones: readonly AutoMovieHumanoidBone[];
 }

@@ -1,3 +1,5 @@
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+
 /*
  * Scan a join's host rail, as an ordered chart polygon, for a strict proper
  * crossing between two of its nonadjacent edges.
@@ -15,19 +17,6 @@ export function solidJoinCrossing(
 ): [number, number] | null {
   const n: number = points.length;
   const edges: number = closed ? n : n - 1;
-
-  /*
-   * Oriented chart cross product used by the strict crossing test.
-   */
-  const turn: (
-    a: readonly [number, number],
-    b: readonly [number, number],
-    c: readonly [number, number],
-  ) => number = (
-    a: readonly [number, number],
-    b: readonly [number, number],
-    c: readonly [number, number],
-  ): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   for (let i: number = 0; i < edges; i++) {
     const a: [number, number] = points[i]!;
     const b: [number, number] = points[(i + 1) % n]!;
@@ -37,8 +26,12 @@ export function solidJoinCrossing(
       const c: [number, number] = points[j]!;
       const d: [number, number] = points[(j + 1) % n]!;
       if (
-        turn(a, b, c) * turn(a, b, d) < 0 &&
-        turn(c, d, a) * turn(c, d, b) < 0
+        AutoMovieEngineMath.orient2d(a, b, c) *
+          AutoMovieEngineMath.orient2d(a, b, d) <
+          0 &&
+        AutoMovieEngineMath.orient2d(c, d, a) *
+          AutoMovieEngineMath.orient2d(c, d, b) <
+          0
       )
         return [i, j];
     }

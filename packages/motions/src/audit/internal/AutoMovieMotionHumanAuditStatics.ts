@@ -1,9 +1,21 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditMeasure,
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether the loads a motion declares on its contacts can hold the body still.
@@ -16,7 +28,7 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  * The reading is how far, horizontally, the centre of mass lies outside that
  * region, zero inside.
  *
- * A foot's patch is the outline of its sole where it bears (`HumanFoot.base`,
+ * A foot's patch is the outline of its sole where it bears (`readHumanFoot`,
  * the base of support's own owner); every other contact's patch is its point,
  * the engine's point of its `region` or of its part's default region
  * (`HumanContactWindow.REGIONS`), on the displayed bones. An instant is read
@@ -27,6 +39,26 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  * ω0`), so a moving centre's own lead cannot pass for a static error.
  */
 export namespace AutoMovieMotionHumanAuditStatics {
+  /*
+   * An open bearing window with the reader of its patch.
+   */
+  export interface IOpen {
+    /*
+     * The window.
+     */
+    window: IAutoMovieMotionHumanAuditMotion.IWindow;
+
+    /*
+     * Its patch's points on the posed bones and the support's placement.
+     */
+    patch: ReturnType<typeof prepareHumanSupportPatch>;
+
+    /*
+     * Its support's frame by film second, when its material reads one.
+     */
+    support: ((t: number) => IAutoMovieRigidTransform) | undefined;
+  }
+
   /*
    * The bound on the reading, as a share of stature: 2 % (the
    * motion-dynamics-core campaign's acceptance).
@@ -51,78 +83,76 @@ export namespace AutoMovieMotionHumanAuditStatics {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditMeasure {
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      HumanAuditMotion.windows(motion, subject);
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject);
     const lead: number =
       1 /
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(body.measure.hipHeight),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+          body.measure.hipHeight,
+        ),
       );
     const bound: number = SHARE * body.measure.stature;
-    const times: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.end,
+      rate,
+    );
 
-    // Each grid instant's centre placed once within this measure:
-    // consecutive held instants share their neighbours' centres.
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
-    const centres: Map<number, IAutoMovieVector3> = new Map();
-    const centre = (i: number): IAutoMovieVector3 => {
-      let found: IAutoMovieVector3 | undefined = centres.get(i);
-      if (found === undefined) {
-        found = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-          model,
-          motion.bones(subject, times[i]!),
-        );
-        centres.set(i, found);
-      }
-      return found;
-    };
+    const bonesAt: (t: number) => IAutoMovieResolvedBones =
+      motion.bones(subject);
+    const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    const bearing: (t: number) => IOpen[] = prepareBearing(
+      body,
+      motion,
+      windows,
+    );
+    const region: (
+      bones: IAutoMovieResolvedBones,
+      open: readonly IOpen[],
+      t: number,
+    ) => IAutoMovieVector3[] = prepareRegion();
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
-      seconds: 0,
+      time: 0,
       where: "none",
     };
     for (let i: number = 0; i < times.length; i++) {
       const t: number = times[i]!;
-      const open: IAutoMovieMotionHumanAuditMotion.IWindow[] = bearing(
-        windows,
-        t,
-      );
+      const open: IOpen[] = bearing(t);
       if (
         open.length === 0 ||
-        open.some(
-          (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-            w.contact.load === undefined,
-        ) ||
-        !open.some(
-          (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-            w.contact.load! > 0,
-        )
+        open.some((o: IOpen): boolean => o.window.contact.load === undefined) ||
+        !open.some((o: IOpen): boolean => o.window.contact.load! > 0)
       )
         continue;
 
       // Held: the extrapolated centre stays within the bound of the centre.
       const before: number = Math.max(0, i - 1);
       const after: number = Math.min(times.length - 1, i + 1);
-      const a: IAutoMovieVector3 = centre(before);
-      const b: IAutoMovieVector3 = centre(after);
+      const a: IAutoMovieVector3 = centre(bonesAt(times[before]!));
+      const b: IAutoMovieVector3 = centre(bonesAt(times[after]!));
       const span: number = times[after]! - times[before]!;
       const speed: number =
         span > 0 ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0;
       if (speed * lead > bound) continue;
 
+      const bones: IAutoMovieResolvedBones = bonesAt(t);
+      const here: IAutoMovieVector3 = centre(bones);
       const value: number = Math.max(
         0,
-        -AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-          centre(i),
-          region(body, motion.bones(subject, t), open, motion, t),
-        ),
+        -AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+          region(bones, open, t),
+        )(here),
       );
       if (value > worst.value)
         worst = {
           value,
-          seconds: t,
+          time: t,
           where: open
             .map(
-              (w: IAutoMovieMotionHumanAuditMotion.IWindow): string =>
+              ({ window: w }: IOpen): string =>
                 `${w.action} ${w.contact.part} ${w.contact.load}`,
             )
             .join(", "),
@@ -134,93 +164,90 @@ export namespace AutoMovieMotionHumanAuditStatics {
   /*
    * The bearing windows open at an instant: those of a kind that bears the body
    * (`HumanContactWindow.BEARING`), or of any kind with a declared load.
+   * Parameter body: The body.
+   * Parameter motion: The motion.
    * Parameter windows: The person's windows, film seconds.
-   * Parameter seconds: Film seconds.
-   * Returns: The open bearing windows.
+   * Returns: The reader of the open bearing windows at a film second, each with
+   * the reader of its patch.
    */
-  export function bearing(
+  export function prepareBearing(
+    body: IAutoMovieMotionHumanBody,
+    motion: IAutoMovieMotionHumanAuditMotion,
     windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-    seconds: number,
-  ): IAutoMovieMotionHumanAuditMotion.IWindow[] {
-    return windows.filter(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-        seconds >= w.from &&
-        seconds <= w.to &&
-        (HumanContactWindow.BEARING.includes(w.contact.kind) ||
-          w.contact.load !== undefined),
+  ): (t: number) => IOpen[] {
+    const borne: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
+      windows.filter(
+        (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+          HumanContactWindow.BEARING.includes(w.contact.kind) ||
+          w.contact.load !== undefined,
+      );
+    const holds: readonly ((t: number) => boolean)[] = borne.map(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): ((t: number) => boolean) =>
+        AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
     );
+    const patches: readonly IOpen[] = borne.map(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): IOpen => {
+        const { support, material } = w.contact;
+        const frame: IAutoMovieRigidTransform | undefined =
+          material !== undefined && support.kind === "ground"
+            ? prepareHumanGroundFrame(support)
+            : undefined;
+        return {
+          window: w,
+          patch: prepareHumanSupportPatch(body, w.contact),
+          support: frame !== undefined
+            ? (): IAutoMovieRigidTransform => ({
+                position: { ...frame.position },
+                rotation: { ...frame.rotation },
+              })
+            : material === undefined ? undefined : motion.support?.(support),
+        };
+      },
+    );
+    return (t: number): IOpen[] =>
+      patches.filter((_: IOpen, index: number): boolean => holds[index]!(t));
   }
-
-  /*
-   * A window's contact point on displayed bones: its region's point, or its
-   * part's default region's.
-   * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter contact: The window.
-   * Returns: World metres.
-   */
-  export const point: typeof HumanSupportPatch.point = HumanSupportPatch.point;
-
-  /*
-   * The corners of a window's contact patch: a foot's bearing sole outline when
-   * the window names no other region, otherwise its contact point.
-   * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter contact: The window.
-   * Returns: World metres.
-   */
-  export const patch: typeof HumanSupportPatch = HumanSupportPatch;
 
   /*
    * The load-weighted Minkowski sum of the open windows' patches, the shares
    * normalized to sum to one: the hull of the weighted sums of their corners,
    * folded one window at a time.
-   * Parameter body: The body.
-   * Parameter bones: The displayed bones.
-   * Parameter open: The open windows, each with a load, at least one positive.
-   * Returns: The region's corners, world metres.
+   * Returns: The reader of the region's corners, world metres, on the displayed
+   * bones of a film second, with the windows open there, each with a load, at
+   * least one positive.
    */
-  function region(
-    body: IAutoMovieMotionHumanBody,
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-    motion: IAutoMovieMotionHumanAuditMotion,
-    seconds: number,
-  ): IAutoMovieVector3[] {
-    const total: number = open.reduce(
-      (sum: number, w: IAutoMovieMotionHumanAuditMotion.IWindow): number =>
-        sum + w.contact.load!,
-      0,
-    );
-    let sum: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
-    for (const w of open) {
-      const share: number = w.contact.load! / total;
-      if (share === 0) continue;
-      const material: IAutoMovieRigidTransform | undefined =
-        w.contact.material === undefined
-          ? undefined
-          : w.contact.support.kind === "ground"
-            ? {
-                position: { x: 0, y: w.contact.support.height ?? 0, z: 0 },
-                rotation: AutoMovieEngineQuaternion.identity(),
-              }
-            : motion.support?.(w.contact.support, seconds);
-      const corners: IAutoMovieVector3[] = patch(
-        body,
-        bones,
-        w.contact,
-        material,
+  function prepareRegion(): (
+    bones: IAutoMovieResolvedBones,
+    open: readonly IOpen[],
+    t: number,
+  ) => IAutoMovieVector3[] {
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
+    return (
+      bones: IAutoMovieResolvedBones,
+      open: readonly IOpen[],
+      t: number,
+    ): IAutoMovieVector3[] => {
+      const total: number = open.reduce(
+        (sum: number, o: IOpen): number => sum + o.window.contact.load!,
+        0,
       );
-      const next: IAutoMovieVector3[] = [];
-      for (const s of sum)
-        for (const c of corners)
-          next.push({
-            x: s.x + share * c.x,
-            y: s.y + share * c.y,
-            z: s.z + share * c.z,
-          });
-      sum = next.length >= 3 ? AutoMovieEngineMath.convexHull2D(next) : next;
-    }
-    return sum;
+      let sum: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
+      for (const { window: w, patch, support } of open) {
+        const share: number = w.contact.load! / total;
+        if (share === 0) continue;
+        const corners: IAutoMovieVector3[] = patch(bones, support?.(t));
+        const next: IAutoMovieVector3[] = [];
+        for (const s of sum)
+          for (const c of corners)
+            next.push({
+              x: s.x + share * c.x,
+              y: s.y + share * c.y,
+              z: s.z + share * c.z,
+            });
+        sum = next.length >= 3 ? hullOf(next) : next;
+      }
+      return sum;
+    };
   }
 }

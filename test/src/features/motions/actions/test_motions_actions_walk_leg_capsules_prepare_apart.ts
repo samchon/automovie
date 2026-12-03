@@ -1,10 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  walkLegCapsules
-} from "../../../../../packages/motions/src/actions/internal/walkLegCapsules";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
+import { prepareWalkLegCapsulesApart } from "../../../../../packages/motions/src/compose/locomotion/walkLegCapsules";
 
 /** Rounding of a segment-to-segment distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -21,15 +18,21 @@ const ROUNDING: number = 1e-12;
  * 3. A segment across it 0.2 m off in Z, skew to it, lies 0.2 m away.
  * 4. A collinear segment beginning 1 m past its end lies 1 m away.
  * 5. A point 0.4 m above its middle lies 0.4 m away.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Segment separation covers parallel, crossing, skew, collinear and point cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls prepared segment distance against one fixed axis and five explicit segment configurations.
+ * @evidence contracts/development/testing.md#independent-expectations The known coordinate offsets and shared points yield distances of 0.3, 0, 0.2, 1, and 0.4 metres by inspection of those configurations.
  */
 export function test_motions_actions_walk_leg_capsules_prepare_apart(): void {
-  const p = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x,
-    y,
-    z,
-  });
+  function p(x: number, y: number, z: number): IAutoMovieVector3 {
+    return {
+      x,
+      y,
+      z,
+    };
+  }
   const apart: (from: IAutoMovieVector3, to: IAutoMovieVector3) => number =
-    walkLegCapsules.prepareApart(p(-1, 0, 0), p(1, 0, 0));
+    prepareWalkLegCapsulesApart(p(-1, 0, 0), p(1, 0, 0));
   TestValidator.predicate(
     "parallel",
     nclose(apart(p(-1, 0.3, 0), p(1, 0.3, 0)), 0.3, ROUNDING),

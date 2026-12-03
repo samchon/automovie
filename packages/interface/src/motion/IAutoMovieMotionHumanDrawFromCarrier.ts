@@ -12,7 +12,10 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * object rides that socket from the seat to the opening at the seat's attitude,
  * the hand following on its grip, and the hand takes it over at the opening.
  * The carrier holds still for the draw; a worn carrier holds still while its
- * wearer stands.
+ * wearer stands. Where the drawn hand lies beyond the standing or seated arm,
+ * the body stoops, leans, turns toward it or takes one adjustment step over the
+ * draw, a worn carrier riding its wearer; the draw refuses when none of these
+ * brings the drawn hand within reach.
  */
 export interface IAutoMovieMotionHumanDrawFromCarrier {
   /** The gripped object's scene subject id. */

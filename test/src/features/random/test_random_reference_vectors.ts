@@ -1,5 +1,4 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -18,13 +17,12 @@ import { TestValidator } from "@nestia/e2e";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs `AutoMovieEngineRandom.createRandom`, `AutoMovieEngineRandom.deriveSeed`, `AutoMovieEngineRandom.hashFnv1a64`, `AutoMovieEngineRandom.philox4x32` on in-memory inputs and asserts the returned observations through 6x TestValidator.equals, 3x TestValidator.predicate; 4 numbered scenarios (first: Philox4x32-10 reproduces the Random123 known-answer vectors for zero, all-ones and pi-digit counters and keys.; last: Derived seeds are stable for stable ids, separate ids by a terminator, and change with any id; streams keyed by different ids differ.). A wrong result for any of those inputs fails an assertion, while results the scenarios allow do not.
  * @evidence contracts/development/testing.md#independent-expectations Expected values come from the literals and relations written in the test itself (6 assertion sites compare against numeric literals) and from the scenario sentences above, not from a snapshot of the implementation's output; where an expectation is computed by another production function the oracle is not independent, and this answer does not establish a reference beyond the scenario text.
- * @evidence contracts/development/testing.md#distinguishing-cases Contributes 4 numbered scenarios (first: Philox4x32-10 reproduces the Random123 known-answer vectors for zero, all-ones and pi-digit counters and keys.; last: Derived seeds are stable for stable ids, separate ids by a terminator, and change with any id; streams keyed by different ids differ.), including the boundary cases those sentences name; cases the sentences do not name are not claimed here and are owned by other tests or are uncovered.
- * @evidence contracts/development/testing.md#execution-ownership Portable in-memory unit test entered through the discoverable function `test_random_reference_vectors`, which owns every case it runs; it registers no dynamic cases and starts no process, browser, viewer, render or GPU host.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Philox4x32-10 reproduces the Random123 known-answer vectors for zero, all-ones and pi-digit counters and keys.).
  */
 export function test_random_reference_vectors(): void {
-  const hex = (words: number[]): string[] =>
-    words.map((w: number): string => w.toString(16).padStart(8, "0"));
+  function hex(words: number[]): string[] {
+    return words.map((w: number): string => w.toString(16).padStart(8, "0"));
+  }
   TestValidator.equals(
     "Philox4x32-10 zero vector",
     hex(AutoMovieEngineRandom.philox4x32([0, 0, 0, 0], [0, 0])),
@@ -50,7 +48,9 @@ export function test_random_reference_vectors(): void {
     ),
     ["d16cfe09", "94fdcceb", "5001e420", "24126ea1"],
   );
-  const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+  function bytes(text: string): Uint8Array {
+    return new TextEncoder().encode(text);
+  }
   TestValidator.equals(
     "FNV-1a 64 reference hashes",
     ["", "a", "foobar"].map((t: string): string =>
@@ -60,7 +60,9 @@ export function test_random_reference_vectors(): void {
   );
 
   // Purity and seeking.
-  const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("film", "noise"));
+  const random = AutoMovieEngineRandom.createRandom(
+    AutoMovieEngineRandom.deriveSeed("film", "noise"),
+  );
   const forward: number[] = [0, 1, 2, 3, 4, 2 ** 32, 2 ** 40].map(random.float);
   const backward: number[] = [2 ** 40, 2 ** 32, 4, 3, 2, 1, 0]
     .map(random.float)

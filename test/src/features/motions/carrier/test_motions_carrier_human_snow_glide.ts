@@ -9,91 +9,98 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRide, AutoMovieMotionHumanRefusal } from "@automovie/motions";
-import {
-  prepareGlideSlope
-} from "../../../../../packages/motions/src/carrier/internal/prepareGlideSlope";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareGlideSlope } from "../../../../../packages/motions/src/carrier/internal/prepareGlideSlope";
+import { HumanSurface } from "../../../../../packages/motions/src/lexicon/internal/HumanSurface";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Plan an edge transfer through the public snow glide law.
+ * Check public snow-glide edge changes and the material plane used for travel.
  *
  * Scenarios:
  *
- * 1. A transfer at 1 s in a 2 s glide changes edges halfway through the glide.
- * 2. Mixed alpine and Nordic techniques are refused on `nordic`.
- * 3. A transfer at 3 s is refused on `edgeTransfer.at`, one countering 40 degrees
- *    on `edgeTransfer.counter`, and one to a same-sign 20 degree edge on
- *    `edgeTransfer.next.degrees`.
- * 4. A named slope must supply the actual bearing plane and contain the glide.
+ * 1. A transfer at 1 s in a 2 s glide gives a cue at 1 s, saved untagged or
+ *    tagged. Reject a late transfer, excessive counter-turn and a same-sign
+ *    next edge on their own axes.
+ * 2. Use the slope's displayed deck plane to lower a sole during forward travel.
+ *    Refuse a false grade, missing material, and travel outside the fore-aft or
+ *    lateral extent.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify edge timing, technique and the bounds of the named material.
+ * @evidence contracts/development/testing.md#behavioral-verification The public plan asserts cue timing and the supporting surface reader independently asserts slope and finite bounds.
+ * @evidence contracts/development/testing.md#independent-expectations The cue is at the authored second, and the test derives the vertical travel from the inclined deck fixture.
  */
 export async function test_motions_carrier_human_snow_glide(): Promise<void> {
   const pivots = { left: { x: 0, y: 0, z: 0 }, right: { x: 0, y: 0, z: 0 } };
   const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer = {
     first: { degrees: 20, pivots },
     next: { degrees: -20, pivots },
-    at: 1,
+    time: 1,
     counter: 10,
-  };
-  const nordic: IAutoMovieMotionHumanSurface.INordicStroke = {
-    hand: "right",
-    on: "track",
-    grip: "pole",
-    window: { start: 0.2, end: 0.8 },
-    kick: 0.3,
   };
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams> =
-    motionActionContext(body, {
+    motionActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>(body, {
       duration: 2,
       speed: 1,
+      type: "alpine",
       edgeTransfer: transfer,
     });
-  const law = AutoMovieMotionHumanRide.HumanSurface.snowGlide;
-  const edgeChange: IAutoMovieMotionEvent | undefined = law
-    .plan(context)
-    .events.find(
+  const edgeChange: IAutoMovieMotionEvent | undefined =
+    HumanSurface.snowGlide(context).events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "edgeChange",
     );
   TestValidator.predicate(
     "the edge change is at the authored second",
-    edgeChange !== undefined && nclose(edgeChange.share, 0.5, Number.EPSILON),
+    edgeChange !== undefined && nclose(edgeChange.time, 1, Number.EPSILON),
   );
 
-  const refused = (
+  const saved: IAutoMovieMotionHumanSurface.ISnowGlideParams = {
+    duration: 2,
+    speed: 1,
+    edgeTransfer: transfer,
+  };
+  const savedChange: IAutoMovieMotionEvent | undefined =
+    HumanSurface.snowGlide({ ...context, params: saved }).events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === "edgeChange",
+    );
+  TestValidator.predicate(
+    "the saved untagged technique follows the matching canonical edge clock",
+    savedChange !== undefined && nclose(savedChange.time, 1, Number.EPSILON),
+  );
+
+  function refused(
     edgeTransfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer,
-    stroke?: IAutoMovieMotionHumanSurface.INordicStroke,
-  ): string | undefined => {
+  ): string | undefined {
     try {
-      law.plan({
+      HumanSurface.snowGlide({
         ...context,
-        params: { ...context.params, edgeTransfer, nordic: stroke },
+        params: {
+          duration: context.params.duration,
+          speed: context.params.speed,
+          type: "alpine",
+          edgeTransfer,
+        },
       });
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
       throw error;
     }
     return undefined;
-  };
+  }
   TestValidator.equals(
     "the public snow glide reports the refused axis",
     [
-      refused(transfer, nordic),
-      refused({ ...transfer, at: 3 }),
+      refused({ ...transfer, time: 3 }),
       refused({ ...transfer, counter: 40 }),
       refused({ ...transfer, next: { degrees: 20, pivots } }),
     ],
-    [
-      "nordic",
-      "edgeTransfer.at",
-      "edgeTransfer.counter",
-      "edgeTransfer.next.degrees",
-    ],
+    ["edgeTransfer.at", "edgeTransfer.counter", "edgeTransfer.next.degrees"],
   );
   materialContact();
 }
@@ -108,42 +115,48 @@ export async function test_motions_carrier_human_snow_glide(): Promise<void> {
  *    the matched deck are refused.
  */
 function materialContact(): void {
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    10,
-  );
+  const rotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(10);
   const frame: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  const context = (
+  function context(
     tilted?: IAutoMovieQuaternion,
-  ): Parameters<typeof prepareGlideSlope>[0] => ({
-    start: 0,
-    prop: (): IAutoMovieMotionHumanPropReader => {
-      const affordances: IAutoMovieAffordance[] =
-        tilted === undefined
-          ? []
-          : [
-              {
-                id: "top",
-                kind: "surface",
-                frame: {
-                  translation: frame.position,
-                  rotation: tilted,
-                  scale: { x: 1, y: 1, z: 1 },
+  ): Parameters<typeof prepareGlideSlope>[0] {
+    return {
+      offset: 0,
+      prop: (): IAutoMovieMotionHumanPropReader => {
+        const affordances: IAutoMovieAffordance[] =
+          tilted === undefined
+            ? []
+            : [
+                {
+                  id: "top",
+                  kind: "surface",
+                  frame: {
+                    translation: frame.position,
+                    rotation: tilted,
+                    scale: { x: 1, y: 1, z: 1 },
+                  },
+                  extent: null,
+                  width: 1,
+                  depth: 3,
                 },
-                extent: null,
-                width: 1,
-                depth: 3,
-              },
-            ];
-      return {
-        prop: { subject: "deck", fixed: true, frame, points: {}, affordances },
-        frame: (): IAutoMovieRigidTransform => frame,
-      };
-    },
-  });
+              ];
+        return {
+          prop: {
+            subject: "deck",
+            fixed: true,
+            frame,
+            points: {},
+            affordances,
+          },
+          frame: (): IAutoMovieRigidTransform => frame,
+        };
+      },
+    };
+  }
   const deck: prepareGlideSlope.ISlope = prepareGlideSlope(
     context(rotation),
     "deck",
@@ -153,7 +166,11 @@ function materialContact(): void {
   for (const x of [0.11, -0.11]) {
     const entered = deck.enter({ x, y: 0, z: 0 });
     deck.travel(frame.position, entered, 1, 0);
-    const down = AutoMovieEngineQuaternion.rotateVector(deck.rotation, { x, y: 0, z: 1 });
+    const down = AutoMovieEngineQuaternion.rotateVector(deck.rotation, {
+      x,
+      y: 0,
+      z: 1,
+    });
     TestValidator.predicate(
       "the actual deck's metre of travel drops a sole",
       nclose(down.y, -pitchDrop, 1e-12),

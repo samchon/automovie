@@ -1,27 +1,34 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanWardrobe,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanPropFrame } from "../../perform/internal/HumanPropFrame";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { wardrobeCollar } from "./wardrobeCollar";
 import { wardrobeFoot } from "./wardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
-import type { wardrobeModes } from "./wardrobeModes";
 import { wardrobeSleeve } from "./wardrobeSleeve";
+import { wardrobeZip } from "./wardrobeZip";
 
 /*
  * Put coarse stage wearables onto or take them off a real performer.
@@ -39,8 +46,58 @@ import { wardrobeSleeve } from "./wardrobeSleeve";
  * https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html.
  * The jacket here uses explicit short openings and imposes staged rigid poses.
  */
-export const wardrobe: IAutoMovieMotionHumanActionLaw<Params> = {
-  name: "wardrobe",
+export function wardrobe(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
+): IAutoMovieMotionHumanPrepared {
+  const params: IAutoMovieMotionHumanWardrobe = context.params;
+  const side: AutoMovieHumanSide =
+    params.kind === "jacketOn" ? (params.hand ?? "right") : params.side;
+  let plan: IAutoMovieMotionHumanActionPlan;
+  switch (params.kind) {
+    case "jacketOn":
+      plan = jacket(context, side);
+      break;
+    case "sleeveIn":
+    case "sleeveOut":
+      plan = thread(
+        context,
+        side,
+        params.kind === "sleeveOut",
+        params.held === true,
+      );
+      break;
+    case "closeZip":
+    case "openZip":
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
+        ...wardrobeZip(context, side, params.kind === "openZip"),
+        ...METADATA,
+      });
+    case "footwearOn":
+    case "footwearOff": {
+      const hand: AutoMovieHumanSide = params.hand ?? opposite(side);
+      plan = wardrobeFoot(context, side, hand, params.kind === "footwearOff");
+      break;
+    }
+  }
+  const motion = planHumanAction(plan, context);
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...METADATA,
+    phases: AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "wardrobe", length: motion.end, fixed: true, event: false },
+      ],
+    }),
+    base: prepareHumanPlan(motion),
+    parts: [],
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  });
+}
+
+const METADATA: Pick<
+  IAutoMovieMotionHumanPrepared,
+  "family" | "interrupts" | "accepts"
+> = {
+  family: "wardrobe",
   interrupts: {
     any: [
       { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
@@ -59,58 +116,13 @@ export const wardrobe: IAutoMovieMotionHumanActionLaw<Params> = {
       },
     ],
   },
-  plan: planWardrobe,
 };
-
-/*
- * The installed wardrobe actions and their requested direction and side.
- */
-type Params = wardrobeModes.Params;
-
-/*
- * Put coarse stage wearables onto or take them off a real performer.
- *
- * A previously held open-front jacket is carried into position while the other
- * hand passes into its named sleeve. It transfers from the grasping hand to the
- * chest. The remaining sleeve can be threaded, and either sleeve can be
- * cleared, with the pose on that same jacket. The zip moves with the hand on
- * its actual slider. Its travel is retained by the native prop drive. The
- * seated footwear modes reuse a chair and an opposite foot plant while
- * transferring the shell onto or out of the raised foot.
- *
- * Clegg et al. describe independent alignment and sleeve passage phases in
- * Animating Human Dressing (2015),
- * https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html.
- * The jacket here uses explicit short openings and imposes staged rigid poses.
- */
-function planWardrobe(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): IAutoMovieMotionHumanActionPlan {
-  const params: Params = context.params;
-  const side: AutoMovieHumanSide =
-    params.kind === "jacketOn" ? (params.hand ?? "right") : params.side;
-  switch (params.kind) {
-    case "jacketOn":
-      return jacket(context, side);
-    case "sleeveIn":
-    case "sleeveOut":
-      return thread(context, side, params.kind === "sleeveOut");
-    case "closeZip":
-    case "openZip":
-      return wardrobeHands.zipper(context, side, params.kind === "openZip");
-    case "footwearOn":
-    case "footwearOff": {
-      const hand: AutoMovieHumanSide = params.hand ?? opposite(side);
-      return wardrobeFoot(context, side, hand, params.kind === "footwearOff");
-    }
-  }
-}
 
 /*
  * Transport the held jacket and thread the free hand before attaching it.
  */
 function jacket(
-  context: IAutoMovieMotionHumanActionContext<Params>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
   hand: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
@@ -121,7 +133,7 @@ function jacket(
     params.prop,
   );
   const side: AutoMovieHumanSide = opposite(hand);
-  if (entry.holds[side] !== undefined)
+  if (heldIn(entry, side) !== undefined)
     throw wardrobeHands.refusal(
       "side",
       side,
@@ -132,54 +144,49 @@ function jacket(
     "wear",
     "socket",
   );
-  const target: IAutoMovieRigidTransform = HumanPropFrame.parent(
-    collar(context),
-    wardrobeHands.frame(wear),
-  );
+  const target: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareParent(wardrobeHands.frame(wear))(
+      wardrobeCollar(context),
+    );
   const reach: wardrobeSleeve.ISleeve = wardrobeSleeve(
     context,
     reader,
     target,
     side,
   );
-  const kept: IAutoMovieRigidTransform = HumanPropFrame.parent(
-    target,
-    held.frame,
-  );
-  const carrying: IAutoMovieRigidTransform = wardrobeHands.grip(
+  const kept: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareParent(held.frame)(target);
+  const carrying: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(
     body,
-    entry.posture,
     hand,
-  );
-  const free: IAutoMovieRigidTransform = wardrobeHands.grip(
+  )(entry.posture);
+  const free: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(
     body,
-    entry.posture,
     side,
-  );
+  )(entry.posture);
   const arrival: number = wardrobeHands.duration(carrying, kept);
   const across: number = wardrobeHands.duration(reach.before, reach.after);
   const over: number = arrival + across;
   const finish: number = over + 0.28;
-  const durationSeconds: number =
-    finish + wardrobeHands.duration(kept, carrying);
+  const end: number = finish + wardrobeHands.duration(kept, carrying);
 
-  const holding: (t: number) => IAutoMovieRigidTransform = (
-    t: number,
-  ): IAutoMovieRigidTransform =>
-    t < finish
-      ? wardrobeHands.path(carrying, kept, t / arrival)
-      : wardrobeHands.path(
-          kept,
-          carrying,
-          (t - finish) / (durationSeconds - finish),
-        );
+  const holding: Path = prepareHolding(
+    wardrobeHands.preparePath(carrying, kept),
+    arrival,
+    wardrobeHands.preparePath(kept, carrying),
+    { start: finish, end },
+  );
 
   // The free hand waits above the opening before the axial sleeve crossing.
-  const inSleeve = (t: number): IAutoMovieRigidTransform =>
-    t <= arrival
-      ? wardrobeHands.path(free, reach.before, t / arrival)
-      : wardrobeHands.path(reach.before, reach.after, (t - arrival) / across);
-  const baseAt = (): IAutoMovieMotionHumanPosture => entry.posture;
+  const inSleeve: Path = prepareCrossing(
+    wardrobeHands.preparePath(free, reach.before),
+    arrival,
+    wardrobeHands.preparePath(reach.before, reach.after),
+    across,
+  );
+  function baseAt(): IAutoMovieMotionHumanPosture {
+    return entry.posture;
+  }
   const knots: readonly number[] = [
     arrival,
     arrival + across * reach.passage,
@@ -187,85 +194,114 @@ function jacket(
     finish,
   ];
   const carry: ReturnType<typeof wardrobeHands.prepareArm> =
-    wardrobeHands.prepareArm(
-      body,
-      baseAt,
-      hand,
-      holding,
-      durationSeconds,
-      knots,
-    );
+    wardrobeHands.prepareArm(body, baseAt, hand, holding, end, knots);
   const sleeve: ReturnType<typeof wardrobeHands.prepareArm> =
-    wardrobeHands.prepareArm(
-      body,
-      baseAt,
-      side,
-      inSleeve,
-      durationSeconds,
-      knots,
-    );
-  const posture = (t: number): IAutoMovieMotionHumanPosture =>
-    sleeve(carry(entry.posture, t), t);
-  for (const [t, acting, goal] of [
-    [arrival, hand, kept],
-    [arrival, side, reach.before],
-    [over, side, reach.after],
-    [finish, hand, kept],
-  ] as const)
-    wardrobeHands.verify(context, posture(t), acting, goal, wardrobeHands.MISS);
-  const time: number = finish / durationSeconds;
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    durationSeconds,
-  );
+    wardrobeHands.prepareArm(body, baseAt, side, inSleeve, end, knots);
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    return sleeve(carry(entry.posture, t), t);
+  }
+  const carries: ReturnType<typeof wardrobeHands.prepareVerify> =
+    wardrobeHands.prepareVerify(context, hand, wardrobeHands.MISS);
+  const threads: ReturnType<typeof wardrobeHands.prepareVerify> =
+    wardrobeHands.prepareVerify(context, side, wardrobeHands.MISS);
+  carries(posture(arrival), kept);
+  threads(posture(arrival), reach.before);
+  threads(posture(over), reach.after);
+  carries(posture(finish), kept);
+  const roll: ReturnType<typeof wardrobeHands.prepareRoll> =
+    wardrobeHands.prepareRoll(body, hand);
+  const worn: number = finish / end;
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end);
   return {
     ...base,
     events: [
-      { name: "sleeveReady", share: arrival / durationSeconds },
+      { name: "sleeveReady", time: arrival },
       {
         name: "sleeveOpening",
-        share: (arrival + across * reach.passage) / durationSeconds,
+        time: (arrival + across * reach.passage),
       },
-      { name: "sleeveClear", share: over / durationSeconds },
-      { name: "jacketWorn", share: time },
-      { name: "relax", share: 1 },
+      { name: "sleeveClear", time: over },
+      { name: "jacketWorn", time: finish },
+      { name: "relax", time: end },
     ],
     hands: [hand, side],
     contacts: [
       ...base.contacts,
       {
-        ...wardrobeHands.contact(params.prop, hand, 0, time),
+        ...wardrobeHands.contact(params.prop, hand, 0, worn),
         inHand: (
-          share: number,
+          ratio: number,
           grip?: IAutoMovieRigidTransform,
         ): IAutoMovieRigidTransform => {
-          const at: number = share * finish;
-          return wardrobeHands.roll(
-            body,
-            grip === undefined ? posture(at) : entry.posture,
-            hand,
-            holding(at),
-            at / arrival,
+          const t: number = ratio * finish;
+          return roll(
+            grip === undefined ? posture(t) : entry.posture,
+            holding(t),
+            t / arrival,
             grip,
           );
         },
       },
     ],
-    wears: [{ prop: params.prop, bone: "chest", from: time }],
+    wears: [{ prop: params.prop, bone: "chest", start: worn }],
     posture,
   };
+}
+
+/*
+ * The grip that brings the jacket in, stays until the jacket is worn and
+ * returns over the interval after it.
+ */
+function prepareHolding(
+  bring: Path,
+  arrival: number,
+  back: Path,
+  { start, end }: { start: number; end: number },
+): Path {
+  const returning: number = end - start;
+  return (t: number): IAutoMovieRigidTransform =>
+    t < start ? bring(t / arrival) : back((t - start) / returning);
+}
+
+/*
+ * The grip that reaches the sleeve's near end and then passes through it.
+ */
+function prepareCrossing(
+  approach: Path,
+  arrival: number,
+  pass: Path,
+  across: number,
+): Path {
+  return (t: number): IAutoMovieRigidTransform =>
+    t < arrival ? approach(t / arrival) : pass((t - arrival) / across);
+}
+
+/*
+ * The grip at a second, or at a ratio of a path.
+ */
+type Path = (t: number) => IAutoMovieRigidTransform;
+
+/*
+ * The prop a hand holds at the entry.
+ */
+function heldIn(
+  { holds }: Pick<IAutoMovieMotionHumanActionContext["entry"], "holds">,
+  side: AutoMovieHumanSide,
+): string | undefined {
+  return side === "left" ? holds.left : holds.right;
 }
 
 /*
  * Pass a free hand through a sleeve on the staged jacket in either direction.
  */
 function thread(
-  context: IAutoMovieMotionHumanActionContext<Params>,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
   side: AutoMovieHumanSide,
   reverse: boolean,
+  held: boolean,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  if (entry.holds[side] !== undefined)
+  if (heldIn(entry, side) !== undefined)
     throw wardrobeHands.refusal(
       "side",
       side,
@@ -280,18 +316,21 @@ function thread(
   // A jacket another performer holds open at this performer's collar is
   // where that hold puts it, its wear socket on the collar, so the wearer
   // threads without reading the holder, who reads the wearer (`coatPartner`).
-  const held: boolean = "held" in params && params.held === true;
+  const socket: IAutoMovieRigidTransform = wardrobeHands.frame(wear);
   const model: IAutoMovieRigidTransform = held
-    ? HumanPropFrame.parent(collar(context), wardrobeHands.frame(wear))
-    : reader.frame(context.start - 1e-6);
-  const mounted: IAutoMovieRigidTransform = HumanPropFrame.compose(
-    model,
-    wardrobeHands.frame(wear),
-  );
+    ? AutoMovieEngineRigidTransform.prepareParent(socket)(
+        wardrobeCollar(context),
+      )
+    : reader.frame(context.offset - 1e-6);
+  const mounted: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(model)(socket);
   if (!held)
     wardrobeHands.sleeveMount(
       params.prop,
-      AutoMovieEngineVector3.distance(mounted.position, collar(context).position),
+      AutoMovieEngineVector3.distance(
+        mounted.position,
+        wardrobeCollar(context).position,
+      ),
     );
   const { before, after, passage }: wardrobeSleeve.ISleeve = wardrobeSleeve(
     context,
@@ -301,11 +340,10 @@ function thread(
   );
   const first: IAutoMovieRigidTransform = reverse ? after : before;
   const last: IAutoMovieRigidTransform = reverse ? before : after;
-  const home: IAutoMovieRigidTransform = wardrobeHands.grip(
+  const home: IAutoMovieRigidTransform = wardrobeHands.prepareGrip(
     body,
-    entry.posture,
     side,
-  );
+  )(entry.posture);
   const prepare: number = wardrobeHands.duration(home, first);
   const across: number = wardrobeHands.duration(first, last);
   const finish: number = prepare + across;
@@ -314,93 +352,64 @@ function thread(
   // part in the dressing (the partner's release puts the jacket on), so it
   // returns to the arm it entered with: a free-space transfer as long as the
   // reach (the retraction that closes a reach, McNeill 1992), on the same
-  // planned course, so it comes down clear of the body instead of being
+  // planned trajectory, so it comes down clear of the body instead of being
   // blended back in joint space by the next action. A wearer dressing alone
   // keeps the threaded arm where it is for the next garment act (a zip, a
   // sleeve pulled out), which reaches on from there.
   const back: number = held ? wardrobeHands.duration(last, home) : 0;
   const end: number = total + back;
-  // A demand that leaves the arm out (`courseArmGoal`, the arm on its
-  // course) takes no goal of it (`wardrobeHands.arm`). After the hold the
-  // plan's goal is the entry grip, the course's return's end.
-  const posture: (
-    t: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ) => IAutoMovieMotionHumanPosture = (
-    t: number,
-    channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-  ): IAutoMovieMotionHumanPosture =>
-    wardrobeHands.arm(
-      body,
-      entry.posture,
-      side,
-      t > total
-        ? home
-        : t <= prepare
-          ? wardrobeHands.path(home, first, t / prepare)
-          : wardrobeHands.path(first, last, (t - prepare) / across),
-      channels,
-    );
-  wardrobeHands.verify(
-    context,
-    posture(prepare),
-    side,
-    first,
-    wardrobeHands.MISS,
+  // A demand that leaves the arm out (`trajectoryArmGoal`, the arm on its
+  // trajectory) takes no goal of it (`wardrobeHands.prepareArmGrip`). The
+  // hold's last second is the hold's own; after it the plan's goal is the
+  // entry grip, the trajectory's return's end.
+  const crossing: Path = prepareCrossing(
+    wardrobeHands.preparePath(home, first),
+    prepare,
+    wardrobeHands.preparePath(first, last),
+    across,
   );
-  wardrobeHands.verify(
-    context,
-    posture(finish),
-    side,
-    last,
-    wardrobeHands.MISS,
-  );
-  // The threading arm is laid as one course over the hand's goal
-  // (`courseArmGoal`): the planner's reach to the sleeve's near end, then
+  const place: ReturnType<typeof wardrobeHands.prepareArmGrip> =
+    wardrobeHands.prepareArmGrip(body, side);
+  const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+  function preparePosture(
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return channels !== undefined && !channels.includes(limb)
+      ? (): IAutoMovieMotionHumanPosture => entry.posture
+      : (t: number): IAutoMovieMotionHumanPosture =>
+          place(entry.posture, t > total ? home : crossing(t));
+  }
+  const posture: IAutoMovieMotionHumanActionPlan.Read = preparePosture();
+  const verify: ReturnType<typeof wardrobeHands.prepareVerify> =
+    wardrobeHands.prepareVerify(context, side, wardrobeHands.MISS);
+  verify(posture(prepare), first);
+  verify(posture(finish), last);
+  // The threading arm is laid as one trajectory over the hand's goal
+  // (`trajectoryArmGoal`): the planner's reach to the sleeve's near end, then
   // the passage read at every second with branch and swivel continuity, in
   // place of a fresh fit at each second, where two nearly tied solutions
   // let one frame turn the hand over. The checks above read the goal.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     side,
-    rest: AutoMovieMotionHumanArm.angles(entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(entry.pose),
     span: { start: 0, ready: prepare, relax: total, end },
     plan: {
-      ...AutoMovieMotionHumanBase.under(context, end),
+      ...humanBaseUnder(context, end),
       events: [
-        { name: "sleeveReady", share: prepare / end },
+        { name: "sleeveReady", time: prepare },
         {
           name: "sleeveOpening",
-          share: (prepare + across * (reverse ? 1 - passage : passage)) / end,
+          time: (prepare + across * (reverse ? 1 - passage : passage)),
         },
-        { name: "sleeveClear", share: finish / end },
-        { name: "relax", share: total / end },
+        { name: "sleeveClear", time: finish },
+        { name: "relax", time: total },
       ],
       hands: [side],
       posture,
+      preparePosture,
     },
   });
-}
-
-/*
- * The torso origin set by the wearer's actual left and right shoulders.
- */
-function collar(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, context.entry.posture.yaw);
-  const shoulder: (name: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-    name: AutoMovieHumanoidBone,
-  ): IAutoMovieVector3 =>
-    wardrobeHands.bone(context.body, context.entry.posture, name).position;
-  return {
-    position: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(shoulder("leftUpperArm"), shoulder("rightUpperArm"), 0.5),
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: -0.085, z: 0.1 }),
-    ),
-    rotation,
-  };
 }
 
 /*

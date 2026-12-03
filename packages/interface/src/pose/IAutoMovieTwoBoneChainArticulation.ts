@@ -30,7 +30,7 @@ export namespace IAutoMovieTwoBoneChainArticulation {
    * Returns `null` for a degenerate chain: a segment shorter than `1e-6`, or a
    * target within `1e-6` of the root.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Chain root's resolved rest position in world metres and rest world
      * orientation.
@@ -57,5 +57,5 @@ export namespace IAutoMovieTwoBoneChainArticulation {
      * 1e-6 falls back to reach-axis cross +Z.
      */
     bendNormal?: IAutoMovieVector3 | undefined;
-  };
+  }
 }

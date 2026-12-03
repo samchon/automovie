@@ -1,22 +1,26 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
-import { walkReach } from "../../actions/internal/walkReach";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { bendLower } from "../../everyday/internal/bendLower";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
-import { pickUpAdjustShoulder } from "./pickUpAdjustShoulder";
-import { pickUpAdjustTimed } from "./pickUpAdjustTimed";
+import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
+import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";
 
 /*
  * A stance that takes one adjustment step toward a grip its arm still misses, a
@@ -35,7 +39,7 @@ import { pickUpStepReach } from "./pickUpStepReach";
  * Parameter wrist: Where the wrist must go on the grip, world metres.
  * Parameter stance: The stance to step from.
  * Parameter lifted: Where the wrist must also come by the lift's end, world metres:
- * the step then brings the shoulder within `bendLower.REACH` of the arm of
+ * the step then brings the shoulder within `BEND_LOWER_REACH` of the arm of
  * it, the arm near and not at full extension, or else within the arm
  * (`pickUpStance`). The grip alone when absent.
  * Parameter reach: How near the shoulder must come to the wrist, metres. The arm's
@@ -55,21 +59,12 @@ export function pickUpAdjustStepped(
   reach?: number,
   accept?: Accept,
 ): pickUpPosture.IStance | null {
-  const readShoulder: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(
-      context.body,
-      new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-    );
-  const readHips: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(
-      context.body,
-      new Set<AutoMovieHumanoidBone>(["leftUpperLeg", "rightUpperLeg"]),
-    );
-  const from: IAutoMovieVector3 = pickUpAdjustShoulder(
+  const readHips: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(context.body, ["leftUpperLeg", "rightUpperLeg"]);
+  const from: IAutoMovieVector3 = preparePickUpAdjustShoulder(
     side,
-    stance.posture,
-    readShoulder,
-  );
+    prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]),
+  )(stance.posture);
   const flat: IAutoMovieVector3 = {
     x: wrist.x - from.x,
     y: 0,
@@ -82,7 +77,7 @@ export function pickUpAdjustStepped(
   const longest: number =
     (pickUpAdjust.STEP * context.body.measure.stature) / pickUpAdjust.STATURE;
   const clearance: number =
-    walk.walking(walk.FROUDE.normal).lift * context.body.measure.hipHeight;
+    walkWalking(WALK_FROUDE.normal).lift * context.body.measure.hipHeight;
 
   // A target to the side is stepped toward with the foot on its side;
   // nearer the midline either foot is tried, the reaching side's first.
@@ -105,12 +100,18 @@ export function pickUpAdjustStepped(
     lifted === undefined
       ? [[wristReach]]
       : [
-          [wristReach, [lifted, bendLower.REACH * arm]],
+          [wristReach, [lifted, BEND_LOWER_REACH * arm]],
           [wristReach, [lifted, arm]],
         ];
-  const hips: ReturnType<typeof HumanTrunk.resolve> = readHips(stance.posture);
-  const short: ReturnType<typeof walkReach.prepareShort> =
-    walkReach.prepareShort(context.body);
+  const hips: ReturnType<typeof readHips> = readHips(stance.posture);
+  const short: ReturnType<typeof prepareWalkReachShort> = prepareWalkReachShort(
+    context.body,
+  );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const timeOf: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerkTime
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
   let best: Step = null;
   for (const foot of feet) {
     const taken: Step = take(foot);
@@ -128,20 +129,16 @@ export function pickUpAdjustStepped(
     if (stance.posture.limbs[leg] === undefined) return null;
     const fixed: AutoMovieHumanSide = foot === "left" ? "right" : "left";
     const fixedLeg: Leg = `${fixed}Leg`;
+    const fixedUpperLeg: number =
+      AutoMovieEngineBoneIndex[`${fixed}UpperLeg`];
 
     // The body with its foot moved `length` along the floor, a share of it.
-    const step: (
+    function step(
       posture: IAutoMovieMotionHumanPosture,
       length: number,
-      share: number,
-      resolution?: IFK,
-    ) => IAutoMovieMotionHumanPosture = (
-      posture: IAutoMovieMotionHumanPosture,
-      length: number,
-      share: number,
-      resolution?: IFK,
-    ): IAutoMovieMotionHumanPosture => {
-      if (length <= 0 || share <= 0) return posture;
+      ratio: number,
+    ): IAutoMovieMotionHumanPosture {
+      if (length <= 0 || ratio <= 0) return posture;
       const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[leg];
       if (goal === undefined) return posture;
 
@@ -151,18 +148,18 @@ export function pickUpAdjustStepped(
         1,
         Math.max(
           0,
-          (pickUpAdjustTimed(share) - pickUpAdjust.STEPPING[0]) /
+          (timeOf(ratio) - pickUpAdjust.STEPPING[0]) /
             (pickUpAdjust.STEPPING[1] - pickUpAdjust.STEPPING[0]),
         ),
       );
-      const moved: number = length * AutoMovieEngineMotionSampling.minimumJerkShare(u);
+      const moved: number = length * share(u);
       const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         posture.root,
-        AutoMovieEngineVector3.scale(toward, (length * share) / 2),
+        AutoMovieEngineVector3.scale(toward, (length * ratio) / 2),
       );
 
       // The pelvis comes down as far as either planted leg asks to reach
-      // its foot, as a walk's does (`walkReach.short`).
+      // its foot, as a walk's does (`walkReachShort.short`).
       const ankle: Ankle = posture.limbs[fixedLeg];
       const drop: number =
         ankle === undefined
@@ -170,58 +167,70 @@ export function pickUpAdjustStepped(
           : Math.max(
               0,
               short(
-                readHips({ ...posture, root: shifted }, resolution).get(
-                  `${fixed}UpperLeg`,
-                )!.worldPosition,
+                readHips({ ...posture, root: shifted })[fixedUpperLeg]!
+                  .worldPosition,
                 ankle.point,
               ),
             );
+      const stepped: IAutoMovieHumanLimbGoal = {
+        ...goal,
+        point: {
+          x: goal.point.x + toward.x * moved,
+          y: goal.point.y + clearance * Math.sin(Math.PI * u),
+          z: goal.point.z + toward.z * moved,
+        },
+      };
       return {
         ...posture,
         root: { ...shifted, y: shifted.y - drop },
-        limbs: {
-          ...posture.limbs,
-          [leg]: {
-            ...goal,
-            point: {
-              x: goal.point.x + toward.x * moved,
-              y: goal.point.y + clearance * Math.sin(Math.PI * u),
-              z: goal.point.z + toward.z * moved,
-            },
-          },
-        },
+        limbs:
+          foot === "left"
+            ? { ...posture.limbs, leftLeg: stepped }
+            : { ...posture.limbs, rightLeg: stepped },
       };
-    };
+    }
 
     // How far past its reach the furthest place lies, metres.
     const ankle: Ankle = stance.posture.limbs[fixedLeg];
-    const hip: IAutoMovieVector3 = hips.get(`${fixed}UpperLeg`)!.worldPosition;
-    const dropAt: (length: number) => number = (length: number): number =>
-      ankle === undefined || length <= 0
+    const hip: IAutoMovieVector3 = hips[fixedUpperLeg]!.worldPosition;
+    function dropAt(length: number): number {
+      return ankle === undefined || length <= 0
         ? 0
         : Math.max(
             0,
-            short(AutoMovieEngineVector3.addScaled(hip, toward, length / 2), ankle.point),
+            short(
+              AutoMovieEngineVector3.addScaled(hip, toward, length / 2),
+              ankle.point,
+            ),
           );
-    const gap: (
+    }
+    function gap(
       places: readonly pickUpStepReach.IReach[],
       length: number,
-    ) => number = (
-      places: readonly pickUpStepReach.IReach[],
-      length: number,
-    ): number => {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(from, toward, length / 2);
+    ): number {
+      const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        from,
+        toward,
+        length / 2,
+      );
       at.y -= dropAt(length);
       return Math.max(
         ...places.map(
           ([place, limit]: pickUpStepReach.IReach): number =>
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(place, at)) - limit,
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(place, at),
+            ) - limit,
         ),
       );
-    };
-    let length: Travel = null;
+    }
+    let length: pickUpStepReach.Distance = null;
     for (const places of reaches) {
-      const direct: Travel = pickUpStepReach(from, toward, places, longest);
+      const direct: pickUpStepReach.Distance = pickUpStepReach(
+        from,
+        toward,
+        places,
+        longest,
+      );
       if (direct !== null && dropAt(direct) === 0) {
         length = direct;
         break;
@@ -262,23 +271,16 @@ export function pickUpAdjustStepped(
       stance: {
         posture: step(stance.posture, travel, 1),
         at: (
-          s: number,
-          resolution?: IFK,
-          projection?: IROM,
+          ratio: number,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture =>
-          step(stance.at(s, resolution, projection), travel, s, resolution),
+          step(stance.at(ratio, projection), travel, ratio),
         lower: (
           posture: IAutoMovieMotionHumanPosture,
-          s: number,
-          resolution?: IFK,
-          projection?: IROM,
+          ratio: number,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture =>
-          step(
-            stance.lower(posture, s, resolution, projection),
-            travel,
-            s,
-            resolution,
-          ),
+          step(stance.lower(posture, ratio, projection), travel, ratio),
         step: {
           side: foot,
           off: pickUpAdjust.STEPPING[0],
@@ -310,11 +312,6 @@ interface IStep {
 type Step = IStep | null;
 
 /*
- * The least foot travel, if its reach intersects the permitted course.
- */
-type Travel = pickUpStepReach.Distance;
-
-/*
  * The opposite ankle is absent when the entry has no placement for it.
  */
 type Ankle = IAutoMovieHumanLimbGoal | undefined;
@@ -328,10 +325,3 @@ type Accept = (posture: IAutoMovieMotionHumanPosture) => boolean;
  * A leg goal addressed by the side of its support.
  */
 type Leg = `${AutoMovieHumanSide}Leg`;
-
-/*
- * Same-person exact FK loan borrowed by an actual adjusted stance invocation.
- */
-type IFK = Parameters<pickUpPosture.IStance["at"]>[1];
-
-type IROM = Parameters<pickUpPosture.IStance["at"]>[2];

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 /*
- * Default position/facing tolerance to0.05m/5deg and admit finite nonnegative
+ * Default position/facing tolerance to0.05m/5deg and admit nonnegative
  * values, with facing<=180.
  */
 export function readContinuityTolerances(
@@ -21,14 +21,14 @@ export function readContinuityTolerances(
     collector.push(
       "range",
       `${root}.positionTolerance`,
-      "a finite position tolerance >= 0 metres",
+      "a position tolerance >= 0 metres",
       position,
     );
   if (badFacing)
     collector.push(
       "range",
       `${root}.facingToleranceDeg`,
-      "a finite facing tolerance in [0, 180] degrees",
+      "a facing tolerance in [0, 180] degrees",
       facingDeg,
     );
   if (badPos || badFacing) return null;

@@ -1,10 +1,10 @@
 import {
   AutoMovieEngineEnvelope,
-  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
   AutoMovieEngineNaturalSpline,
+  AutoMovieEngineViewAxis,
   AutoMovieEngineViewAxisJet,
-  AutoMovieEngineViewAxis as AutoMovieViewAxis,
-  AutoMovieEngineViewLoft as AutoMovieViewLoft,
+  AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
@@ -32,7 +32,7 @@ import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
  * A conic family as it is authored, and its generation through the engine's
  * view loft.
  *
- * A family is one part's tape wall: along a jointed course every section is an
+ * A family is one part's tape wall: along a jointed path every section is an
  * `AutoMovieHumanConicSection` whose fields are natural cubics through their
  * values at a few shared station knots. A declared curvature match adjusts
  * the two conics at one anchor. Reliefs carry what lies inside the tape wall.
@@ -159,17 +159,11 @@ export namespace AutoMovieHumanConicLoft {
   };
 
   /**
-   * Maximum mean distance between adjacent phases at the widest section, in
-   * millimetres. Use the body pitch and retain the minimum angular resolution.
-   */
-  const PHASE_MM: number = AutoMovieHumanLoftStations.BODY_PITCH_MM;
-
-  /**
-   * The part's course as the engine reads it, its chart turned by the part's
+   * The part's path as the engine reads it, its chart turned by the part's
    * roll and its origin on the part's origin line.
    *
    * The origin line is applied last, in the rolled chart the section values are
-   * written in. Absent, or with every shift zero, the result is the course's
+   * written in. Absent, or with every shift zero, the result is the path's
    * own axis object, so a family without a line reads exactly as before the
    * line existed.
    */
@@ -190,12 +184,12 @@ export namespace AutoMovieHumanConicLoft {
     )
       return base;
     if (family.knots === undefined)
-      throw new Error("course: an origin line needs the family's knots");
+      throw new Error("path: an origin line needs the family's knots");
     return AutoMovieHumanConicRecentre.axis(base, family.knots, line);
   }
 
   /**
-   * The course through the centres with its chart turned by the roll: the line
+   * The path through the centres with its chart turned by the roll: the line
    * the origin line is measured from.
    */
   function carried(
@@ -205,8 +199,8 @@ export namespace AutoMovieHumanConicLoft {
     >,
   ): IAutoMovieViewAxis.IAxis {
     const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis> =
-      AutoMovieViewAxis.jointed(family.centres, family.halves, family.up);
-    if (!madeResult.success) throw new Error("course: " + madeResult.reason);
+      AutoMovieEngineViewAxis.jointed(family.centres, family.halves, family.up);
+    if (!madeResult.success) throw new Error("path: " + madeResult.reason);
     const made: IAutoMovieViewAxis.IAxis = madeResult.value;
     if (family.roll === undefined) return made;
     const base: IAutoMovieViewAxis.IAxis = made;
@@ -379,13 +373,14 @@ export namespace AutoMovieHumanConicLoft {
     const resolveSection = AutoMovieHumanConicSection.prepare(family.layout);
     const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
       family.curvatureMatch;
+    const smoother = AutoMovieEngineEnvelope.prepareSmoother();
     function resolve(s: number): IAutoMovieHumanConicSection.IChain {
       const chain: IAutoMovieHumanConicSection.IChain = resolveSection(read(s));
       if (match === undefined) return chain;
       const [start, enter, leave, end] = match.stations;
       const share: number =
-        AutoMovieEngineEnvelope.smoother((s - start) / (enter - start)) *
-        AutoMovieEngineEnvelope.smoother((end - s) / (end - leave));
+        smoother((s - start) / (enter - start)) *
+        smoother((end - s) / (end - leave));
       if (share === 0) return chain;
       const { anchor } = match;
       const shoulders: number[] = chain.input.shoulders;
@@ -758,8 +753,10 @@ export namespace AutoMovieHumanConicLoft {
       48,
       8 *
         Math.ceil(
-          Math.max(girth / (family.pitch ?? PHASE_MM), (2 * Math.PI) / finest) /
-            8,
+          Math.max(
+            girth / (family.pitch ?? AutoMovieHumanLoftStations.BODY_PITCH_MM),
+            (2 * Math.PI) / finest,
+          ) / 8,
         ),
     );
   }
@@ -791,7 +788,7 @@ export namespace AutoMovieHumanConicLoft {
     // Phases spaced by turn: read on the part's own lofted chain, whose phase is its sections' B-spline parameter, not their conics' polar
     // angle. Read on the conics, the phases of a flat section 40 by 5 mm clustered where its conics turn and its rings still turned by
     // 0.46 rad between two of them, against 0.1 asked.
-    const loft: IAutoMovieViewLoft.IResult = AutoMovieViewLoft.create(made);
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieEngineViewLoft.create(made);
     if (loft.chain === null) return made;
     const finest: number = Math.min(
       family.phase ?? Infinity,
@@ -803,7 +800,7 @@ export namespace AutoMovieHumanConicLoft {
     const phases: number[] = spaced(
       loft.chain,
       stations,
-      family.pitch ?? PHASE_MM,
+      family.pitch ?? AutoMovieHumanLoftStations.BODY_PITCH_MM,
       family.turn,
       finest,
     );
@@ -836,21 +833,22 @@ export namespace AutoMovieHumanConicLoft {
     turn: number,
     finest: number,
   ): number[] {
-    const M: number = SPACING_SAMPLES;
-    const step: number = (2 * Math.PI) / M;
-    const density: number[] = new Array<number>(M).fill(step / finest);
+    const step: number = (2 * Math.PI) / SPACING_SAMPLES;
+    const density: number[] = new Array<number>(SPACING_SAMPLES).fill(
+      step / finest,
+    );
     function unit(a: readonly number[], b: readonly number[]): number[] {
       const d: number[] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
       const l: number = Math.hypot(d[0]!, d[1]!, d[2]!);
       return d.map((x: number): number => x / l);
     }
     for (const s of stations) {
-      const at: (t: number) => number[] = AutoMovieEngineLoftChain.sampler(
+      const at: (t: number) => number[] = AutoMovieEngineLoftPoint.sampler(
         chain,
         s,
       );
       const ring: number[][] = Array.from(
-        { length: M },
+        { length: SPACING_SAMPLES },
         (_: unknown, j: number): number[] => at(j * step),
       );
       if (
@@ -862,8 +860,8 @@ export namespace AutoMovieHumanConicLoft {
       // Over the step from sample j to j + 1: its chord, and the larger of the turns at its two ends.
       const turns: number[] = ring.map((b: number[], j: number): number => {
         const [u, w]: number[][] = [
-          unit(ring[(j + M - 1) % M]!, b),
-          unit(b, ring[(j + 1) % M]!),
+          unit(ring[(j + SPACING_SAMPLES - 1) % SPACING_SAMPLES]!, b),
+          unit(b, ring[(j + 1) % SPACING_SAMPLES]!),
         ];
         return Math.acos(
           Math.max(
@@ -872,8 +870,8 @@ export namespace AutoMovieHumanConicLoft {
           ),
         );
       });
-      for (let j: number = 0; j < M; ++j) {
-        const [b, c]: number[][] = [ring[j]!, ring[(j + 1) % M]!];
+      for (let j: number = 0; j < SPACING_SAMPLES; ++j) {
+        const [b, c]: number[][] = [ring[j]!, ring[(j + 1) % SPACING_SAMPLES]!];
         const chord: number = Math.hypot(
           c[0]! - b[0]!,
           c[1]! - b[1]!,
@@ -882,7 +880,7 @@ export namespace AutoMovieHumanConicLoft {
         density[j] = Math.max(
           density[j]!,
           chord / pitch,
-          Math.max(turns[j]!, turns[(j + 1) % M]!) / turn,
+          Math.max(turns[j]!, turns[(j + 1) % SPACING_SAMPLES]!) / turn,
         );
       }
     }
@@ -893,7 +891,11 @@ export namespace AutoMovieHumanConicLoft {
     const count: number = Math.max(48, 8 * Math.ceil(total / 8));
     const phases: number[] = [];
     let below: number = 0;
-    for (let j: number = 0, k: number = 0; j < M && k < count; ++j) {
+    for (
+      let j: number = 0, k: number = 0;
+      j < SPACING_SAMPLES && k < count;
+      ++j
+    ) {
       // The phases whose share of the integral falls in this step, read linearly within it.
       while (k < count && (total * k) / count <= below + density[j]! + 1e-12) {
         phases.push((j + ((total * k) / count - below) / density[j]!) * step);
@@ -907,8 +909,8 @@ export namespace AutoMovieHumanConicLoft {
   /**
    * The family's twin across the median plane `z = 0`, as a family of its own.
    *
-   * The course and the chart seed are reflected, and the roll negated. A
-   * course's chart is `v = u x t`, so the reflected course charts the reflected
+   * The path and the chart seed are reflected, and the roll negated. A
+   * path's chart is `v = u x t`, so the reflected path charts the reflected
    * section with `v` negated, which also reverses its travel: the twin's
    * anchors are the original's in reverse order from the first, each extreme
    * with its `v` negated, and the arc after the twin's anchor `j` is the
@@ -1039,7 +1041,7 @@ export namespace AutoMovieHumanConicLoft {
     function flip(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       return [v[0], v[1], -v[2]];
     }
-    const least: IAutoMovieHumanConicSection.Least | undefined =
+    const least: IAutoMovieHumanConicSection.ILeast | undefined =
       admitHumanConicLeast(family.layout.least);
     return {
       name,
@@ -1177,7 +1179,7 @@ export namespace AutoMovieHumanConicLoft {
     family: IAutoMovieHumanConicLoft.IFamily,
     stations: number[],
   ): IAutoMovieViewLoft.IResult {
-    return AutoMovieViewLoft.create(part(family, stations));
+    return AutoMovieEngineViewLoft.create(part(family, stations));
   }
 
   /*

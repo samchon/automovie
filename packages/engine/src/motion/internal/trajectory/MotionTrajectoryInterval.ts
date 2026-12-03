@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 
 /*
@@ -5,55 +6,38 @@ import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
  * Parameter t0: The held left endpoint, seconds.
  * Parameter t1: The held right endpoint, seconds.
  * Parameter steps: Completed forward steps, sorted by their actual start times.
- * Returns: An integration-free reader of raw requested seconds. A held right
- * end or NaN returns undefined; other reads lend one mutable location for
- * synchronous use. Both consumers immediately read its step/share and never
- * retain it in public output.
+ * Returns: An integration-free reader of `t` seconds. A held right
+ * end or NaN returns undefined.
  */
-export function MotionTrajectoryInterval(
+export function prepareMotionTrajectoryInterval(
   t0: number,
   t1: number,
   steps: readonly MotionTrajectoryRead.IDenseStep[],
-): (time: number) =>
-  | {
-      /*
-       * The internally borrowed accepted step.
-       */
-      step: MotionTrajectoryRead.IDenseStep;
-      /*
-       * The requested time's dimensionless share of that step.
-       */
-      u: number;
-    }
-  | undefined {
-  let previous: number | undefined;
-  let entered: boolean = false;
-  let value: { step: MotionTrajectoryRead.IDenseStep; u: number } | undefined;
-  let location: typeof value;
-  return (time: number): typeof value => {
-    if (entered && Object.is(time, previous)) return value;
-    let located: typeof value = undefined;
-    if (time < t1) {
-      const at: number = Math.max(t0, time);
-      let lo: number = 0;
-      let hi: number = steps.length - 1;
-      while (lo < hi) {
-        const mid: number = (lo + hi + 1) >> 1;
-        if (steps[mid]!.t <= at) lo = mid;
-        else hi = mid - 1;
-      }
-      const step: MotionTrajectoryRead.IDenseStep = steps[lo]!;
-      const u: number = (at - step.t) / step.h;
-      if (location === undefined) location = { step, u };
-      else {
-        location.step = step;
-        location.u = u;
-      }
-      located = location;
-    }
-    value = located;
-    previous = time;
-    entered = true;
-    return value;
+): (t: number) => IMotionTrajectoryIntervalResult | undefined {
+  // A segment per step: the last key is only its end.
+  const locate: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      steps.length + 1,
+      (index: number): number => steps[index]!.time,
+      "next",
+    );
+  return (t: number): IMotionTrajectoryIntervalResult | undefined => {
+    if (!(t < t1)) return undefined;
+    const held: number = Math.max(t0, t);
+    const index: number = locate(held);
+    const step: MotionTrajectoryRead.IDenseStep = steps[index]!;
+    return { index, u: (held - step.time) / step.h };
   };
 }
+
+export interface IMotionTrajectoryIntervalResult {
+  /*
+   * The index of the accepted step.
+   */
+  index: number;
+  /*
+   * The requested time inside that step, from 0 at its start to 1 at its end.
+   */
+  u: number;
+}
+

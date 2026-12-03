@@ -53,6 +53,10 @@ const FIRST_ORDER: number = 1e-4;
  *    about 0.48 mm, within the fit's 1 mm tolerance, so returning it is cheaper
  *    than the fit already accepts and the seed returns fully to authored. Red:
  *    a rank cutoff keeps it because its singular value is large.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains carrying earlier task-space correction while restoring authored motion in the null space and within the fit tolerance.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds warm seeds with a redundant leg's zig-zag, a mixed hip correction, a nonredundant fit and a sub-tolerance previous displacement.
+ * @evidence contracts/development/testing.md#independent-expectations An independent cross product constructs the endpoint Jacobian's null direction. The 1 mm budget preserves significant task correction but lets a 0.48 mm displacement return to authored.
  */
 export function test_engine_physics_warm_physical_support_targets(): void {
   const profile: P = PhysicalModelFixtures.quadrupod();
@@ -197,7 +201,9 @@ export function test_engine_physics_warm_physical_support_targets(): void {
   function endpoint(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieRigidTransform["position"] {
-    return AutoMovieEnginePhysics.physicalSupportPoint(poses[limb.bone]!, limb.localPoint);
+    return AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+      poses[limb.bone]!,
+    );
   }
 
   /** Run the warm seed with identical current and preceding authored poses. */
@@ -205,18 +211,18 @@ export function test_engine_physics_warm_physical_support_targets(): void {
     previous: Readonly<Record<string, IAutoMovieRigidTransform>>,
     selected: readonly string[],
   ): Record<string, IAutoMovieRigidTransform> {
-    return AutoMovieEnginePhysics.warmPhysicalSupportTargets({
-      order: profile.segments,
-      joints,
-      descendants,
-      selected: new Set(selected),
-      targets: authored,
-      before: authored,
-      previous,
-      pattern,
-      planted: new Set(),
-      tolerance: WARM,
+    const ordered = profile.segments.flatMap(({ bone }) => {
+      const joint = joints.get(bone);
+      return joint ? [joint] : [];
     });
+    return AutoMovieEnginePhysics.prepareWarmPhysicalSupportTargets({
+      joints: ordered,
+      descendants: ordered.map((joint) => descendants.get(joint.child)!),
+      selected,
+      pattern,
+      planted: [],
+      tolerance: WARM,
+    })({ targets: authored, before: authored, previous });
   }
 
   /**
@@ -226,14 +232,15 @@ export function test_engine_physics_warm_physical_support_targets(): void {
   function pose(
     angles: Readonly<Record<string, number>>,
   ): Record<string, IAutoMovieRigidTransform> {
-    const result: Record<string, IAutoMovieRigidTransform> =
+    let result: Record<string, IAutoMovieRigidTransform> =
       structuredClone(authored);
     for (const bone of chain)
       if (angles[bone] !== undefined)
-        AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
-          result,
+        result = AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
           joints.get(bone)!,
           descendants.get(bone)!,
+        )(
+          result,
           AutoMovieEngineQuaternion.normalize({
             x: Math.tan(angles[bone]! / 2),
             y: 0,

@@ -4,11 +4,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieEngineSplineCurve` is a closed planar uniform periodic cubic B-spline of
- * N control points, coefficients [x_0..x_{N-1}, z_0..z_{N-1}], phase t mapped
- * to u = N t / 2 pi: `evaluate` and `jet` read it with phase derivatives,
- * `interpolate` finds the controls through N points at phases 2 pi m / N, and
- * `project` fits samples by least squares, optionally penalized.
+ * `AutoMovieEngineSplineCurve` is a closed planar uniform periodic cubic
+ * B-spline of N control points, coefficients [x_0..x_{N-1}, z_0..z_{N-1}],
+ * phase t mapped to u = N t / 2 pi: `evaluate` and `jet` read it with phase
+ * derivatives, `interpolate` finds the controls through N points at phases 2 pi
+ * m / N, and `project` fits samples by least squares, optionally penalized.
  *
  * Fixture: N = 8 points of the ellipse (3 cos, 2 sin) at its knot phases.
  *
@@ -24,6 +24,10 @@ import { throwsError } from "../../internal/throwsError";
  *    wave of 3 cycles fitted with cutoff 3 keeps exactly half the unpenalized
  *    controls; 30 samples are refused.
  * 5. `width` is N.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names periodic interpolation, phase derivatives, recovered controls, independent smoothing and inadmissible sample count.
+ * @evidence contracts/development/testing.md#behavioral-verification Interpolates eight ellipse samples, reads and differentiates the spline at known phases, and projects fixed sample sets under several penalties.
+ * @evidence contracts/development/testing.md#independent-expectations The periodic cubic knot stencil is (1,4,1)/6. Central differences supply derivative references. A pure retained harmonic at the cutoff has half the unpenalized controls under the documented rule.
  */
 export function test_engine_geometry_spline_curve(): void {
   const N: number = 8;
@@ -35,8 +39,9 @@ export function test_engine_geometry_spline_curve(): void {
     ],
   );
   const c: number[] = AutoMovieEngineSplineCurve.interpolate(points);
-  const near = (a: number, b: number, e: number): boolean =>
-    Math.abs(a - b) <= e;
+  function near(a: number, b: number, e: number): boolean {
+    return Math.abs(a - b) <= e;
+  }
 
   // 1.
   const knot = AutoMovieEngineSplineCurve.evaluate(c, N, (2 * Math.PI * 3) / N);
@@ -50,7 +55,11 @@ export function test_engine_geometry_spline_curve(): void {
   TestValidator.predicate(
     "interpolate",
     points.every((p: [number, number], m: number): boolean => {
-      const v = AutoMovieEngineSplineCurve.evaluate(c, N, (2 * Math.PI * m) / N);
+      const v = AutoMovieEngineSplineCurve.evaluate(
+        c,
+        N,
+        (2 * Math.PI * m) / N,
+      );
       return near(v[0], p[0], 1e-9) && near(v[1], p[1], 1e-9);
     }),
   );
@@ -94,7 +103,11 @@ export function test_engine_geometry_spline_curve(): void {
   const samples: [number, number][] = Array.from(
     { length: 32 },
     (_: unknown, m: number): [number, number] => {
-      const v = AutoMovieEngineSplineCurve.evaluate(c, N, (2 * Math.PI * m) / 32);
+      const v = AutoMovieEngineSplineCurve.evaluate(
+        c,
+        N,
+        (2 * Math.PI * m) / 32,
+      );
       return [v[0], v[1]];
     },
   );
@@ -130,7 +143,8 @@ export function test_engine_geometry_spline_curve(): void {
   TestValidator.predicate(
     "multiple",
     throwsError(
-      (): unknown => AutoMovieEngineSplineCurve.project(samples.slice(0, 30), N),
+      (): unknown =>
+        AutoMovieEngineSplineCurve.project(samples.slice(0, 30), N),
       "not a multiple of 8",
     ),
   );

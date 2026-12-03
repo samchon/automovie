@@ -1,2 +1,2 @@
 /** Constraint relaxation sweeps one step may cost. */
-export const AutoMovieEngineSoftMaxIterations = 64;
+export const AutoMovieEngineSoftMaxIterations: number = 64;

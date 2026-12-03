@@ -40,8 +40,8 @@ export namespace AutoMovieEngineSolidBlend {
     w: number,
   ): IAutoMovieBlendCrossJet {
     const h: number[][] = basis(w);
-    const at = (k: number): AutoMovieVector3Tuple =>
-      combine([
+    function at(k: number): AutoMovieVector3Tuple {
+      return AutoMovieEngineSolidVector.combine([
         [h[k]![0]!, start.point],
         [h[k]![1]!, start.first],
         [h[k]![2]!, start.second],
@@ -49,6 +49,7 @@ export namespace AutoMovieEngineSolidBlend {
         [h[k]![4]!, end.first],
         [h[k]![5]!, end.point],
       ]);
+    }
     return { point: at(0), first: at(1), second: at(2) };
   }
 
@@ -94,4 +95,3 @@ export namespace AutoMovieEngineSolidBlend {
   }
 }
 
-const { combine } = AutoMovieEngineSolidVector;

@@ -2,13 +2,13 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
-import { isFloat32Point } from "../isFloat32Point";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
+import type { collectCollisionParts } from "./collectCollisionParts";
 
 /*
- * Read the drawn triangle list of a resident geometry from its current buffers.
- * Parameter geometry: The drawn geometry.
- * Returns: Its drawn triangles, rest bounds and closure, or null when the
- * buffers or draw range cannot be read.
+ * Read the drawn triangles, local bounds and closure of the current geometry.
+ * A producer binding reuses the latest reading until its buffers, versions
+ * or draw range change.
  */
 export function readCollisionTopology(
   geometry: THREE.BufferGeometry,
@@ -17,9 +17,74 @@ export function readCollisionTopology(
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute
     | undefined = geometry.getAttribute("position");
-  return positions === undefined
-    ? null
-    : extract(positions, geometry.getIndex(), geometry);
+  if (positions === undefined) return null;
+  const index: THREE.BufferAttribute | null = geometry.getIndex();
+  const interleaved: THREE.InterleavedBufferAttribute | undefined =
+    AutoMovieRenderThreeKind.isInterleavedBufferAttribute(positions)
+      ? positions
+      : undefined;
+  const input: ITopologyInput = {
+    positions,
+    positionArray: positions.array,
+    positionsVersion:
+      interleaved?.data.version ?? (positions as THREE.BufferAttribute).version,
+    positionStride: interleaved?.data.stride,
+    positionOffset: interleaved?.offset,
+    positionCount: positions.count,
+    positionItemSize: positions.itemSize,
+    positionNormalized: positions.normalized,
+    index,
+    indexArray: index?.array,
+    indexVersion: index?.version,
+    indexCount: index?.count,
+    indexItemSize: index?.itemSize,
+    indexNormalized: index?.normalized,
+    start: geometry.drawRange.start,
+    count: geometry.drawRange.count,
+  };
+  const bound: IBoundGeometry = geometry;
+  const read: IReadTopology | undefined = bound[TOPOLOGY];
+  return read === undefined ? extract(input) : read(input);
+}
+
+/*
+ * The buffers, versions and draw range a topology reading was taken from.
+ */
+interface ITopologyInput {
+  readonly positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+  readonly positionArray: ArrayLike<number>;
+  readonly positionsVersion: number;
+  readonly positionStride: number | undefined;
+  readonly positionOffset: number | undefined;
+  readonly positionCount: number;
+  readonly positionItemSize: number;
+  readonly positionNormalized: boolean;
+  readonly index: THREE.BufferAttribute | null;
+  readonly indexArray: ArrayLike<number> | undefined;
+  readonly indexVersion: number | undefined;
+  readonly indexCount: number | undefined;
+  readonly indexItemSize: number | undefined;
+  readonly indexNormalized: boolean | undefined;
+  readonly start: number;
+  readonly count: number;
+}
+
+/*
+ * A bound geometry's latest topology reading and its source revision.
+ */
+interface IPreparedTopology {
+  readonly input: ITopologyInput;
+  readonly topology: readCollisionTopology.ITopology | null;
+}
+
+const TOPOLOGY: unique symbol = Symbol("automovieCollisionTopology");
+
+type IReadTopology = (
+  input: ITopologyInput,
+) => readCollisionTopology.ITopology | null;
+
+interface IBoundGeometry extends THREE.BufferGeometry {
+  readonly [TOPOLOGY]?: IReadTopology;
 }
 
 /*
@@ -27,6 +92,38 @@ export function readCollisionTopology(
  * collision source.
  */
 export namespace readCollisionTopology {
+  /* Attach a stock geometry's reader without extracting triangles until used. */
+  export function bindGeometry(geometry: IBoundGeometry): void {
+    if (geometry[TOPOLOGY] !== undefined || !Object.isExtensible(geometry))
+      return;
+    let current: IPreparedTopology | undefined;
+    const read: IReadTopology = (input: ITopologyInput): ITopology | null => {
+      const before: ITopologyInput | undefined = current?.input;
+      if (
+        before === undefined ||
+        before.positions !== input.positions ||
+        before.positionArray !== input.positionArray ||
+        before.positionsVersion !== input.positionsVersion ||
+        before.positionStride !== input.positionStride ||
+        before.positionOffset !== input.positionOffset ||
+        before.positionCount !== input.positionCount ||
+        before.positionItemSize !== input.positionItemSize ||
+        before.positionNormalized !== input.positionNormalized ||
+        before.index !== input.index ||
+        before.indexArray !== input.indexArray ||
+        before.indexVersion !== input.indexVersion ||
+        before.indexCount !== input.indexCount ||
+        before.indexItemSize !== input.indexItemSize ||
+        before.indexNormalized !== input.indexNormalized ||
+        before.start !== input.start ||
+        before.count !== input.count
+      )
+        current = { input, topology: extract(input) };
+      return current!.topology;
+    };
+    Object.defineProperty(geometry, TOPOLOGY, { value: read });
+  }
+
   /*
    * The drawn triangle list of one geometry in its own space.
    */
@@ -66,23 +163,25 @@ export namespace readCollisionTopology {
    * Returns: A memoized reader of the posed surface.
    */
   export function lazySurface(
-    budget: { posedVertices: number },
+    budget: ILazySurfaceBudget,
     topology: ITopology,
     pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
     error: number = 0,
     labels?: (vertex: number) => string | undefined,
   ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-    let result:
-      | AutoMovieRenderInspectionGeometry.ISurface
-      | null
-      | "budget"
-      | undefined;
-    return (): AutoMovieRenderInspectionGeometry.ISurface | null | "budget" => {
+    let result: collectCollisionParts.ISurfaceRead | undefined;
+    return (): collectCollisionParts.ISurfaceRead => {
       if (result !== undefined) return result;
       const count: number = topology.positions.count;
-      if (count > budget.posedVertices) return (result = "budget");
+      if (count > budget.posedVertices)
+        return (result = { success: false, type: "budget" });
       budget.posedVertices -= count;
-      result = poseSurface(topology, pose, error, labels);
+      const surface: AutoMovieRenderInspectionGeometry.ISurface | null =
+        poseSurface(topology, pose, error, labels);
+      result =
+        surface === null
+          ? { success: false, type: "incomplete" }
+          : { success: true, surface };
       return result;
     };
   }
@@ -91,36 +190,36 @@ export namespace readCollisionTopology {
    * Enclose an affinely placed local box by its eight transformed corners.
    * Parameter local: A box in the matrix's source space.
    * Parameter matrix: The placement.
-   * Returns: The world box, or null when the placement or result is not finite.
+   * Returns: The world box.
    */
   export function worldBox(
     local: THREE.Box3,
     matrix: THREE.Matrix4,
-  ): IAutoMovieSubjectBox | null {
+  ): IAutoMovieSubjectBox {
     const box: THREE.Box3 = local.clone().applyMatrix4(matrix);
-    if (!isFloat32Point(box.min) || !isFloat32Point(box.max))
-      return null;
     return {
       min: { x: box.min.x, y: box.min.y, z: box.min.z },
       max: { x: box.max.x, y: box.max.y, z: box.max.z },
     };
+  }
+
+  /** The `budget` argument of `lazySurface`. */
+  export interface ILazySurfaceBudget {
+    posedVertices: number;
   }
 }
 
 /*
  * Read the drawn triangles of a resident geometry inside its draw range.
  */
-function extract(
-  positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
-  index: THREE.BufferAttribute | null,
-  geometry: THREE.BufferGeometry,
-): readCollisionTopology.ITopology | null {
+function extract(input: ITopologyInput): readCollisionTopology.ITopology | null {
+  const { positions, index }: ITopologyInput = input;
   if (positions.itemSize !== 3 || positions.normalized || positions.count <= 0)
     return null;
   const total: number = index?.count ?? positions.count;
-  const start: number = Math.max(0, geometry.drawRange.start);
-  const end: number = Math.min(total, start + geometry.drawRange.count);
-  if (!(end > start) || (end - start) % 3 !== 0 || start % 3 !== 0) return null;
+  const start: number = Math.max(0, input.start);
+  const end: number = Math.min(total, start + input.count);
+  if (end <= start || (end - start) % 3 !== 0 || start % 3 !== 0) return null;
   const triangles: Uint32Array = new Uint32Array(end - start);
   for (let i: number = start; i < end; ++i)
     triangles[i - start] = index?.getX(i) ?? i;

@@ -4,11 +4,10 @@ import {
   AutoMovieEngineMotionAirborneRotation,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -76,6 +75,10 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
  * 8. A rigid body of moments (1, 2, 3) with momentum 0.01 rad off the intermediate
  *    axis flips past 90 degrees before 2 ln(4 / eps) / lambda, returns within
  *    20 degrees and keeps its world momentum within 1e-3 (Yeadon 1993 Part I).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names constant and shape-dependent inertia, relative spin, fixed and adaptive stepping, conserved momentum, sensitivities, and intermediate-axis instability.
+ * @evidence contracts/development/testing.md#behavioral-verification Feeds synthetic inertia and momentum histories to the airborne integrator and reads orientation, angular rate, spin sensitivities, and conservation. It also tracks history reads after completion and compares fixed and adaptive playback across equivalent inertia frames.
+ * @evidence contracts/development/testing.md#independent-expectations The gyrostat admits Rx(0.01t)Ry(t), and its body rate restores 0.01 X world momentum. Isotropic and principal-axis cases follow rate L/I with analytic sensitivity and inverse inertia scaling. The tuck checks inverse-inertia speedup. The intermediate-axis case uses the instability bound and conservation limits described above.
  */
 export function test_engine_motion_integrate_airborne_rotation(): void {
   const spin: IAutoMovieIntegrateAirborneRotation.IInstant = {
@@ -87,13 +90,13 @@ export function test_engine_motion_integrate_airborne_rotation(): void {
   };
   let reads: number = 0;
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-    AutoMovieEngineMotionAirborneRotation.integrate({
+    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
       history: (): IAutoMovieIntegrateAirborneRotation.IInstant => {
         ++reads;
         return spin;
       },
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       q0: IDENTITY,
       momentum: { x: 0.01, y: 0, z: 0 },
       h: 0.25,
@@ -143,11 +146,11 @@ export function test_engine_motion_integrate_airborne_rotation(): void {
   );
   TestValidator.predicate("gyrostat body rates", rates);
   TestValidator.predicate("gyrostat world momentum", momentum);
-  const needed: IAutoMovieVector3 = AutoMovieEngineMotionAirborneRotation.rate(spin, {
+  const needed: IAutoMovieVector3 = AutoMovieEngineMotionAirborneRotation.prepareRate({
     x: 0.01,
     y: 0.002,
     z: 0,
-  });
+  })(spin);
   TestValidator.predicate(
     "the rate that the cancellation needs",
     nclose(needed.x, 0.01, ROUNDING) &&
@@ -164,62 +167,45 @@ export function test_engine_motion_integrate_airborne_rotation(): void {
 }
 
 /** The spherical counterspin of scenario 3. */
+
 function counterspin(): boolean {
-  const numeric: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
-    airborneStillHistory(
-      airbornePrimitive([
-        { bone: "hips", mass: 1, inertia: { x: 2, y: 2, z: 2 } },
-      ]),
-    );
-  const history: IAutoMovieIntegrateAirborneRotation.IHistory = (
-    seconds: number,
-  ): IAutoMovieIntegrateAirborneRotation.IInstant => {
-    const instant: IAutoMovieIntegrateAirborneRotation.IInstant =
-      numeric(seconds);
-    instant.relative = { x: 2, y: 0, z: 0 };
-    return instant;
+  const instant: IAutoMovieIntegrateAirborneRotation.IInstant = {
+    inertia: { moments: { x: 2, y: 2, z: 2 }, rotation: IDENTITY },
+    relative: { x: 2, y: 0, z: 0 },
   };
-  try {
-    const rate: IAutoMovieVector3 = AutoMovieEngineMotionAirborneRotation.rate(history(0), {
-      x: 0,
-      y: 0,
-      z: 0,
+  const momentum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const rate: IAutoMovieVector3 =
+    AutoMovieEngineMotionAirborneRotation.prepareRate(momentum)(instant);
+  const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
+    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      history: () => instant,
+      start: 0,
+      end: 1,
+      q0: IDENTITY,
+      momentum,
+      h: 0.25,
+      tolerance: { relative: 1e-10, absolute: 1e-10 },
+      momentumTolerance: { relative: 0.01, absolute: 0 },
     });
-    const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.integrate({
-        history,
-        t0: 0,
-        t1: 1,
-        q0: IDENTITY,
-        momentum: { x: 0, y: 0, z: 0 },
-        h: 0.25,
-        tolerance: { relative: 1e-10, absolute: 1e-10 },
-        momentumTolerance: { relative: 0.01, absolute: 0 },
-      });
-    let holds: boolean =
-      rate.x === -1 && rate.y === 0 && rate.z === 0 && 2 * rate.x + 2 === 0;
-    let observed: number = 0;
-    for (let step: number = 0; step <= 20; ++step) {
-      const t: number = step / 20;
-      holds &&=
-        AutoMovieEngineQuaternion.angle(flight.orientation(t), {
-          x: -Math.sin(t / 2),
-          y: 0,
-          z: 0,
-          w: Math.cos(t / 2),
-        }) <= ANGLE;
-      if (step === 0 || step === 20) continue;
-      ++observed;
-      holds &&=
-        qunit(flight.orientation(t - OFFSET), 1e-12) &&
-        qunit(flight.orientation(t + OFFSET), 1e-12);
-      const omega: IAutoMovieVector3 = airborneBodyRate(flight, t, OFFSET);
-      holds &&= Math.hypot(omega.x + 1, omega.y, omega.z) <= RATE;
-    }
-    return holds && observed === 19;
-  } finally {
-    numeric.clear();
+  let holds: boolean =
+    rate.x === -1 && rate.y === 0 && rate.z === 0 && 2 * rate.x + 2 === 0;
+  for (let step: number = 0; step <= 20; ++step) {
+    const t: number = step / 20;
+    holds &&=
+      AutoMovieEngineQuaternion.angle(flight.orientation(t), {
+        x: -Math.sin(t / 2),
+        y: 0,
+        z: 0,
+        w: Math.cos(t / 2),
+      }) <= ANGLE;
+    if (step === 0 || step === 20) continue;
+    holds &&=
+      qunit(flight.orientation(t - OFFSET), 1e-12) &&
+      qunit(flight.orientation(t + OFFSET), 1e-12);
+    const omega: IAutoMovieVector3 = airborneBodyRate(flight, t, OFFSET);
+    holds &&= Math.hypot(omega.x + 1, omega.y, omega.z) <= RATE;
   }
+  return holds;
 }
 
 /** The in-place principal frame rewrite of scenario 4. */
@@ -230,11 +216,11 @@ function frames(): boolean {
     let before: number = 0;
     let after: number = 0;
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.integrate({
+      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
         history: (
-          seconds: number,
+          t: number,
         ): IAutoMovieIntegrateAirborneRotation.IInstant => {
-          const turned: boolean = seconds >= 0.5;
+          const turned: boolean = t >= 0.5;
           if (turned) ++after;
           else ++before;
           frame.z = turned ? 1 : 0;
@@ -244,8 +230,8 @@ function frames(): boolean {
             relative: { x: 0, y: 0, z: 0 },
           };
         },
-        t0: 0,
-        t1: 1,
+        start: 0,
+        end: 1,
         q0: IDENTITY,
         momentum: { x: 2, y: 0, z: 0 },
         variations: [{ x: 1, y: 0, z: 0 }],
@@ -290,14 +276,12 @@ function scaled(): boolean {
     { x: 0, y: 1, z: 0 },
     { x: 0, y: 0, z: 1 },
   ];
-  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 2, z: 3 },
-    97,
-  );
-  const mixed: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 2, y: -1, z: 1 },
-    53,
-  );
+  const rotateX: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(units[0]!);
+  const turned: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 2, z: 3 })(97);
+  const mixed: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 2, y: -1, z: 1 })(53);
   let holds: boolean = true;
   for (const world of [IDENTITY, turned])
     for (const basis of [IDENTITY, mixed])
@@ -308,7 +292,7 @@ function scaled(): boolean {
               AutoMovieEngineQuaternion.rotateVector(basis, unit),
           );
           const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-            AutoMovieEngineMotionAirborneRotation.integrate({
+            AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
               history: (): IAutoMovieIntegrateAirborneRotation.IInstant => ({
                 inertia: {
                   moments: { x: 2 * scale, y: 2 * scale, z: 2 * scale },
@@ -316,8 +300,8 @@ function scaled(): boolean {
                 },
                 relative: { x: 0, y: 0, z: 0 },
               }),
-              t0: 0,
-              t1: 1,
+              start: 0,
+              end: 1,
               q0: world,
               momentum: AutoMovieEngineQuaternion.rotateVector(world, {
                 x: 3 * scale,
@@ -341,7 +325,7 @@ function scaled(): boolean {
                 flight.orientation(t),
                 AutoMovieEngineQuaternion.multiply(
                   world,
-                  AutoMovieEngineQuaternion.fromAxisAngle(units[0]!, (angle * 180) / Math.PI),
+                  rotateX((angle * 180) / Math.PI),
                 ),
               ) <= ANGLE;
             flight
@@ -388,11 +372,14 @@ function principalAxes(): boolean {
       y: axis === "y" ? 1 : 0,
       z: axis === "z" ? 1 : 0,
     };
+    const rotate: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(direction);
+    const rate: number = 40 / moments[axis];
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-      AutoMovieEngineMotionAirborneRotation.integrate({
+      AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
         history,
-        t0: 0,
-        t1: 1,
+        start: 0,
+        end: 1,
         q0: IDENTITY,
         momentum: AutoMovieEngineVector3.scale(direction, 40),
       });
@@ -401,10 +388,7 @@ function principalAxes(): boolean {
       holds &&=
         AutoMovieEngineQuaternion.angle(
           flight.orientation(t),
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            direction,
-            ((40 / moments[axis]) * t * 180) / Math.PI,
-          ),
+          rotate((rate * t * 180) / Math.PI),
         ) <= ANGLE;
     }
   }
@@ -413,21 +397,23 @@ function principalAxes(): boolean {
 
 /** Scenario 7: the rate rises by I_layout / I_tuck after the tuck. */
 function tuck(): boolean {
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced([
+    "hips",
+    "head",
+    "leftFoot",
+  ]);
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-    AutoMovieEngineMotionAirborneRotation.integrate({
-      history: AutoMovieEngineMotionAirborneRotation.history(
+    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
         AIRBORNE_CORE,
-        (
-          t: number,
-        ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          airbornePlaced({
-            hips: { x: 0, y: 0, z: 0 },
-            head: { x: 0, y: airborneTuckReach(t), z: 0 },
-            leftFoot: { x: 0, y: -airborneTuckReach(t), z: 0 },
-          }),
+        (t: number): IAutoMovieResolvedBones => {
+          const radius: number = airborneTuckReach(t);
+          return place([origin, { x: 0, y: radius, z: 0 }, { x: 0, y: -radius, z: 0 }]);
+        },
       ),
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       q0: IDENTITY,
       momentum: { x: 20, y: 0, z: 0 },
       h: 1 / 120,
@@ -456,10 +442,10 @@ function flip(): boolean {
   const lambda: number = w * Math.sqrt((1 * 1) / (1 * 3));
   const bound: number = (2 * Math.log(4 / epsilon)) / lambda;
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-    AutoMovieEngineMotionAirborneRotation.integrate({
+    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
       history: airborneStillHistory(body),
-      t0: 0,
-      t1: 3 * bound,
+      start: 0,
+      end: 3 * bound,
       q0: IDENTITY,
       momentum,
       h: 1 / 240,

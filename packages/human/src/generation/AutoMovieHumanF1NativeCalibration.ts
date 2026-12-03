@@ -3,7 +3,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanNativeProjectionCourse,
+  IAutoMovieHumanNativeProjectionPath,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -11,14 +11,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNativeCalipers as Calipers } from "./AutoMovieHumanNativeCalipers";
-import { AutoMovieHumanNativeProjectionCourse as Course } from "./AutoMovieHumanNativeProjectionCourse";
-import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanSegmentFrame as F } from "./AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanNativeCalipers } from "./AutoMovieHumanNativeCalipers";
+import { AutoMovieHumanNativeProjectionPath } from "./AutoMovieHumanNativeProjectionPath";
+import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import "./AutoMovieHumanF1NativeSites";
 
 import { AutoMovieHumanF1RootRails } from "./AutoMovieHumanF1RootRails";
-import { AutoMovieHumanF1SegmentLengths as Lengths } from "./AutoMovieHumanF1SegmentLengths";
+import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { AutoMovieHumanF1NativeCalibrationData } from "./internal/AutoMovieHumanF1NativeCalibrationData";
 
 /**
@@ -40,11 +39,11 @@ export namespace AutoMovieHumanF1NativeCalibration {
      */
     fields: IFields;
     /** Same immutable-original owner shared by every full/tape candidate. */
-    projectionOwner: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner;
+    projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner;
   }
 
   /**
-   * The trunk wall's caliper sites on the trunk course, mm, from the site owner
+   * The trunk wall's caliper sites on the trunk path, mm, from the site owner
    * (`AutoMovieHumanF1NativeSites`): ISO 8559-1 5.3.13 hip level, ANSUR II
    * omphalion, ISO 8559-1 5.3.8 under bust and 5.3.4 bust point levels, and the
    * provisional neck (5.3.2, thyroid unreadable) and head sites. The field
@@ -53,26 +52,38 @@ export namespace AutoMovieHumanF1NativeCalibration {
    */
   export const WALL: readonly [keyof IFields["wall"], number][] = [
     ["hipSkin", AutoMovieHumanF1NativeCalibrationData.SITES.wall.hip.station],
-    ["omphalionWall", AutoMovieHumanF1NativeCalibrationData.SITES.wall.omphalion.station],
-    ["underbustWall", AutoMovieHumanF1NativeCalibrationData.SITES.wall.underbust.station],
+    [
+      "omphalionWall",
+      AutoMovieHumanF1NativeCalibrationData.SITES.wall.omphalion.station,
+    ],
+    [
+      "underbustWall",
+      AutoMovieHumanF1NativeCalibrationData.SITES.wall.underbust.station,
+    ],
     ["bustWall", AutoMovieHumanF1NativeCalibrationData.SITES.wall.bust.station],
     ["neckSkin", AutoMovieHumanF1NativeCalibrationData.SITES.wall.neck.station],
     ["headSkin", AutoMovieHumanF1NativeCalibrationData.SITES.wall.head.station],
   ];
 
   /**
-   * The arm's caliper sites on its course, mm, from the site owner: mid upper
+   * The arm's caliper sites on its path, mm, from the site owner: mid upper
    * arm, elbow, maximum forearm girth and wrist over stylion.
    */
   export const ARM: readonly [keyof IFields["arm"], number][] = [
-    ["upperArm", AutoMovieHumanF1NativeCalibrationData.SITES.arm.upperArm.station],
+    [
+      "upperArm",
+      AutoMovieHumanF1NativeCalibrationData.SITES.arm.upperArm.station,
+    ],
     ["elbow", AutoMovieHumanF1NativeCalibrationData.SITES.arm.elbow.station],
-    ["forearm", AutoMovieHumanF1NativeCalibrationData.SITES.arm.forearm.station],
+    [
+      "forearm",
+      AutoMovieHumanF1NativeCalibrationData.SITES.arm.forearm.station,
+    ],
     ["wrist", AutoMovieHumanF1NativeCalibrationData.SITES.arm.wrist.station],
   ];
 
   /**
-   * The leg's caliper sites on its course, mm, from the site owner: knee joint
+   * The leg's caliper sites on its path, mm, from the site owner: knee joint
    * centre, widest calf and least ankle girth.
    */
   export const LEG: readonly [keyof IFields["leg"], number][] = [
@@ -93,7 +104,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
   };
 
   /**
-   * The hand's and the foot's caliper sites, mm on the hand and leg courses,
+   * The hand's and the foot's caliper sites, mm on the hand and leg paths,
    * from the site owner: the metacarpal heads' level (ISO 7250-1 6.3.3, ANSUR
    * hand circumference at metacarpale) and the ball of the foot (ANSUR II ball
    * of foot circumference).
@@ -128,21 +139,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
   }
 
   /**
-   * Endpoint-flat directional interpolation between sites, held beyond the
-   * first and last: the scale profile's one law
-   * (`AutoMovieHumanNativeScaleProfile.create`), whose value is this module's
-   * former arithmetic term for term and which also carries the station 2-jet a
-   * native source needs between knots. Anchors must increase strictly with
-   * positive finite ratios; the profile refuses others.
-   */
-  export function profile(
-    anchors: readonly (readonly [number, AutoMovieVector2Tuple])[],
-  ): Profile.IScale {
-    return Profile.create(anchors);
-  }
-
-  /**
-   * A fixed translation of an original datum-defined course; directions and
+   * A fixed translation of an original datum-defined path; directions and
    * total2 are retained.
    */
   export function translated(
@@ -156,7 +153,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
      * untouched.
      */
     function frame(f: IAutoMovieLoftSectionFrame): IAutoMovieLoftSectionFrame {
-      return { ...f, origin: F.add(f.origin, delta) };
+      return { ...f, origin: AutoMovieHumanSegmentFrame.add(f.origin, delta) };
     }
     return {
       at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),
@@ -206,7 +203,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
       if (part === undefined)
         throw new Error("actual native calibration source absent: " + name);
       onRead?.();
-      return Calipers.read(part, station);
+      return AutoMovieHumanNativeCalipers.read(part, station);
     }
 
     /*
@@ -244,7 +241,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
       kind: "finger" | "toe",
       family: IAutoMovieHumanF1.IDigit["family"],
     ): number {
-      const site: import("./AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite = AutoMovieHumanF1NativeCalibrationData.SITES.digits[kind];
+      const site: import("./AutoMovieHumanF1NativeSites").AutoMovieHumanF1NativeSites.IDigitSite =
+        AutoMovieHumanF1NativeCalibrationData.SITES.digits[kind];
       if (site.family !== family.name)
         throw new Error(
           "the " +
@@ -255,7 +253,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
             family.name,
         );
       if (
-        site.station < family.knots[0]! || site.station > family.knots.at(-1)!
+        site.station < family.knots[0]! ||
+        site.station > family.knots.at(-1)!
       )
         throw new Error(
           "the " +
@@ -276,10 +275,11 @@ export namespace AutoMovieHumanF1NativeCalibration {
     );
     if (breastSource === undefined)
       throw new Error("original breast projection source absent");
-    const projectionOwner: IAutoMovieHumanNativeProjectionCourse.IProjectionOwner =
-      Course.prepare(breastSource, breastRail);
+    const projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner =
+      AutoMovieHumanNativeProjectionPath.prepare(breastSource, breastRail);
     const fields: IFields = {
-      hipJointCentreBreadth: 2 * F.toLocal(pelvis, femur.origin)[2],
+      hipJointCentreBreadth:
+        2 * AutoMovieHumanSegmentFrame.toLocal(pelvis, femur.origin)[2],
       wall: Object.fromEntries(
         WALL.map(
           ([name, station]: [keyof IFields["wall"], number]): [
@@ -325,7 +325,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
       },
 
       // f1's own joint-centre lengths, read from her stored chain: the reference every length ratio is taken against.
-      lengths: Lengths.F1,
+      lengths: AutoMovieHumanF1SegmentLengths.F1,
     };
     return { fields, projectionOwner };
   }

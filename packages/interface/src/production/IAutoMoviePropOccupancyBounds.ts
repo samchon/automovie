@@ -20,7 +20,7 @@ export namespace IAutoMoviePropOccupancyBounds {
    * carries a vertex, builtPlacedPartBoxes returns a zero box at the staged
    * piece's world origin.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed registry entry. placement.footprint overrides model geometry;
      * without it, portable model part geometry defines occupancy.
@@ -32,5 +32,5 @@ export namespace IAutoMoviePropOccupancyBounds {
      * bound; the output box is newly allocated.
      */
     piece: IAutoMovieStageSetPiece;
-  };
+  }
 }

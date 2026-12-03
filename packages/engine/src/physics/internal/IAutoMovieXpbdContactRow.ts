@@ -9,7 +9,8 @@ export interface IAutoMovieXpbdContactRow {
 
   /*
    * Hold the joint axes the move by a multiplier would carry onto or past a
-   * bound (`IAutoMovieXpbdPointResponse.limit`); the row is then read again.
+   * bound (`AutoMovieEngineXpbdWorld.IPointResponse.limit`); the row is then
+   * read again.
    * Parameter scale: The multiplier, newton seconds squared.
    * Returns: Whether any axis was newly held.
    */

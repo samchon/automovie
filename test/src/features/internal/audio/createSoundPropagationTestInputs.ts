@@ -75,29 +75,28 @@ interface ISoundPropagationTestInputs {
  * Each call returns fresh mutable inputs and closures for portable units, with
  * no retained cache, filesystem access, audio device, decoder or new host.
  */
-export const createSoundPropagationTestInputs: () => ISoundPropagationTestInputs =
-  (): ISoundPropagationTestInputs => {
-    const digest: string =
-      "sha256:0000000000000000000000000000000000000000000000000000000000000000";
+export function createSoundPropagationTestInputs(): ISoundPropagationTestInputs {
+  const digest: string =
+    "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
-    const profile: () => IAutoMovieSoundPropagationProfile =
-      (): IAutoMovieSoundPropagationProfile => ({
-        id: "declared-air",
-        speedOfSoundMetersPerSecond: 100,
-        distanceGain: { kind: "softened-inverse-square-v1", coefficient: 0.01 },
-        spectral: {
-          kind: "broadband-high-frequency-v1",
-          absorptionDbPerMeter: 1,
-        },
-        segmentBoundary: "carry-across-cut",
-        assumptions: ["caller supplied the effective path length"],
-      });
+  function profile(): IAutoMovieSoundPropagationProfile {
+    return {
+      id: "declared-air",
+      speedOfSoundMetersPerSecond: 100,
+      distanceGain: { kind: "softened-inverse-square-v1", coefficient: 0.01 },
+      spectral: {
+        kind: "broadband-high-frequency-v1",
+        absorptionDbPerMeter: 1,
+      },
+      segmentBoundary: "carry-across-cut",
+      assumptions: ["caller supplied the effective path length"],
+    };
+  }
 
-    const eventPlan: (
-      propagation?: IAutoMovieProductionSoundPlan["events"][number]["propagation"],
-    ) => IAutoMovieProductionSoundPlan = (
-      propagation?: IAutoMovieProductionSoundPlan["events"][number]["propagation"],
-    ): IAutoMovieProductionSoundPlan => ({
+  function eventPlan(
+    propagation?: IAutoMovieProductionSoundPlan["events"][number]["propagation"],
+  ): IAutoMovieProductionSoundPlan {
+    return {
       version: 1,
       inputFingerprint: digest,
       fps: 10,
@@ -126,128 +125,127 @@ export const createSoundPropagationTestInputs: () => ISoundPropagationTestInputs
       ],
       cues: [],
       dialogue: [],
-    });
-
-    const firstAudibleFrame: (pcm: Float32Array) => number = (
-      pcm: Float32Array,
-    ): number => {
-      const sample: number = pcm.findIndex(
-        (value: number): boolean => value !== 0,
-      );
-      return sample < 0 ? -1 : Math.floor(sample / 2);
     };
+  }
 
-    const adjacentEnergy: (pcm: Float32Array) => number = (
-      pcm: Float32Array,
-    ): number => {
-      let total: number = 0;
-      for (let index: number = 2; index < pcm.length; index += 2)
-        total += Math.abs(pcm[index]! - pcm[index - 2]!);
-      return total;
-    };
+  function firstAudibleFrame(pcm: Float32Array): number {
+    const sample: number = pcm.findIndex(
+      (value: number): boolean => value !== 0,
+    );
+    return sample < 0 ? -1 : Math.floor(sample / 2);
+  }
 
-    const transform: (x: number) => IAutoMovieTransform = (
-      x: number,
-    ): IAutoMovieTransform => ({
+  function adjacentEnergy(pcm: Float32Array): number {
+    let total: number = 0;
+    for (let index: number = 2; index < pcm.length; index += 2)
+      total += Math.abs(pcm[index]! - pcm[index - 2]!);
+    return total;
+  }
+
+  function transform(x: number): IAutoMovieTransform {
+    return {
       translation: { x, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       scale: { x: 1, y: 1, z: 1 },
-    });
+    };
+  }
 
-    const minimalTimeline: () => IAutoMovieFilmTimeline =
-      (): IAutoMovieFilmTimeline => ({
-        version: 1,
-        builder: "test",
-        inputFingerprint: digest,
-        sourceDigest: digest,
-        id: "film",
-        fps: 10,
-        totalFrames: 20,
-        segments: [
+  function minimalTimeline(): IAutoMovieFilmTimeline {
+    return {
+      version: 1,
+      builder: "test",
+      inputFingerprint: digest,
+      sourceDigest: digest,
+      id: "film",
+      fps: 10,
+      totalFrames: 20,
+      segments: [
+        {
+          shot: "shot",
+          sourceInFrame: 0,
+          sourceOutFrame: 10,
+          startFrame: 0,
+          endFrame: 10,
+          headHandleFrames: 0,
+          tailHandleFrames: 0,
+          transitionIn: { kind: "cut" },
+          transitionOut: { kind: "cut" },
+        },
+      ],
+      omissions: [],
+      tracks: { audio: [], captions: [], effects: [] },
+    };
+  }
+
+  function minimalContract(): IAutoMovieShotContract {
+    return shotContractFixture("shot", [
+      {
+        id: "hit",
+        kind: "contact",
+        window: { from: 0, to: 1 },
+        subjects: ["actor"],
+        predicates: [],
+      },
+    ]);
+  }
+
+  function minimalCompiled(): IAutoMovieCompiledShotSource {
+    return {
+      eventSamples: [{ id: "hit", time: 0.2 }],
+      scene: {
+        id: "scene",
+        name: null,
+        nodes: [
           {
-            shot: "shot",
-            sourceInFrame: 0,
-            sourceOutFrame: 10,
-            startFrame: 0,
-            endFrame: 10,
-            headHandleFrames: 0,
-            tailHandleFrames: 0,
-            transitionIn: { kind: "cut" },
-            transitionOut: { kind: "cut" },
+            id: "actor",
+            model: "actor-model",
+            transform: transform(4),
+            motion: null,
+            pose: null,
           },
         ],
-        omissions: [],
-        tracks: { audio: [], captions: [], effects: [] },
-      });
-
-    const minimalContract: () => IAutoMovieShotContract =
-      (): IAutoMovieShotContract =>
-        shotContractFixture("shot", [
+        cameras: [
           {
-            id: "hit",
-            kind: "contact",
-            window: { from: 0, to: 1 },
-            subjects: ["actor"],
-            predicates: [],
+            id: "camera",
+            transform: transform(0),
+            fovY: 50,
+            near: 0.1,
+            far: 100,
+            depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
           },
-        ]);
-
-    const minimalCompiled: () => IAutoMovieCompiledShotSource =
-      (): IAutoMovieCompiledShotSource => ({
-        eventSamples: [{ id: "hit", time: 0.2 }],
-        scene: {
-          id: "scene",
-          name: null,
-          nodes: [
-            {
-              id: "actor",
-              model: "actor-model",
-              transform: transform(4),
-              motion: null,
-              pose: null,
-            },
-          ],
-          cameras: [
-            {
-              id: "camera",
-              transform: transform(0),
-              fovY: 50,
-              near: 0.1,
-              far: 100,
-              depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-            },
-          ],
-          lights: [],
-        },
-        motions: [],
-        formationMotions: [],
-        formationSlotMotions: [],
-        effectCues: [],
-        shot: {
-          id: "shot",
-          name: null,
-          scene: "scene",
-          duration: 1,
-          camera: "camera",
-          cameraMotion: null,
-          performances: [],
-          objectMotions: [],
-        },
-        models: [],
-        formations: [],
-        instanceSets: [],
-        effects: [],
-      });
-
-    return {
-      digest,
-      profile,
-      eventPlan,
-      firstAudibleFrame,
-      adjacentEnergy,
-      transform,
-      minimalTimeline,
-      minimalContract,
-      minimalCompiled,
+        ],
+        lights: [],
+      },
+      motions: [],
+      formationMotions: [],
+      formationSlotMotions: [],
+      effectCues: [],
+      shot: {
+        id: "shot",
+        name: null,
+        scene: "scene",
+        duration: 1,
+        camera: "camera",
+        cameraMotion: null,
+        performances: [],
+        objectMotions: [],
+      },
+      models: [],
+      formations: [],
+      instanceSets: [],
+      effects: [],
     };
+  }
+
+  return {
+    digest,
+    profile,
+    eventPlan,
+    firstAudibleFrame,
+    adjacentEnergy,
+    transform,
+    minimalTimeline,
+    minimalContract,
+    minimalCompiled,
   };
+}

@@ -2,7 +2,6 @@ import type {
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
   IAutoMovieHumanConstructionPath,
-  IAutoMovieHumanLoftMesh,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieHumanWebResult,
   IAutoMovieLoftChain,
@@ -35,6 +34,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
   export function contact(
     context: IAutoMovieHumanSurfaceContext,
     event: IAutoMovieHumanBranchEvent,
+    emitted: IEmitted,
   ): void {
     const parent: IAutoMovieLoftChain = AutoMovieHumanBodySurfaceContactData.chain(context, event.parent);
     const parentEnd: "bottom" | "top" =
@@ -83,10 +83,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
           kind: "inherited",
           ring: built.rings.get(c.name)!,
         });
-      const paths: IAutoMovieHumanConstructionPath[] =
-        WEBS.get(context.mesh) ?? [];
-      paths.push(...built.construction);
-      WEBS.set(context.mesh, paths);
+      emitted.webs.push(...built.construction);
       return;
     }
     function whole(arcs: number[][]): boolean {
@@ -171,26 +168,18 @@ export namespace AutoMovieHumanBodySurfaceContact {
     // A pinch of a span left as a slit lies on the parent and on both
     // children at once, where the skin turns: its normal is its faces' own,
     // not the parent's surface it would otherwise take.
-    const pinned: Set<number> = PINNED.get(context.mesh) ?? new Set();
-    PINNED.set(context.mesh, pinned);
     for (const c of children)
       if (!whole(c.arcs))
         c.arcs.forEach((_: number[], k: number): void => {
-          for (const v of span(c.arcs, k)) pinned.add(v);
+          for (const v of span(c.arcs, k)) emitted.pinned.add(v);
         });
   }
 
-  /** Each mesh's webs' rows and separatrices, as construction. */
-  export const WEBS: WeakMap<
-    IAutoMovieHumanLoftMesh.IContext,
-    IAutoMovieHumanConstructionPath[]
-  > = new WeakMap();
-
-  /** Each mesh's slit pinches, whose normal is their faces' own. */
-  export const PINNED: WeakMap<
-    IAutoMovieHumanLoftMesh.IContext,
-    Set<number>
-  > = new WeakMap();
+  /** Construction paths and slit pinches emitted by this body build. */
+  export interface IEmitted {
+    webs: IAutoMovieHumanConstructionPath[];
+    pinned: Set<number>;
+  }
 
   /**
    * Normals with every slit pinch on its faces' own normal. A pinch lies on
@@ -201,12 +190,12 @@ export namespace AutoMovieHumanBodySurfaceContact {
    * crease normal stood 38 degrees off its own surface behind the crotch.
    */
   export function held(
-    mesh: IAutoMovieHumanLoftMesh.IContext,
+    pinned: ReadonlySet<number>,
     faces: readonly number[],
     normals: number[],
   ): number[] {
     const out: number[] = [...normals];
-    for (const v of PINNED.get(mesh) ?? []) {
+    for (const v of pinned) {
       const l: number = Math.hypot(
         faces[3 * v]!,
         faces[3 * v + 1]!,

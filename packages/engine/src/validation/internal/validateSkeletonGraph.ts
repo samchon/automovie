@@ -2,17 +2,17 @@ import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
-  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
+import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/*
+/**
  * Require one connected root and resolvable acyclic ancestry using declared
  * names, parent edges and traversal.
  */
 export function validateSkeletonGraph(
   skeleton: IAutoMovieSkeleton,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   const names: Set<AutoMovieHumanoidBone> = new Set(
     skeleton.bones.map(

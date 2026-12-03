@@ -1,30 +1,46 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanDress,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
 import { dress } from "../../dressing/internal/dress";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Capture cases of the dressing family, from quiet standing, the item first
  * taken up by its `hold` in the right hand from before the body, for its use:
  * worn on its region (`HumanGraspUse.IUse`, line `worn`): `dress-hat` (the hat
- * carried onto the crown, the left palm on the head's surface at the brim's
- * front quarter) and `dress-glasses` (the glasses carried onto the nose's
+ * carried onto the crown, the left palm on the temple beside the brim) and
+ * `dress-glasses` (the glasses carried onto the nose's
  * bridge, the left index fingertip at the ear).
  *
  * Every case reports foot slip at most 5 mm and no range-of-motion overshoot.
  * Beyond that: at `stroke` the item's `wear` socket within the held-tool bound
  * (`StrikingRoll.MISS`) of its region on the displayed head, and the left
  * hand's surface within the skin's give a hand resting on the body is allowed
- * (`AutoMovieMotionHumanAuditSkin.BUILT`) of its place there; no hand surface
+ * (`AutoMovieEngineFilmTolerance.SELF`) of its place there; no hand surface
  * inside the head or neck colliders by more than 10 mm through the action
  * (decision 11's penetration bound); and each upper arm's displayed elevation,
  * its angle from the chest's downward axis, at most 121 degrees, the smaller of
@@ -42,25 +58,29 @@ export function dressCases(
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const r: number = who.body.measure.headRadius;
     for (const item of ["hat", "glasses"] as const) {
-      const performance: IAutoMovieMotionHumanPerformance =
-        FamilyCaseKit.perform(
+      const name = `dress-${item}${suffix}`;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () => FamilyCaseKit.perform(
           "dress",
           [{ subject: "a", body: who.body }],
           AutoMovieMotionHumanChain.subject("a")
-            .pickUp({
+            .play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp, params: {
               prop: "item",
               handle: "hold",
               hand: "right",
               use: {
                 tip: "wear",
                 line: "worn",
-                at: { region: dress.WORN[item] },
+                at: { region: WORN[item] },
                 round: item === "hat",
               },
-            })
-            .act("dress", { item, prop: "item", hand: "right" }).node,
+            } })
+            .play({
+              name: "dress",
+              params: { item, prop: "item", hand: "right" },
+              template: dress,
+            }).node,
           [
             dressCaseWearable(item, {
               x: -0.2,
@@ -68,62 +88,73 @@ export function dressCases(
               z: 0.35,
             }),
           ],
-        );
+        ));
+      if (performance === null) continue;
+      const colliders: ReturnType<typeof prepareHumanCollidersDistance> =
+        prepareHumanCollidersDistance(who.body);
       const act: IAutoMovieMotionHumanSegment = performance
         .segments("a")
         .find(
           (s: IAutoMovieMotionHumanSegment): boolean => s.name === "dress",
         )!;
       const stroke: number =
-        act.start +
-        act.plan.events.find((e): boolean => e.name === "stroke")!.share *
-          act.plan.duration;
-      const surface = (
-        bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+        act.offset +
+        act.motion.events.find((e): boolean => e.name === "stroke")!.time;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      const propAt: ReturnType<typeof performance.prop> =
+        performance.prop("item");
+      // Each hand's surface point, prepared once for the item's use.
+      function prepareSurface(
         side: AutoMovieHumanSide,
-      ): IAutoMovieVector3 =>
-        item === "hat"
-          ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-              who.body.surfaces.sockets[
-                side === "left" ? "palmLeft" : "palmRight"
-              ],
-              bones.get(`${side}Hand`)!,
-            ).point
-          : HumanHand.frame(who.body, bones, side, "indexTip", "point").point;
-      const want = (
-        bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+      ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+        if (item !== "hat") {
+          const frame: ReturnType<typeof HumanHand.prepareFrame> =
+            HumanHand.prepareFrame(who.body, side, "indexTip", "point");
+          return (bones) => frame(bones).point;
+        }
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"],
+        );
+        const bone: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+        return (bones) => place(bones[bone]!).point;
+      }
+      const surface: Record<
+        AutoMovieHumanSide,
+        (bones: IAutoMovieResolvedBones) => IAutoMovieVector3
+      > = { left: prepareSurface("left"), right: prepareSurface("right") };
+      // The free left hand's place on the head, prepared once.
+      function prepareWant(
         side: AutoMovieHumanSide,
-      ): IAutoMovieVector3 => {
-        const region =
-          item === "hat" ? "crown" : side === "left" ? "earLeft" : "earRight";
+      ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+        const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
+        const region: AutoMovieHumanoidRegion =
+          item === "hat" ? `temple${Side}` : `ear${Side}`;
         const frame = who.body.surfaces.regions[region];
-        const at: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          bones.get(frame.bone)!,
-        ).point;
-        if (item !== "hat") return at;
-        // The head's displayed surface along the brim's direction.
-        const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-          x: (side === "left" ? 1 : -1) * dress.HAT.out,
-          y: 0,
-          z: dress.HAT.ahead,
-        });
-        return HumanColliders.cast(
-          who.body,
-          new Map([...bones].filter(([b]) => b === "head" || b === "neck")),
-          AutoMovieEngineVector3.add(
-            { ...at, y: at.y - dress.HAT.down * r },
-            AutoMovieEngineVector3.scale(direction, 4 * r),
-          ),
-          AutoMovieEngineVector3.scale(direction, -1),
-          8 * r,
-        )!.point;
-      };
-      const bones = performance.bones("a", stroke);
-      const region = who.body.surfaces.regions[dress.WORN[item]];
-      const frame: IAutoMovieRigidTransform = performance.prop("item", stroke);
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+            frame,
+          );
+        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        return (bones) => place(bones[bone]!).point;
+      }
+      const want: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+        prepareWant("left");
+      const bones: IAutoMovieResolvedBones = bonesOf(stroke);
+      const region = who.body.surfaces.regions[WORN[item]];
+      const regionPlace: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          region,
+        );
+      const frame: IAutoMovieRigidTransform = propAt(stroke);
       const steadied: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(surface(bones, "left"), want(bones, "left")),
+        AutoMovieEngineVector3.subtract(surface.left(bones), want(bones)),
       );
       const placed: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -134,44 +165,45 @@ export function dressCases(
               dressCaseWearable.WEAR[item].translation,
             ),
           ),
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            region,
-            bones.get(region.bone)!,
-          ).point,
+          regionPlace(bones[AutoMovieEngineBoneIndex[region.bone]]!).point,
         ),
       );
       let inside: number = Infinity;
       let elevation: number = 0;
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24) {
-        const all = performance.bones("a", t);
-        const head: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-          new Map([...all].filter(([b]) => b === "head" || b === "neck"));
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
+        const all = bonesOf(t);
+        const head: (IAutoMovieResolvedBone | undefined)[] = [];
+        head[AutoMovieEngineBoneIndex.head] = all[AutoMovieEngineBoneIndex.head];
+        head[AutoMovieEngineBoneIndex.neck] = all[AutoMovieEngineBoneIndex.neck];
+        const distance: ReturnType<typeof colliders> = colliders(head);
         for (const side of ["left", "right"] as const) {
-          inside = Math.min(
-            inside,
-            HumanColliders.distance(who.body, head, surface(all, side))
-              .distance,
-          );
+          inside = Math.min(inside, distance(surface[side](all)).distance);
           const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.subtract(
-              all.get(`${side}LowerArm`)!.worldPosition,
-              all.get(`${side}UpperArm`)!.worldPosition,
+              all[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+              all[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
             ),
           );
-          const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            all.get("chest")!.worldRotation,
-            { x: 0, y: -1, z: 0 },
-          );
+          const down: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(
+              all[AutoMovieEngineBoneIndex.chest]!.worldRotation,
+              { x: 0, y: -1, z: 0 },
+            );
           elevation = Math.max(
             elevation,
-            (Math.acos(Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(along, down)))) *
+            (Math.acos(
+              Math.min(
+                1,
+                Math.max(-1, AutoMovieEngineVector3.dot(along, down)),
+              ),
+            ) *
               180) /
               Math.PI,
           );
         }
       }
       out.push({
-        name: `dress-${item}${suffix}`,
+        name,
         times: FamilyCaseKit.times(performance, 0.15, [[stroke, "on"]]),
         performers: [FamilyCaseKit.figure(performance, who.man)],
         verdicts: [
@@ -185,7 +217,7 @@ export function dressCases(
           everydayVerdicts.within(
             "free hand on its place on the head",
             steadied,
-            AutoMovieMotionHumanAuditSkin.BUILT,
+            AutoMovieEngineFilmTolerance.SELF,
             "mm",
           ),
           everydayVerdicts.within(
@@ -206,3 +238,13 @@ export function dressCases(
   }
   return out;
 }
+
+/*
+ * The head region each item is worn on, as the dress law lays it.
+ */
+const WORN: Readonly<
+  Record<IAutoMovieMotionHumanDress.Item, AutoMovieHumanoidRegion>
+> = {
+  hat: "crown",
+  glasses: "noseBridge",
+};

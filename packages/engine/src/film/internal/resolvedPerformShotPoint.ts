@@ -2,27 +2,10 @@ import {
   IAutoMovieActionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import type { AutoMovieEngineFilmTypes } from "../AutoMovieEngineFilmTypes";
 
-import { resolveTargetPoint } from "../../perform/internal/resolveTargetPoint";
-
-/*
- * The world point of a target the input gate already resolved, at the shot's
- * opening.
- *
- * The live resolver answers first when it is supplied and returns a point;
- * otherwise the staged placements and opening formation points answer. The
- * target must have passed resolvePerformShotTarget, which proved one of
- * the two resolved to a finite point. The non-null return additionally relies
- * on staged inputs remaining unchanged and targetAt answering consistently;
- * this repeat query does not cache or revalidate its callback's answer.
- * `performShot` reads a `frame` focus through it and the subject framer reads
- * every camera subject, so both name the point the gate accepted.
- * Parameter context: The shot's staged tables.
- * Parameter target: A target the input gate resolved.
- * Returns: The target's world point in metres at time `0`.
- */
+/** Resolve an already-gated target at the shot's opening. */
 export function resolvedPerformShotPoint(
   context: AutoMovieEngineFilmTypes.IResolvedPerformShotPointContext,
   target: IAutoMovieActionTarget,
@@ -32,9 +15,28 @@ export function resolvedPerformShotPoint(
     0,
   );
   if (live !== null && live !== undefined) return live;
-  return resolveTargetPoint(
+  return AutoMovieEngineShot.resolveTargetPoint(
     target,
     context.nodePositions,
     context.formationPoints,
   )!;
+}
+
+/** Read a group centroid in member order, stopping at the first absent point. */
+export function readPerformShotCentroid(
+  count: number,
+  pointAt: (index: number) => IAutoMovieVector3 | null | undefined,
+): IAutoMovieVector3 | null {
+  if (count === 0) return null;
+  const mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (let index: number = 0; index < count; ++index) {
+    const point: IAutoMovieVector3 | null | undefined = pointAt(index);
+    if (point === undefined || point === null) return null;
+    const size: number = index + 1;
+    const priorWeight: number = index / size;
+    mean.x = mean.x * priorWeight + point.x / size;
+    mean.y = mean.y * priorWeight + point.y / size;
+    mean.z = mean.z * priorWeight + point.z / size;
+  }
+  return mean;
 }

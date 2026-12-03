@@ -74,7 +74,7 @@ export namespace IAutoMovieHumanHeadLane {
   }
 
   /** The search object of {@link IOutput}. */
-  export type IOutputSearch = {
+  export interface IOutputSearch {
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -90,7 +90,7 @@ export namespace IAutoMovieHumanHeadLane {
      * station span.
      */
     to: number;
-  };
+  }
 
   /**
    * Joint references from the lane's generating neck and head axis. The head

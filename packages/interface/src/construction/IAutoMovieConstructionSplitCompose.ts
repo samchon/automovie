@@ -1,15 +1,64 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
 import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
+import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * What a split derives from its declared planes
- * (`IAutoMovieConstructionSplit.ICut`, `ICompose`): a child's rail as its skin
- * cut by planes written in a named frame, and from a composed end the forks on
- * the host's ring, the seam planes and every child's rail.
+ * (`IAutoMovieConstructionSplit.ICut`, `ICompose`). A cut gives a child's rail
+ * as its skin cut by planes written in a named frame. A composed end gives the
+ * forks on the host's ring, the seam planes and every child's rail.
  */
 export namespace IAutoMovieConstructionSplitCompose {
+  /**
+   * A section's planar frame before it becomes an `IBasis`: its origin and two
+   * in-plane axes, each read as its first three components.
+   */
+  export interface IBasisFrame {
+    /** The frame's origin, mm. */
+    origin: readonly number[];
+
+    /** The first in-plane axis; normalized into the basis's `x`. */
+    u: readonly number[];
+
+    /** The second in-plane axis; normalized into the basis's `y`. */
+    v: readonly number[];
+  }
+
+  /** The host's end ring as a composed end reads it. */
+  export interface IHostRing {
+    /** The host face's surface, mm. */
+    surface: IAutoMovieSolidSurface;
+
+    /** The host end section's station on that surface, mm. */
+    station: number;
+
+    /**
+     * The host end section's frame, which places the composed end's plane
+     * unless the declaration writes it in the tree's frame.
+     */
+    basis: IBasis;
+  }
+
+  /** What `derive` builds a composed end from. */
+  export interface IDeriveInput {
+    /** The split's declared composed end. */
+    compose: IAutoMovieConstructionSplit.ICompose;
+
+    /** The host's end ring and frame. */
+    host: IHostRing;
+
+    /** The children in the declaration's order; neighbours are consecutive. */
+    children: readonly IChild[];
+
+    /**
+     * The band's column count, which also sets the phases at which sections and
+     * cuts are sampled.
+     */
+    count: number;
+  }
+
   /** An orthonormal frame in kernel coordinates. */
   export interface IBasis {
     /** The origin, mm. */
@@ -56,9 +105,9 @@ export namespace IAutoMovieConstructionSplitCompose {
 
     /**
      * Each seam's valley as the seam's knots `[along, depth]`, mm, in the
-     * seam's own plane coordinates from its first fork on the host's ring
-     * (`AutoMovieEngineConstructionSplitSeam.create`): at each place along the chord
-     * the deeper of the two children's cuts by the seam plane.
+     * seam's plane coordinates from its first fork on the host's ring
+     * (`AutoMovieEngineConstructionSplitSeam.create`). At each place along the
+     * chord, it is the deeper of the two children's cuts by the seam plane.
      */
     valleys: [number, number][][];
 
@@ -75,6 +124,12 @@ export namespace IAutoMovieConstructionSplitCompose {
     composition: IAutoMovieConstructionComposedEnd.IComposition;
   }
 
-  /** The host object of {@link IDerived}. */
-  export type IDerivedHost = { max: number; mean: number };
+  /** Distance of the host's end ring from the composed outline, mm. */
+  export interface IDerivedHost {
+    /** Greatest distance over the ring's samples, mm. */
+    max: number;
+
+    /** Mean distance over the ring's samples, mm. */
+    mean: number;
+  }
 }

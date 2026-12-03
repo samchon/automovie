@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { pushViolation } from "./pushViolation";
-import { validateRange } from "./validateRange";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /*
  * Append camera-intent span, focus and focal-length findings.
@@ -17,7 +17,7 @@ export function appendCameraIntentArtifact(
 ): void {
   intents.forEach((intent: IAutoMovieCameraIntent, i: number): void => {
     const intentPath: string = `${path}[${i}]`;
-    validateRange(
+    AutoMovieEngineValidation.validateRange(
       intent.start,
       `${intentPath}.start`,
       0,
@@ -39,7 +39,7 @@ export function appendCameraIntentArtifact(
           "a camera focus pull requires a source focus point",
           intent.focus,
         );
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         pull.start,
         `${intentPath}.focusPull.start`,
         Math.max(0, intent.start),
@@ -47,7 +47,7 @@ export function appendCameraIntentArtifact(
         "focus pull start",
         violations,
       );
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         pull.end,
         `${intentPath}.focusPull.end`,
         Math.max(0, pull.start),
@@ -59,7 +59,7 @@ export function appendCameraIntentArtifact(
     }
     // The input gate refuses a focal length <= 0 mm; the artifact must agree.
     if (intent.focalLength !== null)
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         intent.focalLength,
         `${intentPath}.focalLength`,
         0,
@@ -69,10 +69,10 @@ export function appendCameraIntentArtifact(
         false,
       );
 
-    // The input gate refuses a non-positive or non-finite stop; the artifact
+    // The input gate refuses a non-positive stop; the artifact
     // must agree.
     if (intent.fNumber !== undefined)
-      validateRange(
+      AutoMovieEngineValidation.validateRange(
         intent.fNumber,
         `${intentPath}.fNumber`,
         0,

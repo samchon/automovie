@@ -13,11 +13,13 @@ const { act, counter, object, person, scene }: typeof SceneBuild = SceneBuild;
  * @param z Forward.
  * @returns The target.
  */
-const point = (x: number, y: number, z: number): SceneBuild.PointTarget => ({
-  kind: "point",
-  at: { x, y, z },
-  frame: "world",
-});
+function point(x: number, y: number, z: number): SceneBuild.PointTarget {
+  return {
+    kind: "point",
+    at: { x, y, z },
+    frame: "world",
+  };
+}
 
 /** The floor below the counter's edge where the right hand's mug lands. */
 const FLOOR_RIGHT: SceneBuild.PointTarget = point(-0.2, 0, 0.3);
@@ -43,10 +45,17 @@ const FEET_AND_HANDS: IAutoMovieMotionHumanSupport.IStance = {
   ],
 };
 
-/** The balance test's push instants, film seconds: each impulse lands as a perturbation starts, so every take reads the same push. */
+/**
+ * The balance test's push instants, film seconds: each impulse lands as a
+ * perturbation starts, so every take reads the same push.
+ */
 const PUSHES: readonly [number, number, number] = [0.5, 6.5, 10.6];
 
-/** Contact and force examples: bearing on the floor, pressing a fixed load, releasing a held prop and absorbing an authored impulse. Every record goes through the same public chain and take worker as the gallery's other scenes. */
+/**
+ * Contact and force examples: bearing on the floor, pressing a fixed load,
+ * releasing a held prop and absorbing an authored impulse. Every record goes
+ * through the same public chain and take worker as the gallery's other scenes.
+ */
 export const SCENES_INTERACTION: readonly IScene[] = [
   scene(
     {
@@ -241,22 +250,22 @@ export const SCENES_INTERACTION: readonly IScene[] = [
       {
         kind: "impulse",
         subject: "bal",
-        at: "sternum",
-        seconds: PUSHES[0],
+        at: { type: "region", region: "sternum" },
+        time: PUSHES[0],
         impulse: { x: 0, y: 0, z: 3 },
       },
       {
         kind: "impulse",
         subject: "bal",
-        at: "sternum",
-        seconds: PUSHES[1],
+        at: { type: "region", region: "sternum" },
+        time: PUSHES[1],
         impulse: { x: -6, y: 0, z: 0 },
       },
       {
         kind: "impulse",
         subject: "bal",
-        at: "sternum",
-        seconds: PUSHES[2],
+        at: { type: "region", region: "sternum" },
+        time: PUSHES[2],
         impulse: { x: 0, y: 0, z: -24 },
       },
     ],

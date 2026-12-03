@@ -1,4 +1,8 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEngineMotionTake,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMovieCut,
   IAutoMovieMotionTake,
@@ -26,6 +30,10 @@ import { nclose } from "../../internal/predicates";
  *    Verification rejects stale bytes and anchor coordinates.
  * 5. A source span too small to advance the global end does not own the left side
  *    of that endpoint.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify exact retimed seam ownership, overlap selection, start and end sides and malformed or stale versioned inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification The test prepares and queries a playback layout, resolves anchors and checks addresses and refusal. It varies occurrence, overlap and endpoint conditions and invokes separate admission and verification decisions.
+ * @evidence contracts/development/testing.md#independent-expectations The authored retimed join shares source second 0.3, even when a numeric sum rounds outward. Each dissolve occurrence has its own source clock. The first and last sequence boundaries have only one supported side, and an unrepresentable output extension cannot own a preceding side.
  */
 export function test_engine_film_motion_take_anchor(): void {
   const shot: IAutoMovieShot = {
@@ -39,7 +47,7 @@ export function test_engine_film_motion_take_anchor(): void {
     objectMotions: [],
   };
   const incoming: IAutoMovieShot = { ...shot, id: "incoming" };
-  const cut: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "sequence", name: "Sequence" },
       fps: 24,
@@ -68,8 +76,8 @@ export function test_engine_film_motion_take_anchor(): void {
   );
   if (!cut.success) throw new Error("the three-entry cut must pass");
   const layout: IAutoMoviePreparePlaybackTimeline.IResult =
-    AutoMovieEngineFilm.preparePlaybackTimeline(cut.sequence, [shot, incoming]);
-  const before: IAutoMovieMotionTakeAnchor = AutoMovieEngineFilm.resolveMotionTakeAnchor(
+    AutoMovieEnginePlayback.preparePlaybackTimeline(cut.sequence, [shot, incoming]);
+  const before: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     cut.sequence,
     layout,
     {
@@ -77,7 +85,7 @@ export function test_engine_film_motion_take_anchor(): void {
       side: "before",
     },
   );
-  const after: IAutoMovieMotionTakeAnchor = AutoMovieEngineFilm.resolveMotionTakeAnchor(
+  const after: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     cut.sequence,
     layout,
     {
@@ -94,16 +102,16 @@ export function test_engine_film_motion_take_anchor(): void {
 
   const overlapSeconds: number = 0.575;
   refuses("take-overlap", (): unknown =>
-    AutoMovieEngineFilm.resolveMotionTakeAnchor(cut.sequence, layout, {
+    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
       outputSeconds: overlapSeconds,
     }),
   );
-  const outgoingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineFilm.resolveMotionTakeAnchor(
+  const outgoingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     cut.sequence,
     layout,
     { outputSeconds: overlapSeconds, entry: 1 },
   );
-  const incomingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineFilm.resolveMotionTakeAnchor(
+  const incomingOverlap: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     cut.sequence,
     layout,
     { outputSeconds: overlapSeconds, entry: 2 },
@@ -116,13 +124,13 @@ export function test_engine_film_motion_take_anchor(): void {
       nclose(incomingOverlap.sourceSeconds, 0.025),
   );
   refuses("take-entry", (): unknown =>
-    AutoMovieEngineFilm.resolveMotionTakeAnchor(cut.sequence, layout, {
+    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
       outputSeconds: overlapSeconds,
       entry: 0,
     }),
   );
 
-  const end: IAutoMovieMotionTakeAnchor = AutoMovieEngineFilm.resolveMotionTakeAnchor(
+  const end: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     cut.sequence,
     layout,
     { outputSeconds: cut.runtime, side: "before" },
@@ -132,20 +140,20 @@ export function test_engine_film_motion_take_anchor(): void {
     end.sourceSeconds === 2,
   );
   refuses("take-side", (): unknown =>
-    AutoMovieEngineFilm.resolveMotionTakeAnchor(cut.sequence, layout, {
+    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
       outputSeconds: 0,
       side: "before",
     }),
   );
   refuses("take-side", (): unknown =>
-    AutoMovieEngineFilm.resolveMotionTakeAnchor(cut.sequence, layout, {
+    AutoMovieEngineMotionTake.resolveMotionTakeAnchor(cut.sequence, layout, {
       outputSeconds: cut.runtime,
     }),
   );
 
   const steady: IAutoMovieShot = { ...shot, duration: 1 };
   const tiny: IAutoMovieShot = { ...incoming, duration: Number.EPSILON / 4 };
-  const collapsed: IAutoMovieCut = AutoMovieEngineFilm.cutSequence(
+  const collapsed: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
     {
       sequence: { id: "coincident", name: "Coincident" },
       fps: 24,
@@ -161,8 +169,8 @@ export function test_engine_film_motion_take_anchor(): void {
   );
   if (!collapsed.success) throw new Error("default-rate edit must pass");
   const collapsedLayout: IAutoMoviePreparePlaybackTimeline.IResult =
-    AutoMovieEngineFilm.preparePlaybackTimeline(collapsed.sequence, [steady, tiny]);
-  const collapsedEnd: IAutoMovieMotionTakeAnchor = AutoMovieEngineFilm.resolveMotionTakeAnchor(
+    AutoMovieEnginePlayback.preparePlaybackTimeline(collapsed.sequence, [steady, tiny]);
+  const collapsedEnd: IAutoMovieMotionTakeAnchor = AutoMovieEngineMotionTake.resolveMotionTakeAnchor(
     collapsed.sequence,
     collapsedLayout,
     { outputSeconds: 1, side: "before" },
@@ -189,30 +197,30 @@ export function test_engine_film_motion_take_anchor(): void {
       seeds: [{ id: "performance", value: "seed" }],
     },
   };
-  const admitted: IAutoMovieMotionTake = AutoMovieEngineFilm.admitMotionTake(
+  const admitted: IAutoMovieMotionTake = AutoMovieEngineMotionTake.admitMotionTake(
     JSON.parse(JSON.stringify(take)),
   );
-  AutoMovieEngineFilm.verifyMotionTake(admitted, take);
+  AutoMovieEngineMotionTake.verifyMotionTake(admitted, take);
   refuses("take-version", (): unknown =>
-    AutoMovieEngineFilm.admitMotionTake({ ...take, version: 2 }),
+    AutoMovieEngineMotionTake.admitMotionTake({ ...take, version: 2 }),
   );
   refuses("take-replay", (): unknown =>
-    AutoMovieEngineFilm.admitMotionTake({ ...take, replay: "native" }),
+    AutoMovieEngineMotionTake.admitMotionTake({ ...take, replay: "native" }),
   );
   refuses("take-schema", (): unknown =>
-    AutoMovieEngineFilm.admitMotionTake({ ...take, frames: [] }),
+    AutoMovieEngineMotionTake.admitMotionTake({ ...take, frames: [] }),
   );
   refuses("take-schema", (): unknown =>
-    AutoMovieEngineFilm.admitMotionTake({
+    AutoMovieEngineMotionTake.admitMotionTake({
       ...take,
       source: { ...take.source, module: "src/COM1.ts" },
     }),
   );
   refuses("take-anchor", (): unknown =>
-    AutoMovieEngineFilm.verifyMotionTake(admitted, { ...take, anchor: after }),
+    AutoMovieEngineMotionTake.verifyMotionTake(admitted, { ...take, anchor: after }),
   );
   refuses("take-provenance", (): unknown =>
-    AutoMovieEngineFilm.verifyMotionTake(admitted, {
+    AutoMovieEngineMotionTake.verifyMotionTake(admitted, {
       ...take,
       provenance: {
         ...take.provenance,

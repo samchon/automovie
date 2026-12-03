@@ -1,6 +1,11 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStagePoleBladeProp as createStagePoleBladePropImplementation } from "./internal/createStagePoleBladeProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
+import { StagePoleBladePropRecipe } from "./internal/StagePoleBladePropRecipe";
+import { StageShaftConstruction } from "./internal/StageShaftConstruction";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Public operations for Auto Movie Archetype Stage Pole Blade Prop. */
 export namespace AutoMovieArchetypeStagePoleBladeProp {
@@ -8,21 +13,99 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
    * Padded pole-blade silhouette.
    *
    * Independent stage profiles share a shaft, two actor grip marks and visible
-   * outline marks: the `tip`, the main `edge`, the `rear` back of that edge cell,
-   * and the side blade's `side-edge`. The form stands along +Y from its origin.
+   * outline marks: the `tip`, the main `edge`, the `rear` back of that edge
+   * cell, and the side blade's `side-edge`. The form stands along +Y from its
+   * origin.
    *
-   * @param params The scene identity and optional total display height in metres,
-   *   with a choice of profile.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene identity and optional total display height in
+   *   metres, with a choice of profile.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params: AutoMovieArchetypeStagePoleBladeProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStagePoleBladeProp.Affordance,
-  AutoMovieArchetypeStagePoleBladeProp.Dimension
-> {
-    return createStagePoleBladePropImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeStagePoleBladeProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStagePoleBladeProp.Affordance,
+    AutoMovieArchetypeStagePoleBladeProp.Dimension
+  > {
+    const kind: AutoMovieArchetypeStagePoleBladeProp.Kind = params.kind;
+    const blade: IBlade = BLADES[kind];
+    return StageShaftConstruction(
+      kind,
+      params,
+      seed,
+      blade.sections[0]![0],
+      (builder, height, shaftTop, shaftRadius) => {
+        addOutline(builder, "blade", blade.sections, height);
+        const tip: Section = blade.sections[blade.sections.length - 1]!;
+        builder.affordance({
+          id: "tip",
+          kind: "surface",
+          direction: "along",
+          frame: AutoMovieArchetypeFrame.upright(
+            AutoMovieEngineVector3.create(
+              ((tip[1] + tip[2]) / 2) * height,
+              height,
+              0,
+            ),
+          ),
+          extent: null,
+        });
+        addEdge(
+          builder,
+          "edge",
+          blade.sections[blade.edge]!,
+          blade.sections[blade.edge + 1]!,
+          height,
+        );
+        addRear(
+          builder,
+          blade.sections[blade.edge]!,
+          blade.sections[blade.edge + 1]!,
+          height,
+        );
+        if (kind === "sideBlade") {
+          addOutline(builder, "sideBlade", SIDE_BLADE, height);
+          addEdge(builder, "side-edge", SIDE_BLADE[0]!, SIDE_BLADE[1]!, height);
+        }
+        builder.affordance({
+          id: "shaft",
+          kind: "bar",
+          symmetry: "round",
+          frame: AutoMovieArchetypeFrame.facing(
+            AutoMovieEngineVector3.create(0, shaftTop / 2, 0),
+            AutoMovieEngineVector3.create(0, 0, -1),
+            AutoMovieEngineVector3.create(0, 1, 0),
+          ),
+          extent: null,
+          grip: "two-hand",
+          aperture: 2 * shaftRadius,
+          length: shaftTop,
+        });
+        for (const [id, fraction] of [
+          ["grip-lower", 0.3],
+          ["grip-upper", 0.7],
+        ] as const)
+          builder.affordance({
+            id,
+            kind: "handle",
+            symmetry: "round",
+            frame: AutoMovieArchetypeFrame.facing(
+              AutoMovieEngineVector3.create(0, shaftTop * fraction, 0),
+              AutoMovieEngineVector3.create(0, 0, -1),
+              AutoMovieEngineVector3.create(0, 1, 0),
+            ),
+            extent: null,
+            grip: "power",
+            aperture: 2 * shaftRadius,
+            length: Math.min(0.14, 0.18 * shaftTop),
+          });
+      },
+    );
   }
 
   /**
@@ -32,22 +115,22 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
   export type Dimension = "height";
 
   /**
-   * The createStageWeaponProp contact set its shared construction types. This
-   * producer builds edge, grip, grip-lower, grip-upper, rear, shaft, side-edge,
-   * tip.
+   * The stage weapon props' shared affordance ids, documented on
+   * `AutoMovieArchetypeStageWeaponProp.Affordance`. This producer builds
+   * `grip`, `grip-lower`, `grip-upper`, `shaft`, `tip`, `edge` and `rear`, and
+   * `side-edge` on the side blade only.
    */
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = [
-    "longBlade",
-    "crescentBlade",
-    "sideBlade",
-    "serpentBlade",
-  ] as const;
+  export const KINDS = StagePoleBladePropRecipe.KINDS;
 
   /** The selected profile within this form. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind =
+    | "longBlade"
+    | "crescentBlade"
+    | "sideBlade"
+    | "serpentBlade";
 
   /** The model identity, dimensions and this form's catalogue choices. */
   export interface IParams extends Pick<
@@ -56,4 +139,187 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
   > {
     /** The profile with the required outline. */
     kind: Kind;
-  }}
+  }
+}
+
+/*
+ * A section of the padded outline in the XY plane, normalized by display
+ * height.
+ */
+type Section = readonly [y: number, left: number, right: number];
+
+/*
+ * Adjacent sections and the index of the lower section of the marked edge.
+ */
+interface IBlade {
+  /*
+   * Cross sections from shaft to tip.
+   */
+  sections: readonly Section[];
+  /*
+   * First of the two sections defining the main edge mark.
+   */
+  edge: number;
+}
+
+/*
+ * Digital silhouettes based on the Palace Museum's Qing yanyuedao, Royal
+ * Armouries XXVIL.50, and Met 49.120.13. The serpent outline is a screen
+ * interpretation of the literary name in Romance of the Three Kingdoms, ch. 1.
+ */
+const BLADES: Readonly<
+  Record<AutoMovieArchetypeStagePoleBladeProp.Kind, IBlade>
+> = {
+  longBlade: {
+    sections: [
+      [0.62, -0.018, 0.018],
+      [0.72, -0.032, 0.032],
+      [0.9, -0.027, 0.027],
+      [1, -0.007, 0.007],
+    ],
+    edge: 1,
+  },
+  crescentBlade: {
+    sections: [
+      [0.62, -0.02, 0.021],
+      [0.75, -0.035, 0.057],
+      [0.88, -0.015, 0.083],
+      [0.96, 0.031, 0.082],
+      [1, 0.062, 0.075],
+    ],
+    edge: 1,
+  },
+  sideBlade: {
+    sections: [
+      [0.69, -0.02, 0.02],
+      [0.855, -0.021, 0.021],
+      [1, -0.007, 0.007],
+    ],
+    edge: 0,
+  },
+  serpentBlade: {
+    sections: [
+      [0.62, -0.016, 0.016],
+      [0.72, -0.042, -0.007],
+      [0.82, -0.014, 0.019],
+      [0.91, 0.007, 0.039],
+      [1, -0.005, 0.008],
+    ],
+    edge: 2,
+  },
+};
+
+/*
+ * Side ornament sharing a narrow overlap with the axial blade.
+ */
+const SIDE_BLADE: readonly Section[] = [
+  [0.69, 0.01, 0.09],
+  [0.76, 0.005, 0.102],
+  [0.855, 0.01, 0.075],
+];
+
+/*
+ * The two cutting edges a pole blade's helper records.
+ */
+type BladeEdge = "edge" | "side-edge";
+
+/*
+ * Extrude one small convex cell between each pair of adjacent outline sections.
+ */
+function addOutline(
+  builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeStageWeaponProp.Affordance,
+    AutoMovieArchetypeStageWeaponProp.Dimension
+  >,
+  id: string,
+  sections: readonly Section[],
+  height: number,
+): void {
+  const halfThickness: number = 0.012 * height;
+  for (let index: number = 1; index < sections.length; index++) {
+    const points: IAutoMovieVector3[] = [];
+    for (const [y, left, right] of [sections[index - 1]!, sections[index]!])
+      for (const x of [left, right])
+        for (const z of [-halfThickness, halfThickness])
+          points.push(AutoMovieEngineVector3.create(x * height, y * height, z));
+    builder.convex(`${id}-${index}`, points, undefined, { color: "#968ccc" });
+  }
+}
+
+/*
+ * Record the midpoint and outward normal of the left boundary of the marked
+ * edge cell: the blade's back, facing away from its edge, so a scene can tell
+ * the cutting side from the spine.
+ */
+function addRear(
+  builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeStageWeaponProp.Affordance,
+    AutoMovieArchetypeStageWeaponProp.Dimension
+  >,
+  lower: Section,
+  upper: Section,
+  height: number,
+): void {
+  builder.affordance({
+    id: "rear",
+    kind: "surface",
+    direction: "normal",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(
+        ((lower[1] + upper[1]) / 2) * height,
+        ((lower[0] + upper[0]) / 2) * height,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        lower[0] - upper[0],
+        upper[1] - lower[1],
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        upper[1] - lower[1],
+        upper[0] - lower[0],
+        0,
+      ),
+    ),
+    extent: null,
+  });
+}
+
+/*
+ * Record the midpoint and outward normal of the right edge of a silhouette
+ * cell.
+ */
+function addEdge(
+  builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeStageWeaponProp.Affordance,
+    AutoMovieArchetypeStageWeaponProp.Dimension
+  >,
+  id: BladeEdge,
+  lower: Section,
+  upper: Section,
+  height: number,
+): void {
+  builder.affordance({
+    id,
+    kind: "surface",
+    direction: "normal",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(
+        ((lower[2] + upper[2]) / 2) * height,
+        ((lower[0] + upper[0]) / 2) * height,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        upper[0] - lower[0],
+        lower[2] - upper[2],
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        upper[2] - lower[2],
+        upper[0] - lower[0],
+        0,
+      ),
+    ),
+    extent: null,
+  });
+}

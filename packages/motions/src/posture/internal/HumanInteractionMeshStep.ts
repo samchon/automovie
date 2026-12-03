@@ -1,3 +1,6 @@
+import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
+import { humanInteractionMeshStepDot } from "./humanInteractionMeshStepDot";
+
 /*
  * Solve the linear Newton equation with diagonal preconditioning, keeping only
  * the row-local nonzero entries of the projected Hessian.
@@ -9,7 +12,7 @@
  */
 export function HumanInteractionMeshStep(
   size: number,
-  rows: readonly HumanInteractionMeshStep.IRow[],
+  rows: readonly IHumanInteractionMeshStepRow[],
   background: number,
 ): Float64Array {
   const residual: Float64Array = new Float64Array(size);
@@ -23,7 +26,7 @@ export function HumanInteractionMeshStep(
   const derivatives: Float64Array = new Float64Array(columns.length);
   const curvatures: Float64Array = new Float64Array(rows.length);
   for (let r: number = 0; r < rows.length; r++) {
-    const row: HumanInteractionMeshStep.IRow = rows[r]!;
+    const row: IHumanInteractionMeshStepRow = rows[r]!;
     curvatures[r] = row.curvature;
     for (let i: number = 0; i < row.index.length; i++) {
       const column: number = row.index[i]!;
@@ -47,7 +50,7 @@ export function HumanInteractionMeshStep(
     diagonal[i]! += shift;
     direction[i] = residual[i]! / diagonal[i]!;
   }
-  let prior: number = dot(residual, direction);
+  let prior: number = humanInteractionMeshStepDot(residual, direction);
   const limit: number = Number.EPSILON * prior;
   for (
     let iteration: number = 0;
@@ -65,8 +68,8 @@ export function HumanInteractionMeshStep(
       for (let i: number = begin; i < end; i++)
         product[columns[i]!]! += scalar * derivatives[i]!;
     }
-    const projected: number = dot(direction, product);
-    if (!(projected > 0)) break;
+    const projected: number = humanInteractionMeshStepDot(direction, product);
+    if (projected <= 0) break;
     const gain: number = prior / projected;
     let present: number = 0;
     for (let i: number = 0; i < size; i++) {
@@ -80,72 +83,4 @@ export function HumanInteractionMeshStep(
     prior = present;
   }
   return result;
-}
-
-/*
- * Matrix-free projected Gauss–Newton step for interaction-mesh deformation.
- *
- * Li et al. 2020 §4.3's positive curvature term is a sum of local outer
- * products. Using the Laplacian and constraint Jacobians in the same form
- * supports a diagonally conditioned conjugate-gradient solve without filling an
- * all-point quadratic program.
- */
-export namespace HumanInteractionMeshStep {
-  /*
-   * A scalar objective's contribution along one sparse derivative.
-   */
-  export interface IRow {
-    /*
-     * The indices of the included Cartesian components.
-     */
-    index: readonly number[];
-
-    /*
-     * The scalar quantity's first derivative in each component.
-     */
-    coef: readonly number[];
-
-    /*
-     * The energy derivative in the scalar quantity.
-     */
-    slope: number;
-
-    /*
-     * The nonnegative energy curvature in the scalar quantity.
-     */
-    curvature: number;
-  }
-
-  /*
-   * Weight a unit barrier to balance the starting deformation gradient.
-   * Parameter size: The coordinate dimension.
-   * Parameter rows: Sparse energy terms before multiplying their barrier rows.
-   * Parameter first: The first barrier term in those rows.
-   * Returns: The scalar minimising the combined gradient norm.
-   */
-  export function balance(
-    size: number,
-    rows: readonly IRow[],
-    first: number,
-  ): number {
-    const elastic: Float64Array = new Float64Array(size);
-    const barrier: Float64Array = new Float64Array(size);
-    for (let i: number = 0; i < rows.length; i++) {
-      const row: IRow = rows[i]!;
-      const to: Float64Array = i < first ? elastic : barrier;
-      for (let j: number = 0; j < row.index.length; j++)
-        to[row.index[j]!]! += row.slope * row.coef[j]!;
-    }
-    const squared: number = dot(barrier, barrier);
-    return squared === 0 ? 0 : -dot(barrier, elastic) / squared;
-  }
-}
-
-/*
- * Cartesian inner product of the iteration's equal-length work vectors.
- */
-function dot(a: Float64Array, b: Float64Array): number {
-  let out: number = 0;
-  for (let i: number = 0; i < a.length; i++) out += a[i]! * b[i]!;
-  return out;
 }

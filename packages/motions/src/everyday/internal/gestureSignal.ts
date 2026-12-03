@@ -10,16 +10,19 @@ export namespace gestureSignal {
    * A periodic stroke signal that starts and ends at rest: `sin(2 pi n u)`
    * under a window easing in over the first and out over the last 15 % of the
    * stroke, so the hand leaves and rejoins its held goal smoothly.
-   * Parameter u: Stroke share.
    * Parameter cycles: Cycles.
-   * Returns: The signal in [-1, 1]; 0 at and outside the stroke's ends.
+   * Returns: For a stroke share, the signal in [-1, 1]; 0 at and outside the
+   * stroke's ends.
    */
-  export function oscillation(u: number, cycles: number): number {
-    if (!(u > 0 && u < 1)) return 0;
-    return (
-      Math.sin(2 * Math.PI * cycles * u) *
-      Math.min(AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.15), AutoMovieEngineMotionSampling.minimumJerkShare((1 - u) / 0.15))
-    );
+  export function prepareOscillation(cycles: number): (u: number) => number {
+    const turn: number = 2 * Math.PI * cycles;
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (u: number): number => {
+      if (u <= 0 || u >= 1) return 0;
+      return Math.sin(turn * u) * Math.min(share(u / 0.15), share((1 - u) / 0.15));
+    };
   }
 
   /*
@@ -34,10 +37,13 @@ export namespace gestureSignal {
   /*
    * A rise held to the end, for a push: minimum-jerk over the first 60 % of the
    * stroke.
-   * Parameter u: Stroke share.
-   * Returns: The signal in [0, 1]; 1 from 60 % of the stroke on.
+   * Returns: For a stroke share, the signal in [0, 1]; 1 from 60 % of the
+   * stroke on.
    */
-  export function rise(u: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.6);
+  export function prepareRise(): (u: number) => number {
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (u: number): number => share(u / 0.6);
   }
 }

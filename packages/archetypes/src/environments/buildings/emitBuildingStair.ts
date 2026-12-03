@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieEnvironmentContribution,
@@ -58,11 +62,12 @@ export function emitBuildingStair(
    * Place a building-local tread or connector coordinate in the scene's fixed
    * frame.
    */
-  const toWorld = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  function toWorld(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
       buildingFrame.translation,
       AutoMovieEngineQuaternion.rotateVector(buildingFrame.rotation, point),
     );
+  }
   for (const space of localSpan.spaces ?? [])
     for (const surface of space.surfaces) {
       if (surface.anchor === undefined)

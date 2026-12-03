@@ -9,8 +9,8 @@ import { PROCEDURAL_TEST_SQUARE as square } from "../../internal/PROCEDURAL_TEST
 import { throwsError } from "../../internal/predicates";
 
 /**
- * `extrudeProfile` extrudes a convex profile into one closed prism
- * centred on its depth.
+ * `extrudeProfile` extrudes a convex profile into one closed prism centred on
+ * its depth.
  *
  * Fixture: the 2 m procedural test square, depth 0.5 m.
  *
@@ -21,9 +21,13 @@ import { throwsError } from "../../internal/predicates";
  * 2. The same corners in a bow-tie order extrude to the same prism (their hull).
  * 3. The primitive box tessellation (2 x 2 x 0.2) keeps its 24 vertices and 12
  *    triangles.
- * 4. Depth NaN, either infinity or zero ("finite number > 0"), three collinear
- *    points ("three non-collinear points"), an interior point and an L-shaped
- *    concave profile ("must be convex") are refused.
+ * 4. A nonpositive depth ("must be > 0"), three collinear points ("three
+ *    non-collinear points"), an interior point and an L-shaped concave profile
+ *    ("must be convex") are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names prism counts, depth and volume, input reordering, unchanged box geometry and invalid cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Extrudes the convex square and reordered input, reads the emitted buffers and topology, and exercises depth and convexity refusals.
+ * @evidence contracts/development/testing.md#independent-expectations The square prism has volume 2 and centred z limits ±0.25. Two quads for its ends and four side quads give 12 triangles. Its vertex set is unaffected by order.
  */
 export function test_engine_geometry_extrude_profile(): void {
   // 1.
@@ -31,7 +35,8 @@ export function test_engine_geometry_extrude_profile(): void {
     profile: square,
     depth: 0.5,
   });
-  const topology: IAutoMovieMeshTopology = AutoMovieEngineGeometry.inspectMeshTopology(prism);
+  const topology: IAutoMovieMeshTopology =
+    AutoMovieEngineGeometry.inspectMeshTopology(prism);
   const z: number[] = prism.positions.filter(
     (_: number, i: number): boolean => i % 3 === 2,
   );
@@ -71,7 +76,12 @@ export function test_engine_geometry_extrude_profile(): void {
   );
 
   // 3.
-  const box = AutoMovieEngineGeometry.tessellate({ type: "box", width: 2, height: 2, depth: 0.2 });
+  const box = AutoMovieEngineGeometry.tessellate({
+    type: "box",
+    width: 2,
+    height: 2,
+    depth: 0.2,
+  });
   TestValidator.equals(
     "primitive box",
     [box.positions.length, box.indices.length],
@@ -80,13 +90,17 @@ export function test_engine_geometry_extrude_profile(): void {
 
   // 4.
   for (const [label, input, message] of [
-    ...[Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0].map(
+    ...[Number.NEGATIVE_INFINITY, -1, 0].map(
       (
         depth: number,
-      ): [string, Parameters<typeof AutoMovieEngineGeometry.extrudeProfile>[0], string] => [
+      ): [
+        string,
+        Parameters<typeof AutoMovieEngineGeometry.extrudeProfile>[0],
+        string,
+      ] => [
         `depth ${depth}`,
         { profile: square, depth },
-        "extrusion depth must be a finite number > 0",
+        "extrusion depth must be > 0",
       ],
     ),
     [
@@ -121,9 +135,16 @@ export function test_engine_geometry_extrude_profile(): void {
       },
       "profile must be convex and contain no interior points",
     ],
-  ] satisfies [string, Parameters<typeof AutoMovieEngineGeometry.extrudeProfile>[0], string][])
+  ] satisfies [
+    string,
+    Parameters<typeof AutoMovieEngineGeometry.extrudeProfile>[0],
+    string,
+  ][])
     TestValidator.predicate(
       label,
-      throwsError((): unknown => AutoMovieEngineGeometry.extrudeProfile(input), message),
+      throwsError(
+        (): unknown => AutoMovieEngineGeometry.extrudeProfile(input),
+        message,
+      ),
     );
 }

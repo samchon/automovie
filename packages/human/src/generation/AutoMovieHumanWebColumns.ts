@@ -1,4 +1,9 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineSolidVector,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieArcLengthJet,
@@ -6,6 +11,7 @@ import type {
   IAutoMovieHumanWebBranch,
   IAutoMovieHumanWebChild,
   IAutoMovieHumanWebColumn,
+  IAutoMovieHumanWebColumnPlain,
   IAutoMovieHumanWebColumns,
   IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
@@ -42,7 +48,12 @@ export namespace AutoMovieHumanWebColumns {
     for (const share of input.shares)
       for (const arc of share.arcs)
         for (let i: number = 1; i < arc.length; i++) {
-          spacing += norm(sub(position(arc[i]!), position(arc[i - 1]!)));
+          spacing += AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.sub(
+              position(arc[i]!),
+              position(arc[i - 1]!),
+            ),
+          );
           steps++;
         }
     spacing /= Math.max(1, steps);
@@ -60,24 +71,34 @@ export namespace AutoMovieHumanWebColumns {
         const sc: number = down
           ? child.layers[child.layers.length - 1]!.y
           : child.layers[0]!.y;
-        const onChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
+        const onChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
           child,
           sc,
         );
-        const inChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
+        const inChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
           child,
-          sc + (down ? -H : H),
+          sc + (down ? -AutoMovieHumanWebCurve.H : AutoMovieHumanWebCurve.H),
         );
         function into(t: number): Vec3 {
-          return unit(sub(inChild(t), onChild(t)));
+          return AutoMovieEngineVector3.normalizeTuple(
+            AutoMovieEngineSolidVector.sub(inChild(t), onChild(t)),
+          );
         }
         // The child's station curve at a phase, entering it from its end ring.
-        const deepChild: (t: number) => Vec3 = AutoMovieEngineLoftChain.sampler(
+        const deepChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
           child,
-          sc + (down ? -2 * H : 2 * H),
+          sc +
+            (down
+              ? -2 * AutoMovieHumanWebCurve.H
+              : 2 * AutoMovieHumanWebCurve.H),
         );
         function childJet(t: number): IAutoMovieArcLengthJet {
-          return leaving(onChild(t), inChild(t), deepChild(t), 1);
+          return AutoMovieHumanWebCurve.leaving(
+            onChild(t),
+            inChild(t),
+            deepChild(t),
+            1,
+          );
         }
         const f: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftChain.frame(
           child,
@@ -85,13 +106,24 @@ export namespace AutoMovieHumanWebColumns {
         );
         const O: Vec3 = AutoMovieEngineLoftChain.axis(child, sc);
         function angle(p: Vec3): number {
-          return Math.atan2(dot(sub(p, O), f.v), dot(sub(p, O), f.u));
+          return Math.atan2(
+            AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(p, O),
+              f.v,
+            ),
+            AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(p, O),
+              f.u,
+            ),
+          );
         }
 
         // The section's angle at every phase, unwrapped in the sense phase turns.
         const table: number[] = [];
         for (let k: number = 0; k <= TABLE; k++) {
-          const theta: number = angle(onChild((TWO_PI * k) / TABLE));
+          const theta: number = angle(
+            onChild((AutoMovieHumanHandVector.TWO_PI * k) / TABLE),
+          );
           if (k === 0) table.push(theta);
           else table.push(table[k - 1]! + wrapPi(theta - table[k - 1]!));
         }
@@ -100,8 +132,9 @@ export namespace AutoMovieHumanWebColumns {
           // Bring the angle into the table's turn, then interpolate.
           let x: number = theta;
           const lo: number = Math.min(table[0]!, table[TABLE]!);
-          while (x < lo) x += TWO_PI;
-          while (x >= lo + TWO_PI) x -= TWO_PI;
+          while (x < lo) x += AutoMovieHumanHandVector.TWO_PI;
+          while (x >= lo + AutoMovieHumanHandVector.TWO_PI)
+            x -= AutoMovieHumanHandVector.TWO_PI;
           let a: number = 0;
           let b: number = TABLE;
           for (let i: number = 0; i < 40 && b - a > 1; i++) {
@@ -111,15 +144,18 @@ export namespace AutoMovieHumanWebColumns {
           }
           const span: number = table[b]! - table[a]!;
           const f2: number = span === 0 ? 0 : (x - table[a]!) / span;
-          return (TWO_PI * (a + Math.min(1, Math.max(0, f2)))) / TABLE;
+          return (
+            (AutoMovieHumanHandVector.TWO_PI *
+              (a + Math.min(1, Math.max(0, f2)))) /
+            TABLE
+          );
         }
 
         // Angles round the child along its share, unwrapped in the child's sense.
         // Each web's own column arrives on the child's side of the web level
         // with the crest across the margin, between its two pinches' angles, so
         // it descends straight from the crest and its neighbours straddle it.
-        const sequence: IOfSequenceItem[] =
-          [];
+        const sequence: IOfSequenceItem[] = [];
         share.arcs.forEach((arc: number[], k: number): void => {
           for (const v of arc) sequence.push({ v, web: null });
           const next: number[] = share.arcs[(k + 1) % share.arcs.length]!;
@@ -150,11 +186,15 @@ export namespace AutoMovieHumanWebColumns {
           let to: number =
             a + 1 < turned.length
               ? turned[a + 1]!
-              : turned[0]! + sense * TWO_PI;
-          while ((to - from) * sense <= 0) to += sense * TWO_PI;
+              : turned[0]! + sense * AutoMovieHumanHandVector.TWO_PI;
+          while ((to - from) * sense <= 0)
+            to += sense * AutoMovieHumanHandVector.TWO_PI;
           const web: IAutoMovieHumanWeb = sequence[a]!.web!;
           function level(theta: number): number {
-            return dot(sub(onChild(phaseOf(theta)), web.S), web.xi);
+            return AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(onChild(phaseOf(theta)), web.S),
+              web.xi,
+            );
           }
           const side: number = Math.sign(level(to) - level(from)) || 1;
           let lo: number = from;
@@ -194,10 +234,11 @@ export namespace AutoMovieHumanWebColumns {
           const crestAfter: number = turned[end + 1]!;
           let crestBefore: number =
             start === 0
-              ? turned[turned.length - 1]! - sense * TWO_PI
+              ? turned[turned.length - 1]! -
+                sense * AutoMovieHumanHandVector.TWO_PI
               : turned[start - 1]!;
           if ((crestAfter - crestBefore) * sense <= 0)
-            crestBefore = crestAfter - sense * TWO_PI;
+            crestBefore = crestAfter - sense * AutoMovieHumanHandVector.TWO_PI;
 
           // Length along the arc: the chart spaces a column's arrival at the child
           // as its distance along the ring from the web, so the arc's columns
@@ -207,7 +248,12 @@ export namespace AutoMovieHumanWebColumns {
           for (let i: number = 1; i < arc.length; i++)
             lengths.push(
               lengths[i - 1]! +
-                norm(sub(position(arc[i]!), position(arc[i - 1]!))),
+                AutoMovieEngineSolidVector.norm(
+                  AutoMovieEngineSolidVector.sub(
+                    position(arc[i]!),
+                    position(arc[i - 1]!),
+                  ),
+                ),
             );
           const total: number = lengths[lengths.length - 1]!;
 
@@ -315,36 +361,70 @@ export namespace AutoMovieHumanWebColumns {
           // the child's section stands no point level with the crest.
           const phi: number = phaseOf(turned[i]!);
           const q: Vec3 = onChild(phi);
-          const run: Vec3 = sub(q, web.S);
-          const flat: Vec3 = sub(run, scale(web.ea, dot(run, web.ea)));
-          const toward: Vec3 = sub(O, web.S);
+          const run: Vec3 = AutoMovieEngineSolidVector.sub(q, web.S);
+          const flat: Vec3 = AutoMovieEngineSolidVector.sub(
+            run,
+            AutoMovieEngineSolidVector.scale(
+              web.ea,
+              AutoMovieEngineSolidVector.dot(run, web.ea),
+            ),
+          );
+          const toward: Vec3 = AutoMovieEngineSolidVector.sub(O, web.S);
           const eta: Vec3 =
-            norm(flat) > 1e-3 * web.rho
-              ? unit(flat)
-              : unit(
-                  sub(
-                    sub(toward, scale(web.ea, dot(toward, web.ea))),
-                    scale(web.xi, dot(toward, web.xi)),
+            AutoMovieEngineSolidVector.norm(flat) > 1e-3 * web.rho
+              ? AutoMovieEngineVector3.normalizeTuple(flat)
+              : AutoMovieEngineVector3.normalizeTuple(
+                  AutoMovieEngineSolidVector.sub(
+                    AutoMovieEngineSolidVector.sub(
+                      toward,
+                      AutoMovieEngineSolidVector.scale(
+                        web.ea,
+                        AutoMovieEngineSolidVector.dot(toward, web.ea),
+                      ),
+                    ),
+                    AutoMovieEngineSolidVector.scale(
+                      web.xi,
+                      AutoMovieEngineSolidVector.dot(toward, web.xi),
+                    ),
                   ),
                 );
-          const xi: Vec3 = unit(sub(web.xi, scale(eta, dot(web.xi, eta))));
+          const xi: Vec3 = AutoMovieEngineVector3.normalizeTuple(
+            AutoMovieEngineSolidVector.sub(
+              web.xi,
+              AutoMovieEngineSolidVector.scale(
+                eta,
+                AutoMovieEngineSolidVector.dot(web.xi, eta),
+              ),
+            ),
+          );
           // The saddle's own column is its parabola `S + g u E_eta + depth u^2
           // E_a` in the chart's u, leaving the crest across the web as far as the
           // child's wall stands from it and arriving along the child, no faster
           // than its chord since that need not be the chart's own direction.
-          const lateral: number = Math.max(0, dot(run, eta));
-          const depth: number = Math.max(0.25 * web.rho, dot(run, web.ea));
+          const lateral: number = Math.max(
+            0,
+            AutoMovieEngineSolidVector.dot(run, eta),
+          );
+          const depth: number = Math.max(
+            0.25 * web.rho,
+            AutoMovieEngineSolidVector.dot(run, web.ea),
+          );
           // Its depth rises monotonically from the crest to the section, so its
           // rows, which are depth levels, never fold back: a cubic Hermite that
           // leaves with zero slope stays monotone while it arrives with at most
           // three times its rise (Fritsch and Carlson 1980), which bounds the
           // arrival speed by the rise over the arrival's own share along `e_a`.
           const d: Vec3 = into(phi);
-          const rise: number = dot(run, web.ea);
-          const descent: number = dot(d, web.ea);
+          const rise: number = AutoMovieEngineSolidVector.dot(run, web.ea);
+          const descent: number = AutoMovieEngineSolidVector.dot(d, web.ea);
           const arrive: number = Math.min(
-            norm(add(scale(eta, lateral), scale(web.ea, 2 * depth))),
-            norm(run),
+            AutoMovieEngineSolidVector.norm(
+              AutoMovieEngineSolidVector.add(
+                AutoMovieEngineSolidVector.scale(eta, lateral),
+                AutoMovieEngineSolidVector.scale(web.ea, 2 * depth),
+              ),
+            ),
+            AutoMovieEngineSolidVector.norm(run),
             rise > 0 && descent > 0 ? (3 * rise) / descent : Infinity,
           );
           web.children.set(share.name, {
@@ -355,13 +435,13 @@ export namespace AutoMovieHumanWebColumns {
             xi,
             depth,
             beside: besides.get(web) ?? [],
-            own: sampled(
+            own: AutoMovieHumanWebCurve.sampled(
               (u: number): Vec3 =>
                 AutoMovieHumanSeam.hermite(
                   web.S,
-                  scale(eta, lateral),
+                  AutoMovieEngineSolidVector.scale(eta, lateral),
                   q,
-                  scale(d, arrive),
+                  AutoMovieEngineSolidVector.scale(d, arrive),
                   u,
                 ) as Vec3,
               web.ea,
@@ -381,13 +461,25 @@ export namespace AutoMovieHumanWebColumns {
         if (col.kind === "plain")
           below = Math.max(
             below,
-            Math.ceil((dot(sub(col.q, col.p), col.o) - col.rho) / spacing),
+            Math.ceil(
+              (AutoMovieEngineSolidVector.dot(
+                AutoMovieEngineSolidVector.sub(col.q, col.p),
+                col.o,
+              ) -
+                col.rho) /
+                spacing,
+            ),
           );
     for (const web of webs.values())
       for (const own of web.children.values())
         below = Math.max(
           below,
-          Math.ceil(norm(sub(own.q, web.S)) / (CELL * rhoLeast)),
+          Math.ceil(
+            AutoMovieEngineSolidVector.norm(
+              AutoMovieEngineSolidVector.sub(own.q, web.S),
+            ) /
+              (CELL * rhoLeast),
+          ),
         );
     const rows: number = crestRow + below;
 
@@ -412,25 +504,15 @@ export namespace AutoMovieHumanWebColumns {
     return Math.atan2(Math.sin(a), Math.cos(a));
   }
 
-  interface IOfSequenceItem { v: number | null; web: IAutoMovieHumanWeb | null }
+  interface IOfSequenceItem {
+    v: number | null;
+    web: IAutoMovieHumanWeb | null;
+  }
 }
-
-const {
-  sub,
-  plus: add,
-  scale,
-  dot,
-  norm,
-  unit,
-  TWO_PI,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { sampled, leaving, H }: typeof AutoMovieHumanWebCurve =
-  AutoMovieHumanWebCurve;
 
 type Vec3 = AutoMovieVector3Tuple;
 
 /*
  * A column away from the pinches.
  */
-type Plain = IAutoMovieHumanWebColumn.IPlain;
+type Plain = IAutoMovieHumanWebColumnPlain;

@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeUnits, AutoMovieArchetypeUmbrella, AutoMovieArchetypeMobilityAid } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeMobilityAid,
+  AutoMovieArchetypeUmbrella,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -15,28 +19,41 @@ const PROVITA: string = "Provita I-PRE003 / I-PRE013";
 const DRIVE: string = "Drive Medical offset cane and walker 10210-1";
 
 /**
- * Umbrellas and walking aids stay inside their cited dimensions for every seed, measured on the produced thing, and an umbrella's canopy is there only when it is open.
+ * Umbrellas and walking aids stay inside their cited dimensions for every seed,
+ * measured on the produced thing, and an umbrella's canopy is there only when
+ * it is open.
  *
  * Scenarios:
- * 1. Over 200 seeds, inside the band and spanning at least 80 % of it: a closed umbrella 84 to 95.5 cm long, an open one's canopy 120 to 138 cm across, 660 to 910 g; a cane's handle 30 to 39 in above the floor on a 3/4 in shaft; an adult walker's rails 32 to 39 in and a junior walker's 25 to 32.25 in above the floor, the frame 24 in across, 7 to 7.5 lb; an infusion stand's hooks 1,430 to 2,260 mm above the floor, its base 630 mm across its castors' outer edges, its outer tube 33.7 mm, 12 kg.
- * 2. A closed umbrella declares no `canopy` and has no canopy part; an open one has both, its `canopy` frame on the canopy's top.
- * 3. A walker's two grips are on its two side rails, the frame's width less one tube apart.
- * 4. For three seeds, an infusion stand rests on its castors on the floor, its `hook` at its top, and its centre of mass lies below the outer tube's middle, as a base of 8.9 kg under 3.1 kg of tubes puts it.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Produces umbrellas and aids for 200 seeds and measures colliders, grip widths, frames and masses; a band other than the citation's, a seed that does not vary it, a canopy on a closed umbrella, grips off the rails, a stand off the floor, a hook off its top or a stand balanced high is caught.
- * @evidence contracts/development/testing.md#independent-expectations BLUNT's comparison table, Drive Medical's product sheets and Provita's catalogue give the sizes and weights; a grip on a rail lies at that rail's centre line by the handle convention.
- * @evidence contracts/development/testing.md#distinguishing-cases Open against closed; the three aids; the walker's depth and the cane's weight are search-only and left to the producer's provisional marks.
- * @evidence contracts/development/testing.md#execution-ownership A unit test over in-memory models, discovered by its exported name; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the four scenarios and what each pins.
+ * 1. Over 200 seeds, inside the band and spanning at least 80 % of it: a closed
+ *    umbrella 84 to 95.5 cm long, an open one's canopy 120 to 138 cm across,
+ *    660 to 910 g; a cane's handle 30 to 39 in above the floor on a 3/4 in
+ *    shaft; an adult walker's rails 32 to 39 in and a junior walker's 25 to
+ *    32.25 in above the floor, the frame 24 in across, 7 to 7.5 lb; an infusion
+ *    stand's hooks 1,430 to 2,260 mm above the floor, its base 630 mm across
+ *    its castors' outer edges, its outer tube 33.7 mm, 12 kg.
+ * 2. A closed umbrella declares no `canopy` and has no canopy part; an open one
+ *    has both, its `canopy` frame on the canopy's top.
+ * 3. A walker's two grips are on its two side rails, the frame's width less one
+ *    tube apart.
+ * 4. For three seeds, an infusion stand rests on its castors on the floor, its
+ *    `hook` at its top, and its centre of mass lies below the outer tube's
+ *    middle, as a base of 8.9 kg under 3.1 kg of tubes puts it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Specifies both umbrella poses, cane and walker handle frames, and the infusion stand's hook, floor contact and balance.
+ * @evidence contracts/development/testing.md#behavioral-verification Measures built colliders, frames and masses over a seed sweep. Open and closed umbrella cases check canopy presence, the walker grips sit on opposite rails, and the stand's casters and hook lie at opposite vertical bounds.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the stated BLUNT, Drive Medical and Provita size and weight ranges. A grip follows each rail's centreline. A stand with an 8.9 kg base and 3.1 kg of tubing balances below the outer tube midpoint.
  */
 export function test_archetype_props_aid_bands(): void {
-  const row = (
+  function row(
     name: string,
     minimum: number,
     maximum: number,
     source: string,
     measure: (seed: number) => number,
-  ): archetypeBandSweep.IRow => ({ name, minimum, maximum, source, measure });
+  ): archetypeBandSweep.IRow {
+    return { name, minimum, maximum, source, measure };
+  }
   const findings: string[] = archetypeBandSweep([
     row(
       "closed umbrella length",
@@ -52,14 +69,18 @@ export function test_archetype_props_aid_bands(): void {
       1.38,
       BLUNT,
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeUmbrella.create({ open: true }, seed), "x").size,
+        archetypeExtent(
+          AutoMovieArchetypeUmbrella.create({ open: true }, seed),
+          "x",
+        ).size,
     ),
     row(
       "umbrella mass",
       0.66,
       0.91,
       BLUNT,
-      (seed: number): number => AutoMovieArchetypeUmbrella.create({}, seed).body.mass,
+      (seed: number): number =>
+        AutoMovieArchetypeUmbrella.create({}, seed).body.mass,
     ),
     row(
       "cane handle height",
@@ -67,7 +88,10 @@ export function test_archetype_props_aid_bands(): void {
       39 * AutoMovieArchetypeUnits.INCH,
       DRIVE,
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeMobilityAid.create({ kind: "cane" }, seed), "y").high,
+        archetypeExtent(
+          AutoMovieArchetypeMobilityAid.create({ kind: "cane" }, seed),
+          "y",
+        ).high,
     ),
     row(
       "cane shaft",
@@ -75,9 +99,11 @@ export function test_archetype_props_aid_bands(): void {
       0.75 * AutoMovieArchetypeUnits.INCH,
       DRIVE,
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeMobilityAid.create({ kind: "cane" }, seed), "x", [
-          "shaft",
-        ]).size,
+        archetypeExtent(
+          AutoMovieArchetypeMobilityAid.create({ kind: "cane" }, seed),
+          "x",
+          ["shaft"],
+        ).size,
     ),
     row(
       "adult walker height",
@@ -86,7 +112,10 @@ export function test_archetype_props_aid_bands(): void {
       DRIVE,
       (seed: number): number =>
         archetypeExtent(
-          AutoMovieArchetypeMobilityAid.create({ kind: "walker", model: "adult" }, seed),
+          AutoMovieArchetypeMobilityAid.create(
+            { kind: "walker", model: "adult" },
+            seed,
+          ),
           "y",
         ).high,
     ),
@@ -97,7 +126,10 @@ export function test_archetype_props_aid_bands(): void {
       DRIVE,
       (seed: number): number =>
         archetypeExtent(
-          AutoMovieArchetypeMobilityAid.create({ kind: "walker", model: "junior" }, seed),
+          AutoMovieArchetypeMobilityAid.create(
+            { kind: "walker", model: "junior" },
+            seed,
+          ),
           "y",
         ).high,
     ),
@@ -107,7 +139,10 @@ export function test_archetype_props_aid_bands(): void {
       24 * AutoMovieArchetypeUnits.INCH,
       DRIVE,
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeMobilityAid.create({ kind: "walker" }, seed), "x").size,
+        archetypeExtent(
+          AutoMovieArchetypeMobilityAid.create({ kind: "walker" }, seed),
+          "x",
+        ).size,
     ),
     row(
       "walker mass",
@@ -115,7 +150,8 @@ export function test_archetype_props_aid_bands(): void {
       7.5 * AutoMovieArchetypeUnits.POUND,
       DRIVE,
       (seed: number): number =>
-        AutoMovieArchetypeMobilityAid.create({ kind: "walker" }, seed).body.mass,
+        AutoMovieArchetypeMobilityAid.create({ kind: "walker" }, seed).body
+          .mass,
     ),
     row(
       "stand height",
@@ -123,8 +159,10 @@ export function test_archetype_props_aid_bands(): void {
       2.26,
       PROVITA,
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed), "y")
-          .high,
+        archetypeExtent(
+          AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed),
+          "y",
+        ).high,
     ),
     row(
       "stand base",
@@ -146,8 +184,10 @@ export function test_archetype_props_aid_bands(): void {
       0.0337,
       PROVITA,
       (seed: number): number =>
-        AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed).affordance("grip")
-          .aperture!,
+        AutoMovieArchetypeMobilityAid.create(
+          { kind: "infusionStand" },
+          seed,
+        ).affordance("grip").aperture!,
     ),
     row(
       "stand mass",
@@ -155,21 +195,24 @@ export function test_archetype_props_aid_bands(): void {
       12,
       PROVITA,
       (seed: number): number =>
-        AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed).body.mass,
+        AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed)
+          .body.mass,
     ),
   ]);
 
   // 2. The canopy only when open.
   for (const seed of [0, 1, 2]) {
-    const closed: ReturnType<typeof AutoMovieArchetypeUmbrella.create> = AutoMovieArchetypeUmbrella.create({}, seed);
-    const open: ReturnType<typeof AutoMovieArchetypeUmbrella.create> = AutoMovieArchetypeUmbrella.create(
-      { open: true },
-      seed,
-    );
-    const has = (u: ReturnType<typeof AutoMovieArchetypeUmbrella.create>): boolean =>
-      u.affordances.some(
+    const closed: ReturnType<typeof AutoMovieArchetypeUmbrella.create> =
+      AutoMovieArchetypeUmbrella.create({}, seed);
+    const open: ReturnType<typeof AutoMovieArchetypeUmbrella.create> =
+      AutoMovieArchetypeUmbrella.create({ open: true }, seed);
+    function has(
+      u: ReturnType<typeof AutoMovieArchetypeUmbrella.create>,
+    ): boolean {
+      return u.affordances.some(
         (a: IAutoMovieAffordance): boolean => a.id === "canopy",
       );
+    }
     if (
       has(closed) ||
       closed.parts.some((p: { id: string }): boolean => p.id === "canopy") ||
@@ -184,10 +227,8 @@ export function test_archetype_props_aid_bands(): void {
 
   // 3. The walker's grips on its rails.
   for (const seed of [0, 1, 2]) {
-    const walker: ReturnType<typeof AutoMovieArchetypeMobilityAid.create> = AutoMovieArchetypeMobilityAid.create(
-      { kind: "walker" },
-      seed,
-    );
+    const walker: ReturnType<typeof AutoMovieArchetypeMobilityAid.create> =
+      AutoMovieArchetypeMobilityAid.create({ kind: "walker" }, seed);
     const apart: number =
       walker.affordance("leftGrip").frame.translation.x -
       walker.affordance("rightGrip").frame.translation.x;
@@ -203,10 +244,8 @@ export function test_archetype_props_aid_bands(): void {
 
   // 4. The infusion stand on its castors, its hook on top, its balance low.
   for (const seed of [0, 1, 2]) {
-    const stand: ReturnType<typeof AutoMovieArchetypeMobilityAid.create> = AutoMovieArchetypeMobilityAid.create(
-      { kind: "infusionStand" },
-      seed,
-    );
+    const stand: ReturnType<typeof AutoMovieArchetypeMobilityAid.create> =
+      AutoMovieArchetypeMobilityAid.create({ kind: "infusionStand" }, seed);
     const outer: ReturnType<typeof archetypeExtent> = archetypeExtent(
       stand,
       "y",

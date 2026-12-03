@@ -1,4 +1,8 @@
-import { AutoMovieArchetypeFrame, AutoMovieArchetypeUnits, AutoMovieArchetypeLight } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeFrame,
+  AutoMovieArchetypeLight,
+  AutoMovieArchetypeUnits,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
@@ -9,29 +13,48 @@ const LANTERN: string =
   "Dietz #20 Junior, lanternnet.com and the Morehead State museum";
 
 /**
- * Lights stay inside their cited dimensions for every seed, measured on the produced thing; each flame stands on top of what burns, the pendant shines down from its shade, a standing lamp's bulb sits on its lampholder over a heavy base, and a lantern burns at its globe's foot and hangs from its bail.
+ * Lights stay inside their cited dimensions for every seed, measured on the
+ * produced thing; each flame stands on top of what burns, the pendant shines
+ * down from its shade, a standing lamp's bulb sits on its lampholder over a
+ * heavy base, and a lantern burns at its globe's foot and hangs from its bail.
  *
  * Scenarios:
- * 1. Over 200 seeds, inside the band and spanning at least 80 % of it where it has width: a taper 25 to 26 cm long; a fire torch 16 to 24 in long whose shaft lies in the 30 to 40 mm comfortable power grip band, 205 to 265 g; a pendant's shade 15 in across hanging 4 ft 11 in plus its 11 in shade below its hook.
- * 2. For three seeds of the candle and the torch, the `light` frame is at the top of the taper or the head, `+Y` up.
- * 3. For three seeds of the pendant, the `light` frame is at the shade's lowest point with `+Y` straight down, and its `hook` at the top of its cord.
- * 5. Over 200 seeds, a lantern 12 in high to its cap's top and 16 in to its raised bail's top, its fount 5 1/4 in across, its globe 5 1/2 in high and 2 13/16 in across, 2 lb; for three seeds, its `light` at its globe's foot, `+Y` up, its `hook` and its hooked `grip` on the bail's top wire, the grip along the bail and as long as the base is wide.
- * 4. For three seeds of the table lamp (41 cm, base 15 cm, shade 19 by 15 cm, 0.81 kg) and the floor lamp (153 cm, base 29 cm, shade 42 by 31 cm, 3.55 kg), each also swept in scenario 1: the `light` frame is at the lampholder's read height, 30 or 130 cm, inside the shade, `+Y` up, and the centre of mass lies below half that height, as a heavy base under a light shade puts it.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Produces each light for 200 seeds and measures colliders, grip widths, masses, the centre of mass and the light's, grip's and hook's frames; a band other than the citation's, a seed that does not vary it, a flame off the top of the wick or head or off a lantern's burner, a beam off the shade or pointing up, a bulb off its lampholder, a lamp balanced in its shade, or a lantern hung or carried anywhere but its bail's top is caught.
- * @evidence contracts/development/testing.md#independent-expectations The taper's sizes are IKEA's VINTERFINT and KLOKHET listings; the torch's lengths and masses fire-performance torches'; the shaft band Kong and Lowe 2005; the pendant's sizes IKEA's SKURUP page; the standing lamps' sizes and net weights IKEA's RINGSTA and SKAFTET pages; the lantern's Dietz's #20 Junior page and the Morehead State museum's extended handle; a flame burns from the top of what burns, a shaded lamp's light leaves its shade's mouth, and a standing lamp's bulb sits on its lampholder.
- * @evidence contracts/development/testing.md#distinguishing-cases Each kind's sourced dimensions; a flame against a hanging lamp's beam and a standing lamp's bulb; a lantern's body top against its bail's top.
- * @evidence contracts/development/testing.md#execution-ownership A unit test over in-memory models, discovered by its exported name; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the five scenarios and what each pins.
+ * 1. Over 200 seeds, inside the band and spanning at least 80 % of it where it has
+ *    width: a taper 25 to 26 cm long; a fire torch 16 to 24 in long whose shaft
+ *    lies in the 30 to 40 mm comfortable power grip band, 205 to 265 g; a
+ *    pendant's shade 15 in across hanging 4 ft 11 in plus its 11 in shade below
+ *    its hook.
+ * 2. For three seeds of the candle and the torch, the `light` frame is at the top
+ *    of the taper or the head, `+Y` up.
+ * 3. For three seeds of the pendant, the `light` frame is at the shade's lowest
+ *    point with `+Y` straight down, and its `hook` at the top of its cord.
+ * 4. Over 200 seeds, a lantern 12 in high to its cap's top and 16 in to its raised
+ *    bail's top, its fount 5 1/4 in across, its globe 5 1/2 in high and 2 13/16
+ *    in across, 2 lb; for three seeds, its `light` at its globe's foot, `+Y`
+ *    up, its `hook` and its hooked `grip` on the bail's top wire, the grip
+ *    along the bail and as long as the base is wide.
+ * 5. For three seeds of the table lamp (41 cm, base 15 cm, shade 19 by 15 cm, 0.81
+ *    kg) and the floor lamp (153 cm, base 29 cm, shade 42 by 31 cm, 3.55 kg),
+ *    each also swept in scenario 1: the `light` frame is at the lampholder's
+ *    read height, 30 or 130 cm, inside the shade, `+Y` up, and the centre of
+ *    mass lies below half that height, as a heavy base under a light shade puts
+ *    it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the taper, torch, pendant, lantern and both standing lamps with dimensions, lamp origins, directions and support contacts.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds each light over 200 seeds and measures dimensions and mass. It reads flames, lamp origins, hook, grip and balance from the generated geometry. Upward flames, a downward pendant and an upright standing fixture each exercise a separate contact branch.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the stated IKEA, prop torch and Dietz dimensions and masses and the Kong and Lowe shaft band. The shade rim, burner, lampholder and bail provide independent physical references for light and grip frames.
  */
 export function test_archetype_props_light_bands(): void {
-  const row = (
+  function row(
     name: string,
     minimum: number,
     maximum: number,
     source: string,
     measure: (seed: number) => number,
-  ): archetypeBandSweep.IRow => ({ name, minimum, maximum, source, measure });
+  ): archetypeBandSweep.IRow {
+    return { name, minimum, maximum, source, measure };
+  }
   const findings: string[] = archetypeBandSweep([
     row(
       "taper length",
@@ -39,7 +62,10 @@ export function test_archetype_props_light_bands(): void {
       0.26,
       "IKEA VINTERFINT and KLOKHET tapers",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeLight.create({ kind: "candle" }, seed), "y").size,
+        archetypeExtent(
+          AutoMovieArchetypeLight.create({ kind: "candle" }, seed),
+          "y",
+        ).size,
     ),
     row(
       "torch length",
@@ -47,7 +73,10 @@ export function test_archetype_props_light_bands(): void {
       24 * AutoMovieArchetypeUnits.INCH,
       "fire-performance torches, 16 to 24 in",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeLight.create({ kind: "fireTorch" }, seed), "y").size,
+        archetypeExtent(
+          AutoMovieArchetypeLight.create({ kind: "fireTorch" }, seed),
+          "y",
+        ).size,
     ),
     row(
       "torch shaft",
@@ -55,7 +84,9 @@ export function test_archetype_props_light_bands(): void {
       0.04,
       "Kong and Lowe 2005",
       (seed: number): number =>
-        AutoMovieArchetypeLight.create({ kind: "fireTorch" }, seed).affordance("grip").aperture!,
+        AutoMovieArchetypeLight.create({ kind: "fireTorch" }, seed).affordance(
+          "grip",
+        ).aperture!,
     ),
     row(
       "torch mass",
@@ -73,7 +104,10 @@ export function test_archetype_props_light_bands(): void {
         (11 + 11) * AutoMovieArchetypeUnits.INCH,
       "IKEA SKURUP, cord and shade",
       (seed: number): number =>
-        -archetypeExtent(AutoMovieArchetypeLight.create({ kind: "pendant" }, seed), "y").low,
+        -archetypeExtent(
+          AutoMovieArchetypeLight.create({ kind: "pendant" }, seed),
+          "y",
+        ).low,
     ),
     row(
       "pendant shade",
@@ -81,8 +115,11 @@ export function test_archetype_props_light_bands(): void {
       15 * AutoMovieArchetypeUnits.INCH,
       "IKEA SKURUP",
       (seed: number): number =>
-        archetypeExtent(AutoMovieArchetypeLight.create({ kind: "pendant" }, seed), "x", ["shade"])
-          .size,
+        archetypeExtent(
+          AutoMovieArchetypeLight.create({ kind: "pendant" }, seed),
+          "x",
+          ["shade"],
+        ).size,
     ),
     ...(
       [
@@ -98,8 +135,11 @@ export function test_archetype_props_light_bands(): void {
         height,
         mass,
       ]): archetypeBandSweep.IRow[] => {
-        const lamp = (seed: number): ReturnType<typeof AutoMovieArchetypeLight.create> =>
-          AutoMovieArchetypeLight.create({ kind }, seed);
+        function lamp(
+          seed: number,
+        ): ReturnType<typeof AutoMovieArchetypeLight.create> {
+          return AutoMovieArchetypeLight.create({ kind }, seed);
+        }
         const source: string = `IKEA RINGSTA/SKAFTET ${kind}`;
         return [
           row(
@@ -184,7 +224,8 @@ export function test_archetype_props_light_bands(): void {
   for (const seed of [0, 1, 2]) {
     // 2. A flame on top of the taper or the head.
     for (const kind of ["candle", "fireTorch"] as const) {
-      const light: ReturnType<typeof AutoMovieArchetypeLight.create> = AutoMovieArchetypeLight.create({ kind }, seed);
+      const light: ReturnType<typeof AutoMovieArchetypeLight.create> =
+        AutoMovieArchetypeLight.create({ kind }, seed);
       const flame: ReturnType<typeof light.affordance> =
         light.affordance("light");
       if (
@@ -196,10 +237,8 @@ export function test_archetype_props_light_bands(): void {
     }
 
     // 3. The pendant's beam down from its shade, its hook atop its cord.
-    const pendant: ReturnType<typeof AutoMovieArchetypeLight.create> = AutoMovieArchetypeLight.create(
-      { kind: "pendant" },
-      seed,
-    );
+    const pendant: ReturnType<typeof AutoMovieArchetypeLight.create> =
+      AutoMovieArchetypeLight.create({ kind: "pendant" }, seed);
     const beam: ReturnType<typeof pendant.affordance> =
       pendant.affordance("light");
     if (
@@ -219,7 +258,8 @@ export function test_archetype_props_light_bands(): void {
       ["tableLamp", 0.3],
       ["floorLamp", 1.3],
     ] as const) {
-      const lamp: ReturnType<typeof AutoMovieArchetypeLight.create> = AutoMovieArchetypeLight.create({ kind }, seed);
+      const lamp: ReturnType<typeof AutoMovieArchetypeLight.create> =
+        AutoMovieArchetypeLight.create({ kind }, seed);
       const bulb: ReturnType<typeof lamp.affordance> = lamp.affordance("light");
       const shade: ReturnType<typeof archetypeExtent> = archetypeExtent(
         lamp,
@@ -238,10 +278,8 @@ export function test_archetype_props_light_bands(): void {
     }
 
     // 5. A lantern's flame at its globe's foot, hung and carried by its bail's top.
-    const lantern: ReturnType<typeof AutoMovieArchetypeLight.create> = AutoMovieArchetypeLight.create(
-      { kind: "lantern" },
-      seed,
-    );
+    const lantern: ReturnType<typeof AutoMovieArchetypeLight.create> =
+      AutoMovieArchetypeLight.create({ kind: "lantern" }, seed);
     const flame: ReturnType<typeof lantern.affordance> =
       lantern.affordance("light");
     const grip: ReturnType<typeof lantern.affordance> =

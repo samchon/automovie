@@ -7,12 +7,12 @@ import type { IAutoMoviePlanLocalHermite64Leaf } from "./IAutoMoviePlanLocalHerm
  * objects with root cells, so treat the complete plan as immutable during
  * emission.
  */
-export type IAutoMoviePlanLocalHermite64Plan = {
+export interface IAutoMoviePlanLocalHermite64Plan {
   /**
    * Original common-partition analytic cells, in increasing u order, spanning
    * the full station interval before adaptive subdivision.
    */
-  cells: IAutoMovieLocalHermiteField64.Cell[];
+  cells: IAutoMovieLocalHermiteField64.ICell[];
 
   /**
    * Ordered retained restrictions meeting toleranceMm; split parents are
@@ -27,4 +27,4 @@ export type IAutoMoviePlanLocalHermite64Plan = {
    * terminal lookahead.
    */
   reason?: string;
-};
+}

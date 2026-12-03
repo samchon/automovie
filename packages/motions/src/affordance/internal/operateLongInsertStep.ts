@@ -11,9 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { planWalk } from "../../compose/locomotion/walk";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * One step of a long insertion's stance along the bore's line: the walk law's
@@ -43,18 +44,17 @@ export function operateLongInsertStep(
     operateLongInsertStep.stance(toward, from);
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   // Each foot where the previous walk put it down, else the entry's carried.
-  const foot: (
+  function foot(
     side: AutoMovieHumanSide,
-  ) => IAutoMovieMotionHumanEntryState.IFoot = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanEntryState.IFoot => {
-    const leg: IAutoMovieHumanLimbGoal | undefined = ended?.limbs[`${side}Leg`];
+  ): IAutoMovieMotionHumanEntryState.IFoot {
+    const leg: IAutoMovieHumanLimbGoal | undefined =
+      side === "left" ? ended?.limbs.leftLeg : ended?.limbs.rightLeg;
     return {
       ...entry.feet[side],
       ankle: leg?.point ?? carry.point(entry.feet[side].ankle),
       rotation: leg?.rotation ?? entry.feet[side].rotation,
     };
-  };
+  }
   const moved: IAutoMovieMotionHumanEntryState = {
     ...entry,
     velocity: { ...entry.velocity, linear: { x: 0, y: 0, z: 0 } },
@@ -80,10 +80,10 @@ export function operateLongInsertStep(
   const params: IAutoMovieMotionHumanWalkParams = {
     to: { x: root.x, y: floor, z: root.z },
     face: entry.posture.yaw,
-    facing: { yaw: entry.posture.yaw },
+    facing: { type: "yaw", yaw: entry.posture.yaw },
     armSwing: 0,
   };
-  return walk.plan({ ...context, params, entry: moved });
+  return planWalk({ ...context, params, entry: moved });
 }
 
 /*
@@ -100,9 +100,10 @@ export namespace operateLongInsertStep {
     toward: IAutoMovieVector3,
     x: number,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
+    const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, x);
     return {
       point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(toward, x)),
+        AutoMovieEngineVector3.add(p, shift),
       turn: { x: 0, y: 0, z: 0, w: 1 },
       yaw: 0,
     };
@@ -135,14 +136,13 @@ export namespace operateLongInsertStep {
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...carried.joints,
     };
-    for (const side of ["left", "right"] as const) {
-      const leg: IAutoMovieHumanLimbGoal | undefined =
-        ended.limbs[`${side}Leg`];
-      if (leg !== undefined) limbs[`${side}Leg`] = leg;
-      const toes: readonly [number, number, number] | undefined =
-        ended.joints[`${side}Toes`];
-      if (toes !== undefined) joints[`${side}Toes`] = toes;
-    }
+    if (ended.limbs.leftLeg !== undefined) limbs.leftLeg = ended.limbs.leftLeg;
+    if (ended.joints.leftToes !== undefined)
+      joints.leftToes = ended.joints.leftToes;
+    if (ended.limbs.rightLeg !== undefined)
+      limbs.rightLeg = ended.limbs.rightLeg;
+    if (ended.joints.rightToes !== undefined)
+      joints.rightToes = ended.joints.rightToes;
     if (ended.joints.hips !== undefined) joints.hips = ended.joints.hips;
     return { ...carried, root: ended.root, limbs, joints };
   }
@@ -150,23 +150,29 @@ export namespace operateLongInsertStep {
   /*
    * The finger joints a posture holds in both hands, for a walk spliced into an
    * act whose hands keep their grips: the walk shapes its hands relaxed.
-   * Parameter posture: The posture whose fingers are kept.
-   * Returns: Its finger and thumb joints.
+   * Returns: The reader of the finger and thumb joints a posture holds.
    */
-  export function grips(
+  export function prepareGrips(): (
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const joints: Record<
-      string,
-      IAutoMovieMotionHumanPosture["joints"]["hips"]
-    > = {};
-    const heldJoints: Readonly<typeof joints> = posture.joints;
-    for (const hand of HumanHand.SIDES)
-      for (const bone of Object.keys(HumanHand.shape(hand, "relaxed"))) {
+  ) => IAutoMovieMotionHumanPosture["joints"] {
+    const bones: readonly string[] = HumanHand.SIDES.flatMap(
+      (hand: (typeof HumanHand.SIDES)[number]): string[] =>
+        Object.keys(HumanHandShape(hand, "relaxed")),
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture["joints"] => {
+      const joints: Record<
+        string,
+        IAutoMovieMotionHumanPosture["joints"]["hips"]
+      > = {};
+      const heldJoints: Readonly<typeof joints> = posture.joints;
+      for (const bone of bones) {
         const held: readonly [number, number, number] | undefined =
           heldJoints[bone];
         if (held !== undefined) joints[bone] = held;
       }
-    return joints;
+      return joints;
+    };
   }
 }

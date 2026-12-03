@@ -56,7 +56,7 @@ export namespace IAutoMovieMotionHumanDefend {
      * 0.29 s at elite (the ex-Gaussian mu, Liu et al. 2018,
      * `StrikingSkill.reaction`), less the anticipation the strike's preparation
      * shows, and its limb or head takes 0.30 s at novice to 0.20 s at elite to
-     * move (`StrikingSkill.defence`, provisional). `inTime`: in place at the
+     * move (provisional). `inTime`: in place at the
      * contact, the strike lands on the glove; `late`: caught half-made within
      * half the movement time, the strike lands through the guard; `fail`: the
      * strike lands as if undefended. A forced outcome is refused when no

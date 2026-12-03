@@ -13,7 +13,7 @@ import type {
  * `node .shots/esbuild/FamilyConicRebase.cjs --tables`) wrote it from the world tables of step 1 (`2ad771f825`): the chain is
  * `AutoMovieHumanSegmentFrame.chain` of the frames `AutoMovieHumanF1Frames.segments` builds by its written rules, a point is
  * `A^T (p - o)` and a direction `A^T d` in its segment's reference frame. Which segment each belongs to is declared, with its basis,
- * in that tool (`frameOf`, `LEGS`, `TRUNK`); a `note` says how a relief's window lies on its course when it crosses a joint.
+ * in that tool (`frameOf`, `LEGS`, `TRUNK`); a `note` says how a relief's window lies on its path when it crosses a joint.
  *
  * Every number is written at full double precision, JavaScript's shortest form that reads back the same double, because the round
  * trip to the reference pose must be exact within rounding and a shortened number would add its own error: the tool enters a value
@@ -423,7 +423,7 @@ export namespace AutoMovieHumanF1Placing {
     },
   ];
 
-  /** Every datum and course centre: a joint centre reads `[0, 0, 0]` in the segment whose origin it is; a polyline's centres are `<name>.<index>`. */
+  /** Every datum and path centre: a joint centre reads `[0, 0, 0]` in the segment whose origin it is; a polyline's centres are `<name>.<index>`. */
   export const POINTS: Record<string, IAutoMovieHumanF1Placing.IPlaced> = {
     upperarm: { frame: "humerus", local: [0, 0, 0] },
     lowerarm: { frame: "forearm", local: [0, 0, 0] },
@@ -617,7 +617,7 @@ export namespace AutoMovieHumanF1Placing {
     tragion: { frame: "ear", local: [0, 0, 0] },
   };
 
-  /** Every placing direction: a family's `<family>.up` in its course's first segment, a relief's `<relief>.axis` and `<relief>.turn` in its window's segment. */
+  /** Every placing direction: a family's `<family>.up` in its path's first segment, a relief's `<relief>.axis` and `<relief>.turn` in its window's segment. */
   export const DIRECTIONS: Record<string, IAutoMovieHumanF1Placing.IPlaced> = {
     "trunk.up": { frame: "pelvis", local: [1, 0, 0] },
     "trunk.low.axis": { frame: "pelvis", local: [1, 0, 0] },
@@ -851,8 +851,8 @@ export namespace AutoMovieHumanF1Placing {
     "leg.fan.up": { frame: "foot", local: [0, -0.9999999999999994, 0] },
   };
 
-  /** Every family's course as the names of its centres in `POINTS`. */
-  export const COURSES: Record<string, string[]> = {
+  /** Every family's path as the names of its centres in `POINTS`. */
+  export const PATHS: Record<string, string[]> = {
     trunk: ["axisFloor", "axisCrown"],
     arm: ["armRoot", "armTurn", "lowerarm", "hand", "middle1", "handEnd"],
     hand: ["armRoot", "armTurn", "lowerarm", "hand", "middle1", "handEnd"],

@@ -4,10 +4,10 @@
  *
  * `compileCameraClearanceReports` reads it only when a hero or coverage camera
  * declares a clearance envelope. It then records a violation and emits no
- * report when this record is absent, when `sampleRate` is not finite and
- * positive, or when `revision` differs from `currentRevision`, and otherwise
- * samples the take at `sampleRate` plus every keyframe time and copies all
- * three fields into each report.
+ * report when this record is absent, when `sampleRate` is not positive, or when
+ * `revision` differs from `currentRevision`, and otherwise samples the take at
+ * `sampleRate` plus every keyframe time and copies all three fields into each
+ * report.
  */
 export interface IAutoMovieCameraClearanceRuntime {
   /** Opaque geometry revision from which the staged models were materialized. */

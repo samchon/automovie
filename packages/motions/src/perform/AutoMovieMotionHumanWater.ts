@@ -1,0 +1,108 @@
+import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSwimImmersed,
+  IAutoMovieMotionHumanWater,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HumanWater } from "./internal/HumanWater";
+import { prepareImmersedSwim } from "./internal/prepareImmersedSwim";
+
+/**
+ * Prepare buoyancy, drag, float height and stroke travel in still water.
+ *
+ * Each segment displaces water as a sphere of its colliders' combined volume
+ * at its posed centre of mass. Quadratic drag scales with its immersed volume
+ * fraction and opposes its velocity relative to the water.
+ *
+ * @see https://github.com/jrouwe/JoltPhysics/blob/7f019b736a52c6ab2585583d588308cd50615292/Jolt/Physics/Collision/Shape/SphereShape.cpp#L166
+ */
+export namespace AutoMovieMotionHumanWater {
+  /**
+   * Prepare a swimmer's trim and travel from the first immersed shape.
+   *
+   * A supine swimmer holds the first shape and coasts head first under
+   * quadratic drag. A prone breaststroke starts from rest and moves along
+   * the entry heading at fixed trim. Limb drag is integrated during
+   * preparation. Water entry, free heave, rotation and added mass require a
+   * separate action or model.
+   *
+   * @param context The immersed swimmer, still water, duration and chosen act.
+   * @returns A base with no rigid supports and cues on the action's clock.
+   * @throws {AutoMovieMotionHumanRefusal} For a dry entry, a busy hand, a
+   *   nonpositive duration or density, an invalid speed or a body its water
+   *   cannot support.
+   * @see https://doi.org/10.1299/jfst.2.56 Nakashima et al. (2007), section 2.
+   */
+  export function prepareImmersed(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return prepareImmersedSwim(context);
+  }
+
+  /**
+   * Prepare a force reader for a posed body moving at one velocity.
+   *
+   * A fin adds drag normal to the sole when its foot is at or below the
+   * surface. Edgewise motion contributes no fin drag.
+   *
+   * @param body The body.
+   * @param water The water plane, density and optional fin blade area.
+   * @returns A reader of the posed bones and the body's velocity relative to
+   *   the water in world m/s. Supply the bones of every positive-volume segment.
+   */
+  export function prepareForces(
+    body: IAutoMovieMotionHumanBody,
+    water: IAutoMovieMotionHumanWater,
+  ): (
+    bones: IAutoMovieResolvedBones,
+    velocity: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanWater.ISum {
+    return HumanWater.prepareSum(body, water);
+  }
+
+  /**
+   * Prepare the buoyant trim of a still posed body.
+   *
+   * @param body The body whose weight is supported by buoyancy.
+   * @param water The water.
+   * @returns A reader of the posed bones. Add its result in metres to the root
+   *   height. A negative value lowers the body. `null` means that even full
+   *   immersion cannot support the body's weight.
+   */
+  export function prepareFloat(
+    body: IAutoMovieMotionHumanBody,
+    water: IAutoMovieMotionHumanWater,
+  ): (bones: IAutoMovieResolvedBones) => number | null {
+    return HumanWater.prepareFloat(body, water);
+  }
+
+  /**
+   * Prepare travel along a heading for one stroke starting from rest.
+   *
+   * The prescribed limb motion generates drag at each segment. The solve uses
+   * the body's mass and constrains travel to the heading at the authored depth.
+   * It models segment drag alone and omits fin propulsion, added mass, free
+   * heave and rotation.
+   *
+   * @param body The swimming body.
+   * @param water The water plane and density.
+   * @returns A stroke planner. Its result reads `[distance, signed speed]` in
+   *   metres and m/s over local seconds from zero to the stroke duration.
+   * @throws {AutoMovieMotionHumanRefusal} When the planner receives a
+   *   nonpositive duration.
+   * @see https://doi.org/10.1299/jfst.2.56
+   */
+  export function prepareStroke(
+    body: IAutoMovieMotionHumanBody,
+    water: IAutoMovieMotionHumanWater,
+  ): (
+    stroke: IAutoMovieMotionHumanWater.IStroke,
+  ) => IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    return HumanWater.prepareStroke(body, water);
+  }
+}

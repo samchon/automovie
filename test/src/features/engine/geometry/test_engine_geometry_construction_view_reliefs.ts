@@ -1,4 +1,10 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewAxis, AutoMovieEngineViewLoft, AutoMovieEngineViewSection, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewLoft,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieLoftChain,
@@ -12,7 +18,7 @@ import { TestValidator } from "@nestia/e2e";
  * a source leaf: the realized chain is the view loft's chain with the part's
  * reliefs composed onto it (`{ ...loft.chain, reliefs }`).
  *
- * Fixture: a tube of radius 20 mm along a horizontal course from station 0 to
+ * Fixture: a tube of radius 20 mm along a horizontal path from station 0 to
  * 100 with one relief, a 7 by 7 height net over stations 30..70 and phases
  * -0.6..0.6 whose centre control rises 5 mm along +X.
  *
@@ -23,6 +29,10 @@ import { TestValidator } from "@nestia/e2e";
  * 2. No diagnostic; at stations 10, 35, 50, 65 and 90 and phases -0.5, 0, 0.3, 2
  *    and 4, inside and outside the window, the realized point equals the
  *    composed chain's within 1e-9 mm.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the declared relief window, lifted centre, outside-window samples and source leaf comparison.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes the view leaf and samples its positions against an independently assembled loft chain with the same authored relief.
+ * @evidence contracts/development/testing.md#independent-expectations The composed chain is an explicit routing benchmark. Its centre rises more than 1 mm relative to the bare chain, so silently dropping the relief fails the comparison.
  */
 export function test_engine_geometry_construction_view_reliefs(): void {
   const relief: IAutoMovieLoftRelief = {
@@ -36,12 +46,14 @@ export function test_engine_geometry_construction_view_reliefs(): void {
       k === 24 ? 5 : 0,
     ),
   };
-  const outline = (sign: number): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      { site: "bottom", station: 0, value: 20 * sign },
-      { site: "top", station: 100, value: 20 * sign },
-    ],
-  });
+  function outline(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        { site: "bottom", station: 0, value: 20 * sign },
+        { site: "top", station: 100, value: 20 * sign },
+      ],
+    };
+  }
   const tube: IAutoMovieViewPart = {
     name: "relief-tube",
     axis: AutoMovieEngineViewAxis.horizontal(),
@@ -52,17 +64,27 @@ export function test_engine_geometry_construction_view_reliefs(): void {
       kind: "shoulder",
       shoulder: {
         knots: [
-          { site: "bottom", station: 0, value: AutoMovieEngineViewSection.ELLIPSE },
-          { site: "top", station: 100, value: AutoMovieEngineViewSection.ELLIPSE },
+          {
+            site: "bottom",
+            station: 0,
+            value: AutoMovieEngineViewSection.ELLIPSE,
+          },
+          {
+            site: "top",
+            station: 100,
+            value: AutoMovieEngineViewSection.ELLIPSE,
+          },
         ],
       },
     },
     order: 16,
     samples: 16,
   };
-  const distance = (a: readonly number[], b: readonly number[]): number =>
-    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
-  const bare: IAutoMovieLoftChain | null = AutoMovieEngineViewLoft.create(tube).chain;
+  function distance(a: readonly number[], b: readonly number[]): number {
+    return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  }
+  const bare: IAutoMovieLoftChain | null =
+    AutoMovieEngineViewLoft.create(tube).chain;
   if (bare === null) throw new Error("the made tube did not loft");
   const composed: IAutoMovieLoftChain = { ...bare, reliefs: [relief] };
 
@@ -70,8 +92,8 @@ export function test_engine_geometry_construction_view_reliefs(): void {
   TestValidator.predicate(
     "the relief lifts the centre",
     distance(
-      AutoMovieEngineLoftChain.point(composed, 50, 0),
-      AutoMovieEngineLoftChain.point(bare, 50, 0),
+      AutoMovieEngineLoftPoint.point(composed, 50, 0),
+      AutoMovieEngineLoftPoint.point(bare, 50, 0),
     ) > 1,
   );
 
@@ -95,8 +117,8 @@ export function test_engine_geometry_construction_view_reliefs(): void {
       TestValidator.predicate(
         `station ${s} phase ${phi}`,
         distance(
-          AutoMovieEngineLoftChain.point(chain, s, phi),
-          AutoMovieEngineLoftChain.point(composed, s, phi),
+          AutoMovieEngineLoftPoint.point(chain, s, phi),
+          AutoMovieEngineLoftPoint.point(composed, s, phi),
         ) <= 1e-9,
       );
 }

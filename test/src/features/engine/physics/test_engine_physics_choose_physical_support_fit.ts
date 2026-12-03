@@ -30,6 +30,10 @@ type Candidate = {
  *    not jump. Red: always taking the authored-seed fit jumps by 0.2 rad.
  * 3. Equal continuity keeps the first (authored-seed) candidate; with no
  *    admissible fit the smaller residual wins.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains precedence among fit residual, continuity to the completed reference and stable order for equal candidates.
+ * @evidence contracts/development/testing.md#behavioral-verification Selects between authored and warm seed results across feasible, infeasible and equal-continuity cases.
+ * @evidence contracts/development/testing.md#independent-expectations The 1 mm tolerance excludes a 94 mm residual. For admitted results, 0.01 rad beats 0.2 rad from the reference. Equal continuity keeps the first and lower residual wins when both fail.
  */
 export function test_engine_physics_choose_physical_support_fit(): void {
   const profile: P = PhysicalModelFixtures.quadrupod();
@@ -82,12 +86,10 @@ export function test_engine_physics_choose_physical_support_fit(): void {
 
   /** Choose with the declared 1 mm tolerance and the knee as continuity joint. */
   function choose(candidates: Candidate[]): Candidate {
-    return AutoMovieEnginePhysicalSupportFit.choose({
-      candidates,
+    return AutoMovieEnginePhysicalSupportFit.prepareChoose({
       tolerance: 0.001,
-      reference,
       joints: [knee],
-    });
+    })({ candidates, reference });
   }
 
   /** Neutral posture with the first knee bent about x. */
@@ -102,12 +104,17 @@ export function test_engine_physics_choose_physical_support_fit(): void {
         ],
       ),
     );
-    AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
+    return AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(knee, [
+      "lower-0",
+      "support-0",
+    ])(
       poses,
-      knee,
-      ["lower-0", "support-0"],
-      AutoMovieEngineQuaternion.normalize({ x: Math.tan(angle / 2), y: 0, z: 0, w: 1 }),
+      AutoMovieEngineQuaternion.normalize({
+        x: Math.tan(angle / 2),
+        y: 0,
+        z: 0,
+        w: 1,
+      }),
     );
-    return poses;
   }
 }

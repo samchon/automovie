@@ -4,8 +4,8 @@ import type {
   IAutoMovieSequence,
 } from "@automovie/interface";
 import {
-  type IAutoMovieRenderDrawScene,
   AutoMovieRenderDraw,
+  type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
@@ -60,46 +60,53 @@ const SEEK_SHOT: NonNullable<
  * 5. Without `seekShot`, the dissolve's midpoint and the fade's first quarter are
  *    refused naming the subject, the entry and `seekShot`; the fade's third
  *    quarter, which draws only the live shot, is planned.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Plans overlapping dissolve layers, single-layer fade halves and ordinary pictures outside transitions.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls layer planning at named transition samples, outside the transition, and with or without shot-local placement.
+ * @evidence contracts/development/testing.md#independent-expectations At midpoint a dissolve uses two 0.5 weights. A quarter-fade has one half-weight layer, and only an outgoing layer needs shot-local placement.
  */
 export function test_render_draw_plan_draw_layers(): void {
-  const placed: (
+  function placed(
     kind: "crossDissolve" | "fade",
-  ) => ReturnType<typeof cut> & Pick<IAutoMovieRenderDrawScene, "seekShot"> = (
-    kind: "crossDissolve" | "fade",
-  ): ReturnType<typeof cut> & Pick<IAutoMovieRenderDrawScene, "seekShot"> => ({
-    ...cut(kind),
-    seekShot: SEEK_SHOT,
-  });
+  ): ReturnType<typeof cut> & Pick<IAutoMovieRenderDrawScene, "seekShot"> {
+    return {
+      ...cut(kind),
+      seekShot: SEEK_SHOT,
+    };
+  }
   const dissolve: ReturnType<typeof placed> = placed("crossDissolve");
   const fade: ReturnType<typeof placed> = placed("fade");
-  const shots: (
+  function shots(
     layers: IAutoMoviePlaybackLayer[] | null,
-  ) => [string, number, boolean][] | null = (
-    layers: IAutoMoviePlaybackLayer[] | null,
-  ): [string, number, boolean][] | null =>
-    layers?.map((layer: IAutoMoviePlaybackLayer): [string, number, boolean] => [
-      layer.shot,
-      layer.weight,
-      layer.live,
-    ]) ?? null;
-  const same: (
-    actual: [string, number, boolean][] | null,
-    expected: [string, number, boolean][],
-  ) => boolean = (
-    actual: [string, number, boolean][] | null,
-    expected: [string, number, boolean][],
-  ): boolean =>
-    actual !== null &&
-    actual.length === expected.length &&
-    actual.every(
-      (
-        [name, weight, live]: [string, number, boolean],
-        index: number,
-      ): boolean =>
-        name === expected[index]![0] &&
-        live === expected[index]![2] &&
-        nclose(weight, expected[index]![1], WEIGHT_TOLERANCE),
+  ): [string, number, boolean][] | null {
+    return (
+      layers?.map(
+        (layer: IAutoMoviePlaybackLayer): [string, number, boolean] => [
+          layer.shot,
+          layer.weight,
+          layer.live,
+        ],
+      ) ?? null
     );
+  }
+  function same(
+    actual: [string, number, boolean][] | null,
+    expected: [string, number, boolean][],
+  ): boolean {
+    return (
+      actual !== null &&
+      actual.length === expected.length &&
+      actual.every(
+        (
+          [name, weight, live]: [string, number, boolean],
+          index: number,
+        ): boolean =>
+          name === expected[index]![0] &&
+          live === expected[index]![2] &&
+          nclose(weight, expected[index]![1], WEIGHT_TOLERANCE),
+      )
+    );
+  }
 
   // 1-2. Direct pictures.
   TestValidator.equals(
@@ -135,22 +142,24 @@ export function test_render_draw_plan_draw_layers(): void {
   );
 
   // 5. Without a shot placement.
-  const placeless: (
+  function placeless(
     subject: ReturnType<typeof placed>,
-  ) => ReturnType<typeof cut> = (
-    subject: ReturnType<typeof placed>,
-  ): ReturnType<typeof cut> => ({
-    sequence: subject.sequence,
-    cut: subject.cut,
-  });
+  ): ReturnType<typeof cut> {
+    return {
+      sequence: subject.sequence,
+      cut: subject.cut,
+    };
+  }
   TestValidator.predicate(
     "an outgoing shot without seekShot is refused by name",
     throwsError(
-      (): unknown => AutoMovieRenderDraw.planLayers("film", placeless(dissolve), 2.5),
+      (): unknown =>
+        AutoMovieRenderDraw.planLayers("film", placeless(dissolve), 2.5),
       'Subject "film" draws a crossDissolve into sequence entry 1',
     ) &&
       throwsError(
-        (): unknown => AutoMovieRenderDraw.planLayers("film", placeless(fade), 2.25),
+        (): unknown =>
+          AutoMovieRenderDraw.planLayers("film", placeless(fade), 2.25),
         "seekShot",
       ),
   );

@@ -1,6 +1,7 @@
 import type { IAutoMovieContactReceipt } from "./IAutoMovieContactReceipt";
 import type { IAutoMoviePhysicalControllerCheckpoint } from "./IAutoMoviePhysicalControllerCheckpoint";
 import type { IAutoMoviePhysicalFrame } from "./IAutoMoviePhysicalFrame";
+import type { IAutoMoviePhysicalImpulseEvent } from "./IAutoMoviePhysicalImpulseEvent";
 import type { IAutoMoviePhysicalOwnershipEvent } from "./IAutoMoviePhysicalOwnershipEvent";
 import type { IAutoMoviePhysicalRecoveryState } from "./IAutoMoviePhysicalRecoveryState";
 import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSupportWrench";
@@ -11,11 +12,11 @@ import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSuppor
  *
  * Frames use local film seconds at cached rate; checkpoint keys count cached
  * intervals, while ownership and contact samples may carry finer native times.
- * AutoMovieEnginePhysicalSimulation fills this cache and freezes published ordinary
- * records. Methods allocate samples, but public arrays, Maps and snapshot
- * buffers are borrowed producer state. readonly prevents property reassignment,
- * not Map or typed-buffer mutation. Consumers must preserve snapshots and
- * records; frames alone cannot restore native/controller state.
+ * AutoMovieEnginePhysicalSimulation fills this cache and freezes published
+ * ordinary records. Methods allocate samples, but public arrays, Maps and
+ * snapshot buffers are borrowed producer state. readonly prevents property
+ * reassignment, not list or typed-buffer mutation. Consumers must preserve
+ * snapshots and records; frames alone cannot restore native/controller state.
  */
 export interface IAutoMoviePhysicsCache {
   /** Stored with replay data so incompatible checkpoints never resume. */
@@ -29,21 +30,21 @@ export interface IAutoMoviePhysicsCache {
   readonly frames: IAutoMoviePhysicalFrame[];
 
   /**
-   * Borrowed Map from cached interval index to opaque full native-world
-   * snapshot bytes. Map entries and typed arrays are not made immutable by
+   * Borrowed list from cached interval index to opaque full native-world
+   * snapshot bytes. List entries and typed arrays are not made immutable by
    * object freezing; consumers must not edit them.
    */
-  readonly checkpoints: Map<number, Uint8Array>;
+  readonly checkpoints: (Uint8Array | undefined)[];
 
   /**
-   * Borrowed controller-state Map paired with native snapshots at the same
+   * Borrowed controller-state list paired with native snapshots at the same
    * cached indices; required to restore contacts, compliance, ownership and
    * target plans.
    */
-  readonly controllerCheckpoints: Map<
-    number,
-    IAutoMoviePhysicalControllerCheckpoint
-  >;
+  readonly controllerCheckpoints: (
+    | IAutoMoviePhysicalControllerCheckpoint
+    | undefined
+  )[];
 
   /**
    * Causal native ownership changes; return explicitly uses position-based
@@ -59,19 +60,26 @@ export interface IAutoMoviePhysicsCache {
   readonly supportWrenches: IAutoMoviePhysicalSupportWrench[];
 
   /**
-   * Borrowed recovery-state Map paired with native/controller checkpoints at
+   * Borrowed recovery-state list paired with native/controller checkpoints at
    * the same cached indices; preserve its contents for continuation.
    */
-  readonly balanceCheckpoints: Map<
-    number,
-    Record<string, IAutoMoviePhysicalRecoveryState>
-  >;
+  readonly balanceCheckpoints: (
+    | Record<string, IAutoMoviePhysicalRecoveryState>
+    | undefined
+  )[];
 
   /** Actual recovery requests, exposed to the authored support-plan consumer. */
   readonly recovery: Record<string, IAutoMoviePhysicalRecoveryState>;
 
   /** Contact episodes, in start-time order. */
   readonly contacts: IAutoMovieContactReceipt[];
+
+  /**
+   * The authored nonzero impulses the solver applies over the whole film, in
+   * input order; each marks the cached interval it starts as a velocity break
+   * for `at`.
+   */
+  readonly impulses: IAutoMoviePhysicalImpulseEvent[];
 
   /** SHA-256 of solver build and complete sampled inputs. */
   readonly identity: string;
@@ -80,15 +88,23 @@ export interface IAutoMoviePhysicsCache {
   readonly rate: number;
 
   /** Complete film seconds. */
-  readonly duration: number;
+  readonly end: number;
 
   /**
-   * Read finite local seconds in [0,duration] without advancing a solver.
-   * Returns a detached mutable frame using linear position/velocity and
-   * shortest-arc quaternion interpolation. Throws for invalid time or
+   * Read local seconds in [0,duration] without advancing a solver.
+   *
+   * Returns a detached mutable frame. A segment whose two bounding records are
+   * identical holds them exactly, and a cached instant reads its record
+   * exactly. Between two records a segment follows the cubic its stored
+   * velocities give: a cubic Hermite position with its derivative as velocity,
+   * and a cumulative cubic rotation whose end angular velocities are the stored
+   * ones. A segment touching a contact episode in that interval, or of a body
+   * an impulse strikes at its start, reads linear positions and velocities and
+   * the shortest-arc rotation instead, so the curve neither dips into a contact
+   * nor starts with the velocity before a blow. Throws for invalid time or
    * unavailable bounding frames.
    */
-  at(seconds: number): IAutoMoviePhysicalFrame;
+  at(t: number): IAutoMoviePhysicalFrame;
 
   /**
    * Return the last causal ownership event for body/bone at or before finite
@@ -98,6 +114,6 @@ export interface IAutoMoviePhysicsCache {
   ownershipAt(
     body: string,
     bone: string,
-    seconds: number,
+    t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"];
 }

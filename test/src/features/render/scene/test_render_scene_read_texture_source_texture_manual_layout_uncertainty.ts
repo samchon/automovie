@@ -26,6 +26,10 @@ import { material } from "../../internal/renderFixtures";
  *    required environment products retain unknown bytes/cardinality.
  * 3. Framebuffer, depth, compressed and target families preserve their separate
  *    ownership boundary.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish observed manual-level dimensions, undecidable allocation history, and ownership of other texture families.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that manual level metadata retains the first extent while byte and count claims stay unknown across generation and filter settings, including both environment products.
+ * @evidence contracts/development/testing.md#independent-expectations Uses an 8-by-8 first level, a literal null byte and count pair, explicit background and CubeUV roles, and separate framebuffer, depth, compressed and target fixtures.
  */
 export async function test_render_scene_read_texture_source_texture_manual_layout_uncertainty(): Promise<void> {
   const THREE: typeof import("three") = await import("three");
@@ -39,9 +43,9 @@ export async function test_render_scene_read_texture_source_texture_manual_layou
     height: number;
     data: Uint8Array<ArrayBuffer>;
   } = { width: 8, height: 8, data: new Uint8Array(256) };
-  const read: () => IAutoMovieRenderTextureSource =
-    (): IAutoMovieRenderTextureSource =>
-      AutoMovieRenderSceneTexture.readSource("manual", texture);
+  function read(): IAutoMovieRenderTextureSource {
+    return AutoMovieRenderSceneTexture.readSource("manual", texture);
+  }
   TestValidator.equals(
     "empty manual list retains authority",
     read().allocationStateKnown,
@@ -83,12 +87,13 @@ export async function test_render_scene_read_texture_source_texture_manual_layou
           fact.allocationStateKnown,
           false,
         );
-        const cost: ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure> =
-          AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
-            materials: [material("surface", "manual")],
-            sources: [fact],
-            environment: null,
-          });
+        const cost: ReturnType<
+          typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+        > = AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+          materials: [material("surface", "manual")],
+          sources: [fact],
+          environment: null,
+        });
         TestValidator.equals(
           "manual metadata refuses byte and count claims",
           cost
@@ -107,12 +112,13 @@ export async function test_render_scene_read_texture_source_texture_manual_layou
       }
   }
   texture.mipmaps = [first];
-  const environment: ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure> =
-    AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
-      materials: [material("pbr")],
-      sources: [read()],
-      environment: "manual",
-    });
+  const environment: ReturnType<
+    typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+  > = AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+    materials: [material("pbr")],
+    sources: [read()],
+    environment: "manual",
+  });
   const environmentProducts: ReturnType<
     typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
   > = environment.filter(
@@ -177,10 +183,8 @@ export async function test_render_scene_read_texture_source_texture_manual_layou
     THREE.LinearMipmapLinearFilter,
   ]) {
     framebuffer.minFilter = filter;
-    const fact: IAutoMovieRenderTextureSource = AutoMovieRenderSceneTexture.readSource(
-      "framebuffer",
-      framebuffer,
-    );
+    const fact: IAutoMovieRenderTextureSource =
+      AutoMovieRenderSceneTexture.readSource("framebuffer", framebuffer);
     TestValidator.equals(
       "framebuffer copying requires its owning profile",
       fact.allocationStateKnown,
@@ -191,12 +195,13 @@ export async function test_render_scene_read_texture_source_texture_manual_layou
       fact.mipmapped,
       filter !== THREE.NearestFilter && filter !== THREE.LinearFilter,
     );
-    const cost: ReturnType<typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure> =
-      AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
-        materials: [material("copy", "framebuffer")],
-        sources: [fact],
-        environment: null,
-      });
+    const cost: ReturnType<
+      typeof AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure
+    > = AutoMovieEngineRenderTexture.measureAutoMovieRenderTextureClosure({
+      materials: [material("copy", "framebuffer")],
+      sources: [fact],
+      environment: null,
+    });
     TestValidator.equals(
       "copied display cannot claim decoded-source bytes or cardinality",
       cost
@@ -233,13 +238,15 @@ export async function test_render_scene_read_texture_source_texture_manual_layou
     new THREE.CompressedTexture([first], 4, 4, THREE.RGBA_S3TC_DXT5_Format);
   TestValidator.equals(
     "compressed manual container has no allocation authority",
-    AutoMovieRenderSceneTexture.readSource("compressed", compressed).allocationStateKnown,
+    AutoMovieRenderSceneTexture.readSource("compressed", compressed)
+      .allocationStateKnown,
     false,
   );
   compressed.mipmaps = [];
   TestValidator.equals(
     "compressed authority is independent of manual population",
-    AutoMovieRenderSceneTexture.readSource("compressed", compressed).allocationStateKnown,
+    AutoMovieRenderSceneTexture.readSource("compressed", compressed)
+      .allocationStateKnown,
     false,
   );
   const target: WebGLRenderTarget<Texture<unknown, TextureEventMap>> =

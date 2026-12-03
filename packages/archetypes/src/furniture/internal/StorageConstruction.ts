@@ -1,14 +1,11 @@
 import "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeStorage } from "../AutoMovieArchetypeStorage";
 import { StorageConstructionData } from "./StorageConstructionData";
-
 
 /*
  * How createStorage builds each kind of cabinet: a wardrobe, a chest of
@@ -22,13 +19,14 @@ export namespace StorageConstruction {
    * which no source read places on the filing cabinet; `color`, its finish.
    */
   export const DRAWERS: Readonly<
-    Record<
-      "chest" | "filingCabinet",
-      Readonly<{ count: number; pulls: boolean; color: string }>
-    >
+    Record<"chest" | "filingCabinet", Readonly<IDrawersEntry>>
   > = {
     chest: { count: 3, pulls: true, color: StorageConstructionData.WOOD },
-    filingCabinet: { count: 4, pulls: false, color: StorageConstructionData.STEEL },
+    filingCabinet: {
+      count: 4,
+      pulls: false,
+      color: StorageConstructionData.STEEL,
+    },
   };
 
   /*
@@ -50,12 +48,12 @@ export namespace StorageConstruction {
    * stands off a front and how thick its bar is; `grip`, a pull's length;
    * `plinth`, a bookcase's base board under its lowest shelf.
    */
-  export const ESTIMATES: Readonly<{
-    panel: number;
-    pull: number;
-    grip: number;
-    plinth: number;
-  }> = { panel: 0.02, pull: 0.012, grip: 0.12, plinth: 0.12 };
+  export const ESTIMATES: Readonly<IEstimates> = {
+    panel: 0.02,
+    pull: 0.012,
+    grip: 0.12,
+    plinth: 0.12,
+  };
 
   /*
    * The `push` face on the `+X` side, where a cabinet is pushed when it is
@@ -86,7 +84,9 @@ export namespace StorageConstruction {
     builder.affordance({
       id: "top",
       kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(StorageConstructionData.v(0, height, 0)),
+      frame: AutoMovieArchetypeFrame.upright(
+        StorageConstructionData.v(0, height, 0),
+      ),
       extent: null,
       width,
       depth,
@@ -101,7 +101,6 @@ export namespace StorageConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function wardrobe(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width!;
     const height: number = d.height!;
     const depth: number = d.depth!;
@@ -109,8 +108,8 @@ export namespace StorageConstruction {
     const pull: number = d.pullHeight!;
     builder.box(
       "carcass",
-      StorageConstructionData.v(width, height, depth - E.panel),
-      StorageConstructionData.v(0, height / 2, -E.panel / 2),
+      StorageConstructionData.v(width, height, depth - ESTIMATES.panel),
+      StorageConstructionData.v(0, height / 2, -ESTIMATES.panel / 2),
       { color: StorageConstructionData.WOOD, density: 0.3 },
     );
     faces(builder, width, height, depth);
@@ -120,15 +119,27 @@ export namespace StorageConstruction {
     ] as const) {
       builder.box(
         `door-${side}`,
-        StorageConstructionData.v(width / 2, height, E.panel),
-        StorageConstructionData.v((sign * width) / 4, height / 2, face - E.panel / 2),
+        StorageConstructionData.v(width / 2, height, ESTIMATES.panel),
+        StorageConstructionData.v(
+          (sign * width) / 4,
+          height / 2,
+          face - ESTIMATES.panel / 2,
+        ),
         { color: FRONT },
       );
       builder.rod(
         `pull-${side}`,
-        E.pull / 2,
-        StorageConstructionData.v(sign * 0.04, pull - E.grip / 2, face + E.pull),
-        StorageConstructionData.v(sign * 0.04, pull + E.grip / 2, face + E.pull),
+        ESTIMATES.pull / 2,
+        StorageConstructionData.v(
+          sign * 0.04,
+          pull - ESTIMATES.grip / 2,
+          face + ESTIMATES.pull,
+        ),
+        StorageConstructionData.v(
+          sign * 0.04,
+          pull + ESTIMATES.grip / 2,
+          face + ESTIMATES.pull,
+        ),
         { color: HARDWARE },
       );
       builder.affordance({
@@ -148,14 +159,14 @@ export namespace StorageConstruction {
         kind: "handle",
         symmetry: "none",
         frame: AutoMovieArchetypeFrame.facing(
-          StorageConstructionData.v(sign * 0.04, pull, face + E.pull),
+          StorageConstructionData.v(sign * 0.04, pull, face + ESTIMATES.pull),
           StorageConstructionData.v(0, 0, 1),
           StorageConstructionData.v(0, 1, 0),
         ),
         extent: null,
         grip: "power",
-        aperture: E.pull,
-        length: E.grip,
+        aperture: ESTIMATES.pull,
+        length: ESTIMATES.grip,
         rides: `${side}Door`,
       });
     }
@@ -174,7 +185,6 @@ export namespace StorageConstruction {
     d: Drawn,
     make: (typeof DRAWERS)["chest"],
   ): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const width: number = d.width!;
     const height: number = d.height!;
     const depth: number = d.depth!;
@@ -182,33 +192,48 @@ export namespace StorageConstruction {
     const count: number = make.count;
     builder.box(
       "carcass",
-      StorageConstructionData.v(width, height, depth - E.panel),
-      StorageConstructionData.v(0, height / 2, -E.panel / 2),
+      StorageConstructionData.v(width, height, depth - ESTIMATES.panel),
+      StorageConstructionData.v(0, height / 2, -ESTIMATES.panel / 2),
       { color: make.color, density: 0.3 },
     );
     faces(builder, width, height, depth);
-    const run: number = depth - E.panel - 0.03;
+    const run: number = depth - ESTIMATES.panel - 0.03;
     for (let index: number = 1; index <= count; index++) {
       const y: number = (height * (index - 0.5)) / count;
-      const front: number = make.pulls ? face + E.pull : face;
+      const front: number = make.pulls ? face + ESTIMATES.pull : face;
       builder.box(
         `box-${index}`,
         StorageConstructionData.v(width - 0.06, height / count - 0.06, run),
-        StorageConstructionData.v(0, y, face - E.panel - run / 2),
+        StorageConstructionData.v(0, y, face - ESTIMATES.panel - run / 2),
         { color: "#c9a77c", density: 0.1 },
       );
       builder.box(
         `front-${index}`,
-        StorageConstructionData.v(width - 0.02, height / count - 0.02, E.panel),
-        StorageConstructionData.v(0, y, face - E.panel / 2),
-        { color: make.color === StorageConstructionData.WOOD ? FRONT : make.color },
+        StorageConstructionData.v(
+          width - 0.02,
+          height / count - 0.02,
+          ESTIMATES.panel,
+        ),
+        StorageConstructionData.v(0, y, face - ESTIMATES.panel / 2),
+        {
+          color:
+            make.color === StorageConstructionData.WOOD ? FRONT : make.color,
+        },
       );
       if (make.pulls)
         builder.rod(
           `pull-${index}`,
-          E.pull / 2,
-          StorageConstructionData.v(-E.grip / 2, y, face + E.pull),
-          StorageConstructionData.v(E.grip / 2, y, face + E.pull),
+          ESTIMATES.pull / 2,
+          StorageConstructionData.v(
+            -ESTIMATES.grip / 2,
+            y,
+            face + ESTIMATES.pull,
+          ),
+          StorageConstructionData.v(
+            ESTIMATES.grip / 2,
+            y,
+            face + ESTIMATES.pull,
+          ),
           { color: HARDWARE },
         );
       builder.affordance({
@@ -237,8 +262,8 @@ export namespace StorageConstruction {
           ),
           extent: null,
           grip: "power",
-          aperture: E.pull,
-          length: E.grip,
+          aperture: ESTIMATES.pull,
+          length: ESTIMATES.grip,
           rides: `drawer${index}`,
         });
     }
@@ -273,17 +298,26 @@ export namespace StorageConstruction {
       builder.box(
         id,
         StorageConstructionData.v(0.03, legs, 0.03),
-        StorageConstructionData.v(sx * (width / 2 - 0.015), legs / 2, sz * (depth / 2 - 0.015)),
+        StorageConstructionData.v(
+          sx * (width / 2 - 0.015),
+          legs / 2,
+          sz * (depth / 2 - 0.015),
+        ),
         { color: StorageConstructionData.STEEL, surface: "steel" },
       );
     for (const [id, x] of [
       ["side-left", width / 2 - t / 2],
       ["side-right", -width / 2 + t / 2],
     ] as const)
-      builder.box(id, StorageConstructionData.v(t, top - legs, body), StorageConstructionData.v(x, mid, back + body / 2), {
-        color: StorageConstructionData.STEEL,
-        surface: "steel",
-      });
+      builder.box(
+        id,
+        StorageConstructionData.v(t, top - legs, body),
+        StorageConstructionData.v(x, mid, back + body / 2),
+        {
+          color: StorageConstructionData.STEEL,
+          surface: "steel",
+        },
+      );
     builder.box(
       "back",
       StorageConstructionData.v(width - 2 * t, top - legs, t),
@@ -311,14 +345,21 @@ export namespace StorageConstruction {
     builder.affordance({
       id: "shelf1",
       kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(StorageConstructionData.v(0, shelf, inside)),
+      frame: AutoMovieArchetypeFrame.upright(
+        StorageConstructionData.v(0, shelf, inside),
+      ),
       extent: rectangle(width - 2 * t, body - t),
     });
     const face: number = back + depth;
-    builder.box("door", StorageConstructionData.v(width, top - legs, t), StorageConstructionData.v(0, mid, face - t / 2), {
-      color: "#a3acb4",
-      surface: "steel",
-    });
+    builder.box(
+      "door",
+      StorageConstructionData.v(width, top - legs, t),
+      StorageConstructionData.v(0, mid, face - t / 2),
+      {
+        color: "#a3acb4",
+        surface: "steel",
+      },
+    );
     builder.affordance({
       id: "door",
       kind: "hinge",
@@ -353,34 +394,71 @@ export namespace StorageConstruction {
       ["side-left", width / 2 - t / 2],
       ["side-right", -width / 2 + t / 2],
     ] as const)
-      builder.box(id, StorageConstructionData.v(t, height, depth), StorageConstructionData.v(x, height / 2, 0), {
-        color: LAMINATE,
-      });
+      builder.box(
+        id,
+        StorageConstructionData.v(t, height, depth),
+        StorageConstructionData.v(x, height / 2, 0),
+        {
+          color: LAMINATE,
+        },
+      );
     builder.box(
       "back",
       StorageConstructionData.v(inner, height, t),
       StorageConstructionData.v(0, height / 2, -depth / 2 + t / 2),
       { color: LAMINATE },
     );
-    builder.box("plinth", StorageConstructionData.v(inner, plinth, shelfDepth), StorageConstructionData.v(0, plinth / 2, z), {
-      color: LAMINATE,
-    });
-    builder.box("roof", StorageConstructionData.v(inner, t, shelfDepth), StorageConstructionData.v(0, height - t / 2, z), {
-      color: LAMINATE,
-    });
+    builder.box(
+      "plinth",
+      StorageConstructionData.v(inner, plinth, shelfDepth),
+      StorageConstructionData.v(0, plinth / 2, z),
+      {
+        color: LAMINATE,
+      },
+    );
+    builder.box(
+      "roof",
+      StorageConstructionData.v(inner, t, shelfDepth),
+      StorageConstructionData.v(0, height - t / 2, z),
+      {
+        color: LAMINATE,
+      },
+    );
     for (let k: number = 1; k <= SHELVES; k++) {
       const y: number = (height * k) / (SHELVES + 1);
-      builder.box(`shelf-${k}`, StorageConstructionData.v(inner, t, shelfDepth), StorageConstructionData.v(0, y - t / 2, z), {
-        color: LAMINATE,
-      });
+      builder.box(
+        `shelf-${k}`,
+        StorageConstructionData.v(inner, t, shelfDepth),
+        StorageConstructionData.v(0, y - t / 2, z),
+        {
+          color: LAMINATE,
+        },
+      );
       builder.affordance({
         id: `shelf${k}`,
         kind: "stack-top",
-        frame: AutoMovieArchetypeFrame.upright(StorageConstructionData.v(0, y, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          StorageConstructionData.v(0, y, z),
+        ),
         extent: rectangle(inner, shelfDepth),
       });
     }
     faces(builder, width, height, depth);
+  }
+
+  /** The `DRAWERS`. */
+  export interface IDrawersEntry {
+    count: number;
+    pulls: boolean;
+    color: string;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    panel: number;
+    pull: number;
+    grip: number;
+    plinth: number;
   }
 }
 

@@ -1,4 +1,7 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,17 +12,21 @@ import type {
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
-import { walk } from "../../gait/internal/walk";
-import { walkFoot } from "../../actions/internal/walkFoot";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareUnloadedFoot } from "../../carrier/internal/unloadedFoot";
+import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
+import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandRoot } from "../../compose/locomotion/standRoot";
+import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
  * A fixed work seat may need a short stance adjustment before lowering. Find
@@ -41,9 +48,9 @@ export function prepareSitWorkingFeet(
   } = context;
   if (seat.workingSeat !== true) return undefined;
   const angles = { yaw: seat.yaw, pitch, roll: 0 };
-  const hips: Feet = hipJoints(
-    body,
-    seated.root(body, goal, angles),
+  const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+  const hips: Feet = hipsAt(
+    seated.prepareRoot(body)(goal, angles),
     humanPostureHeading(angles),
   );
   const radians: number = (seat.yaw * Math.PI) / 180;
@@ -53,10 +60,15 @@ export function prepareSitWorkingFeet(
     z: Math.cos(radians),
   };
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-  let intervals: AutoMovieFootShift[] = [[-Infinity, Infinity]];
-  for (const side of sides) {
+  // The sagittal shifts one ankle may take, or none where its hip is out of
+  // reach.
+  function reachOf(
+    side: AutoMovieHumanSide,
+    ankle: IAutoMovieVector3,
+    hip: IAutoMovieVector3,
+  ): readonly AutoMovieFootShift[] | undefined {
     const [shortest, longest] = sitPlace.band(body, side);
-    const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(initial[side], hips[side]);
+    const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
     const ahead: number = AutoMovieEngineVector3.dot(away, forward);
     const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       away,
@@ -71,14 +83,18 @@ export function prepareSitWorkingFeet(
     const far: number = Math.sqrt(farSquared);
     const nearSquared: number = shortest * shortest - outside;
     const near: number = Math.sqrt(Math.max(0, nearSquared));
-    const reachable: readonly AutoMovieFootShift[] =
-      nearSquared > 0
-        ? [
-            [-far - ahead, -near - ahead],
-            [near - ahead, far - ahead],
-          ]
-        : [[-far - ahead, far - ahead]];
-    intervals = intervals.flatMap(([lower, upper]) =>
+    return nearSquared > 0
+      ? [
+          [-far - ahead, -near - ahead],
+          [near - ahead, far - ahead],
+        ]
+      : [[-far - ahead, far - ahead]];
+  }
+  function narrowed(
+    current: readonly AutoMovieFootShift[],
+    reachable: readonly AutoMovieFootShift[],
+  ): AutoMovieFootShift[] {
+    return current.flatMap(([lower, upper]) =>
       reachable.flatMap(([start, end]): AutoMovieFootShift[] => {
         const first: number = Math.max(lower, start);
         const last: number = Math.min(upper, end);
@@ -86,18 +102,35 @@ export function prepareSitWorkingFeet(
       }),
     );
   }
+  const leftReach: readonly AutoMovieFootShift[] | undefined = reachOf(
+    "left",
+    initial.left,
+    hips.left,
+  );
+  if (leftReach === undefined) return undefined;
+  const afterLeft: AutoMovieFootShift[] = narrowed(
+    [[-Infinity, Infinity]],
+    leftReach,
+  );
+  const rightReach: readonly AutoMovieFootShift[] | undefined = reachOf(
+    "right",
+    initial.right,
+    hips.right,
+  );
+  if (rightReach === undefined) return undefined;
+  const intervals: AutoMovieFootShift[] = narrowed(afterLeft, rightReach);
   if (intervals.some(([lower, upper]) => lower <= 0 && upper >= 0))
     return undefined;
 
   const hipHeight: number = body.measure.hipHeight;
-  const stepLimit: number = walk.longestStep() * hipHeight;
+  const stepLimit: number = walkLongestStep() * hipHeight;
   let shift: number | undefined;
   for (const [lower, upper] of intervals) {
     if (lower > stepLimit || upper < -stepLimit) continue;
 
     // Keep the stance inside the reach band by the standing allowance,
     // reduced only when the interval or step limit leaves less room.
-    const room: number = Math.min(stand.DROP, (upper - lower) / 2);
+    const room: number = Math.min(STAND_DROP, (upper - lower) / 2);
     const nearest: number =
       lower > 0
         ? Math.min(lower + room, stepLimit)
@@ -106,18 +139,20 @@ export function prepareSitWorkingFeet(
       shift = nearest;
   }
   if (shift === undefined) return undefined;
-  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.scale(forward, shift);
+  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    forward,
+    shift,
+  );
   const feet: Feet = {
     left: AutoMovieEngineVector3.add(initial.left, displacement),
     right: AutoMovieEngineVector3.add(initial.right, displacement),
   };
   const yaw: number = entry.posture.yaw;
-  const legs: ReturnType<typeof stand.prepareLegs> = stand.prepareLegs(
-    body,
-    yaw,
-  );
-  const fromRoot: IAutoMovieVector3 = stand.root(body, initial, yaw);
-  const toRoot: IAutoMovieVector3 = stand.root(body, feet, yaw);
+  const legs: ReturnType<ReturnType<typeof prepareStandingLegs>> =
+    prepareStandingLegs(body)(yaw);
+  const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
+  const fromRoot: IAutoMovieVector3 = rootOf(initial, yaw);
+  const toRoot: IAutoMovieVector3 = rootOf(feet, yaw);
   const next: IAutoMovieMotionHumanPosture = {
     root: toRoot,
     yaw,
@@ -126,7 +161,7 @@ export function prepareSitWorkingFeet(
     joints,
     limbs: legs(toRoot, feet),
   };
-  const gait = walk.walking(walk.FROUDE.slow);
+  const gait = walkWalking(WALK_FROUDE.slow);
   const speed: number = Math.sqrt(
     gait.froude * AutoMovieEngineGravity.STANDARD * hipHeight,
   );
@@ -134,32 +169,53 @@ export function prepareSitWorkingFeet(
     Math.max(Math.abs(shift), gait.step(gait.froude) * hipHeight) / speed;
   const duration: number = sides.length * step;
   const earliest: AutoMovieHumanSide =
-    AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(initial.right, initial.left), displacement) > 0
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(initial.right, initial.left),
+      displacement,
+    ) > 0
       ? "right"
       : "left";
   const order: readonly AutoMovieHumanSide[] =
     earliest === "left" ? sides : ["right", "left"];
   const before: IAutoMovieMotionHumanPosture["limbs"] = legs(fromRoot, initial);
-  const swings: ReturnType<typeof walkFoot.prepareSwing>[] = order.map(
-    (side: AutoMovieHumanSide) =>
-      walkFoot.prepareSwing(body, side, {
+  // The leg goal of a side in a set of limbs.
+  function legOf(
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    side: AutoMovieHumanSide,
+  ): IAutoMovieHumanLimbGoal {
+    return side === "left" ? limbs.leftLeg! : limbs.rightLeg!;
+  }
+  // One step of the walk: the foot that swings, with its swing.
+  function prepareStep(side: AutoMovieHumanSide): IStep {
+    return {
+      side,
+      swing: prepareWalkFootSwing(body, side, {
         from: {
           ankle: initial[side],
-          rotation: before[`${side}Leg`]!.rotation!,
+          rotation: legOf(before, side).rotation!,
           toes: 0,
         },
         to: {
           ankle: feet[side],
-          rotation: next.limbs[`${side}Leg`]!.rotation!,
+          rotation: legOf(next.limbs, side).rotation!,
           toes: 0,
         },
-        seconds: step,
+        end: step,
         velocity: { x: 0, y: 0, z: 0 },
         lift: gait.lift,
       }),
-  );
-  const lower: ReturnType<typeof lowerHumanPosture.prepare> =
-    lowerHumanPosture.prepare(body);
+    };
+  }
+  const steps: readonly IStep[] = order.map(prepareStep);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const unload: ReturnType<typeof prepareUnloadedFoot> =
+    prepareUnloadedFoot(body);
+  const heading: ReturnType<typeof humanPostureHeading> = humanPostureHeading({
+    yaw,
+    pitch: 0,
+    roll: 0,
+  });
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     plant(order[1]!, 0, step / duration),
     plant(order[0]!, step / duration, 1),
@@ -168,57 +224,62 @@ export function prepareSitWorkingFeet(
     feet,
     entry: next,
     prefix: {
-      duration,
+      end: duration,
       events: [],
       contacts,
-      posture: (time, _channels, resolution): IAutoMovieMotionHumanPosture => {
-        if (time <= 0) return entry.posture;
-        if (time >= duration) return next;
-        const index: number = Math.floor(time / step);
-        const side: AutoMovieHumanSide = order[index]!;
-        const swing = swings[index]!((time - index * step) / step);
-        const ankles: Feet = {
-          ...(index === 0 ? initial : feet),
-          [side]: swing.placement.ankle,
-        };
+      posture: (t): IAutoMovieMotionHumanPosture => {
+        if (t <= 0) return entry.posture;
+        if (t >= duration) return next;
+        const index: number = Math.floor(t / step);
+        const { side, swing: swingAt }: IStep = steps[index]!;
+        const swing = swingAt((t - index * step) / step);
+        const stood: Feet = index === 0 ? initial : feet;
+        const ankles: Feet =
+          side === "left"
+            ? { ...stood, left: swing.placement.ankle }
+            : { ...stood, right: swing.placement.ankle };
         // The pelvis progresses over the ankle midpoint. A lifted ankle
         // must not raise the pelvis above the stance ankle's floor.
         const root: IAutoMovieVector3 = {
-          ...stand.root(body, ankles, yaw),
-          y: fromRoot.y + ((toRoot.y - fromRoot.y) * time) / duration,
+          ...rootOf(ankles, yaw),
+          y: fromRoot.y + ((toRoot.y - fromRoot.y) * t) / duration,
         };
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = legs(root, ankles);
-        const leg: IAutoMovieHumanLimbGoal = limbs[`${side}Leg`]!;
+        const leg: IAutoMovieHumanLimbGoal = legOf(limbs, side);
         // The stepping foot bears nothing: its ankle stays within what a
         // weightless ankle reaches.
-        const hip: IAutoMovieVector3 = hipJoints(
-          body,
-          root,
-          humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-          joints.hips,
-        )[side];
-        limbs[`${side}Leg`] = unloadedFoot(body, hip, {
+        const hip: IAutoMovieVector3 = hipsAt(root, heading, joints.hips)[
+          side
+        ];
+        const unloaded: IAutoMovieHumanLimbGoal = unload(hip, {
           ...leg,
           rotation: swing.placement.rotation,
           planted: false,
           contact: undefined,
         });
-        return lower({ ...next, root, limbs }, resolution);
+        return lower({
+          ...next,
+          root,
+          limbs:
+            side === "left"
+              ? { ...limbs, leftLeg: unloaded }
+              : { ...limbs, rightLeg: unloaded },
+        });
       },
     },
   };
 
   function plant(
     side: AutoMovieHumanSide,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieMotionHumanContactWindow {
     const part: IAutoMovieMotionHumanContactWindow["part"] = `${side}Foot`;
     return {
       part,
       kind: "plant",
-      from,
-      to,
+      start: start,
+      end: end,
       support: HumanSupportFrame.contact(context, part),
     };
   }
@@ -239,41 +300,88 @@ export namespace prepareSitWorkingFeet {
     prefix: IAutoMovieMotionHumanActionPlan,
     lowering: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
-    const duration: number = prefix.duration + lowering.duration;
-    const share = (at: number): number =>
-      (prefix.duration + at * lowering.duration) / duration;
+    return mapHumanActionPlan(lowering, (source) => join(prefix, source));
+  }
+
+  function join(
+    prefix: IAutoMovieMotionHumanActionPlan,
+    lowering: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const prefixEnd: number = prefix.end;
+    const duration: number = prefixEnd + lowering.end;
+    function ratio(u: number): number {
+      return (prefixEnd + u * lowering.end) / duration;
+    }
+    function read(
+      before: IAutoMovieMotionHumanActionPlan.Read,
+      after: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        t < prefixEnd
+          ? before(t, projection, evaluation)
+          : after(t - prefixEnd, projection, evaluation);
+    }
+    function shift<Span extends { start: number; end: number }>(
+      span: Span,
+    ): Span {
+      return {
+        ...span,
+        start: prefixEnd + span.start,
+        end: prefixEnd + span.end,
+      };
+    }
     return {
       ...lowering,
-      duration,
-      contact:
-        lowering.contact === undefined
-          ? undefined
-          : lowering.contact + prefix.duration,
-      events: lowering.events.map((event) => ({
-        ...event,
-        share: share(event.share),
-      })),
+      end: duration,
+      events: [
+        ...prefix.events,
+        ...lowering.events.map((event) => ({
+          ...event,
+          time: prefixEnd + event.time,
+        })),
+      ],
       contacts: [
         ...prefix.contacts.map((contact) => ({
           ...contact,
-          from: (contact.from * prefix.duration) / duration,
-          to: (contact.to * prefix.duration) / duration,
+          start: (contact.start * prefixEnd) / duration,
+          end: (contact.end * prefixEnd) / duration,
         })),
         ...lowering.contacts.map((contact) => ({
           ...contact,
-          from: share(contact.from),
-          to: share(contact.to),
+          start: ratio(contact.start),
+          end: ratio(contact.end),
         })),
       ],
-      posture: (second, ...loan) =>
-        second < prefix.duration
-          ? prefix.posture(second, ...loan)
-          : lowering.posture(second - prefix.duration, ...loan),
+      ...(lowering.legsStill === undefined
+        ? {}
+        : { legsStill: shift(lowering.legsStill) }),
+      ...(lowering.still === undefined ? {} : { still: shift(lowering.still) }),
+      ...(lowering.follows === undefined
+        ? {}
+        : { follows: lowering.follows.map(shift) }),
+      posture: read(
+        prefix.posture.bind(prefix),
+        lowering.posture.bind(lowering),
+      ),
+      preparePosture: (channels) =>
+        read(
+          prefix.preparePosture?.(channels) ?? prefix.posture.bind(prefix),
+          lowering.preparePosture?.(channels) ?? lowering.posture.bind(lowering),
+        ),
     };
   }
 }
 
 type Feet = Record<AutoMovieHumanSide, IAutoMovieVector3>;
+
+/*
+ * One step of the walk onto the working stance: the foot that swings, with its
+ * prepared swing.
+ */
+interface IStep {
+  side: AutoMovieHumanSide;
+  swing: ReturnType<typeof prepareWalkFootSwing>;
+}
 
 /*
  * Inclusive bounds of a sagittal ankle displacement in metres.

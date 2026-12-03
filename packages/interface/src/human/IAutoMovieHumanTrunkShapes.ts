@@ -27,7 +27,7 @@ export namespace IAutoMovieHumanTrunkShapes {
    * point's as shares of stature, and the squareness, read at 0.894 of the span
    * (m1 and m2; the women's loops there are open). Fitted, flagged.
    */
-  export type IShoulder = {
+  export interface IShoulder {
     /** Front midline's forward place as a fraction of stature. */
     front: number;
     /**
@@ -41,5 +41,5 @@ export namespace IAutoMovieHumanTrunkShapes {
     squareFront: number;
     /** Dimensionless posterior-quadrant superellipse exponent. */
     squareBack: number;
-  };
+  }
 }

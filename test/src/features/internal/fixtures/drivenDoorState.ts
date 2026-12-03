@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionPropDrive,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
@@ -14,7 +14,7 @@ import { testAffordance } from "./testAffordance";
  * prop articulation readers: the standing fixture with a door at the origin,
  * its `hinge` of 100 degrees' travel and a `mirror` coupled to it at ratio -1,
  * and a `pull` handle the hinge's travel moves along `+X`, one metre per
- * degree; and a box that nothing drives.
+ * degree; and a box with an unarticulated handle.
  *
  * The person's actions are replaced by the given ones, each a copy of the
  * fixture's first stand at its own placement with its own drives.
@@ -25,27 +25,36 @@ import { testAffordance } from "./testAffordance";
 export async function drivenDoorState(
   actions: readonly drivenDoorState.IAction[],
 ): Promise<drivenDoorState.IResult> {
-  const model: IAutoMovieMotionHumanObject.IModel = door(0);
-  const prop: IAutoMovieMotionHumanProp = {
-    ...AutoMovieMotionHumanObject.prop("door", model, { at: { x: 0, y: 0, z: 0 }, yaw: 0 }),
-    articulate: (state: Readonly<Record<string, number>>) => {
-      const hinge: number = state.hinge ?? -(state.mirror ?? 0);
-      if (hinge > 100) throw new Error(`hinge ${hinge} past 100`);
-      return { affordances: door(hinge).affordances ?? [] };
+  const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "door",
+    {
+      ...door(0),
+      hasArticulations: true,
+      articulate(state): IAutoMovieMotionHumanObject.IModel {
+        const hinge: number = state.hinge ?? -(state.mirror ?? 0);
+        if (hinge > 100) throw new Error(`hinge ${hinge} past 100`);
+        return door(hinge);
+      },
     },
-  };
+    { type: "floor", at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+  );
   const box: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "box",
     { affordances: [testAffordance("lid", "handle", { x: 0, y: 0.5, z: 0 })] },
-    { at: { x: 2, y: 0, z: 0 }, yaw: 0 },
+    { type: "floor", at: { x: 2, y: 0, z: 0 }, yaw: 0 },
   );
   const self: IAutoMovieMotionHumanPerformanceState =
     await actingPerformanceState(
       [prop, box],
-      actions.map((action: drivenDoorState.IAction) => ({
-        ...action,
-        plan: { drives: action.drives },
-      })),
+      actions.map(
+        ({
+          drives,
+          ...placement
+        }: drivenDoorState.IAction): actingPerformanceState.IAction => ({
+          ...placement,
+          motion: { drives },
+        }),
+      ),
     );
   return { self, door: prop, box };
 }
@@ -53,21 +62,12 @@ export async function drivenDoorState(
 /** Companion types of {@link drivenDoorState}. */
 export namespace drivenDoorState {
   /** One action's placement and drives. */
-  export interface IAction {
-    /** Its plan's zero, film seconds. */
-    start: number;
-
-    /** When it entered, film seconds; its start by default. */
-    entryTime?: number;
-
-    /** Its end, film seconds. */
-    end: number;
-
-    /** Its plan's duration, seconds. */
-    duration: number;
-
-    /** Its drives. */
-    drives: IAutoMovieMotionPropDrive[];
+  export interface IAction extends Omit<
+    actingPerformanceState.IAction,
+    "motion"
+  > {
+    /** Its prepared drives, on the action's clock. */
+    drives: readonly IAutoMovieMotionHumanPreparedDrive[];
   }
 
   /** The state and its props. */
@@ -78,7 +78,7 @@ export namespace drivenDoorState {
     /** The driven door. */
     door: IAutoMovieMotionHumanProp;
 
-    /** The box nothing drives. */
+    /** The box with an unarticulated handle. */
     box: IAutoMovieMotionHumanProp;
   }
 }
@@ -91,7 +91,7 @@ function door(hinge: number): IAutoMovieMotionHumanObject.IModel {
         travel: 100,
       }),
       testAffordance("mirror", "hinge", { x: 0, y: 1, z: 0 }, undefined, {
-        follows: { id: "hinge", ratio: -1 },
+        follows: { type: "ratio", id: "hinge", ratio: -1 },
       }),
       testAffordance("pull", "handle", { x: hinge, y: 1, z: 0 }),
     ],

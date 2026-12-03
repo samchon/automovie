@@ -5,10 +5,13 @@ export namespace IAutoMovieValidateSoftBodyDomain {
   /**
    * Domain for inspecting version/metre units, lattice and solver budgets,
    * finite rest coordinates, masses and accelerations, anchor/state references,
-   * colliders, wind, compliance and contact. Right/down structural rest edges
-   * must have nonzero computed length. The validator also rejects rest
-   * particles strictly embedded in static colliders; actor-local body capsules
-   * are deferred until primary motion resolves their world endpoints.
+   * colliders, wind, compliance (dihedral bending only on a sheet), contact,
+   * tethers and skin (unanchored unique particles, one to four distinct bone
+   * weights summing to 1, a back stop only on a fully skinned lattice
+   * triangle). Right/down structural rest edges must have nonzero computed
+   * length. The validator also rejects rest particles strictly embedded in
+   * static colliders; actor-local body capsules are deferred until primary
+   * motion resolves their world endpoints.
    *
    * Declared dt * referenceSpeed / shortest structural rest length must not
    * exceed one. Cord contact adds a declared travel-versus-radius comparison.
@@ -22,11 +25,11 @@ export namespace IAutoMovieValidateSoftBodyDomain {
    * containers may throw; direct-square magnitude tests retain
    * overflow/underflow limitations. No integration runs as part of admission.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Structurally present world-space cloth/cord definition to inspect;
      * semantic failures become violations without changing authored values.
      */
     domain: IAutoMovieSoftBodyDomain;
-  };
+  }
 }

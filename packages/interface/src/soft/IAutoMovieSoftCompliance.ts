@@ -22,7 +22,22 @@ export interface IAutoMovieSoftCompliance {
 
   /**
    * Second neighbours along a row or column: bending in distance form, metres
-   * per newton; not negative.
+   * per newton; not negative. A sheet with `dihedral` does not project it.
    */
   bend: number;
+
+  /**
+   * A sheet's bending as dihedral angle constraints, radians per newton-metre;
+   * not negative, and only on a sheet (at least two columns and two rows).
+   *
+   * Each lattice cell is split into two triangles along its diagonal from `(c,
+   * r)` to `(c + 1, r + 1)`. Every edge two triangles share holds the signed
+   * angle between them at its rest value, so a sheet curved at rest (a sleeve,
+   * a collar) bends as stiffly as a flat one, which the distance form does not.
+   * It is the dihedral bend of Jolt Physics (MIT), with the gradients of
+   * Bridson, Marino and Fedkiw 2003 ("Simulation of clothing with folds and
+   * wrinkles", SCA 2003, section 4), projected with its own multiplier like
+   * every compliant family. Absent or null keeps the distance bend.
+   */
+  dihedral?: number | null;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm, AutoMovieEngineMotionClip } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionClip,
+  AutoMovieEnginePerformance,
+} from "@automovie/engine";
 import {
   AutoMovieGestureKind,
   IAutoMovieActionCall,
@@ -15,7 +18,12 @@ const synth: IAutoMovieActionSynthesizer = (
   action: IAutoMovieActionCall,
 ): IAutoMovieMotion | null => {
   if (action.verb === "gesture")
-    return AutoMovieEngineMotionClip.gestureMotion(`hero:${action.kind}`, "skeleton-1", action.kind, 1);
+    return AutoMovieEngineMotionClip.gestureMotion(
+      `hero:${action.kind}`,
+      "skeleton-1",
+      action.kind,
+      1,
+    );
   if (action.verb === "emote")
     return makeMotion(
       [
@@ -35,38 +43,40 @@ const synth: IAutoMovieActionSynthesizer = (
   return null;
 };
 
-const gesture: (
+function gesture(
   kind: AutoMovieGestureKind,
   region?: IAutoMovieActionCall["region"],
-) => IAutoMovieActionCall = (
-  kind: AutoMovieGestureKind,
-  region?: IAutoMovieActionCall["region"],
-): IAutoMovieActionCall => ({
-  verb: "gesture",
-  kind,
-  actor: "hero",
-  start: 0,
-  duration: 1,
-  ...(region === undefined ? {} : { region }),
-});
+): IAutoMovieActionCall {
+  return {
+    verb: "gesture",
+    kind,
+    actor: "hero",
+    start: 0,
+    duration: 1,
+    ...(region === undefined ? {} : { region }),
+  };
+}
 
 /**
- * The composite projects only the requested bones and keeps authored root motion.
- * Scenarios:
+ * The composite projects only the requested bones and keeps authored root
+ * motion. Scenarios:
+ *
  * - A nod and wave retain their separate tracks at the nod stop.
- * - A crouch retains both knees and the spine; the upper-body projection only retains the spine.
+ * - A crouch retains both knees and the spine; the upper-body projection only
+ *   retains the spine.
  * - A facial overlay preserves the jump's vertical root at its apex.
- * @evidence contracts/development/testing.md#behavioral-verification Samples real compiled gesture keyframes.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Samples real compiled gesture keyframes. The same crouch uses full and restricted regions. Synthetic face keys exercise overlapping limb and root motion on the same actor.
  * @evidence contracts/development/testing.md#independent-expectations Authored stops give the joint angles and the jump height in metres.
- * @evidence contracts/development/testing.md#distinguishing-cases The same crouch is compiled with a full and a restricted region.
- * @evidence contracts/development/testing.md#execution-ownership One actor and synthetic facial keys.
  * @evidence contracts/development/common.md#meaningful-documentation Names the mask and the surviving channels.
  */
 export function test_motion_gesture_region_projection(): void {
-  const at = (actions: IAutoMovieActionCall[], t: number) =>
-    AutoMovieEngineFilm.compilePerformance(actions, synth).performances.hero!.keyframes.find(
-      (frame) => nclose(frame.time, t),
-    )!.pose;
+  function at(actions: IAutoMovieActionCall[], t: number) {
+    return AutoMovieEnginePerformance.compilePerformance(
+      actions,
+      synth,
+    ).performances.hero!.keyframes.find((frame) => nclose(frame.time, t))!.pose;
+  }
   for (const region of [undefined, "upperBody"] as const) {
     const pose = at([gesture("crouch", region)], 0.3);
     TestValidator.predicate(

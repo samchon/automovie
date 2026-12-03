@@ -1,4 +1,4 @@
-import { AutoMovieHumanSkinDatum as Skin } from "./AutoMovieHumanSkinDatum";
+import { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -9,7 +9,7 @@ import type {
  * f1's datums that the native path moved by the trunk's tissue field (`AutoMovieHumanF1NativeBuild` `skinPoint`), each declared as a bone
  * or a skin datum under the one rule of `AutoMovieHumanSkinDatum`:
  *
- * - the leg's course origin is the hip joint centre, a bone datum: the femur's origin, moved only by the chain (its support breadth and
+ * - the leg's path origin is the hip joint centre, a bone datum: the femur's origin, moved only by the chain (its support breadth and
  *   lengths), never by the hip's fat;
  * - tragion, the ear's origin, is a skin datum of the head's wall: the ear (rigid on the head) is re-attached at tragion on the scaled
  *   wall, read at tragion's own station, so the plate, helix, antihelix and concha, stored in the ear's frame, follow it with their
@@ -17,12 +17,12 @@ import type {
  * - `breastFan`, where the breast's band fans against the trunk below the breast's side, and `armpit` are skin datums of the chest wall,
  *   each at its own station (`SKIN`, `point`).
  *
- * A child whose course starts at a joint centre (the arm, the leg) takes its course from the chain; a child that stands on skin (the ear)
- * is re-attached through the chain, so its frame, the datums and courses stored in it and its cutters all follow the parent's frame.
+ * A child whose path starts at a joint centre (the arm, the leg) takes its path from the chain; a child that stands on skin (the ear)
+ * is re-attached through the chain, so its frame, the datums and paths stored in it and its cutters all follow the parent's frame.
  */
 export namespace AutoMovieHumanF1Datums {
   /**
-   * The leg's course origin: the hip joint centre, the femur's frame origin at the person's chain and pose.
+   * The leg's path origin: the hip joint centre, the femur's frame origin at the person's chain and pose.
    *
    * @evidence contracts/development/implementation.md#principled-implementation ISB's femur origin is the hip centre (Wu et al. 2002, 4.4), a bone datum.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One frame read.
@@ -33,7 +33,7 @@ export namespace AutoMovieHumanF1Datums {
    */
   export function legOrigin(frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): AutoMovieVector3Tuple {
     const femur: IAutoMovieHumanSegmentFrame | undefined = frames.get("femur");
-    if (femur === undefined) throw new Error("the leg's course origin needs the femur's frame");
+    if (femur === undefined) throw new Error("the leg's path origin needs the femur's frame");
     return femur.origin;
   }
 
@@ -47,10 +47,10 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work An unchanged wall borrows the given chain.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given chain or one edited array.
    */
-  export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: Skin.IWall): readonly IAutoMovieHumanSegmentJoint[] {
+  export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
     const ear: IAutoMovieHumanSegmentFrame | undefined = frames.get("ear");
     if (ear === undefined) throw new Error("the ear's attachment needs the ear's frame");
-    return Skin.attach(chain, frames, "ear", Skin.skin(ear.origin, wall));
+    return AutoMovieHumanSkinDatum.attach(chain, frames, "ear", AutoMovieHumanSkinDatum.skin(ear.origin, wall));
   }
 
   /**
@@ -73,7 +73,7 @@ export namespace AutoMovieHumanF1Datums {
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given point or one new point.
    */
-  export function point(name: string, placed: AutoMovieVector3Tuple, wall: Skin.IWall): AutoMovieVector3Tuple {
-    return SKIN[name] === undefined ? placed : Skin.skin(placed, wall);
+  export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
+    return SKIN[name] === undefined ? placed : AutoMovieHumanSkinDatum.skin(placed, wall);
   }
 }

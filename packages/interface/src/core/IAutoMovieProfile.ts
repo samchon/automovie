@@ -1,7 +1,7 @@
 import type { IAutoMovieGait } from "../motion/IAutoMovieGait";
 import type { IAutoMovieChannelLimit } from "./IAutoMovieChannelLimit";
+import type { IAutoMovieDestructibleTrait } from "./IAutoMovieDestructibleTrait";
 import type { IAutoMovieDriver } from "./IAutoMovieDriver";
-import type { IAutoMovieProfileTrait } from "./IAutoMovieProfileTrait";
 
 /**
  * A profile (a USD applied schema): a declarative capability layered onto a
@@ -51,7 +51,7 @@ export interface IAutoMovieProfile {
    * declaring a trait alone performs no action. Model names and free-form
    * labels are never a substitute. Locomotion is the gaits field, not a trait.
    */
-  traits?: IAutoMovieProfileTrait[];
+  traits?: IAutoMovieDestructibleTrait[];
 
   /**
    * The characteristic gaits this profile's body performs, such as a horse's

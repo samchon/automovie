@@ -6,9 +6,8 @@ type Problem = Parameters<typeof AutoMovieEngineMath.solveQuadraticProgram>[0];
 type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
 
 /**
- * `solveQuadraticProgram` on semidefinite feasible-direction problems
- * returns a complete KKT certificate and tells a normal multiplier from an
- * abnormal one.
+ * `solveQuadraticProgram` on semidefinite feasible-direction problems returns a
+ * complete KKT certificate and tells a normal multiplier from an abnormal one.
  *
  * Certificate: status 1, rows violated by at most 1e-7, |dual x slack| <= 1e-7,
  * duals >= -1e-7 and the Lagrangian gradient within 1e-7 of zero.
@@ -23,12 +22,15 @@ type Result = ReturnType<typeof AutoMovieEngineMath.solveQuadraticProgram>;
  *    multiplier 0 and the constraint's 1.
  * 4. The curved rows reordered, one duplicated and scaled by 2: the same optimum
  *    within 1e-6.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names feasibility, complementarity and stationarity, the curved optimum and normal versus abnormal multipliers.
+ * @evidence contracts/development/testing.md#behavioral-verification Solves the actual semidefinite programs and checks every certificate, including rearranged and duplicate scaled rows.
+ * @evidence contracts/development/testing.md#independent-expectations Eliminating gamma gives the curved optimum (1/2,1/2,−1/2). At the abnormal singleton the objective multiplier is zero and the constraint supplies one.
  */
 export function test_engine_geometry_quadratic_feasible_direction(): void {
-  const row = (
-    indices: number[],
-    weights: number[],
-  ): IAutoMovieQuadraticRow => ({ indices, weights, lower: null, upper: 0 });
+  function row(indices: number[], weights: number[]): IAutoMovieQuadraticRow {
+    return { indices, weights, lower: null, upper: 0 };
+  }
   const curved: Problem = {
     diagonal: [1, 1, 0],
     linear: [0, 0, 1],
@@ -48,9 +50,10 @@ export function test_engine_geometry_quadratic_feasible_direction(): void {
     ...curved,
     rows: [curved.rows[1]!, row([0, 2], [-2, -2]), curved.rows[0]!],
   };
-  const near = (x: number, y: number, e: number): boolean =>
-    Math.abs(x - y) <= e;
-  const solve = (label: string, problem: Problem): Result => {
+  function near(x: number, y: number, e: number): boolean {
+    return Math.abs(x - y) <= e;
+  }
+  function solve(label: string, problem: Problem): Result {
     const result: Result = AutoMovieEngineMath.solveQuadraticProgram(problem);
     const gradient: number[] = result.primal.map(
       (x: number, i: number): number =>
@@ -83,7 +86,7 @@ export function test_engine_geometry_quadratic_feasible_direction(): void {
         gradient.every((g: number): boolean => Math.abs(g) <= 1e-7),
     );
     return result;
-  };
+  }
 
   // 1.
   const d: Result = solve("curved", curved);

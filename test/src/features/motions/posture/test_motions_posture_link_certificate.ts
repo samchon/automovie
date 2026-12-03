@@ -1,5 +1,7 @@
-import { type AutoMovieEnginePhysicsGjkTypes, AutoMovieEnginePhysics } from "@automovie/engine";
-
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -7,12 +9,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanLinkCertificate
-} from "../../../../../packages/motions/src/posture/internal/HumanLinkCertificate";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateCertify";
+import { prepareHumanLinkCertificateClearance } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateClearance";
 
 /** Rounding of a sphere pair's distance, metres. */
 const ROUNDING: number = 1e-12;
@@ -34,10 +35,13 @@ function sphere(id: string, radius: number): IAutoMoviePhysicalShape {
 }
 
 /** A tangle model's part with its probes' offset. */
-function part(offset: number): IAutoMovieMotionHumanAuditTangleModel.IPart {
+function part(
+  offset: number,
+  radius: number,
+): IAutoMovieMotionHumanAuditTangleModel.IPart {
   return {
     bone: "head",
-    shapes: [],
+    shapes: [sphere("s", radius)],
     probes: [],
     surface: 0,
     centre: { x: 0, y: 0, z: 0 },
@@ -62,72 +66,59 @@ function part(offset: number): IAutoMovieMotionHumanAuditTangleModel.IPart {
  *    second, nearer solid 0.5 m away the least, 0.15.
  * 2. Two placed segments of those spheres, offsets 0.05 and 0.08: 0.62; at centres
  *    0.2 m apart, overlapping by 0.1, −0.18; at one centre, negative infinity.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines signed probe separation for one or two placed segments, conservative offsets and coincident core behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification Certifies one and two sphere parts at distinct separations and queries two segments with different offsets.
+ * @evidence contracts/development/testing.md#independent-expectations Subtracting radii and the required offset gives 0.65, 0.15 and 0.62 m for separated cases, −0.18 m for overlap, and negative infinity for coincident cores.
  */
 export function test_motions_posture_link_certificate(): void {
-  const a: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-    at({ x: 0, y: 0, z: 0 }),
-    sphere("a", 0.1),
-  );
-  const near: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-    at({ x: 0.5, y: 0, z: 0 }),
-    sphere("n", 0.1),
-  );
-  const b: AutoMovieEnginePhysicsGjkTypes.ISolid = AutoMovieEnginePhysics.physicalShapeGjkSolid(
-    at({ x: 1, y: 0, z: 0 }),
-    sphere("b", 0.2),
-  );
+  const a: AutoMovieEnginePhysicsGjkTypes.ISolid =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere("a", 0.1))(
+      at({ x: 0, y: 0, z: 0 }),
+    );
+  const near: AutoMovieEnginePhysicsGjkTypes.ISolid =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere("n", 0.1))(
+      at({ x: 0.5, y: 0, z: 0 }),
+    );
+  const b: AutoMovieEnginePhysicsGjkTypes.ISolid =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere("b", 0.2))(
+      at({ x: 1, y: 0, z: 0 }),
+    );
 
   // 1. Certify.
   TestValidator.predicate(
     "the least distance less the offset",
     nclose(
-      HumanLinkCertificate.certify([a], 0.05, b, -Infinity),
+      prepareHumanLinkCertificateCertify(0.05)([a], b, -Infinity),
       0.65,
       ROUNDING,
     ) &&
       nclose(
-        HumanLinkCertificate.certify([a, near], 0.05, b, -Infinity),
+        prepareHumanLinkCertificateCertify(0.05)([a, near], b, -Infinity),
         0.15,
         ROUNDING,
       ),
   );
 
   // 2. Clearance.
-  const placed = (
+  const clearance = prepareHumanLinkCertificateClearance(
+    part(0.05, 0.1),
+    part(0.08, 0.2),
+  );
+  function placed(
     x: number,
     radius: number,
-  ): IAutoMovieMotionHumanColliders.IPlaced => ({
-    bone: "head",
-    pose: at({ x, y: 0, z: 0 }),
-    shapes: [sphere("s", radius)],
-  });
+  ): IAutoMovieMotionHumanColliders.IPlaced {
+    return {
+      bone: "head",
+      pose: at({ x, y: 0, z: 0 }),
+      shapes: [sphere("s", radius)],
+    };
+  }
   TestValidator.predicate(
     "two segments' clearance",
-    nclose(
-      HumanLinkCertificate.clearance(
-        placed(0, 0.1),
-        part(0.05),
-        placed(1, 0.2),
-        part(0.08),
-      ),
-      0.62,
-      ROUNDING,
-    ) &&
-      nclose(
-        HumanLinkCertificate.clearance(
-          placed(0, 0.1),
-          part(0.05),
-          placed(0.2, 0.2),
-          part(0.08),
-        ),
-        -0.18,
-        ROUNDING,
-      ) &&
-      HumanLinkCertificate.clearance(
-        placed(0, 0.1),
-        part(0.05),
-        placed(0, 0.2),
-        part(0.08),
-      ) === -Infinity,
+    nclose(clearance(placed(0, 0.1), placed(1, 0.2)), 0.62, ROUNDING) &&
+      nclose(clearance(placed(0, 0.1), placed(0.2, 0.2)), -0.18, ROUNDING) &&
+      clearance(placed(0, 0.1), placed(0, 0.2)) === -Infinity,
   );
 }

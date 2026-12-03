@@ -1,4 +1,7 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import {
+  AutoMovieEngineLoftChain,
+  AutoMovieEngineLoftPoint,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
@@ -68,7 +71,7 @@ export namespace AutoMovieHumanBodySurfaceRead {
           ? target.opposite
           : undefined;
     if (tip?.source === undefined) return null;
-    AutoMovieEngineLoftChain.point(target, tip.source.station, 0);
+    AutoMovieEngineLoftPoint.point(target, tip.source.station, 0);
     return tip.source.station;
   }
 

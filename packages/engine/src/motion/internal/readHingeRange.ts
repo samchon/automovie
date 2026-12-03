@@ -1,13 +1,15 @@
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { decomposeJointRotationOnBasis } from "../../kinematics/internal/decomposeJointRotationOnBasis";
+import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareChainPlant } from "./prepareChainPlant";
 
 /*
  * The mid joint's flexion range as rotation about its own hinge, radians: what
@@ -25,22 +27,28 @@ import { prepareChainPlant } from "./prepareChainPlant";
  */
 export function readHingeRange(
   props: IAutoMovieFitChainToTargetProps,
-  prepared: NonNullable<ReturnType<typeof prepareChainPlant>>,
+  prepared: IAutoMoviePreparedChainPlant,
   axes: IAutoMovieJointAxes,
   basis: IAutoMovieJointAxes,
-): { min: number; max: number } | null {
-  const flexion: { min: number; max: number } | null | undefined =
+): IReadHingeRangeResult | null {
+  const flexion: IReadHingeRangeFlexion | null | undefined =
     prepared.lowerDomain.constraint?.flexion;
   if (flexion === null || flexion === undefined) return null;
   const length: number = AutoMovieEngineVector3.length(axes.flexion);
   if (length < 1e-6) return null;
-  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axes.flexion, 1 / length);
-  const read: (degrees: number) => number = (degrees: number): number =>
-    decomposeJointRotationOnBasis.run(
-      AutoMovieEngineQuaternion.fromAxisAngle(hinge, degrees),
+  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    axes.flexion,
+    1 / length,
+  );
+  const about: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(hinge);
+  const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
       basis,
       props.restFrames?.[props.chain.lower],
-    ).flexion ?? 0;
+    );
+  const read = (degrees: number): number =>
+    decompose(about(degrees)).flexion ?? 0;
   const offset: number = read(0);
   const slope: number = read(1) - offset;
   if (Math.abs(Math.abs(slope) - 1) > 1e-6) return null;
@@ -52,4 +60,14 @@ export function readHingeRange(
     min: (Math.min(...ends) * Math.PI) / 180,
     max: (Math.max(...ends) * Math.PI) / 180,
   };
+}
+
+interface IReadHingeRangeResult {
+  min: number;
+  max: number;
+}
+
+interface IReadHingeRangeFlexion {
+  min: number;
+  max: number;
 }

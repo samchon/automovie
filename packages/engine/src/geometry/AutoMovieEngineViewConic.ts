@@ -29,7 +29,7 @@ export namespace AutoMovieEngineViewConic {
     shoulders: readonly number[],
     curvatures: readonly number[],
   ): IAutoMovieViewConic.ICurve {
-    const curve: IAutoMovieViewConic.ICurve = prepareGeometry(
+    const curve: IAutoMovieViewConic.ICurve = AutoMovieEngineConicPreparation.geometry(
       AutoMovieEngineConicFieldJet.NUMBER,
       extents,
       shoulders,
@@ -48,21 +48,6 @@ export namespace AutoMovieEngineViewConic {
               : turned(arc.extents[0], arc.extents[1], arc.shoulder, i / 16),
       );
     return curve;
-  }
-
-  /** Prepare only quarter geometry in the supplied scalar algebra. */
-  export function prepareGeometry<T>(
-    ops: IAutoMovieConicFieldJet.IAlgebra<T>,
-    extents: readonly T[],
-    shoulders: readonly T[],
-    curvatures: readonly T[],
-  ): IAutoMovieViewConic.ICurve<T> {
-    return AutoMovieEngineConicPreparation.geometry(
-      ops,
-      extents,
-      shoulders,
-      curvatures,
-    );
   }
 
   /**
@@ -189,15 +174,6 @@ export namespace AutoMovieEngineViewConic {
     return p === null
       ? null
       : { point: kind === "end" ? [p[1], p[0]] : p, quarter: q };
-  }
-
-  /** Original smaller-adjacent guide policy in the supplied scalar algebra. */
-  export function curvatures<T>(
-    ops: IAutoMovieConicFieldJet.IAlgebra<T>,
-    extents: readonly T[],
-    shoulders: readonly T[],
-  ): [T, T, T, T] {
-    return AutoMovieEngineConicPreparation.curvatures(ops, extents, shoulders);
   }
 
   /** Project prepared algebra-valued geometry to numeric lookup data. */

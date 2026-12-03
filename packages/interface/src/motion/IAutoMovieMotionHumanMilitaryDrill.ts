@@ -1,30 +1,9 @@
-import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp";
-import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
-import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
-import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
-import type { IAutoMovieMotionHumanGaitStyled } from "./IAutoMovieMotionHumanGaitStyled";
 import type { IAutoMovieMotionHumanGesture } from "./IAutoMovieMotionHumanGesture";
+import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
+import type { IAutoMovieMotionHumanPickUp } from "./IAutoMovieMotionHumanPickUp";
+import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
 import type { IAutoMovieMotionHumanTouch } from "./IAutoMovieMotionHumanTouch";
-
-/**
- * Military drill: the Gait family's `march` and `doubleTime` at the
- * regulation's cadence and step (`HUMAN_DRILL_CADENCES`; US Army TC 3-21.5:
- * quick time 120 steps a minute and double time 180, on a 0.762 m step), with
- * the drill, gun drill, musket drill and gun crew rows on
- * `AutoMovieMotionHumanMilitaryDrill` (`HumanDrill`, `HumanGunDrill`,
- * `HumanMusketDrill`, `HumanGunCrew`). The drill adds no method of its own.
- *
- * The presets are the constants of `AutoMovieMotionHumanMilitaryDrill` that the
- * rows of `HumanDrill`, `HumanGunDrill` and `HumanMusketDrill` read; each names
- * the members of its law that the row fixes, and `HUMAN_DRILL_CADENCES` stays
- * the one home of the cadences.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
- */
-export interface IAutoMovieMotionHumanMilitaryDrill<
-  Chain,
-> extends IAutoMovieMotionHumanGaitStyled<Chain> {}
+import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
 
 /** The preset types of the drill rows. */
 export namespace IAutoMovieMotionHumanMilitaryDrill {

@@ -1,8 +1,8 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
-  IAutoMovieSceneCollision as Collision,
-  IAutoMovieInspectionDiagnostics as Diagnostic,
-  IAutoMovieSweptCapsuleCollision as Sweep,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSceneCollision,
+  IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
 
 import { createCollisionFinding } from "./createCollisionFinding";
@@ -12,7 +12,9 @@ import { createCollisionFinding } from "./createCollisionFinding";
  *
  * Each cell takes its allowed depth from the layer's whole-part named windows
  * active over the entire closed cell; a window that starts or ends inside the
- * cell defers it, and pairs inside one managed group are excluded. Without
+ * cell defers it, and pairs inside one managed group or declared never
+ * colliding by a jointed body are excluded. Two other parts of one jointed
+ * body are allowed at least its give. Without
  * certified cells, every deformable body and the layer as a whole disclose
  * their motion between frames as unverified, without holding a required layer
  * back.
@@ -22,24 +24,37 @@ import { createCollisionFinding } from "./createCollisionFinding";
 export function observeSweptCollision(
   props: observeSweptCollision.IProps,
 ): void {
-  const { sweeps, allowances, groups, budget, key, report, findings } = props;
+  const {
+    sweeps,
+    allowances,
+    groups,
+    exclusions,
+    give,
+    budget,
+    key,
+    report,
+    findings,
+  } = props;
   if (sweeps === undefined) {
     // Disclosure of motion no source certified, not an obligation the layer
     // declared, so it never holds a required layer back.
-    report(key("sweeps"), "unsupported", "no-certified-motion-cells", false);
+    report(key("sweeps"), "unsupported", "no-certified-motion-cells", false, {
+      basis: "swept",
+    });
     for (const group of new Set(
       [...groups.values()]
         .filter(
-          (group: Collision.IGroup): boolean =>
+          (group: IAutoMovieSceneCollision.IGroup): boolean =>
             group.kind === "deformable-body",
         )
-        .map((group: Collision.IGroup): string => group.id),
+        .map((group: IAutoMovieSceneCollision.IGroup): string => group.id),
     ))
       report(
         key("sweeps", group),
         "unsupported",
         "uncertified-cord-motion",
         false,
+        { basis: "swept" },
       );
     return;
   }
@@ -55,42 +70,63 @@ export function observeSweptCollision(
     const identity: string = key("sweep", ...paths, String(startSeconds));
     if (cells.has(identity)) throw new Error("Repeated collision motion cell");
     cells.add(identity);
-    const group: Collision.IGroup | undefined = groups.get(paths[0]);
-    const other: Collision.IGroup | undefined = groups.get(paths[1]);
+    const location = { paths, basis: "swept" as const };
+    const group: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[0]);
+    const other: IAutoMovieSceneCollision.IGroup | undefined = groups.get(paths[1]);
     if (
       group !== undefined &&
       other !== undefined &&
       group.id === other.id &&
       group.kind === other.kind
     ) {
-      report(identity, "excluded", group.kind);
+      report(identity, "excluded", group.kind, undefined, location);
       continue;
     }
-    const allowance: number | "split" = cellAllowance(
+    if (exclusions.get(paths[0])?.has(paths[1]) === true) {
+      report(identity, "excluded", "jointed-body", undefined, location);
+      continue;
+    }
+    const named: number | "split" = cellAllowance(
       allowances,
       paths,
       startSeconds,
       endSeconds,
     );
+    // Two parts of one jointed body rest in contact within its give.
+    const allowance: number | "split" =
+      named === "split" ? named : Math.max(named, give(paths[0], paths[1]));
     if (allowance === "split") {
-      report(identity, "deferred", "allowance-boundary-inside-cell");
+      report(
+        identity,
+        "deferred",
+        "allowance-boundary-inside-cell",
+        undefined,
+        location,
+      );
       continue;
     }
-    const sweep: Sweep.IResult = AutoMovieEngineValidation.measureSweptCapsuleCollision({
-      ...interval.props,
-      maxPenetration: allowance,
-      maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),
-    });
+    const sweep: IAutoMovieSweptCapsuleCollision.IResult =
+      AutoMovieEngineCollision.measureSweptCapsuleCollision({
+        ...interval.props,
+        maxPenetration: allowance,
+        maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),
+      });
     budget.sweptCells -= sweep.compared;
-    if (sweep.status === "deferred") {
-      report(identity, "deferred", sweep.reason);
+    if (!sweep.success) {
+      report(identity, "deferred", sweep.reason, undefined, location);
       continue;
     }
     const proxy: boolean =
-      sweep.status === "proxy" ||
-      (sweep.status === "clear" && sweep.basis === "proxy");
-    report(identity, proxy ? "deferred" : "checked", "proxy-motion-only");
-    if (sweep.status === "clear") continue;
+      sweep.type === "proxy" ||
+      (sweep.type === "clear" && sweep.basis === "proxy");
+    report(
+      identity,
+      proxy ? "deferred" : "checked",
+      "proxy-motion-only",
+      undefined,
+      location,
+    );
+    if (sweep.type === "clear") continue;
     findings.push(
       createCollisionFinding(
         identity,
@@ -102,14 +138,14 @@ export function observeSweptCollision(
         sweep.point,
         {
           time: {
-            filmSeconds: sweep.seconds + interval.filmOffset,
+            filmTime: sweep.seconds + interval.filmOffset,
             ...(props.shotPath === undefined
               ? {}
-              : { shot: { path: props.shotPath, seconds: sweep.seconds } }),
+              : { shot: { path: props.shotPath, time: sweep.seconds } }),
           },
           interval: {
-            from: sweep.startSeconds + interval.filmOffset,
-            to: sweep.endSeconds + interval.filmOffset,
+            start: sweep.startSeconds + interval.filmOffset,
+            end: sweep.endSeconds + interval.filmOffset,
           },
         },
       ),
@@ -132,7 +168,7 @@ export namespace observeSweptCollision {
     /*
      * The Engine cell, without the depth the layer's windows decide.
      */
-    readonly props: Omit<Sweep.IProps, "maxPenetration">;
+    readonly props: Omit<IAutoMovieSweptCapsuleCollision.IProps, "maxPenetration">;
     /*
      * Film seconds minus layer seconds.
      */
@@ -150,15 +186,26 @@ export namespace observeSweptCollision {
     /*
      * The layer's named windows.
      */
-    readonly allowances: readonly Collision.IAllowance[];
+    readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
     /*
      * The managed group of each collected part.
      */
-    readonly groups: ReadonlyMap<string, Collision.IGroup>;
+    readonly groups: ReadonlyMap<string, IAutoMovieSceneCollision.IGroup>;
+    /*
+     * The parts each collected part never collides with, both ways: the pairs
+     * jointed bodies declared (`collectCollisionParts`' `exclusions`).
+     */
+    readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
+    /*
+     * The give two collected parts share, metres
+     * (`collectCollisionParts.give`): their jointed body's when one owns
+     * both, zero otherwise.
+     */
+    readonly give: (first: string, second: string) => number;
     /*
      * Interval work the frame may still spend.
      */
-    readonly budget: { sweptCells: number };
+    readonly budget: IPropsBudget;
     /*
      * The layer's coverage key builder.
      */
@@ -168,18 +215,24 @@ export namespace observeSweptCollision {
      */
     readonly report: (
       identity: string,
-      status: Diagnostic.ICoverage["status"],
+      status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
       reason: string,
       required?: boolean,
+      location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
     ) => void;
     /*
      * The frame's finding sink.
      */
-    readonly findings: Diagnostic.IFinding[];
+    readonly findings: IAutoMovieInspectionDiagnostics.IFinding[];
     /*
      * The layer's shot path, when known.
      */
     readonly shotPath?: string;
+  }
+
+  /** The `budget` of `IProps`. */
+  export interface IPropsBudget {
+    sweptCells: number;
   }
 }
 
@@ -189,7 +242,7 @@ export namespace observeSweptCollision {
  * inside it. Joint-scoped windows cannot attribute a capsule cell.
  */
 function cellAllowance(
-  allowances: readonly Collision.IAllowance[],
+  allowances: readonly IAutoMovieSceneCollision.IAllowance[],
   [first, second]: readonly [string, string],
   start: number,
   end: number,

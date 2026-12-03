@@ -1,8 +1,18 @@
-
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanCrawl, IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { crawl } from "../../floor/internal/crawl";
+import { lieDown } from "../../floor/internal/lieDown";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -29,27 +39,33 @@ export function floorCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
-  const TRUNK = (b: string): boolean =>
-    b === "hips" || b === "spine" || b === "chest" || b === "upperChest";
+  function TRUNK(b: string): boolean {
+    return b === "hips" || b === "spine" || b === "chest" || b === "upperChest";
+  }
   for (const id of bodies) {
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
 
     for (const position of ["supine", "prone", "lateralLeft"] as const) {
       const params: IAutoMovieMotionHumanLieDown.IParams = { kind: position };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "floor",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("lieDown", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "lieDown",
+            template: lieDown,
+            params,
+          }).node,
         );
       const settled: number = FamilyCaseKit.event(performance, "settled");
+      const lowestAll: ReturnType<typeof FamilyCaseKit.prepareLowest> =
+        FamilyCaseKit.prepareLowest(performance, who.body, "a", () => true);
+      const lowestTrunk: ReturnType<typeof FamilyCaseKit.prepareLowest> =
+        FamilyCaseKit.prepareLowest(performance, who.body, "a", TRUNK);
       let deepest: number = Infinity;
-      for (let t: number = 0; t <= performance.duration + 1e-9; t += 1 / 24)
-        deepest = Math.min(
-          deepest,
-          FamilyCaseKit.lowest(performance, who.body, "a", t, () => true),
-        );
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
+        deepest = Math.min(deepest, lowestAll(t));
       out.push({
         name: `floor-lie-${position}${suffix}`,
         times: FamilyCaseKit.times(performance, 0.3, [[settled, "settled"]]),
@@ -69,7 +85,7 @@ export function floorCases(
           ),
           FamilyCaseKit.band(
             "trunk on the floor at settled",
-            FamilyCaseKit.lowest(performance, who.body, "a", settled, TRUNK),
+            lowestTrunk(settled),
             -0.01,
             0.015,
             "mm",
@@ -80,35 +96,73 @@ export function floorCases(
 
     {
       const params: IAutoMovieMotionHumanCrawl.IParams = { count: 3 };
-      const performance: IAutoMovieMotionHumanPerformance =
+      const performance: IAutoMovieMotionHumanPerformance.IView =
         FamilyCaseKit.perform(
           "floor",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("crawl", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "crawl",
+            template: crawl.prepare,
+            params,
+          }).node,
         );
       const segment = performance.segments("a")[0]!;
-      const at = (share: number): number =>
-        segment.start + share * segment.plan.duration;
-      const palm = (side: AutoMovieHumanSide, t: number): IAutoMovieVector3 => {
+      function timeOf(ratio: number): number {
+        return segment.offset + ratio * segment.motion.end;
+      }
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      // Each palm's socket place and its bone, prepared once.
+      function preparePalm(
+        side: AutoMovieHumanSide,
+      ): (t: number) => IAutoMovieVector3 {
         const frame =
           who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          performance.bones("a", t).get(frame.bone)!,
-        ).point;
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+            frame,
+          );
+        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        return (t: number): IAutoMovieVector3 =>
+          place(bonesOf(t)[bone]!).point;
+      }
+      const palms: Record<AutoMovieHumanSide, (t: number) => IAutoMovieVector3> =
+        { left: preparePalm("left"), right: preparePalm("right") };
+      const shanks: Record<
+        AutoMovieHumanSide,
+        ReturnType<typeof FamilyCaseKit.prepareLowest>
+      > = {
+        left: FamilyCaseKit.prepareLowest(
+          performance,
+          who.body,
+          "a",
+          (b) => b === "leftLowerLeg",
+        ),
+        right: FamilyCaseKit.prepareLowest(
+          performance,
+          who.body,
+          "a",
+          (b) => b === "rightLowerLeg",
+        ),
       };
       let slip: IFloorCasesSlip = { value: 0, where: "none" };
-      const height: IFloorCasesHeight = {
+      const height: IFloorCasesKnee = {
         low: Infinity,
         high: -Infinity,
       };
-      for (const c of segment.plan.contacts) {
+      for (const c of segment.motion.contacts) {
         if (c.part !== "leftHand" && c.part !== "rightHand") continue;
         const side: AutoMovieHumanSide =
           c.part === "leftHand" ? "left" : "right";
-        const anchor: IAutoMovieVector3 = palm(side, at(c.from));
-        for (let t: number = at(c.from); t <= at(c.to) + 1e-9; t += 1 / 24) {
-          const p: IAutoMovieVector3 = palm(side, t);
+        const anchor: IAutoMovieVector3 = palms[side](timeOf(c.start));
+        for (
+          let t: number = timeOf(c.start);
+          t <= timeOf(c.end) + 1e-9;
+          t += 1 / 24
+        ) {
+          const p: IAutoMovieVector3 = palms[side](t);
           const drift: number = Math.hypot(p.x - anchor.x, p.z - anchor.z);
           if (drift > slip.value)
             slip = { value: drift, where: `${side} at ${t.toFixed(2)} s` };
@@ -132,13 +186,7 @@ export function floorCases(
                     `${side}KneeLiftoff${k + 1}`,
                   )) /
                 2;
-          const low: number = FamilyCaseKit.lowest(
-            performance,
-            who.body,
-            "a",
-            t,
-            (b) => b === `${side}LowerLeg`,
-          );
+          const low: number = shanks[side](t);
           knee.low = Math.min(knee.low, low);
           knee.high = Math.max(knee.high, low);
         }
@@ -147,7 +195,7 @@ export function floorCases(
       const period: number =
         FamilyCaseKit.event(performance, "leftHandLiftoff3") -
         FamilyCaseKit.event(performance, "leftHandLiftoff2");
-      const rises = (limb: FloorCasesRisesLimb, k: number): number => {
+      function rises(limb: FloorCasesRisesLimb, k: number): number {
         const planned: number = FamilyCaseKit.event(
           performance,
           `${limb}Liftoff${k}`,
@@ -161,18 +209,12 @@ export function floorCases(
           t += 1 / 120
         ) {
           const y: number = limb.endsWith("Hand")
-            ? palm(side, t).y
-            : FamilyCaseKit.lowest(
-                performance,
-                who.body,
-                "a",
-                t,
-                (b) => b === `${side}LowerLeg`,
-              );
+            ? palms[side](t).y
+            : shanks[side](t);
           if (y > 0.01) return t;
         }
         return Infinity;
-      };
+      }
       const lag: number = Math.max(
         Math.abs(rises("leftHand", 2) - rises("rightKnee", 2)),
         Math.abs(rises("rightHand", 2) - rises("leftKnee", 2)),
@@ -218,11 +260,6 @@ type FloorCasesRisesLimb = "leftHand" | "rightHand" | "leftKnee" | "rightKnee";
  * The record of `IFloorCasesKnee`'s site.
  */
 type IFloorCasesKnee = { low: number; high: number };
-
-/*
- * The record of `IFloorCasesHeight`'s site.
- */
-type IFloorCasesHeight = { low: number; high: number };
 
 /*
  * The record of `IFloorCasesSlip`'s site.

@@ -12,47 +12,64 @@ import { BUILT_CONNECTOR_TEST_NO_ROTATION as NO_ROTATION } from "./BUILT_CONNECT
 import { builtConnectorTestYaw as yaw } from "./builtConnectorTestYaw";
 import { createModel } from "./fixtures";
 
-/** Create six authored axis-aligned half-spaces; consumers own admission and geometry assertions. */
-const box: (
+/**
+ * Create six authored axis-aligned half-spaces; consumers own admission and
+ * geometry assertions.
+ */
+function box(
   id: string,
   min: IAutoMovieVector3,
   max: IAutoMovieVector3,
-) => IAutoMovieConvexSpaceCell = (
-  id: string,
-  min: IAutoMovieVector3,
-  max: IAutoMovieVector3,
-): IAutoMovieConvexSpaceCell => ({
-  id,
-  planes: [
-    { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
-    { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
-    { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
-    { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
-    { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
-    { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
-  ],
-});
+): IAutoMovieConvexSpaceCell {
+  return {
+    id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: max.x },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -min.x },
+      { normal: { x: 0, y: 1, z: 0 }, offset: max.y },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -min.y },
+      { normal: { x: 0, y: 0, z: 1 }, offset: max.z },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -min.z },
+    ],
+  };
+}
 
-/** Place one fixture element in metres, sharing the declared identity quaternion. */
-const place: (x?: number, y?: number, z?: number) => IAutoMovieTransform = (
+/**
+ * Place one fixture element in metres, sharing the declared identity
+ * quaternion.
+ */
+function place(
   x: number = 0,
   y: number = 0,
   z: number = 0,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: NO_ROTATION,
-  scale: { x: 1, y: 1, z: 1 },
-});
+): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: NO_ROTATION,
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
- * Four spaces joined by the six connector families in the existing connector unit.
+ * Four spaces joined by the six connector families in the existing connector
+ * unit.
  *
- * The spiral has quarter-turn facings and plan coordinates that repeat after four stations; its increasing Y coordinates still distinguish those route points. The corridor's equally spaced stations carry a varying section, the ramp declares a slope and the flight declares steps. Literal coordinates, dimensions and quaternions supply inputs; this builder neither validates them nor supplies assertions.
+ * The spiral has quarter-turn facings and plan coordinates that repeat after
+ * four stations; its increasing Y coordinates still distinguish those route
+ * points. The corridor's equally spaced stations carry a varying section, the
+ * ramp declares a slope and the flight declares steps. Literal coordinates,
+ * dimensions and quaternions supply inputs; this builder neither validates them
+ * nor supplies assertions.
  *
- * The directly imported test_architecture_built_connector and builtConnectorTestRefusalPaths consume a fresh graph per call. Models come from createModel, identity rotations are shared, and callers may mutate each graph independently. This internal fixture is not a discoverable test and starts no process, renderer or native build; the consumer owns all verdicts and tolerances.
+ * The directly imported test_architecture_built_connector and
+ * builtConnectorTestRefusalPaths consume a fresh graph per call. Models come
+ * from createModel, identity rotations are shared, and callers may mutate each
+ * graph independently. This internal fixture is not a discoverable test and
+ * starts no process, renderer or native build; the consumer owns all verdicts
+ * and tolerances.
  */
-export const builtConnectorTestLevels: () => IAutoMovieBuiltEnvironment =
-  (): IAutoMovieBuiltEnvironment => ({
+export function builtConnectorTestLevels(): IAutoMovieBuiltEnvironment {
+  return {
     version: 1,
     id: "levels",
     units: "meter",
@@ -209,4 +226,5 @@ export const builtConnectorTestLevels: () => IAutoMovieBuiltEnvironment =
     ],
     surfaces: [],
     walkable: [],
-  });
+  };
+}

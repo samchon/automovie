@@ -11,17 +11,15 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGrapple,
 } from "@automovie/interface";
-
-import { support } from "../../actions/internal/support";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBound } from "../../law/internal/HumanBound";
 import { grappleArms } from "./grappleArms";
 import { grappleFront } from "./grappleFront";
 import { grappleMatRoll } from "./grappleMatRoll";
 import { grappleStances } from "./grappleStances";
 import { grappleSumo } from "./grappleSumo";
+import { planSupport } from "../../compose/locomotion/support";
 
 /*
  * One role of a scripted judo, wrestling or mat grappling scene. The actors
@@ -46,13 +44,13 @@ export namespace grapple {
         window: { start: "recovered", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
       {
         window: { start: "separated", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     getUp: [
@@ -60,7 +58,7 @@ export namespace grapple {
         window: { start: "recoveredOnMat", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
@@ -84,10 +82,10 @@ export namespace grapple {
     initiator: IAutoMovieMotionHumanBody,
     receiver: IAutoMovieMotionHumanBody,
   ): number {
-    const front = (
+    function front(
       role: IAutoMovieMotionHumanGrapple.Role,
       body: IAutoMovieMotionHumanBody,
-    ): number => {
+    ): number {
       const lean: number =
         grappleStances
           .keys(
@@ -101,10 +99,10 @@ export namespace grapple {
               stance.event === "entry",
           )?.prefer?.pitch ?? 0;
       return Math.max(
-        grappleFront.head(body, lean),
-        grappleFront.chest(body, lean),
+        grappleFront.prepareHead(body)(lean),
+        grappleFront.prepareChest(body)(lean),
       );
-    };
+    }
     return front("initiator", initiator) + front("receiver", receiver);
   }
 
@@ -130,34 +128,33 @@ export namespace grapple {
         fix: "name the other actor in the staged scene",
       });
 
-    const duration: number = p.duration ?? grappleStances.seconds(p.kind);
-    HumanBound.above("duration", duration, 0, "s");
+    const end: number = p.duration ?? grappleStances.seconds(p.kind);
+    AutoMovieMotionHumanRefusal.Bound.above("duration", end, 0, "s");
 
     const partnerBody: IAutoMovieMotionHumanBody = context.performer(
       p.partner,
     ).body;
-    const stancesAt = (
-      pitch?: number,
-    ): ReturnType<typeof grappleStances.keys> =>
-      grappleStances.keys(p, duration, context.body, partnerBody, pitch);
-    let keys: ReturnType<typeof grappleStances.keys> = stancesAt();
-    let supportPlan: IAutoMovieMotionHumanActionPlan = support.plan({
+    function stancesAt(pitch?: number): ReturnType<typeof grappleStances.keys> {
+      return grappleStances.keys(p, end, context.body, partnerBody, pitch);
+    }
+    const asked: ReturnType<typeof grappleStances.keys> = stancesAt();
+    const askedPlan: IAutoMovieMotionHumanActionPlan = planSupport({
       ...context,
-      params: { stances: keys },
+      params: { stances: asked },
     });
     // A sumo tachiai's contact gap is read at the trunk's pitch the support
     // fit takes there, not the charge pose's asked one: asked 35 degrees, the
     // fit took 28 on the small body and the chests stopped 37 mm apart. The
     // keys are laid again on that pitch.
-    if (grappleSumo.is(p.kind)) {
-      const fitted: number | undefined = supportPlan.posture(
-        duration * grappleSumo.window().take,
-      ).pitch;
-      if (fitted !== undefined) {
-        keys = stancesAt(fitted);
-        supportPlan = support.plan({ ...context, params: { stances: keys } });
-      }
-    }
+    const fitted: number | undefined = grappleSumo.is(p.kind)
+      ? askedPlan.posture(end * grappleSumo.window().take).pitch
+      : undefined;
+    const keys: ReturnType<typeof grappleStances.keys> =
+      fitted === undefined ? asked : stancesAt(fitted);
+    const supportPlan: IAutoMovieMotionHumanActionPlan =
+      fitted === undefined
+        ? askedPlan
+        : planSupport({ ...context, params: { stances: keys } });
     const shoulder: boolean = p.kind === "seoiNage" && p.outcome !== "denied";
     const floor: IAutoMovieMotionHumanActionPlan =
       shoulder && p.role === "receiver"
@@ -182,12 +179,12 @@ export namespace grapple {
         p.kind === "guardPass");
     const beats: IAutoMovieMotionEvent[] = [
       ...floor.events,
-      { name: "grip", share: timing.take },
-      ...(control ? [{ name: "controlEstablished", share: timing.take }] : []),
-      { name: "release", share: timing.release },
+      { name: "grip", time: timing.take * end },
+      ...(control ? [{ name: "controlEstablished", time: timing.take * end }] : []),
+      { name: "release", time: timing.release * end },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-        a.share - b.share,
+        a.time - b.time,
     );
     const landing: IAutoMovieMotionEvent | undefined = floor.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "matTransfer",
@@ -199,18 +196,16 @@ export namespace grapple {
         ...floor,
         base,
         events: beats,
-        ...(landing === undefined
-          ? {}
-          : { contact: landing.share * floor.duration }),
+        ...(landing === undefined ? {} : { contact: landing.name }),
       };
 
     const regions: ReturnType<typeof grappleStances.regions> =
       grappleStances.regions(p.kind, p.side ?? "right");
-    const clock: IAutoMovieMotionClock = motionClock(floor.duration, [
-      { name: "reach", seconds: floor.duration * timing.reach },
-      { name: "take", seconds: floor.duration * timing.take },
-      { name: "release", seconds: floor.duration * timing.release },
-      { name: "rest", seconds: floor.duration * timing.rest },
+    const clock: IAutoMovieMotionClock = motionClock(floor.end, [
+      { name: "reach", time: floor.end * timing.reach },
+      { name: "take", time: floor.end * timing.take },
+      { name: "release", time: floor.end * timing.release },
+      { name: "rest", time: floor.end * timing.rest },
     ]);
     const contacts: IAutoMovieMotionHumanContactWindow[] = [...floor.contacts];
     for (const side of ["left", "right"] as const) {
@@ -219,12 +214,12 @@ export namespace grapple {
       contacts.push({
         part: `${side}Hand`,
         kind: "grip",
-        from: timing.take,
-        to: timing.release,
+        start: timing.take,
+        end: timing.release,
         support: { kind: "person", subject: p.partner, region },
       });
     }
-    // The hands are laid on the partner as one course (`grappleArms`).
+    // The hands are laid on the partner as one trajectory (`grappleArms`).
     const armed: IAutoMovieMotionHumanActionPlan = grappleArms({
       context,
       floor,
@@ -239,7 +234,7 @@ export namespace grapple {
       base,
       events: beats,
       contacts,
-      contact: clock.at("take"),
+      contact: "grip",
     };
   }
 

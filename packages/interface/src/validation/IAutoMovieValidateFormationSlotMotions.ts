@@ -7,12 +7,12 @@ import type { IAutoMovieFormationSlotMotion } from "../production/IAutoMovieForm
  */
 export namespace IAutoMovieValidateFormationSlotMotions {
   /**
-   * Borrowed typed populations for validateFormationSlotMotions. It
-   * checks nonblank unique cue ids, participation in the separately supplied
-   * shot contract, positive intervals inside its duration, unique resident
-   * slots, hero exclusion, finite bounded offsets/facing and per-slot
-   * nonoverlap. It reports more than 256 cues or 1024 total slot entries
-   * without truncating inspection.
+   * Borrowed typed populations for validateFormationSlotMotions. It checks
+   * nonblank unique cue ids, participation in the separately supplied shot
+   * contract, positive intervals inside its duration, unique resident slots,
+   * hero exclusion, bounded offsets/facing and per-slot nonoverlap. It reports
+   * more than 256 cues or 1024 total slot entries without truncating
+   * inspection.
    *
    * Sorting a copied cue array by formation/start/id preserves source arrays.
    * Diagnostics are fresh; malformed object/container shapes can throw because
@@ -20,7 +20,7 @@ export namespace IAutoMovieValidateFormationSlotMotions {
    * identity/count/hero validity and cue discriminant/easing admission remain
    * upstream.
    */
-  export type IValue = {
+  export interface IValue {
     /**
      * Compiled identity/count/hero table used for cue references; duplicate ids
      * use the last entry, so formation uniqueness is an upstream premise.
@@ -36,5 +36,5 @@ export namespace IAutoMovieValidateFormationSlotMotions {
      * satisfy 0<=start<end<=shot duration.
      */
     formationSlotMotions: readonly IAutoMovieFormationSlotMotion[];
-  };
+  }
 }

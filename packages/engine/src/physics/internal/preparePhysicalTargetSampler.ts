@@ -8,78 +8,96 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
- * Compile one interval's motion coefficients. Scalar checks retain direct
- * callers' mutable-transform semantics; returned vectors are independently
- * owned.
+ * Compile one interval's motion coefficients from copies of its two poses;
+ * returned vectors are independently owned.
  */
 export function preparePhysicalTargetSampler(
   before: IAutoMovieRigidTransform,
   after: IAutoMovieRigidTransform,
   rate: number,
-): (fraction: number) => IAutoMovieSamplePhysicalTarget.IResult {
-  let first: IAutoMovieRigidTransform | undefined;
-  let last: IAutoMovieRigidTransform | undefined;
-  let displacement: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let angularVelocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  return (fraction: number): IAutoMovieSamplePhysicalTarget.IResult => {
-    if (!same(before, first) || !same(after, last)) {
-      first = {
-        position: { ...before.position },
-        rotation: { ...before.rotation },
-      };
-      last = {
-        position: { ...after.position },
-        rotation: { ...after.rotation },
-      };
-      displacement = AutoMovieEngineVector3.subtract(last.position, first.position);
-      velocity = AutoMovieEngineVector3.scale(displacement, rate);
-      const delta: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-        last.rotation,
-        AutoMovieEngineQuaternion.inverse(first.rotation),
-      );
-      const sign: number = delta.w < 0 ? -1 : 1;
-      const norm: number = Math.hypot(delta.x, delta.y, delta.z);
-      const scale: number =
-        norm < 1e-12
-          ? 2 * sign * rate
-          : (2 * Math.atan2(norm, Math.abs(delta.w)) * sign * rate) / norm;
-      angularVelocity = {
-        x: delta.x * scale,
-        y: delta.y * scale,
-        z: delta.z * scale,
-      };
-    }
-    return {
-      pose: {
-        position: AutoMovieEngineVector3.add(
-          first!.position,
-          AutoMovieEngineVector3.scale(displacement, fraction),
-        ),
-        rotation: AutoMovieEngineQuaternion.slerp(first!.rotation, last!.rotation, fraction),
-      },
-      velocity: { ...velocity },
-      angularVelocity: { ...angularVelocity },
-    };
+): (ratio: number) => IAutoMovieSamplePhysicalTarget.IResult {
+  const first: IAutoMovieRigidTransform = {
+    position: { ...before.position },
+    rotation: { ...before.rotation },
   };
+  const last: IAutoMovieRigidTransform = {
+    position: { ...after.position },
+    rotation: { ...after.rotation },
+  };
+  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    last.position,
+    first.position,
+  );
+  const { velocity, angularVelocity }: Velocity = readVelocity(
+    displacement,
+    first.rotation,
+    last.rotation,
+    rate,
+  );
+  const rotate = AutoMovieEngineQuaternion.prepareSlerp(
+    first.rotation,
+    last.rotation,
+  );
+  return (ratio: number): IAutoMovieSamplePhysicalTarget.IResult => ({
+    pose: {
+      position: AutoMovieEngineVector3.add(
+        first.position,
+        AutoMovieEngineVector3.scale(displacement, ratio),
+      ),
+      rotation: rotate(ratio),
+    },
+    velocity: { ...velocity },
+    angularVelocity: { ...angularVelocity },
+  });
 }
 
-/*
- * Compare numeric values so in-place receiver or target edits invalidate
- * coefficients too.
- */
-function same(
-  actual: IAutoMovieRigidTransform,
-  previous: IAutoMovieRigidTransform | undefined,
-): boolean {
+/* Read an interval's constant velocities where both poses are already known. */
+export function preparePhysicalTargetVelocity(
+  rate: number,
+): (before: IAutoMovieRigidTransform, after: IAutoMovieRigidTransform) => Velocity {
   return (
-    previous !== undefined &&
-    Object.is(actual.position.x, previous.position.x) &&
-    Object.is(actual.position.y, previous.position.y) &&
-    Object.is(actual.position.z, previous.position.z) &&
-    Object.is(actual.rotation.x, previous.rotation.x) &&
-    Object.is(actual.rotation.y, previous.rotation.y) &&
-    Object.is(actual.rotation.z, previous.rotation.z) &&
-    Object.is(actual.rotation.w, previous.rotation.w)
+    before: IAutoMovieRigidTransform,
+    after: IAutoMovieRigidTransform,
+  ): Velocity =>
+    readVelocity(
+      AutoMovieEngineVector3.subtract(after.position, before.position),
+      before.rotation,
+      after.rotation,
+      rate,
+    );
+}
+
+type Velocity = Pick<
+  IAutoMovieSamplePhysicalTarget.IResult,
+  "velocity" | "angularVelocity"
+>;
+
+/* The shared world-space finite differences of a target interval. */
+function readVelocity(
+  displacement: IAutoMovieVector3,
+  first: IAutoMovieRigidTransform["rotation"],
+  last: IAutoMovieRigidTransform["rotation"],
+  rate: number,
+): Velocity {
+  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    displacement,
+    rate,
   );
+  const delta: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.multiply(
+      last,
+      AutoMovieEngineQuaternion.inverse(first),
+    );
+  const sign: number = delta.w < 0 ? -1 : 1;
+  const norm: number = Math.hypot(delta.x, delta.y, delta.z);
+  const scale: number =
+    norm < 1e-12
+      ? 2 * sign * rate
+      : (2 * Math.atan2(norm, Math.abs(delta.w)) * sign * rate) / norm;
+  const angularVelocity: IAutoMovieVector3 = {
+    x: delta.x * scale,
+    y: delta.y * scale,
+    z: delta.z * scale,
+  };
+  return { velocity, angularVelocity };
 }

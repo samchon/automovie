@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanHandToFaceArm {
     facing?: IAutoMovieVector3;
   }
 
-  /** One hand's arm at the face. What `of` reads. */
+  /** One hand's arm at the face. What `prepareHandToFaceArm` reads. */
   export interface IProps {
     /** The body. */
     body: IAutoMovieMotionHumanBody;
@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanHandToFaceArm {
     /** The hand's place at a posture and second. */
     place: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ) => Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 
     /** The row's tangent. */

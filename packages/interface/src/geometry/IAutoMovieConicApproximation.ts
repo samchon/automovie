@@ -1,14 +1,13 @@
-import type { IAutoMovieRegisteredConicArc } from "./IAutoMovieRegisteredConicArc";
+import type { IAutoMovieConicApproximationFitted } from "./IAutoMovieConicApproximationFitted";
+import type { IAutoMovieConicApproximationRefused } from "./IAutoMovieConicApproximationRefused";
 
 /**
- * Shared planar, millimetre-valued contract for experimental conic recovery.
- * Rational quadratics use endpoint weights one and a positive middle weight; a
- * collinear control triple with weight one is the admitted line primitive. The
- * contract does not imply a Hausdorff certificate or a globally minimal net.
+ * Work limits and results for planar conic fitting in millimetres. Each arc
+ * uses endpoint weights of one and a positive middle weight. Collinear controls
+ * with a middle weight of one represent a line.
  */
-
 export namespace IAutoMovieConicApproximation {
-  /** Physical fit tolerance and explicit work limits, with no implicit defaults. */
+  /** Required sampled fit tolerance and subdivision limits. */
   export interface IOptions {
     /** Requested sampled geometric tolerance, in millimetres. */
     toleranceMm: number;
@@ -21,30 +20,23 @@ export namespace IAutoMovieConicApproximation {
   }
 
   /**
-   * Fitted coefficients and explicit limits of the supporting evidence. Partial
-   * results may omit unresolved intervals and must not be mistaken for a
-   * complete reconstruction; refused results have no admitted coefficients.
+   * Outcome of fitting the supplied source intervals. A partial result carries
+   * only the admitted arcs. A refusal carries diagnostics and an empty arc
+   * list.
    */
-  export interface IResult {
-    /** Honest algorithm/provenance label, including adaptation where applicable. */
+  export type IResult =
+    | IAutoMovieConicApproximationFitted
+    | IAutoMovieConicApproximationRefused;
+
+  /** Observations retained for every outcome. */
+  export interface IObservation {
+    /** Algorithm or adaptation that performed the fit. */
     method: string;
 
-    /** Completeness of admitted source coverage. */
-    status: "complete" | "partial" | "refused";
-
-    /** Ordered coefficients; no source samples are retained. */
-    arcs: readonly IAutoMovieRegisteredConicArc[];
-
-    /** Admission failures, approximation limits and provenance qualifications. */
+    /** Admission failures, unresolved intervals and method qualifications. */
     diagnostics: readonly string[];
 
-    /** Maximum of accepted arcs' sampled error; zero for an empty result. */
-    maximumSampleErrorMm: number;
-
-    /** True only with a proven continuous error bound, never mere sampling. */
-    certified: boolean;
-
-    /** Number of source evaluate/derivative callback invocations. */
+    /** Number of source evaluation and derivative calls. */
     queries: number;
   }
 }

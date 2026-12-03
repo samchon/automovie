@@ -1,31 +1,29 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanLimbFit
-} from "../../../../../packages/motions/src/posture/internal/HumanLimbFit";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
+import { humanLimbChain } from "../../../../../packages/motions/src/posture/internal/humanLimbChain";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
+import type { IHumanLimbPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanLimbPlaced";
+import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
 
 /**
  * How near a fitted hand lies to its goal, metres: a millimetre, the goal
- * tolerance an arm's plan is solved to (`HumanArmTrajectoryTerms.TOLERANCE`).
+ * tolerance an arm's plan is solved to (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
  */
 const REACH: number = 1e-3;
 
@@ -33,7 +31,7 @@ const REACH: number = 1e-3;
 const SHIFT: IAutoMovieVector3 = { x: 0, y: 0.15, z: 0.2 };
 
 /**
- * `HumanLimbFit` places one limb on a goal with the two-bone solver: the end
+ * `fitHumanLimb` places one limb on a goal with the two-bone solver: the end
  * joint at the goal's point, the elbow toward its bend hint; a limb posed at
  * the swivel and branch a fit chose (`seed`, `at`) lands on the same goal in
  * closed form; a goal's mirror image swaps the body's sides (`reflected`).
@@ -54,6 +52,10 @@ const SHIFT: IAutoMovieVector3 = { x: 0, y: 0.15, z: 0.2 };
  * prepared limb chains and limb reads, and the resolve its pose rig, topology,
  * ROM projection and settled bones, records only
  * `AutoMovieMotionHumanBody.create` derives from the stored rig and profile.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines two-bone limb fit, seed replay, mirrored goals and parity with full posture resolution.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits a prepared rig's left hand to a moved goal, replays the chosen seed and invokes the public posture path.
+ * @evidence contracts/development/testing.md#independent-expectations An authored displacement of 0.15 m up and 0.2 m forward sets the exact goal. The hand must lie within 1 mm and reflection negates lateral point and bend.
  */
 export async function test_motions_posture_limb_fit(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -65,16 +67,17 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const pose: IAutoMoviePose = resolveHumanPosture(body, standing);
-  const hand = (of: IAutoMoviePose): IAutoMovieVector3 =>
-    poseBones(body, of).get("leftHand" satisfies AutoMovieHumanoidBone)!
-      .worldPosition;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    pose,
-  );
-  const rest: IAutoMovieVector3 = bones.get("leftHand")!.worldPosition;
-  const elbow: IAutoMovieVector3 = bones.get("leftLowerArm")!.worldPosition;
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
+  function hand(of: IAutoMoviePose): IAutoMovieVector3 {
+    return body.poseResolution.resolveMap(of)[
+      AutoMovieEngineBoneIndex.leftHand
+    ]!.worldPosition;
+  }
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
+  const rest: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const elbow: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
     point: {
       x: rest.x + SHIFT.x,
@@ -87,7 +90,7 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
   // 1. Chains.
   TestValidator.equals(
     "an arm's and a leg's chains",
-    [HumanLimbFit.chain("leftArm"), HumanLimbFit.chain("rightLeg")],
+    [humanLimbChain("leftArm"), humanLimbChain("rightLeg")],
     [
       { upper: "leftUpperArm", lower: "leftLowerArm", effector: "leftHand" },
       { upper: "rightUpperLeg", lower: "rightLowerLeg", effector: "rightFoot" },
@@ -95,39 +98,32 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
   );
 
   // 2. The fit.
-  const fitted: IAutoMovieSeededChainFit = HumanLimbFit.fit(
-    body,
+  const fitted: IAutoMovieSeededChainFit = prepareFitHumanLimb(body, "leftArm")(
     pose,
-    "leftArm",
     goal,
     ["left", "right"],
   );
-  const seed: IAutoMovieSwivelSeed | null = HumanLimbFit.seed(
+  const seed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
     body,
-    fitted.pose,
     "leftArm",
-  );
+  )(fitted.pose);
   TestValidator.predicate(
     "the hand lies on its goal",
     vclose(hand(fitted.pose), goal.point, REACH) && seed !== null,
   );
 
   // 3. Posed at the seed.
-  const posed: ReturnType<typeof HumanLimbFit.at> = HumanLimbFit.at(
-    body,
+  const posed: IHumanLimbPlaced | null = prepareHumanLimbAt(body, "leftArm")(
     pose,
-    "leftArm",
     goal,
-    seed!.swivel,
-    seed!.branch,
-  );
+  )(goal.point, seed!.swivel, seed!.branch);
   TestValidator.predicate(
     "the arm posed at its seed lands on the goal",
     posed !== null && vclose(hand(posed.pose), goal.point, REACH),
   );
 
   // 4. The mirror image.
-  const mirrored: IAutoMovieHumanLimbGoal = HumanLimbFit.reflected(goal);
+  const mirrored: IAutoMovieHumanLimbGoal = mirrorHumanLimbGoal(goal);
   TestValidator.predicate(
     "the mirror image negates x",
     vclose(
@@ -147,10 +143,10 @@ export async function test_motions_posture_limb_fit(): Promise<void> {
     "the posture's resolve fits the same hand",
     vclose(
       hand(
-        resolveHumanPosture(body, {
+        prepareResolveHumanPosture(body)({
           ...standing,
           limbs: { leftArm: goal },
-        }),
+        }).pose,
       ),
       goal.point,
       REACH,

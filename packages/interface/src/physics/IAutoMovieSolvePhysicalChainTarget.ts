@@ -14,12 +14,11 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
    * in [1,64] and tolerance a positive finite metre residual.
    * solvePhysicalChainTarget borrows the admitted profile and pose record, then
    * detaches only pose shells it writes; omitted localPoint targets the
-   * terminal bone origin. The producer validates the budget, finite goal and
-   * chain length of at least two; caller admission owns coherent chain topology
-   * and complete poses. The original endpoint goal remains unchanged when
-   * unreachable.
+   * terminal bone origin. The producer validates the budget and a chain length
+   * of at least two; caller admission owns coherent chain topology and complete
+   * poses. The original endpoint goal remains unchanged when unreachable.
    */
-  export type IInput = {
+  export interface IInput {
     /** Admitted physical tree and angular coordinates. */
     profile: IAutoMoviePhysicalProfile;
 
@@ -49,7 +48,7 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
 
     /** Metre early-out residual; no target is silently relocated. */
     tolerance: number;
-  };
+  }
 
   /**
    * World motor-goal poses after bounded chain fitting and the remaining
@@ -63,7 +62,7 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
    * coordinates while updating descendants; budget exhaustion may leave nonzero
    * error. Results do not change solved bodies or certify achieved contact.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New motor-goal record in world metres/unit rotations; unchanged pose
      * branches are borrowed from input and must be treated as read-only.
@@ -75,5 +74,5 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
      * may exceed tolerance.
      */
     residual: number;
-  };
+  }
 }

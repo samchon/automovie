@@ -12,7 +12,8 @@ import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
-import { constructionBoundary } from "./construction/internal/constructionBoundary";
+import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A continuation's shared end layer: the host chain's end layer re-expressed as
@@ -73,21 +74,12 @@ export namespace AutoMovieEngineConstructionContinuation {
         success: false,
         reason: "both chains must carry spline sections",
       };
-    /*
-     * A real pole cannot serve as an open continuation ring.
-     */
-    function closed(
-      chain: IAutoMovieLoftChain,
-      end: "bottom" | "top",
-    ): boolean {
-      return chain.pole?.end === end || chain.opposite?.end === end;
-    }
-    if (closed(host, hostEnd))
+    if (AutoMovieEngineLoftChain.closed(host, hostEnd))
       return {
         success: false,
         reason: `the host's ${hostEnd} end closes in a pole`,
       };
-    if (closed(part, partEnd))
+    if (AutoMovieEngineLoftChain.closed(part, partEnd))
       return {
         success: false,
         reason: `the part's ${partEnd} end closes in a pole`,
@@ -97,7 +89,7 @@ export namespace AutoMovieEngineConstructionContinuation {
     // representations and every adjacent interval; copying rows cannot do so.
     if (host.order !== part.order) {
       try {
-        const reason: string | null = constructionBoundary(
+        const reason: string | null = AutoMovieEngineConstruction.constructionBoundary(
           host,
           hostEnd,
           part,

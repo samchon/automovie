@@ -5,7 +5,7 @@
  * changes this indexing, while separate source-face provenance preserves
  * original ownership.
  */
-export type IAutoMovieRecoveryDirectedEdgeIncidence = {
+export interface IAutoMovieRecoveryDirectedEdgeIncidence {
   /** First endpoint index in the current observation mesh's vertex array. */
   a: number;
 
@@ -17,4 +17,4 @@ export type IAutoMovieRecoveryDirectedEdgeIncidence = {
    * subdivision.
    */
   face: number;
-};
+}

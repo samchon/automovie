@@ -16,7 +16,7 @@ export namespace IAutoMovieLowerPlantingInstallation {
    * space. Arrangement may report rejected member slots while analysis still
    * says derived. No production/viewer currently calls this lowerer.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Supplies output installation identity and cluster reference; other
      * installation properties are not consumed by this lowerer.
@@ -34,5 +34,5 @@ export namespace IAutoMovieLowerPlantingInstallation {
      * must match cluster.domain.
      */
     domain: IAutoMoviePlantingDomain;
-  };
+  }
 }

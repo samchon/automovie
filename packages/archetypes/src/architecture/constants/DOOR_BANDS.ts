@@ -1,10 +1,8 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import { ADA_RANGES } from "./ADA_RANGES";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDoor } from "../AutoMovieArchetypeDoor";
+import { ADA_RANGES } from "./ADA_RANGES";
 import { DoorBandsData } from "./internal/DoorBandsData";
 
 /*
@@ -14,7 +12,9 @@ import { DoorBandsData } from "./internal/DoorBandsData";
 export const DOOR_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDoor.Hardware | "sliding",
-    Readonly<Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeDoor.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   lever: {

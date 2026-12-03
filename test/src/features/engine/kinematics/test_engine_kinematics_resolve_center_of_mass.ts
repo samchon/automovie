@@ -1,5 +1,16 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
@@ -34,12 +45,19 @@ const CENTRE: number = 1e-9;
  * 3. A profile with a segment on a bone the rig lacks is refused.
  * 4. A profile without positive mass is refused.
  * 5. Placing the model on bones that miss a segment's bone is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers profile-derived body mass and neutral centre, with missing-bone and nonpositive-mass refusal cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the centre-of-mass model and placement owners on the stored average man and small woman profiles and explicitly invalid variants.
+ * @evidence contracts/development/testing.md#independent-expectations Summing segment masses and their neutral world centres weighted by mass gives a reference from the stored profile. Missing segments and zero total mass cannot produce that mean.
  */
 export async function test_engine_kinematics_resolve_center_of_mass(): Promise<void> {
   for (const name of humanFixture.NAMES) {
     const person: IHumanFixture = await humanFixture(name);
     const model: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(person.skeleton, person.profile);
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+        person.skeleton,
+        person.profile,
+      );
 
     // 1. The total mass.
     const mass: number = person.profile.segments.reduce(
@@ -53,16 +71,16 @@ export async function test_engine_kinematics_resolve_center_of_mass(): Promise<v
     );
 
     // 2. The rest centre from the profile alone.
-    const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-      AutoMovieEngineKinematics.resolvePose(
-        { skeleton: person.skeleton.id, root: null, joints: [] },
-        person.skeleton,
-      ).map(
-        (
-          bone: IAutoMovieResolvedBone,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [bone.bone, bone],
-      ),
+    const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      person.skeleton,
     );
+    const place =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    const rest: IAutoMovieResolvedBones = rig.resolveMap({
+      skeleton: person.skeleton.id,
+      root: null,
+      joints: [],
+    });
     const expected: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const segment of person.profile.segments) {
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -78,7 +96,7 @@ export async function test_engine_kinematics_resolve_center_of_mass(): Promise<v
     }
     TestValidator.predicate(
       `${name}: the rest centre is the profile's weighted mean`,
-      vclose(AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, rest), expected, CENTRE),
+      vclose(place(rest), expected, CENTRE),
     );
 
     // 3. A segment on a bone the rig lacks.
@@ -91,7 +109,12 @@ export async function test_engine_kinematics_resolve_center_of_mass(): Promise<v
     };
     TestValidator.predicate(
       `${name}: a segment off the rig is refused`,
-      throwsError(() => AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(person.skeleton, stray)),
+      throwsError(() =>
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+          person.skeleton,
+          stray,
+        ),
+      ),
     );
 
     // 4. No mass.
@@ -107,18 +130,23 @@ export async function test_engine_kinematics_resolve_center_of_mass(): Promise<v
     TestValidator.predicate(
       `${name}: a weightless profile is refused`,
       throwsError(() =>
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(person.skeleton, weightless),
+        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+          person.skeleton,
+          weightless,
+        ),
       ),
     );
 
     // 5. A pose missing a segment's bone.
-    const missing: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-      rest,
-    );
-    missing.delete(model.segments[0]!.bone);
+    const omitted: number = AutoMovieEngineBoneIndex[model.segments[0]!.bone];
+    const missing: IAutoMovieResolvedBones[number][] = [];
+    missing.length = rest.length;
+    rest.forEach((bone, index) => {
+      if (index !== omitted) missing[index] = bone;
+    });
     TestValidator.predicate(
       `${name}: placing on bones that miss a segment is refused`,
-      throwsError(() => AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, missing)),
+      throwsError(() => place(missing)),
     );
   }
 }

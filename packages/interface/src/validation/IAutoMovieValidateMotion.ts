@@ -7,7 +7,7 @@ export namespace IAutoMovieValidateMotion {
    * Admit motion identity/skeleton, positive duration, loop, ordered in-range
    * times/easing, frame pose/expression and adjacent-axis speed.
    */
-  export type IProps = {
+  export interface IProps {
     /** Borrowed clip with second-valued timestamps and degree-valued joints. */
     motion: IAutoMovieMotion;
 
@@ -16,5 +16,5 @@ export namespace IAutoMovieValidateMotion {
      * overrides.
      */
     skeleton: IAutoMovieSkeleton;
-  };
+  }
 }

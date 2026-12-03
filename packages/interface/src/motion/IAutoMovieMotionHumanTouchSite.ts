@@ -1,4 +1,6 @@
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
+import type { IAutoMovieMotionHumanTouchSiteLegacySite } from "./IAutoMovieMotionHumanTouchSiteLegacySite";
+import type { IAutoMovieMotionHumanTouchSiteSite } from "./IAutoMovieMotionHumanTouchSiteSite";
 
 /**
  * Where on a region a touch lands: a region is a patch of skin, not one point,
@@ -19,35 +21,44 @@ export namespace IAutoMovieMotionHumanTouchSite {
    * rule).
    */
   export type ISite =
-    | {
-        /** Along the surface toward the head, metres; 0 when absent. */
-        up?: number;
+    | IAutoMovieMotionHumanTouchSiteSite
+    | IAutoMovieMotionHumanTouchSiteLegacySite;
 
-        /** To the right of someone facing the surface, metres; 0 when absent. */
-        out?: number;
-      }
-    | {
-        /**
-         * The radius the seed draws the place within, metres, uniform over the
-         * disc.
-         */
-        draw: number;
-      }
-    | {
-        /** The rule. */
-        rule: "reach";
+  /** The members of an offset site, untagged. */
+  export interface ILegacyOffset {
+    /** Along the surface toward the head, metres; 0 when absent. */
+    up?: number;
 
-        /** The radius the rule chooses within, metres. */
-        within: number;
-      }
-    | {
-        /**
-         * On a prop's contact that has a length (a handle, a bar, a ledge): how
-         * far along it from its middle, as a share of that length in [-0.5,
-         * 0.5], toward the contact's own `+X`.
-         */
-        along: number;
-      };
+    /** To the right of someone facing the surface, metres; 0 when absent. */
+    out?: number;
+  }
+
+  /** The members of a drawn site, untagged. */
+  export interface ILegacyDraw {
+    /**
+     * The radius the seed draws the place within, metres, uniform over the
+     * disc.
+     */
+    draw: number;
+  }
+
+  /** An earlier reach-rule site, read as `IReach`. */
+  export interface ILegacyReach {
+    /** The rule's name; the earlier spelling of the `reach` tag. */
+    rule: "reach";
+    /** The radius the rule chooses within, metres. */
+    within: number;
+  }
+
+  /** The members of a site along a contact, untagged. */
+  export interface ILegacyAlong {
+    /**
+     * On a prop's contact that has a length (a handle, a bar, a ledge): how far
+     * along it from its middle, as a share of that length in [-0.5, 0.5],
+     * toward the contact's own `+X`.
+     */
+    along: number;
+  }
 
   /** A region's point and outward unit normal. */
   export type IFrame = Pick<

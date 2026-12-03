@@ -1,30 +1,20 @@
-﻿import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditGround
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
-import {
-  HumanFoot
-} from "../../../../../packages/motions/src/posture/internal/HumanFoot";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
-
+import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
 
 /** Rounding of a rotation and a sum, metres. */
 const ROUNDING: number = 1e-12;
@@ -45,18 +35,20 @@ const ROUNDING: number = 1e-12;
  *
  * The body is built whole (`humanFixtureBody`): the sole sockets are placed on
  * the body's displayed foot bones.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names direct contact, named ball socket and a default socket within a micrometre of the lowest.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AuditGround.held on the displayed left foot with typed explicit-point, ball and unmarked placements, then reads contact keys and points.
+ * @evidence contracts/development/testing.md#independent-expectations The explicit offset in its foot frame is rotated and added to the ankle. The ball is checked against its named socket, and the default must be a listed socket no higher than any other by more than one micrometre.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_ground_held(): Promise<void> {
-  // Reads the body's foot sole geometry (`HumanFoot.sockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
+  // Reads the body's foot sole geometry (`humanFootSockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
-  );
-  const foot: IAutoMovieResolvedBone = bones.get("leftFoot")!;
+  const bones = auditStanceMotion(body).bones("a")(0);
+  const foot: IAutoMovieResolvedBone =
+    bones[AutoMovieEngineBoneIndex.leftFoot]!;
   const declared: IAutoMovieVector3 = { x: 0, y: -0.05, z: 0.1 };
   const point: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.held(body, bones, "left", declared);
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", declared)(bones);
   TestValidator.predicate(
     "a declared point",
     point.key === "contact" &&
@@ -69,13 +61,12 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
         ROUNDING,
       ),
   );
-  const sole: IAutoMovieMotionHumanFoot.ISocket[] = HumanFoot.sockets(
+  const sole: IAutoMovieMotionHumanFoot.ISocket[] = prepareHumanFootSockets(
     body,
-    bones,
     "left",
-  );
+  )(bones);
   const ball: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.held(body, bones, "left", "ball");
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", "ball")(bones);
   TestValidator.predicate(
     "a declared ball",
     ball.key === "ball" &&
@@ -89,7 +80,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
       ),
   );
   const lowest: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.held(body, bones, "left", undefined);
+    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", undefined)(bones);
   TestValidator.predicate(
     "the lowest socket",
     sole.some(

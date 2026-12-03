@@ -3,17 +3,13 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * A deterministic atlas of complete bicubic Bernstein patches.
  *
- * Shared coefficient indices, rather than coordinate equality, declare shared
- * corners and complete cubic edges. Reversing an edge reverses its four
- * indices. Optional canonical bindings explicitly construct a side from one
- * saved cubic interval before derivative bounds and tessellation; they define
- * the recipe's field rather than repairing a generated mesh. Producers report
- * any difference from an earlier fitted coefficient field. Hanging endpoints
- * share position identity through these intervals, while analytic normal fans
- * may stay separate. This recipe supplies a field, not its original
- * observations or source mesh. Parameter continuity, injectivity and source
- * fidelity remain independent qualifications. Resource exhaustion retains an
- * explicit partial realization.
+ * Shared coefficient indices, not coordinate equality, declare shared corners
+ * and complete cubic edges; reversing an edge reverses its four indices.
+ * Optional `boundaryBindings` construct an edge from one saved cubic interval
+ * before derivative bounds and tessellation. This recipe supplies a field, not
+ * its observations or source mesh; parameter continuity, injectivity and source
+ * fidelity are separate qualifications. Resource exhaustion keeps an explicit
+ * partial realization.
  */
 export interface IAutoMovieBicubicAtlasGeometry {
   /** Geometry recipe discriminator. */
@@ -26,40 +22,79 @@ export interface IAutoMovieBicubicAtlasGeometry {
   topologyDomain: string;
 
   /**
-   * Finite Bernstein positions in model metres; these are coefficients, not
-   * interpolation samples.
+   * Bernstein coefficient positions in model metres, finite, with finite
+   * millimetre conversions.
    */
   controls: IAutoMovieVector3[];
 
   /**
-   * Unique patch IDs and sixteen coefficient indices, u varying fastest within
-   * each v row.
+   * Unique patch ids and sixteen coefficient indices, `u` varying fastest
+   * within each `v` row.
    */
-  patches: {
-    /** Unique nonempty patch identity within this atlas. */
-    id: string;
-
-    /** Sixteen indices into controls, with u varying fastest in each v row. */
-    controlIds: number[];
-  }[];
+  patches: IAutoMovieBicubicAtlasGeometry.IPatch[];
 
   /**
    * Source-free cubic position owners; each interval uses this complete
    * canonical net.
    */
-  boundaryAuthorities?: {
+  boundaryAuthorities?: IAutoMovieBicubicAtlasGeometry.IBoundaryAuthority[];
+
+  /**
+   * Explicit edge constructions from an oriented canonical interval; normal
+   * fans stay independent.
+   */
+  boundaryBindings?: IAutoMovieBicubicAtlasGeometry.IBoundaryBinding[];
+
+  /**
+   * Positive field-to-triangle approximation request in metres; finite, with a
+   * finite millimetre conversion.
+   */
+  tolerance: number;
+
+  /** Positive safe integer adaptive-cell budget shared by all patches. */
+  maxCells: number;
+
+  /**
+   * At cell exhaustion, retain each finite current leaf with an unqualified
+   * approximation estimate, or omit it. Omitted means the strict policy.
+   */
+  cellBudgetPolicy?: "retain-coarse" | "omit-unresolved";
+
+  /**
+   * Safe-integer emitted-vertex budget of at least three; exhaustion preserves
+   * earlier complete chunks.
+   */
+  maxVertices: number;
+
+  /**
+   * Optional observation-fit status. An invalid measured residual yields a
+   * diagnostic while structurally valid patches stay displayable.
+   */
+  sourceFit?: IAutoMovieBicubicAtlasGeometry.ISourceFit;
+}
+
+/** Authored atlas patch, boundary and source qualification values. */
+export namespace IAutoMovieBicubicAtlasGeometry {
+  /** One authored bicubic patch and its original control ordinals. */
+  export interface IPatch {
+    /** Unique nonempty patch identity within this atlas. */
+    id: string;
+
+    /** Sixteen safe control ordinals, with U varying fastest in each V row. */
+    controlIds: number[];
+  }
+
+  /** One named complete cubic with four ordered control ordinals. */
+  export interface IBoundaryAuthority {
     /** Unique nonempty identity of the complete canonical cubic. */
     id: string;
 
-    /** Four ordered indices into controls defining that cubic's Bernstein net. */
+    /** Four ordered safe control ordinals defining the complete cubic net. */
     controlIds: [number, number, number, number];
-  }[];
+  }
 
-  /**
-   * Explicit edge construction from an oriented canonical interval; normal fans
-   * remain independent.
-   */
-  boundaryBindings?: {
+  /** One authored patch-side restriction on a complete cubic. */
+  export interface IBoundaryBinding {
     /** Existing patch identity whose side is constructed. */
     patch: string;
 
@@ -80,51 +115,26 @@ export interface IAutoMovieBicubicAtlasGeometry {
      * fan.
      */
     normalFan: string;
-  }[];
+  }
 
-  /**
-   * Positive analytic-field-to-PL approximation request in metres; not
-   * source-surface error.
-   */
-  tolerance: number;
-
-  /** Positive total retained adaptive-cell work budget for this atlas. */
-  maxCells: number;
-
-  /**
-   * At cell exhaustion, retain each finite current leaf with an unqualified
-   * approximation estimate, or omit it. Omitted means the existing strict
-   * policy.
-   */
-  cellBudgetPolicy?: "retain-coarse" | "omit-unresolved";
-
-  /**
-   * Positive emitted-vertex budget; exhaustion preserves only complete earlier
-   * chunks.
-   */
-  maxVertices: number;
-
-  /**
-   * Optional observation-fit status; it never controls finite geometry display
-   * or realization completeness.
-   */
-  sourceFit?: {
+  /** Independent producer qualification of the earlier source fit. */
+  export interface ISourceFit {
     /**
-     * True means only the producer's declared sample and numerical checks
+     * `true` only when the producer's declared sample and numerical checks
      * passed.
      */
     qualified: boolean;
     /**
-     * Largest declared observation residual in metres; null when no residual
-     * was measured.
+     * Largest finite observation residual in metres, or `null` if none was
+     * measured.
      */
     maximumResidual: number | null;
     /**
-     * Patch IDs whose source fit remains unqualified, independently of
-     * structural patch validity.
+     * Patch ids whose source fit remains unqualified, independent of structural
+     * validity.
      */
     unqualifiedPatches: string[];
     /** Source-free numerical, registration and observation-coverage limitations. */
     diagnostics: string[];
-  };
+  }
 }

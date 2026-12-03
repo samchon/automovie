@@ -6,12 +6,9 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  HumanArmGeometry
-} from "../../../../packages/motions/src/posture/internal/HumanArmGeometry";
-import type {
-  HumanArmTrajectoryModel
-} from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+
+import { prepareHumanArmSetup } from "../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
+import type { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
 export namespace armTrajectoryReading {
@@ -27,7 +24,10 @@ export namespace armTrajectoryReading {
       kind: "sphere",
       radius,
       material: "rubber",
-      transform: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
+      transform: {
+        position: point(0),
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
     };
   }
 
@@ -37,14 +37,16 @@ export namespace armTrajectoryReading {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmGeometry.ISetup {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
-      HumanArmGeometry.prepare(body, side);
-    const rest = (
+      prepareHumanArmSetup(body, side);
+    function rest(
       x: number,
-    ): IAutoMovieMotionHumanArmGeometry.ISetup["rest"]["upper"] => ({
-      translation: point(x),
-      rotation: AutoMovieEngineQuaternion.identity(),
-      scale: { x: 1, y: 1, z: 1 },
-    });
+    ): IAutoMovieMotionHumanArmGeometry.ISetup["rest"]["upper"] {
+      return {
+        translation: point(x),
+        rotation: AutoMovieEngineQuaternion.identity(),
+        scale: { x: 1, y: 1, z: 1 },
+      };
+    }
     return {
       ...setup,
       rest: { upper: rest(0), lower: rest(1 / 4), hand: rest(1 / 8) },
@@ -70,15 +72,25 @@ export namespace armTrajectoryReading {
     const centre: number =
       offsets.reduce((sum, x) => sum + x, 0) / Math.max(1, offsets.length);
     return {
+      reach: {
+        upper: 0,
+        lower: 0,
+        hand: Math.max(radius ?? 0, ...offsets.map((x) => Math.abs(x))),
+      },
       parent: {
         position: point(wrist - 3 / 8),
         rotation: AutoMovieEngineQuaternion.identity(),
       },
       tip: point(0),
-      surface: offsets.map(point),
-      owners: offsets.map(() => "hand"),
-      segments: offsets.map(() => part),
-      corners: offsets.map((_, i) => i),
+      surface: offsets.map(
+        (x, corner): IAutoMovieMotionHumanArmGeometry.IFrameProbe => ({
+          point: point(x),
+          owner: "hand",
+          bone: setup.bones.hand,
+          segment: part,
+          corner,
+        }),
+      ),
       bounds: {
         upper: empty,
         lower: empty,
@@ -88,7 +100,7 @@ export namespace armTrajectoryReading {
         },
       },
       related: [],
-      resting: new Set<number>(),
+      resting: [],
       colliders:
         radius === undefined
           ? []
@@ -97,7 +109,10 @@ export namespace armTrajectoryReading {
                 owner: "hand",
                 bone: setup.bones.hand,
                 part,
-                pose: { position: point(0), rotation: AutoMovieEngineQuaternion.identity() },
+                pose: {
+                  position: point(0),
+                  rotation: AutoMovieEngineQuaternion.identity(),
+                },
                 shapes: [sphere(radius)],
               },
             ],

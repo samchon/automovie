@@ -9,13 +9,13 @@ import { nclose, qclose, qunit } from "../../internal/predicates";
 import { makeRng, randomUnitQuaternion } from "../../internal/random";
 
 /**
- * `AutoMovieEngineQuaternion` composes, inverts, interpolates and applies rotations; each case
- * is a hand-computed rotation of a unit axis.
+ * `AutoMovieEngineQuaternion` composes, inverts, interpolates and applies
+ * rotations; each case is a hand-computed rotation of a unit axis.
  *
  * Scenarios:
  *
  * 1. `multiply` follows Hamilton's rule: i * j = k, j * i = -k, i * i = -1.
- * 2. `fromAxisAngle` of 90 degrees about z is (0, 0, sqrt(1/2), sqrt(1/2)).
+ * 2. A prepared +Z axis at 90 degrees gives (0, 0, sqrt(1/2), sqrt(1/2)).
  * 3. `rotateVector` turns (1, 0, 0) into (0, 1, 0) by that quarter turn, and
  *    `rotateVectorY` reads the y component. A half turn keeps representable
  *    coordinates across an overflowing intermediate and retains a subnormal
@@ -26,23 +26,37 @@ import { makeRng, randomUnitQuaternion } from "../../internal/random";
  * 6. `angle` between the identity and the quarter turn is pi / 2 either way, and
  *    `angleAfterNormalize` agrees for unit inputs.
  * 7. `normalize` scales (0, 0, 0, 2) to the identity.
- * 8. Over 256 random unit quaternions from a fixed seed: the product and the slerp
- *    stay unit, slerp at 0 and 1 give its ends (up to sign), normalizing a unit
- *    quaternion changes nothing, and multiplication associates, all within
- *    tolerance.
+ * 8. The zero axis gives the identity. Y90 composes with itself to give Y180,
+ *    and multiplication preserves the unit norm and associates on i, j, k.
+ * 9. The inverse reverses the Y90 turn, normalizes non-unit inputs across
+ *    extreme scales and returns the identity for zero.
+ * 10. Normalization preserves direction across extreme scales and returns the
+ *     identity for zero.
+ * 11. Prepared interpolation reaches its ends with the selected signs, takes
+ *     the short turn toward Y200 through Y-80, and bisects a 0.4-degree turn.
+ * 12. A prepared Z120 arc agrees with half-angle values for both endpoint
+ *     signs, including extrapolation and reordered reads. The near-parallel
+ *     path follows the normalized chord, and output records are independent.
+ * 13. For 256 fixed-seed unit quaternions, products and interpolates stay unit,
+ *     interpolation reaches both endpoints up to sign, normalization is
+ *     idempotent and multiplication associates.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers Hamilton products, axis turns, interpolation, inverse, normalization, numerical limits and fixed-seed invariants.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieEngineQuaternion operations directly with basis quaternions, signed endpoints, extreme components and a fixed-seed sweep. Prepared interpolation is read at several shares and after a result changes.
+ * @evidence contracts/development/testing.md#independent-expectations Hamilton basis products, analytic half-angle values and independent vector turns give exact references. Unit norm, composition order, endpoint equivalence up to sign and rotation limits distinguish wrong order, long arcs and overflow or underflow errors.
  */
 export function test_engine_math_quaternion(): void {
-  const q = (
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-  ): IAutoMovieQuaternion => ({ x, y, z, w });
-  const same = (a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean =>
-    nclose(a.x, b.x, 1e-12) &&
-    nclose(a.y, b.y, 1e-12) &&
-    nclose(a.z, b.z, 1e-12) &&
-    nclose(a.w, b.w, 1e-12);
+  function q(x: number, y: number, z: number, w: number): IAutoMovieQuaternion {
+    return { x, y, z, w };
+  }
+  function same(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
+    return (
+      nclose(a.x, b.x, 1e-12) &&
+      nclose(a.y, b.y, 1e-12) &&
+      nclose(a.z, b.z, 1e-12) &&
+      nclose(a.w, b.w, 1e-12)
+    );
+  }
   const h: number = Math.SQRT1_2;
   const identity: IAutoMovieQuaternion = q(0, 0, 0, 1);
 
@@ -64,18 +78,20 @@ export function test_engine_math_quaternion(): void {
   );
 
   // 2.
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    90,
-  );
+  const aboutZ: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const quarter: IAutoMovieQuaternion = aboutZ(90);
   TestValidator.predicate("axis angle", same(quarter, q(0, 0, h, h)));
 
   // 3.
-  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(quarter, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    quarter,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   TestValidator.predicate(
     "rotate",
     nclose(turned.x, 0, 1e-12) &&
@@ -84,48 +100,67 @@ export function test_engine_math_quaternion(): void {
   );
   TestValidator.predicate(
     "rotate y",
-    nclose(AutoMovieEngineQuaternion.rotateVectorY(quarter, { x: 1, y: 0, z: 0 }), 1, 1e-12),
+    nclose(
+      AutoMovieEngineQuaternion.rotateVectorY(quarter, { x: 1, y: 0, z: 0 }),
+      1,
+      1e-12,
+    ),
   );
   const halfTurn: IAutoMovieQuaternion = q(0, 0, 1, 0);
   const large: number = 2 ** 1023;
   const axial: number = Number.MIN_VALUE;
-  const rotatedLarge: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(halfTurn, {
-    x: large,
-    y: 0,
-    z: axial,
-  });
+  const rotatedLarge: IAutoMovieVector3 =
+    AutoMovieEngineQuaternion.rotateVector(halfTurn, {
+      x: large,
+      y: 0,
+      z: axial,
+    });
   const side: IAutoMovieVector3 = { x: 0, y: large, z: axial };
   TestValidator.predicate(
     "the exact half turn recovers the opposite large component and keeps Z",
     nclose(rotatedLarge.x, -large, 0) &&
       nclose(rotatedLarge.y, 0, 0) &&
       nclose(rotatedLarge.z, axial, 0) &&
-      nclose(AutoMovieEngineQuaternion.rotateVectorY(halfTurn, side), -large, 0) &&
-      nclose(AutoMovieEngineQuaternion.rotateVector(halfTurn, side).y, -large, 0),
+      nclose(
+        AutoMovieEngineQuaternion.rotateVectorY(halfTurn, side),
+        -large,
+        0,
+      ) &&
+      nclose(
+        AutoMovieEngineQuaternion.rotateVector(halfTurn, side).y,
+        -large,
+        0,
+      ),
   );
   const diagonal: IAutoMovieVector3 = {
     x: Number.MAX_VALUE,
     y: Number.MAX_VALUE,
     z: 0,
   };
-  const eighthTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    45,
-  );
+  const eighthTurn: IAutoMovieQuaternion = aboutZ(45);
   TestValidator.predicate(
     "a 45-degree turn of the diagonal still overflows its Y projection",
-    AutoMovieEngineQuaternion.rotateVector(eighthTurn, diagonal).y === Infinity &&
-      AutoMovieEngineQuaternion.rotateVectorY(eighthTurn, diagonal) === Infinity,
+    AutoMovieEngineQuaternion.rotateVector(eighthTurn, diagonal).y ===
+      Infinity &&
+      AutoMovieEngineQuaternion.rotateVectorY(eighthTurn, diagonal) ===
+        Infinity,
   );
 
   // 4.
   TestValidator.predicate(
     "inverse",
-    same(AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(quarter), quarter), identity),
+    same(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(quarter),
+        quarter,
+      ),
+      identity,
+    ),
   );
 
   // 5.
-  const half: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(identity, quarter, 0.5);
+  const half: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(identity, quarter)(0.5);
   TestValidator.predicate(
     "slerp",
     same(half, q(0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8))),
@@ -134,11 +169,19 @@ export function test_engine_math_quaternion(): void {
   // 6.
   TestValidator.predicate(
     "angle",
-    nclose(AutoMovieEngineQuaternion.angle(identity, quarter), Math.PI / 2, 1e-12),
+    nclose(
+      AutoMovieEngineQuaternion.angle(identity, quarter),
+      Math.PI / 2,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "angle reversed",
-    nclose(AutoMovieEngineQuaternion.angle(quarter, identity), Math.PI / 2, 1e-12),
+    nclose(
+      AutoMovieEngineQuaternion.angle(quarter, identity),
+      Math.PI / 2,
+      1e-12,
+    ),
   );
   TestValidator.predicate(
     "angle after normalize",
@@ -155,13 +198,13 @@ export function test_engine_math_quaternion(): void {
     same(AutoMovieEngineQuaternion.normalize(q(0, 0, 0, 2)), identity),
   );
   // 8. Identity and composition.
-  const y90: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
-  TestValidator.predicate(
+  const yaw: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const y90: IAutoMovieQuaternion = yaw(90);
+  TestValidator.equals(
     "zero axis",
-    qclose(AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 0 }, 90), identity),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 0 })(90),
+    identity,
   );
   TestValidator.predicate(
     "identity left",
@@ -180,7 +223,7 @@ export function test_engine_math_quaternion(): void {
     qunit(
       AutoMovieEngineQuaternion.multiply(
         y90,
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 37),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(37),
       ),
     ),
   );
@@ -190,8 +233,14 @@ export function test_engine_math_quaternion(): void {
   TestValidator.predicate(
     "associative on i, j, k",
     qclose(
-      AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.multiply(qi, qj), qk),
-      AutoMovieEngineQuaternion.multiply(qi, AutoMovieEngineQuaternion.multiply(qj, qk)),
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(qi, qj),
+        qk,
+      ),
+      AutoMovieEngineQuaternion.multiply(
+        qi,
+        AutoMovieEngineQuaternion.multiply(qj, qk),
+      ),
     ),
   );
 
@@ -204,7 +253,7 @@ export function test_engine_math_quaternion(): void {
     "inverse of Y90 is Y-90",
     qclose(
       AutoMovieEngineQuaternion.inverse(y90),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -90),
+      yaw(-90),
     ),
   );
   TestValidator.predicate(
@@ -222,7 +271,10 @@ export function test_engine_math_quaternion(): void {
   for (const exponent of [-600, -500, 500, 600])
     TestValidator.predicate(
       `inverse 2^${exponent}`,
-      qclose(AutoMovieEngineQuaternion.inverse(q(2 ** exponent, 0, 0, 0)), q(-1, 0, 0, 0)),
+      qclose(
+        AutoMovieEngineQuaternion.inverse(q(2 ** exponent, 0, 0, 0)),
+        q(-1, 0, 0, 0),
+      ),
     );
   TestValidator.equals(
     "inverse of zero",
@@ -252,55 +304,70 @@ export function test_engine_math_quaternion(): void {
     TestValidator.predicate(
       `normalize ${component}`,
       qclose(
-        AutoMovieEngineQuaternion.normalize(q(component, component, component, component)),
+        AutoMovieEngineQuaternion.normalize(
+          q(component, component, component, component),
+        ),
         q(0.5, 0.5, 0.5, 0.5),
       ),
     );
   for (const exponent of [-600, -500, 500, 600])
     TestValidator.predicate(
       `normalize 2^${exponent}`,
-      qclose(AutoMovieEngineQuaternion.normalize(q(2 ** exponent, 0, 0, 0)), q(1, 0, 0, 0)),
+      qclose(
+        AutoMovieEngineQuaternion.normalize(q(2 ** exponent, 0, 0, 0)),
+        q(1, 0, 0, 0),
+      ),
     );
 
   // 11. Slerp on the short arc.
-  const yaw = (degrees: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, degrees);
+  function turnY(degrees: number): IAutoMovieQuaternion {
+    const halfAngle: number = (degrees * Math.PI) / 360;
+    return q(0, Math.sin(halfAngle), 0, Math.cos(halfAngle));
+  }
+  const quarterYaw = AutoMovieEngineQuaternion.prepareSlerp(identity, y90);
   TestValidator.predicate(
     "slerp at 0",
-    qclose(AutoMovieEngineQuaternion.slerp(identity, y90, 0), identity),
+    same(quarterYaw(0), identity),
   );
   TestValidator.predicate(
     "slerp at 1",
-    qclose(AutoMovieEngineQuaternion.slerp(identity, y90, 1), y90),
+    same(quarterYaw(1), turnY(90)),
   );
   TestValidator.predicate(
     "slerp midpoint Y45",
-    qclose(AutoMovieEngineQuaternion.slerp(identity, y90, 0.5), yaw(45)),
+    same(quarterYaw(0.5), turnY(45)),
   );
+  const shortYaw = AutoMovieEngineQuaternion.prepareSlerp(identity, turnY(200));
   TestValidator.predicate(
     "opposite hemisphere end",
-    qclose(AutoMovieEngineQuaternion.slerp(identity, yaw(200), 1), yaw(200)),
+    same(shortYaw(1), turnY(-160)),
   );
+  const shortMidpoint: IAutoMovieQuaternion = shortYaw(0.5);
   TestValidator.predicate(
     "opposite hemisphere takes the short arc",
-    qclose(AutoMovieEngineQuaternion.slerp(identity, yaw(200), 0.5), yaw(-80), 1e-3),
+    same(shortMidpoint, turnY(-80)),
   );
   TestValidator.predicate(
     "opposite midpoint unit",
-    qunit(AutoMovieEngineQuaternion.slerp(identity, yaw(200), 0.5)),
+    qunit(shortMidpoint),
   );
   TestValidator.predicate(
     "near-parallel midpoint",
-    qclose(AutoMovieEngineQuaternion.slerp(identity, yaw(0.4), 0.5), yaw(0.2), 1e-3),
+    same(
+      AutoMovieEngineQuaternion.prepareSlerp(identity, turnY(0.4))(0.5),
+      turnY(0.2),
+    ),
   );
 
   // 12. Prepared slerp from the identity to Z120, either sign of the end.
-  const turnZ = (degrees: number): IAutoMovieQuaternion => ({
-    x: 0,
-    y: 0,
-    z: Math.sin((degrees * Math.PI) / 360),
-    w: Math.cos((degrees * Math.PI) / 360),
-  });
+  function turnZ(degrees: number): IAutoMovieQuaternion {
+    return {
+      x: 0,
+      y: 0,
+      z: Math.sin((degrees * Math.PI) / 360),
+      w: Math.cos((degrees * Math.PI) / 360),
+    };
+  }
   const end: IAutoMovieQuaternion = turnZ(120);
   for (const sign of [1, -1]) {
     const read = AutoMovieEngineQuaternion.prepareSlerp(
@@ -322,6 +389,12 @@ export function test_engine_math_quaternion(): void {
       );
       issued.push(actual);
     }
+    const previous: IAutoMovieQuaternion = issued[issued.length - 1]!;
+    previous.z = 123;
+    TestValidator.predicate(
+      `output edits do not poison replay for endpoint sign ${sign}`,
+      same(read(0.25), turnZ(30)),
+    );
   }
   const chord = AutoMovieEngineQuaternion.prepareSlerp(identity, turnZ(1));
   for (const share of [0.25, 0.75, 1.5, 0, 1]) {
@@ -330,16 +403,9 @@ export function test_engine_math_quaternion(): void {
     const length: number = Math.hypot(z, w);
     TestValidator.predicate(
       `near-parallel chord ${share}`,
-      qclose(chord(share), q(0, 0, z / length, w / length), 1e-12),
+      same(chord(share), q(0, 0, z / length, w / length)),
     );
   }
-  const poisoned = AutoMovieEngineQuaternion.prepareSlerp(identity, end);
-  const previous: IAutoMovieQuaternion = poisoned(0.25);
-  previous.z = 123;
-  TestValidator.predicate(
-    "output edits do not poison replay",
-    qclose(poisoned(0.25), turnZ(30), 1e-12),
-  );
   // 13. Seeded invariants over 256 random unit quaternions (replayable).
   const rng: () => number = makeRng(0x51ed7a17);
   for (let i: number = 0; i < 256; ++i) {
@@ -347,21 +413,22 @@ export function test_engine_math_quaternion(): void {
     const b: IAutoMovieQuaternion = randomUnitQuaternion(rng);
     const c: IAutoMovieQuaternion = randomUnitQuaternion(rng);
     const share: number = rng();
+    const along = AutoMovieEngineQuaternion.prepareSlerp(a, b);
     TestValidator.predicate(
       `multiply stays unit #${i}`,
       qunit(AutoMovieEngineQuaternion.multiply(a, b)),
     );
     TestValidator.predicate(
       `slerp stays unit #${i}`,
-      qunit(AutoMovieEngineQuaternion.slerp(a, b, share)),
+      qunit(along(share)),
     );
     TestValidator.predicate(
       `slerp at 0 is a #${i}`,
-      qclose(AutoMovieEngineQuaternion.slerp(a, b, 0), a),
+      qclose(along(0), a),
     );
     TestValidator.predicate(
       `slerp at 1 is b #${i}`,
-      qclose(AutoMovieEngineQuaternion.slerp(a, b, 1), b),
+      qclose(along(1), b),
     );
     const unit: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(a);
     TestValidator.predicate(
@@ -371,8 +438,14 @@ export function test_engine_math_quaternion(): void {
     TestValidator.predicate(
       `multiply is associative #${i}`,
       qclose(
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.multiply(a, b), c),
-        AutoMovieEngineQuaternion.multiply(a, AutoMovieEngineQuaternion.multiply(b, c)),
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(a, b),
+          c,
+        ),
+        AutoMovieEngineQuaternion.multiply(
+          a,
+          AutoMovieEngineQuaternion.multiply(b, c),
+        ),
       ),
     );
   }

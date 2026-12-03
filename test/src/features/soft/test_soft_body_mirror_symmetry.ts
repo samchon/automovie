@@ -19,54 +19,52 @@ const ROWS: number = 4;
  * the strictest case: its own left and right corrections must cancel to exactly
  * zero rather than to an ulp.
  */
-const symmetric: () => IAutoMovieSoftBodyDomain =
-  (): IAutoMovieSoftBodyDomain =>
-    softPanel({
-      columns: COLUMNS,
-      rows: ROWS,
-      origin: { x: -0.5, y: 0, z: 0 },
-      overrides: {
-        id: "mirror",
-        solver: {
-          fixedStepSeconds: 0.015625,
-          gravity: { x: 0, y: -8, z: 0 },
-          drag: 0.5,
-          iterations: 3,
-          stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
-          referenceSpeed: 4,
-          maxSteps: 512,
-        },
-        anchors: [
-          { id: "hook-left", particle: 0, position: null },
-          { id: "hook-right", particle: COLUMNS - 1, position: null },
-        ],
-        colliders: [
-          {
-            kind: "plane",
-            id: "floor",
-            normal: { x: 0, y: 2, z: 0 },
-            offset: -0.78125,
-          },
-          {
-            kind: "sphere",
-            id: "bolster",
-            center: { x: 0, y: -1, z: 0 },
-            radius: 0.25,
-          },
-        ],
-        wind: {
-          direction: { x: 0, y: 0, z: 1 },
-          acceleration: 0.5,
-          gustAcceleration: 2,
-          gustHz: 4,
-        },
+function symmetric(): IAutoMovieSoftBodyDomain {
+  return softPanel({
+    columns: COLUMNS,
+    rows: ROWS,
+    origin: { x: -0.5, y: 0, z: 0 },
+    overrides: {
+      id: "mirror",
+      solver: {
+        fixedStepDuration: 0.015625,
+        gravity: { x: 0, y: -8, z: 0 },
+        drag: 0.5,
+        iterations: 3,
+        stiffness: { structural: 1, shear: 0.5, bend: 0.25 },
+        referenceSpeed: 4,
+        maxSteps: 512,
       },
-    });
+      anchors: [
+        { id: "hook-left", particle: 0, position: null },
+        { id: "hook-right", particle: COLUMNS - 1, position: null },
+      ],
+      colliders: [
+        {
+          kind: "plane",
+          id: "floor",
+          normal: { x: 0, y: 2, z: 0 },
+          offset: -0.78125,
+        },
+        {
+          kind: "sphere",
+          id: "bolster",
+          center: { x: 0, y: -1, z: 0 },
+          radius: 0.25,
+        },
+      ],
+      wind: {
+        direction: { x: 0, y: 0, z: 1 },
+        acceleration: 0.5,
+        gustAcceleration: 2,
+        gustHz: 4,
+      },
+    },
+  });
+}
 
 /** True when the two mirror partners of every particle are exact reflections. */
-const reflected: (values: number[]) => boolean = (
-  values: number[],
-): boolean => {
+function reflected(values: number[]): boolean {
   for (let row: number = 0; row < ROWS; ++row)
     for (let column: number = 0; column < COLUMNS; ++column) {
       const here: number = (row * COLUMNS + column) * 3;
@@ -76,9 +74,11 @@ const reflected: (values: number[]) => boolean = (
       if (!nclose(values[there + 2], values[here + 2], 0)) return false;
     }
   return true;
-};
+}
 
-/** Verify exact reflection of a symmetric cloth's positions and velocities after the preserved 128-step active solve.
+/**
+ * Verify exact reflection of a symmetric cloth's positions and velocities after
+ * the preserved 128-step active solve.
  *
  * Scenarios:
  *
@@ -92,17 +92,15 @@ const reflected: (values: number[]) => boolean = (
  *    being asserted about a live solve and not about an untouched rest mesh.
  * 5. Breaking the authored symmetry by one anchor breaks the reflection, which
  *    proves the check can fail.
-
  *
  * @evidence contracts/development/testing.md#behavioral-verification Mirror partners and the centre column expose changed neighbour/fold ordering; motion and contact facts prevent untouched rest from satisfying the property, while an asymmetric anchor must break it.
  * @evidence contracts/development/testing.md#independent-expectations Geometric reflection x->-x with equal y/z follows the authored symmetric field independently of computed trajectory values. Zero-tolerance nclose preserves exact finite numeric equality, with Object.is additionally distinguishing centre-column signed zero; this 128-step witness proves neither every duration nor cross-host bit identity.
- * @evidence contracts/development/testing.md#distinguishing-cases Odd-width centre particles, gravity/drag/gust, paired anchors and symmetric contacts exercise the active fold; the asymmetric-anchor control distinguishes intended preserved symmetry from a forced output mirror.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit discovered as test_soft_body_mirror_symmetry; the exported test owns both symmetric and broken-symmetry cases and installs no visual/GPU consumer.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: After 128 steps every particle's position is the exact negation in `x`, and).
+ * @evidence contracts/development/common.md#meaningful-documentation A moving panel in contact retains reflected position and velocity at the sampled step, including zero on its central plane. Moving one anchor breaks that symmetry.
  */
 export function test_soft_body_mirror_symmetry(): void {
   const domain: IAutoMovieSoftBodyDomain = symmetric();
-  const solved: IAutoMovieSoftBodyState = AutoMovieEngineSoftBody.simulateSoftBody(domain, 128);
+  const solved: IAutoMovieSoftBodyState =
+    AutoMovieEngineSoftBody.prepareSimulateSoftBody(domain)(128);
   TestValidator.equals(
     "a symmetric panel stays exactly symmetric",
     namedFacts([
@@ -135,7 +133,9 @@ export function test_soft_body_mirror_symmetry(): void {
   };
   TestValidator.equals(
     "breaking the authored symmetry breaks the reflection",
-    reflected(AutoMovieEngineSoftBody.simulateSoftBody(lopsided, 128).positions),
+    reflected(
+      AutoMovieEngineSoftBody.prepareSimulateSoftBody(lopsided)(128).positions,
+    ),
     false,
   );
 }

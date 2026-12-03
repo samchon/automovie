@@ -39,8 +39,8 @@ export namespace IAutoMovieValidateDesignLineage {
    * functions throw on the first finding instead. Host identities are not
    * checked here; {@link validateDesignLineageBinding} does that.
    */
-  export type IProps = {
+  export interface IProps {
     /** Lineage record to validate. */
     lineage: IAutoMovieDesignLineage;
-  };
+  }
 }

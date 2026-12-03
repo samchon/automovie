@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieArcLengthJet,
+  IAutoMovieHumanArmLaw,
   IAutoMovieHumanArmPrior,
   IAutoMovieHumanHandHeel,
 } from "@automovie/interface";
@@ -9,7 +10,7 @@ import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
 import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandForm } from "./AutoMovieHumanHandForm";
 import { AutoMovieHumanHandStar } from "./AutoMovieHumanHandStar";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineEnvelope } from "@automovie/engine";
 
 /**
  * The wrist heel: the hand's skin from the wrist crease to the thumb's
@@ -33,7 +34,7 @@ import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
  * palm's run and the thumb's opening across the thenar's reach. At the crease
  * `v` is 0, with its first and second derivatives, so the heel there is the
  * bone tube's own section and the seam with the forearm is G2 by construction:
- * the heel publishes the crease layer's jet ({@link creaseJet}) by arclength
+ * the heel publishes the crease layer's jet ({@link prepareCreaseJet}) by arclength
  * and the forearm copies it (`AutoMovieHumanSeam`, J1). At the branch `v` is 1
  * with zero slope and curvature, so the palm's and thenar's chains inherit the
  * hand's skin untouched.
@@ -43,41 +44,52 @@ export namespace AutoMovieHumanHandHeel {
    * The heel's point at a station and phase.
    *
    * @param input The heel's inputs.
-   * @param a Station along the hand's axis, mm of the form, from the crease to the branch.
-   * @param t The arm section's phase, radians.
+   * @returns The heel section by station in millimetres, with its point
+   * reader taking the arm section's phase in radians.
    */
-  export function point(
+  export function prepareHeel(
     input: IAutoMovieHumanHandHeel.IInput,
-    a: number,
-    t: number,
-  ): AutoMovieVector3Tuple {
+  ): (a: number) => Pick<IAutoMovieHumanArmLaw.ISection, "anchor" | "point"> {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    const whole: AutoMovieVector3Tuple = wholeSkin(
-      input.form.whole,
-      a,
-      omega() - t,
-    );
-    const closing: number = smooth(
-      (a - prior.branch + prior.thenar.reach) / prior.thenar.reach,
-    );
-    const opening: AutoMovieVector3Tuple = input.form.opening(a, t);
-    const skin: AutoMovieVector3Tuple = input.map([
-      a,
-      whole[1] + closing * (opening[1] - whole[1]),
-      whole[2] + closing * (opening[2] - whole[2]),
-    ]);
-    const v: number = smoother(
-      (a - prior.crease) / (prior.branch - prior.crease),
-    );
-    if (v === 1) return skin;
-
-    const bone: AutoMovieVector3Tuple = input.bone(a, t);
-    return [
-      bone[0] + v * (skin[0] - bone[0]),
-      bone[1] + v * (skin[1] - bone[1]),
-      bone[2] + v * (skin[2] - bone[2]),
-    ];
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    const smoother: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmoother();
+    const span: number = prior.branch - prior.crease;
+    const phase: number = AutoMovieHumanHandForm.omega();
+    return (a: number): Pick<IAutoMovieHumanArmLaw.ISection, "anchor" | "point"> => {
+      const anchor: AutoMovieVector3Tuple = input.map([a, 0, 0]);
+      const closing: number = smooth(
+        (a - prior.branch + prior.thenar.reach) / prior.thenar.reach,
+      );
+      const v: number = smoother((a - prior.crease) / span);
+      const boneAt: ((t: number) => AutoMovieVector3Tuple) | undefined =
+        v === 1 ? undefined : input.prepareBone(a, anchor);
+      return {
+        anchor,
+        point: (t: number): AutoMovieVector3Tuple => {
+          const whole: AutoMovieVector3Tuple = AutoMovieHumanHandStar.wholeSkin(
+            input.form.whole,
+            a,
+            phase - t,
+          );
+          const opening: AutoMovieVector3Tuple = input.form.opening(a, t);
+          const skin: AutoMovieVector3Tuple = input.map([
+            a,
+            whole[1] + closing * (opening[1] - whole[1]),
+            whole[2] + closing * (opening[2] - whole[2]),
+          ]);
+          if (boneAt === undefined) return skin;
+          const bone: AutoMovieVector3Tuple = boneAt(t);
+          return [
+            bone[0] + v * (skin[0] - bone[0]),
+            bone[1] + v * (skin[1] - bone[1]),
+            bone[2] + v * (skin[2] - bone[2]),
+          ];
+        },
+      };
+    };
   }
 
   /**
@@ -86,26 +98,28 @@ export namespace AutoMovieHumanHandHeel {
    * meets the heel G2.
    *
    * @param input The heel's inputs.
-   * @param t The arm section's phase, radians.
+   * @returns The crease jet at the arm section's phase in radians.
    */
-  export function creaseJet(
+  export function prepareCreaseJet(
     input: IAutoMovieHumanHandHeel.IInput,
-    t: number,
-  ): IAutoMovieArcLengthJet {
+  ): (t: number) => IAutoMovieArcLengthJet {
     const crease: number = AutoMovieHumanArmPrior.PRIOR.hand.crease;
-    const before: AutoMovieVector3Tuple = point(input, crease, t - PHASE_STEP);
-    const at: AutoMovieVector3Tuple = point(input, crease, t);
-    const after: AutoMovieVector3Tuple = point(input, crease, t + PHASE_STEP);
-    const d1: number[] = at.map(
-      (_: number, k: number): number =>
-        (after[k]! - before[k]!) / (2 * PHASE_STEP),
-    );
-    const d2: number[] = at.map(
-      (v: number, k: number): number =>
-        (before[k]! - 2 * v + after[k]!) / (PHASE_STEP * PHASE_STEP),
-    );
+    const { point } = prepareHeel(input)(crease);
+    return (t: number): IAutoMovieArcLengthJet => {
+      const before: AutoMovieVector3Tuple = point(t - PHASE_STEP);
+      const at: AutoMovieVector3Tuple = point(t);
+      const after: AutoMovieVector3Tuple = point(t + PHASE_STEP);
+      const d1: number[] = at.map(
+        (_: number, k: number): number =>
+          (after[k]! - before[k]!) / (2 * PHASE_STEP),
+      );
+      const d2: number[] = at.map(
+        (v: number, k: number): number =>
+          (before[k]! - 2 * v + after[k]!) / (PHASE_STEP * PHASE_STEP),
+      );
 
-    return AutoMovieHumanSeam.publish(at, d1, d2);
+      return AutoMovieHumanSeam.publish(at, d1, d2);
+    };
   }
 
   /*
@@ -113,9 +127,3 @@ export namespace AutoMovieHumanHandHeel {
    */
   const PHASE_STEP: number = 1e-3;
 }
-
-const { smooth, smoother }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-const { omega }: typeof AutoMovieHumanHandForm = AutoMovieHumanHandForm;
-
-const { wholeSkin }: typeof AutoMovieHumanHandStar = AutoMovieHumanHandStar;

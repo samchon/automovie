@@ -1,5 +1,5 @@
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
-import { AutoMovieEngineLoftViewFullSource as Full, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieEngineLoftViewFullSource, AutoMovieEngineMath, AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieHumanF1Engineering,
   IAutoMovieLoftViewFullSource,
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanF1NativeTape {
         };
       }
       // The trunk rings read the bare wall; every relief stays excluded so the wall tapes scale exactly.
-      const skin: IAutoMovieLoftViewFullSource.IReader = Full.create({
+      const skin: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create({
         ...parts.trunk,
         reliefs: undefined,
       });
@@ -92,8 +92,9 @@ export namespace AutoMovieHumanF1NativeTape {
           return { x, y, z };
         });
       }
+      const hullOf = AutoMovieEngineMath.prepareConvexHull2D();
       function perimeter(points: IAutoMovieVector3[]): number {
-        const hull = AutoMovieEngineMath.convexHull2D(points);
+        const hull = hullOf(points);
         if (hull.length < 3) throw new Error("bare tape hull is not a loop");
         return hull.reduce(
           (sum: number, p: IAutoMovieVector3, k: number): number => {

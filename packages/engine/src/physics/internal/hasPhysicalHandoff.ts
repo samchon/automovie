@@ -1,14 +1,17 @@
 import type { IAutoMoviePhysicalHandoff } from "@automovie/interface";
 
 /*
- * Inspect run-owned transitions without allocating a key array on each native
- * tick.
+ * Inspect run-owned transitions by segment.
  */
 export function hasPhysicalHandoff(
-  transitions: Readonly<Record<string, IAutoMoviePhysicalHandoff>> | undefined,
+  transitions:
+    | readonly (IAutoMoviePhysicalHandoff | undefined)[]
+    | undefined,
 ): boolean {
-  if (!transitions) return false;
-  for (const bone in transitions)
-    if (Object.hasOwn(transitions, bone)) return true;
-  return false;
+  return (
+    transitions?.some(
+      (transition: IAutoMoviePhysicalHandoff | undefined): boolean =>
+        transition !== undefined,
+    ) === true
+  );
 }

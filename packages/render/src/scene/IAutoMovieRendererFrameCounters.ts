@@ -6,8 +6,14 @@ import type * as THREE from "three";
  */
 export interface IAutoMovieRendererFrameCounters {
   /** The renderer's submission counters. */
-  info: Pick<THREE.WebGLInfo, "autoReset" | "reset"> & {
+  info: Pick<THREE.WebGLInfo, "autoReset" | "reset"> &
+    IAutoMovieRendererFrameCounters.IFrameCounts;
+}
+
+export namespace IAutoMovieRendererFrameCounters {
+  /** The submission counts of one frame. */
+  export interface IFrameCounts {
     /** Calls and triangles submitted since the last reset. */
     render: Pick<THREE.WebGLInfo["render"], "calls" | "triangles">;
-  };
+  }
 }

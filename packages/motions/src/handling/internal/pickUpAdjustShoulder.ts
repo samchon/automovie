@@ -4,23 +4,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import type { pickUpPosture } from "./pickUpPosture";
+import type { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Actual holding shoulder through its same-body fixed-name reader, world
  * metres.
+ * Parameter side: The arm.
+ * Parameter read: The body's trunk reader that demands the arm's upper arm.
+ * Returns: The shoulder at a posture.
  */
-export function pickUpAdjustShoulder(
+export function preparePickUpAdjustShoulder(
   side: AutoMovieHumanSide,
-  posture: IAutoMovieMotionHumanPosture,
-  read: ReturnType<typeof HumanTrunk.prepareResolve>,
-  resolution?: IFK,
-): IAutoMovieVector3 {
-  return read(posture, resolution).get(`${side}UpperArm`)!.worldPosition;
+  read: ReturnType<typeof prepareHumanTrunkResolve>,
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  const index: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+    read(posture)[index]!.worldPosition;
 }
-
-/*
- * Same-person exact FK loan borrowed by an actual adjusted stance invocation.
- */
-type IFK = Parameters<pickUpPosture.IStance["at"]>[1];

@@ -1,32 +1,39 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { KeyboardHardware } from "./internal/KeyboardHardware";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {
   /**
- * A full-size desktop keyboard with a level key field and a marked home row.
- *
- * The base rests centered at the origin with its typing edge toward `+Z`.
- *
- * @param params The manufacturer's model and optional model identifier.
- * @param seed The seed used to select a model when omitted.
- * @returns The input device and its named contacts.
- * @throws {AutoMovieArchetypeRefusal} When the requested input is inadmissible.
- */
+   * A full-size desktop keyboard with a level key field and a marked home row.
+   *
+   * The base rests centered at the origin with its typing edge toward `+Z`.
+   *
+   * @param params The manufacturer's model and optional model identifier.
+   * @param seed The seed used to select a model when omitted.
+   * @returns The input device and its named contacts.
+   * @throws {AutoMovieArchetypeRefusal} When the requested input is
+   *   inadmissible.
+   */
   export function create(
-  params: AutoMovieArchetypeDesktopKeyboard.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeDesktopKeyboard.Affordance,
-  AutoMovieArchetypeDesktopKeyboard.Dimension
-> {
-  const { builder, d }: ReturnType<typeof KeyboardHardware.draw<never>> =
-    KeyboardHardware.draw<never>("keyboard", params, seed);
-  return builder.build(d.mass);
+    params: AutoMovieArchetypeDesktopKeyboard.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeDesktopKeyboard.Affordance,
+    AutoMovieArchetypeDesktopKeyboard.Dimension
+  > {
+    const { builder, d }: ReturnType<typeof KeyboardHardware.draw<never>> =
+      KeyboardHardware.draw<never>("keyboard", params, seed);
+    return builder.build(d.mass);
   }
 
   /* The parameters and contact identifiers of {@link AutoMovieArchetypeDesktopKeyboard}. */
-  /** The `model` choices this producer admits. */
+  /**
+   * Apple's Magic Keyboards read, both 418.7 by 114.9 mm and 10.9 mm thick:
+   *
+   * - `numericKeypad`: the Magic Keyboard with Numeric Keypad, 0.39 kg; the
+   *   default.
+   * - `touchId`: the Magic Keyboard with Touch ID and Numeric Keypad, 0.369 kg.
+   */
   export type Model = "numericKeypad" | "touchId";
 
   /**
@@ -35,7 +42,16 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    */
   export type Dimension = "depth" | "height" | "mass" | "width";
 
-  /** The identifiers of contacts this producer builds. */
+  /**
+   * The affordance ids. The keyboard lies flat with its front edge toward `+Z`,
+   * and each frame is unrotated with `+Y` up on the keys' top:
+   *
+   * - `keys`: the key field, five 19.05 mm key rows deep from 1 cm behind the
+   *   front edge and the board's width less 1 cm a side across, framed at its
+   *   centre.
+   * - `homeRow`: the home row, the third row from the front, ten keys wide and
+   *   one key deep, framed at its middle, where the fingers rest to type.
+   */
   export type Affordance = "homeRow" | "keys";
 
   /** The constructor input. */

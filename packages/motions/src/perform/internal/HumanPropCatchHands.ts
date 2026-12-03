@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,10 +12,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
+import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their
@@ -36,12 +44,12 @@ export namespace HumanPropCatchHands {
     /*
      * First film second of the fitted reception.
      */
-    from: number;
+    start: number;
 
     /*
      * Film second when the held state takes custody.
      */
-    until: number;
+    end: number;
   }
 
   /*
@@ -54,73 +62,144 @@ export namespace HumanPropCatchHands {
     capturedAt: number | undefined,
   ): readonly IApproach[] {
     if (capturedAt === undefined || launch.sphere === undefined) return [];
-    return grips.flatMap((grip): IApproach[] => {
-      const from: number | undefined = grip.capture?.handContactFrom;
-      return grip.from === capturedAt &&
-        grip.capture?.launch === launch &&
-        from !== undefined
-        ? [{ subject: grip.subject, side: grip.side, from, until: capturedAt }]
-        : [];
-    });
+    return grips.flatMap(
+      (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IApproach[] => {
+        const start: number | undefined = grip.caught?.handContactStart;
+        return grip.start === capturedAt &&
+          grip.caught?.launch === launch &&
+          start !== undefined
+          ? [{ subject: grip.subject, side: grip.side, start, end: capturedAt }]
+          : [];
+      },
+    );
   }
 
   /*
    * Remove reserved hands and fingers from the current fresh sweep reading.
    */
-  export function omit(
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+  export function prepareOmit(
     approach: readonly IApproach[],
-    seconds: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    for (const grip of approach) {
-      if (seconds < grip.from || seconds > grip.until) continue;
-      for (const bone of bones.keys())
-        if (
-          bone.startsWith(grip.side) &&
-          (bone === `${grip.side}Hand` ||
-            /Thumb|Index|Middle|Ring|Little/.test(bone))
-        )
-          bones.delete(bone);
-    }
-    return bones;
+  ): (t: number, bones: IAutoMovieResolvedBones) => IAutoMovieResolvedBones {
+    const hands: readonly IReserved[] = approach.map(
+      ({ side, start, end }: IApproach): IReserved => ({
+        start,
+        end,
+        parts: AutoMovieEngineBoneNames.map(
+          (bone: AutoMovieHumanoidBone): boolean =>
+            catchObjectSphereHands.part(bone, side),
+        ),
+      }),
+    );
+    return (
+      t: number,
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieResolvedBones =>
+      bones.map(
+        (
+          bone: IAutoMovieResolvedBone | undefined,
+        ): IAutoMovieResolvedBone | undefined =>
+          bone !== undefined &&
+          hands.some(
+            ({ start, end, parts }: IReserved): boolean =>
+              start <= t &&
+              t < end &&
+              parts[AutoMovieEngineBoneIndex[bone.bone]]!,
+          )
+            ? undefined
+            : bone,
+      );
   }
 
   /*
    * Admit a reserved hold only if the actual fitted hand reaches the sphere.
    */
-  export function closes(
+  export function prepareCloses(
     self: IAutoMovieMotionHumanPerformanceState,
     grip: IAutoMovieMotionHumanPerformanceState.IGrip,
-    frame: IAutoMovieRigidTransform,
-  ): boolean {
-    const capture: typeof grip.capture = grip.capture;
-    const sphere: IAutoMovieMotionPropLaunch["sphere"] = capture?.launch.sphere;
-    if (sphere === undefined || capture?.handContactFrom === undefined)
-      return true;
-
-    const body: ReturnType<
-      typeof HumanPerformanceRead.person
-    >["performer"]["body"] = HumanPerformanceRead.person(self, grip.subject)
-      .performer.body;
-    const hand: AutoMovieHumanoidBone = `${grip.side}Hand`;
-    const fitted: IAutoMovieResolvedBone | undefined =
-      HumanPerformanceRead.bones(
+  ): (frame: IAutoMovieRigidTransform) => boolean {
+    const {
+      caught,
+      subject,
+      side,
+      start: time,
+    }: IAutoMovieMotionHumanPerformanceState.IGrip = grip;
+    const sphere: IAutoMovieMotionPropLaunch["sphere"] = caught?.launch.sphere;
+    if (sphere === undefined || caught?.handContactStart === undefined)
+      return (): boolean => true;
+    if (caught.reception !== "palms") {
+      const touch: ReturnType<typeof prepareTouches> = prepareTouches(
         self,
-        grip.subject,
-        grip.from,
-        new Set([hand]),
-      ).get(hand);
-    if (fitted === undefined || !HumanColliders.bones(body).has(hand))
-      return false;
-
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
-    );
-    return (
-      HumanColliders.distance(body, new Map([[hand, fitted]]), centre)
-        .distance <=
-      sphere.radius + 1e-6
-    );
+        subject,
+        side,
+        sphere,
+      );
+      return (frame: IAutoMovieRigidTransform): boolean => touch(time, frame);
+    }
+    const { body } = HumanPerformanceRead.person(self, subject).performer;
+    const bones: IAutoMovieResolvedBones = HumanPerformanceRead.prepareBones(
+      self,
+      subject,
+      catchObjectSphereHands.parts(body, side),
+    )(time);
+    const inspect: ReturnType<typeof catchObjectSphereHands.prepareInspect> =
+      catchObjectSphereHands.prepareInspect(body, side);
+    return (frame: IAutoMovieRigidTransform): boolean =>
+      inspect(
+        AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+        ),
+        sphere.radius,
+        bones,
+      ) !== undefined;
   }
+
+  /*
+   * Compare the physical hand displayed at the film second to the sphere.
+   */
+  export function prepareTouches(
+    self: IAutoMovieMotionHumanPerformanceState,
+    subject: string,
+    side: AutoMovieHumanSide,
+    sphere: NonNullable<IAutoMovieMotionPropLaunch["sphere"]>,
+  ): (t: number, frame: IAutoMovieRigidTransform) => boolean {
+    const { body } = HumanPerformanceRead.person(self, subject).performer;
+    const hand: AutoMovieHumanoidBone = `${side}Hand`;
+    const index: number = AutoMovieEngineBoneIndex[hand];
+    const requested: readonly AutoMovieHumanoidBone[] = [hand];
+    const collides: boolean = body.colliders.bones.includes(hand);
+    const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+      HumanPerformanceRead.prepareBones(self, subject, requested);
+    const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
+      prepareHumanCollidersDistance(body);
+    return (t: number, frame: IAutoMovieRigidTransform): boolean => {
+      const fitted: IAutoMovieResolvedBone | undefined = shown(t)[index];
+      if (fitted === undefined || !collides) return false;
+
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+      );
+      const only: (IAutoMovieResolvedBone | undefined)[] = [];
+      only[index] = fitted;
+      return (
+        distanceOf(only)(centre).distance <=
+        sphere.radius + HUMAN_ARM_TRAJECTORY_TOUCH / 1000
+      );
+    };
+  }
+}
+
+/*
+ * A reserved hand, by the bones it takes and when.
+ */
+interface IReserved {
+  /* The film second it is reserved from. */
+  start: number;
+
+  /* The film second it is reserved until. */
+  end: number;
+
+  /* Whether each bone, by its index, is one of its parts. */
+  parts: readonly boolean[];
 }

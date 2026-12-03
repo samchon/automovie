@@ -5,16 +5,13 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanCarryPerson } from "@automovie/motions";
-import type { HumanSocial } from "../../../../packages/motions/src/lexicon/internal/HumanSocial";
-import type { shoulderClasp } from "../../../../packages/motions/src/lexicon/internal/shoulderClasp";
-
+import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
 /**
  * The scene authoring boundary's types: each action name the site can call
- * paired with its law's own inputs, so the website type check rejects a
- * stale scene input the moment a law changes.
+ * paired with its law's own inputs, so the website type check rejects a stale
+ * scene input the moment a law changes.
  */
 export namespace SceneBuildTypes {
   /** Registration names that differ from their canonical family export keys. */
@@ -67,7 +64,10 @@ export namespace SceneBuildTypes {
   /** A lexicon family the motions package installs. */
   type Family = keyof IAutoMovieMotionHumanLexiconParams;
 
-  /** One family's rows keyed by their registered names, each with its law inputs. */
+  /**
+   * One family's rows keyed by their registered names, each with its law
+   * inputs.
+   */
   type FamilyRows<F extends Family> = {
     [K in keyof IAutoMovieMotionHumanLexiconParams[F] as F extends keyof LexiconAliases
       ? K extends keyof LexiconAliases[F]
@@ -84,7 +84,10 @@ export namespace SceneBuildTypes {
     | keyof IAutoMovieMotionHumanActionParams
     | LexiconName;
 
-  /** The law inputs of a built-in action, or of the lexicon row registered under the name. */
+  /**
+   * The law inputs of a built-in action, or of the lexicon row registered under
+   * the name.
+   */
   type LawParams<N extends ActionName> =
     N extends keyof IAutoMovieMotionHumanActionParams
       ? IAutoMovieMotionHumanActionParams[N]
@@ -112,14 +115,20 @@ export namespace SceneBuildTypes {
     id?: string;
   }
 
-  /** Give an interface the record shape used for serialization without adding keys. */
+  /**
+   * Give an interface the record shape used for serialization without adding
+   * keys.
+   */
   type PlainParams<P> = P extends object
     ? keyof P extends never
       ? Record<string, never>
       : { [K in keyof P]: P[K] }
     : never;
 
-  /** Law inputs whose `seat` and `through` also accept the site's object references. */
+  /**
+   * Law inputs whose `seat` and `through` also accept the site's object
+   * references.
+   */
   type ObjectReferences<P> = P extends object
     ? {
         [K in keyof P]: K extends "seat"
@@ -166,20 +175,7 @@ export namespace SceneBuildTypes {
   }[ActionName];
 
   /** The mutual law records the site's scenes call, by name. */
-  type MutualLaws = Pick<
-    typeof HumanSocial,
-    | "armWrestle"
-    | "rockPaperScissors"
-    | "thumbWrestle"
-    | "toast"
-    | "toastOfFour"
-  > &
-    Pick<typeof AutoMovieMotionHumanCarryPerson.HumanCoupled, "grappling"> & {
-      shoulderClasp: typeof shoulderClasp;
-      assistedTransfer: NonNullable<
-        (typeof AutoMovieMotionHumanCarryPerson.HumanAssistedTransfer)["mutual"]
-      >;
-    };
+  type MutualLaws = typeof MotionInventory.mutuals;
 
   /** Mutual actions supplied by the installed records used in scene data. */
   type MutualName = keyof MutualLaws;

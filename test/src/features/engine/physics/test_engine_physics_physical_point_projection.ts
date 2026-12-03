@@ -1,4 +1,9 @@
-import { AutoMovieEnginePhysicalGeometry as Geometry, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEnginePhysicalGeometry as Geometry,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalPointBound as Bound,
   IAutoMoviePhysicalSegment,
@@ -8,11 +13,13 @@ import type {
   IAutoMoviePhysicalProfile as P,
   IAutoMovieVector3 as V,
 } from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalPointFixtures } from "../../internal/PhysicalPointFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
+import { nclose } from "../../internal/nclose";
 
 /**
  * How far a projected joint angle may stand from its closed form, radians: the
@@ -32,6 +39,10 @@ const PROJECTED_ANGLE: number = 1e-5;
  *    support in both directions, for candidate and external references.
  * 4. Numeric-looking string identities remain valid; a missing shape selector
  *    refuses without mutating borrowed input.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains directional support in arbitrary reference frames and admission of exact shape identities.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits projected support against displaced external spheres and a moving same-body ancestor, queries capsule and box support and tries an absent selector.
+ * @evidence contracts/development/testing.md#independent-expectations Sine inversion gives the expected hinge angles. Capsule endpoints and eight transformed box corners independently give support extrema in each direction.
  */
 export async function test_engine_physics_physical_point_projection(): Promise<void> {
   const profile: P = PhysicalPointFixtures.profile();
@@ -46,18 +57,24 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       ],
     ),
   );
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
   const base: Bound = {
     ...PhysicalPointFixtures.bound(),
-    reference: { body: "123", bone: "root", shape: "surface" },
+    reference: { type: "shape", body: "123", bone: "root", shape: "surface" },
   };
-  const fit: (bound: Bound, height: number) => ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> = (
+  function fit(
     bound: Bound,
     height: number,
-  ): ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> =>
-    AutoMovieEnginePhysics.planPhysicalContactTargets({
+  ): ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > {
+    return AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
       body: "assembly",
       profiles: { assembly: profile, "123": receiver },
+      geometry,
+      floor: -10,
+    })({
       targets: poses,
       actual: {
         assembly: poses,
@@ -70,12 +87,15 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       },
       bindings: [],
       pointBounds: [bound],
-      geometry,
-      floor: -10,
     });
+  }
   // A translated sphere support is exactly height + radius along world Y.
   for (const height of [1.4, 1.6]) {
-    const result: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> = fit(base, height);
+    const result: ReturnType<
+      ReturnType<
+        typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets
+      >
+    > = fit(base, height);
     const actual: number = Math.atan2(
       result.targets.source!.position.y - 1,
       result.targets.source!.position.x,
@@ -89,7 +109,9 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
     ...base,
     reference: { body: "assembly", bone: "reference", shape: "surface" },
   };
-  const same: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> = fit(own, 1);
+  const same: ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
+  > = fit(own, 1);
   const angle: number = Math.atan2(
     same.targets.source!.position.y - 1,
     same.targets.source!.position.x,
@@ -102,8 +124,8 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
   const pose: IAutoMovieRigidTransform = {
     position: { x: 0.4, y: 1.7, z: -0.2 },
     rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 31),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 67),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(31),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(67),
     ),
   };
   const shapes: IAutoMoviePhysicalShape[] = [
@@ -115,7 +137,11 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       halfLength: 0.3,
       transform: {
         position: { x: 0.2, y: -0.1, z: 0.05 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 23),
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+          x: 0,
+          y: 0,
+          z: 1,
+        })(23),
       },
     },
     {
@@ -125,7 +151,11 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       halfExtents: { x: 0.1, y: 0.3, z: 0.2 },
       transform: {
         position: { x: -0.2, y: 0.1, z: 0.05 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 41),
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+          x: 0,
+          y: 1,
+          z: 0,
+        })(41),
       },
     },
   ];
@@ -143,10 +173,16 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       });
       const center: V = AutoMovieEngineVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(pose.rotation, shape.transform.position),
+        AutoMovieEngineQuaternion.rotateVector(
+          pose.rotation,
+          shape.transform.position,
+        ),
       );
       const rotation: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(pose.rotation, shape.transform.rotation);
+        AutoMovieEngineQuaternion.multiply(
+          pose.rotation,
+          shape.transform.rotation,
+        );
       const vertices: V[] =
         shape.kind === "capsule"
           ? [-1, 1].map(
@@ -177,19 +213,19 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
             );
       const support: number =
         Math.max(
-          ...vertices.map((point: V): number => AutoMovieEngineVector3.dot(point, direction)),
+          ...vertices.map((point: V): number =>
+            AutoMovieEngineVector3.dot(point, direction),
+          ),
         ) + (shape.kind === "capsule" ? shape.radius : 0);
       const expected: number =
         AutoMovieEngineVector3.dot(poses.source!.position, direction) - support;
       assert.ok(
         Math.abs(
-          AutoMovieEnginePhysics.physicalPointProjection(
+          AutoMovieEnginePhysics.preparePhysicalPointProjection(
             "assembly",
             { assembly: profile, "123": receiver },
-            { "123": { root: pose } },
             bound,
-            poses,
-          ) - expected,
+          )({ "123": { root: pose } }, poses) - expected,
         ) < PhysicalTolerance.ROUNDING,
       );
       const candidateProfile: P = structuredClone(profile);
@@ -207,13 +243,11 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
       };
       assert.ok(
         Math.abs(
-          AutoMovieEnginePhysics.physicalPointProjection(
+          AutoMovieEnginePhysics.preparePhysicalPointProjection(
             "assembly",
             { assembly: candidateProfile },
-            { assembly: poses },
             ownBound,
-            candidate,
-          ) - expected,
+          )({ assembly: poses }, candidate) - expected,
         ) < PhysicalTolerance.ROUNDING,
       );
       assert.equal(
@@ -221,12 +255,48 @@ export async function test_engine_physics_physical_point_projection(): Promise<v
         before,
       );
     }
+  const local: Bound = {
+    ...base,
+    source: { bone: "source", localPoint: { x: 0, y: 0, z: 0 } },
+    reference: {
+      type: "local",
+      body: "123",
+      bone: "root",
+      localPoint: { x: 0, y: 0.4, z: 0 },
+    },
+    axis: { x: 0, y: 1, z: 0 },
+  };
+  function measurement(bound: Bound): number {
+    return AutoMovieEnginePhysics.preparePhysicalPointProjection(
+      "assembly",
+      { assembly: profile, "123": receiver },
+      bound,
+    )(
+      {
+        "123": {
+          root: {
+            position: { x: 0, y: 1.7, z: 0 },
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+        },
+      },
+      poses,
+    );
+  }
+  TestValidator.predicate(
+    "a local pointer applies its offset in the reference's frame",
+    nclose(measurement(local), poses.source!.position.y - 2.1, 1e-10),
+  );
   const invalid: Bound[] = [
     { ...base, reference: { body: "123", bone: "root", shape: "missing" } },
   ];
   for (const bound of invalid)
     assert.throws(
-      (): ReturnType<typeof AutoMovieEnginePhysics.planPhysicalContactTargets> => fit(bound, 1),
+      (): ReturnType<
+        ReturnType<
+          typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets
+        >
+      > => fit(bound, 1),
       /point relationship/,
     );
 }

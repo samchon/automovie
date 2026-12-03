@@ -7,6 +7,8 @@ import type {
 
 import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 
 /**
  * The form's web geometry: each digit's root ring from its arcs of its
@@ -21,7 +23,9 @@ export namespace AutoMovieHumanHandWeb {
     read: IAutoMovieHumanHandWeb.RootOfRead,
   ): AutoMovieVector3Tuple[] {
     function span([from, to]: [number, number]): number {
-      return to >= from ? to - from : to + TWO_PI - from;
+      return to >= from
+        ? to - from
+        : to + AutoMovieHumanHandVector.TWO_PI - from;
     }
     const points: AutoMovieVector3Tuple[] = [];
     arcs.forEach((arc: [number, number], i: number): void => {
@@ -55,12 +59,32 @@ export namespace AutoMovieHumanHandWeb {
   ): IAutoMovieHumanHandClear {
     const A: AutoMovieVector3Tuple = ring(from);
     const B: AutoMovieVector3Tuple = ring(to);
-    const xi: AutoMovieVector3Tuple = unit(sub(B, A));
-    const mean: AutoMovieVector3Tuple = plus(outward(from), outward(to));
-    const ea: AutoMovieVector3Tuple = unit(sub(mean, scale(xi, dot(mean, xi))));
-    const rho: number = norm(sub(B, A)) / 2;
+    const xi: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(B, A),
+    );
+    const mean: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+      outward(from),
+      outward(to),
+    );
+    const ea: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+      AutoMovieEngineSolidVector.sub(
+        mean,
+        AutoMovieEngineSolidVector.scale(
+          xi,
+          AutoMovieEngineSolidVector.dot(mean, xi),
+        ),
+      ),
+    );
+    const rho: number =
+      AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A)) / 2;
     return {
-      point: plus(scale(plus(A, B), 0.5), scale(ea, rho)),
+      point: AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(
+          AutoMovieEngineSolidVector.add(A, B),
+          0.5,
+        ),
+        AutoMovieEngineSolidVector.scale(ea, rho),
+      ),
       margin: rho + CREST_CLEARANCE,
     };
   }
@@ -72,7 +96,8 @@ export namespace AutoMovieHumanHandWeb {
   ): IAutoMovieHumanHandClear[] {
     return arcs.flatMap(
       ([from, to]: [number, number]): IAutoMovieHumanHandClear[] => {
-        const span: number = to >= from ? to - from : to + TWO_PI - from;
+        const span: number =
+          to >= from ? to - from : to + AutoMovieHumanHandVector.TWO_PI - from;
         return Array.from(
           { length: ARC_SAMPLES + 1 },
           (_: unknown, i: number): IAutoMovieHumanHandClear => ({
@@ -94,12 +119,21 @@ export namespace AutoMovieHumanHandWeb {
     clear: readonly IAutoMovieHumanHandClear[],
   ): number {
     for (let s: number = 0; s < d.cap - 3; s += 0.05) {
-      const c: AutoMovieVector3Tuple = linePoint(d, s);
-      const t: AutoMovieVector3Tuple = lineTangent(d, s);
+      const c: AutoMovieVector3Tuple = AutoMovieHumanHandDigitLaw.linePoint(
+        d,
+        s,
+      );
+      const t: AutoMovieVector3Tuple = AutoMovieHumanHandDigitLaw.lineTangent(
+        d,
+        s,
+      );
       if (
         clear.every(
           (x: IAutoMovieHumanHandClear): boolean =>
-            dot(sub(x.point, c), t) <= -x.margin,
+            AutoMovieEngineSolidVector.dot(
+              AutoMovieEngineSolidVector.sub(x.point, c),
+              t,
+            ) <= -x.margin,
         )
       )
         return s;
@@ -122,16 +156,3 @@ export namespace AutoMovieHumanHandWeb {
    */
   const ARC_SAMPLES: number = 32;
 }
-
-const {
-  sub,
-  plus,
-  scale,
-  dot,
-  norm,
-  unit,
-  TWO_PI,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { linePoint, lineTangent }: typeof AutoMovieHumanHandDigitLaw =
-  AutoMovieHumanHandDigitLaw;

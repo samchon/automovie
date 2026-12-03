@@ -1,23 +1,26 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditSkin } from "../../audit/internal/AutoMovieMotionHumanAuditSkin";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
-import { bendLower } from "../../everyday/internal/bendLower";
-import { bendLowerFold } from "../../everyday/internal/bendLowerFold";
+import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import { prepareBendLowerFold } from "../../everyday/internal/bendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
-import { pickUpPostureShoulder } from "./pickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -77,19 +80,14 @@ export namespace pickUpPosture {
     /*
      * The body at a share down, entry at zero and bottom at one.
      */
-    at: (
-      share: number,
-      resolution?: IFK,
-      projection?: IROM,
-    ) => IAutoMovieMotionHumanPosture;
+    at: (ratio: number, projection?: IROM) => IAutoMovieMotionHumanPosture;
 
     /*
      * Carry the lowering onto a current posture of the same base.
      */
     lower: (
       posture: IAutoMovieMotionHumanPosture,
-      share: number,
-      resolution?: IFK,
+      ratio: number,
       projection?: IROM,
     ) => IAutoMovieMotionHumanPosture;
 
@@ -123,6 +121,8 @@ export namespace pickUpPosture {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     if (context.entry.base.kind === "seated")
       return pickUpPostureLeaned(context, side, grip, reach);
+    const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
+      preparePickUpPostureShoulder(context, side);
     if (context.entry.base.kind !== "standing")
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -135,41 +135,38 @@ export namespace pickUpPosture {
     // A grip level with or behind the reaching shoulder's frontal plane is
     // one a forward inclination only carries the shoulder away from, so the
     // trunk is directed toward it sideways, as the bend law aligns it with a
-    // unilateral contact (`bendLower.lateralTilt`); a grip ahead keeps the
-    // sagittal course.
+    // unilateral contact (`bendLowerLateralTilt`); a grip ahead keeps the
+    // sagittal trajectory.
     const lateral: number =
-      HumanFrame.local({ origin: entry.root, yaw: entry.yaw }, grip).z <=
-      context.body.rest.get(`${side}UpperArm`)!.z
-        ? bendLower.lateralTilt(context.body, entry, grip, side)
+      prepareHumanFrameLocal({ origin: entry.root, yaw: entry.yaw })(grip).z <=
+      context.body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperArm
+          : AutoMovieEngineBoneIndex.rightUpperArm
+      ]!.z
+        ? prepareBendLowerLateralTilt(context.body, side)(entry, grip)
         : 0;
+    const fold: ReturnType<typeof prepareBendLowerFold> = prepareBendLowerFold(
+      context.body,
+    );
     // The lowerings are the law's candidates in its order, the automatic
     // strategy and then the squat, each checked as Algorithm 1 checks a base
-    // (`AutoMovieMotionHumanTouchStance.choose`): its arm reaches the grip
+    // (`chooseHumanTouchStance`): its arm reaches the grip
     // and its key keeps the trunk out of the thighs within the tangle
     // audit's skin, since the pick-up shows its key as solved. A squat
     // lowers the trunk on the knees and hips rather than folding the lumbar
     // spine onto the thighs (`bendLowerFold`; Kingma et al. 2010).
-    const lowering = (
+    function lowering(
       strategy: pickUpPosture.Lowering,
-    ): IAutoMovieMotionHumanBendLower.ISolved => {
-      const candidate: IAutoMovieMotionHumanBendLower.ISolved = bend.lowering(
-        context.body,
-        entry,
-        grip,
-        side,
-        strategy,
-        reach,
-        undefined,
-        undefined,
-        lateral,
-      );
-      const folded: number = bendLowerFold(
-        context.body,
-        entry,
-        lateral,
-        candidate,
-      );
-      if (folded > AutoMovieMotionHumanAuditSkin.BUILT)
+    ): IAutoMovieMotionHumanBendLower.ISolved {
+      const candidate: IAutoMovieMotionHumanBendLower.ISolved =
+        bend.prepareLowering(
+          context.body,
+          side,
+          strategy,
+        )(entry, grip, reach, undefined, undefined, lateral);
+      const folded: number = fold(entry, lateral, candidate);
+      if (folded > AutoMovieEngineFilmTolerance.SELF)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "prop",
@@ -177,17 +174,17 @@ export namespace pickUpPosture {
           feasible: {
             kind: "range",
             minimum: null,
-            maximum: AutoMovieMotionHumanAuditSkin.BUILT,
+            maximum: AutoMovieEngineFilmTolerance.SELF,
             unit: "m",
           },
           reason: `the ${candidate.strategy} folds the trunk ${(folded * 1000).toFixed(1)} mm into the thighs`,
           fix: "step closer to the prop first",
         });
       return candidate;
-    };
+    }
     let solved: IAutoMovieMotionHumanBendLower.ISolved;
     try {
-      solved = AutoMovieMotionHumanTouchStance.choose<
+      solved = chooseHumanTouchStance<
         pickUpPosture.Lowering,
         IAutoMovieMotionHumanBendLower.ISolved
       >({ candidates: ["auto", "squat"], reach: lowering });
@@ -198,90 +195,100 @@ export namespace pickUpPosture {
         axis: "prop",
         value: grip.y,
         feasible: error.feasible,
-        reason: `${context.subject}: no stoop or squat brings the ${side} hand to the grip at ${grip.y.toFixed(3)} m high, ${AutoMovieEngineVector3.length({ ...AutoMovieEngineVector3.subtract(grip, pickUpPostureShoulder(context, side, entry)), y: 0 }).toFixed(3)} m from the shoulder across the floor (${error.message})`,
+        reason: `${context.subject}: no stoop or squat brings the ${side} hand to the grip at ${grip.y.toFixed(3)} m high, ${AutoMovieEngineVector3.length({ ...AutoMovieEngineVector3.subtract(grip, shoulder(entry)), y: 0 }).toFixed(3)} m from the shoulder across the floor (${error.message})`,
         fix: "step closer to the prop first",
       });
     }
-    const prepare: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
+    const prepare: ReturnType<typeof prepareBendLowerLower> = prepareBendLowerLower(
       context.body,
       solved.strategy,
     );
     const lower: IStance["lower"] = (
       posture: IAutoMovieMotionHumanPosture,
-      share: number,
-      resolution?: IFK,
+      ratio: number,
     ): IAutoMovieMotionHumanPosture =>
       prepare(
         posture,
-        solved.pitch * share,
-        share,
-        solved.lean * Math.sin((solved.pitch * share * Math.PI) / 180),
-        resolution,
+        solved.pitch * ratio,
+        ratio,
+        solved.lean * Math.sin((solved.pitch * ratio * Math.PI) / 180),
         lateral,
       );
-    const at: IStance["at"] = (
-      share: number,
-      resolution?: IFK,
-    ): IAutoMovieMotionHumanPosture => lower(entry, share, resolution);
+    const at: IStance["at"] = (ratio: number): IAutoMovieMotionHumanPosture =>
+      lower(entry, ratio);
     return { posture: at(1), at, lower };
   }
 
   /*
    * Whether a wrist goal lies within the straight arm's reach from its shoulder
-   * in a posture: the reach `reachable` refuses beyond, for a grasp search to
-   * admit by (`HumanGrasp.reachable`'s `admits`), so the search never chooses a
-   * wrist the law then refuses.
+   * in a posture: the reach `prepareReachable` refuses beyond, for a grasp
+   * search to admit by (`HumanGrasp.reachable`'s `admits`), so the search never
+   * chooses a wrist the law then refuses.
    * Parameter context: The action's context.
    * Parameter side: The arm.
-   * Parameter posture: The posture the arm reaches from; the entry's when absent.
-   * Returns: Whether a wrist goal is within reach.
+   * Returns: At a posture the arm reaches from, whether a wrist goal is within
+   * reach.
    */
-  export function reaches(
+  export function prepareReaches(
     context: IAutoMovieMotionHumanActionContext<object>,
     side: AutoMovieHumanSide,
-    posture: IAutoMovieMotionHumanPosture = context.entry.posture,
-  ): (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean {
-    const from: IAutoMovieVector3 = pickUpPostureShoulder(
-      context,
-      side,
-      posture,
-    );
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean {
+    const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
+      preparePickUpPostureShoulder(context, side);
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
-    return (wrist: IAutoMovieMotionHumanHand.IWrist): boolean =>
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(wrist.point, from)) <= limit + 1e-6;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): ((wrist: IAutoMovieMotionHumanHand.IWrist) => boolean) => {
+      const from: IAutoMovieVector3 = shoulder(posture);
+      return (wrist: IAutoMovieMotionHumanHand.IWrist): boolean =>
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(wrist.point, from),
+        ) <=
+        limit + 1e-6;
+    };
   }
 
   /*
-   * Refuse a wrist goal beyond the straight arm's reach from its shoulder in a
-   * posture.
+   * Prepare the check that refuses a wrist goal beyond the straight arm's reach
+   * from its shoulder in a posture.
    * Parameter context: The action's context.
    * Parameter side: The arm.
-   * Parameter wrist: The wrist goal, world metres.
-   * Parameter posture: The posture the arm reaches from; the entry's when absent.
-   * When the goal is farther than the upper arm and
-   * forearm together: the person bends or steps closer first.
+   * Returns: At a posture the arm reaches from, the wrist check, which refuses
+   * when the goal is farther than the upper arm and forearm together: the person
+   * bends or steps closer first.
    */
-  export function reachable(
+  export function prepareReachable(
     context: IAutoMovieMotionHumanActionContext<object>,
     side: AutoMovieHumanSide,
-    wrist: IAutoMovieVector3,
-    posture: IAutoMovieMotionHumanPosture = context.entry.posture,
-  ): void {
-    const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(wrist, pickUpPostureShoulder(context, side, posture)),
-    );
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => (wrist: IAutoMovieVector3) => void {
+    const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
+      preparePickUpPostureShoulder(context, side);
     const limit: number =
       context.body.measure.upperArm + context.body.measure.forearm;
-    if (distance > limit + 1e-6)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "prop",
-        value: distance,
-        feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
-        reason: `${context.subject}: the grip lies ${distance.toFixed(3)} m from the ${side} shoulder, beyond the arm's ${limit.toFixed(3)} m; bend or step closer first`,
-        fix: "bend or step closer first",
-      });
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): ((wrist: IAutoMovieVector3) => void) => {
+      const from: IAutoMovieVector3 = shoulder(posture);
+      return (wrist: IAutoMovieVector3): void => {
+        const distance: number = AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(wrist, from),
+        );
+        if (distance > limit + 1e-6)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "reach",
+            axis: "prop",
+            value: distance,
+            feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
+            reason: `${context.subject}: the grip lies ${distance.toFixed(3)} m from the ${side} shoulder, beyond the arm's ${limit.toFixed(3)} m; bend or step closer first`,
+            fix: "bend or step closer first",
+          });
+      };
+    };
   }
 }
 
@@ -291,13 +298,7 @@ export namespace pickUpPosture {
 type IStanceStep = { side: AutoMovieHumanSide; off: number; on: number };
 
 /*
- * Optional parent-owned exact FK source for this same current person
- * evaluation.
- */
-type IFK = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2];
-
-/*
  * Genuine current-person ROM projection borrowed only by actual solved
  * observations.
  */
-type IROM = Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3];
+type IROM = IAutoMovieMotionHumanPosture.Projection | undefined;

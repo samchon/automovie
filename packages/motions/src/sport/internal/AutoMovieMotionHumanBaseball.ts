@@ -21,22 +21,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHand } from "../../compose/internal/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { motionManner } from "../../compose/internal/motionManner";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanHandShape } from "../../compose/internal/humanHandShape";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { motionManner } from "../../compose/internal/motionManner";
 import { exercise } from "../../exercise/internal/exercise";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { baseballGroundBall } from "./baseballGroundBall";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Baseball and softball positions without the bat's swing or the pitch : the
@@ -50,7 +56,7 @@ import { baseballGroundBall } from "./baseballGroundBall";
  *   1, https://baseball.ca/?alias=playing-catcher-part-1&lang=english).
  * - Ground ball: a squat to parallel thighs with the trunk inclined, the spine
  *   taking what the folded hips leave the pelvis
- *   (`AutoMovieMotionHumanTrunk.sunk`), until the shoulders stand where the
+ *   (`humanTrunkPoseSunk`), until the shoulders stand where the
  *   reaching arm takes the glove, which stands on its fingertips on the floor
  *   0.3 of the arm ahead of them, open forward and up, the throwing hand above
  *   it to cover the ball (provisional places).
@@ -77,10 +83,12 @@ export namespace AutoMovieMotionHumanBaseball {
    * Cancel table.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      throwObject: ["fromRelax", "quick"],
-      run: ["fromRelax", "quick"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "throwObject", window: "fromRelax", blend: "quick" },
+        { target: "run", window: "fromRelax", blend: "quick" },
+      ],
     });
 
   /*
@@ -124,8 +132,8 @@ export namespace AutoMovieMotionHumanBaseball {
     hold: number,
     modifiers: IAutoMovieMotionManner.IModifiers,
   ): IAutoMovieMotionClock {
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.phrase({
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockPhrase({
         prepare: 0.8,
         attack: 0.3,
         hold,
@@ -149,46 +157,44 @@ export namespace AutoMovieMotionHumanBaseball {
     const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       body.measure;
     const hold: number = p.hold ?? 1;
-    HumanBound.least("hold", hold, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
     );
     const clock: IAutoMovieMotionClock = timetable(hold, modifiers);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const into: (s: number) => number = (s: number): number =>
-      clock.envelope(["start", "ready"], ["relax", "end"], s);
+    const into: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
+    const stroke: (t: number) => number = clock.ratio("strokeStart", "stroke");
     // The span the arms are planned over: the reach to the place, the hold and the return.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.at("end"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
+      relax: clock.time("relax"),
+      end: clock.time("end"),
     };
-    const local: (
+    function local(
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
-    ) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-      v: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      HumanFrame.point({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, v);
-    const rest: (
-      side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanArmAngles.IAngles =>
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side);
-    const crouch: (
+    ): IAutoMovieVector3 {
+      return prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(v);
+    }
+    const rests: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles> = {
+      left: prepareHumanArmAnglesAngles("left")(context.entry.pose),
+      right: prepareHumanArmAnglesAngles("right")(context.entry.pose),
+    };
+    function crouch(
       depth: number,
       pitch: number,
       legs?: readonly AutoMovieHumanSide[],
-    ) => IAutoMovieMotionHumanPrimitive = (
-      depth: number,
-      pitch: number,
-      legs?: readonly AutoMovieHumanSide[],
-    ): IAutoMovieMotionHumanPrimitive =>
-      AutoMovieMotionHumanTrunk.crouch({
+    ): IAutoMovieMotionHumanPrimitive {
+      return humanTrunkPoseCrouch({
         body,
         standing: entry,
         clock,
@@ -198,35 +204,30 @@ export namespace AutoMovieMotionHumanBaseball {
         pitch,
         ...(legs === undefined ? {} : { legs }),
       });
+    }
     /*
      * Build a placed arm over the prepared baseball clock.
      */
-    const placed: (
+    function placed(
       side: AutoMovieHumanSide,
       place: IAutoMovieMotionHumanPlaced.IArm["place"],
       shape: IAutoMovieMotionHumanHand.Shape,
       bend: IAutoMovieMotionHumanPlaced.IArm["bend"],
       together?: IAutoMovieMotionHumanArmPlanned.ITogether,
-    ) => IAutoMovieMotionHumanPrimitive[] = (
-      side: AutoMovieHumanSide,
-      place: IAutoMovieMotionHumanPlaced.IArm["place"],
-      shape: IAutoMovieMotionHumanHand.Shape,
-      bend: IAutoMovieMotionHumanPlaced.IArm["bend"],
-      together?: IAutoMovieMotionHumanArmPlanned.ITogether,
-    ): IAutoMovieMotionHumanPrimitive[] => {
-      return AutoMovieMotionHumanPlaced.arm({
+    ): IAutoMovieMotionHumanPrimitive[] {
+      return humanPlacedArm({
         body,
         side,
-        from: 0,
-        to: clock.duration,
-        rest: rest(side),
+        start: 0,
+        end: clock.end,
+        rest: rests[side],
         weight: into,
         span,
         // The clock is the law's own, lengthened by a slower tempo: an arm
         // planned alone takes a group of its own that says so.
         together:
           together ??
-          AutoMovieMotionHumanArmPlanned.together(
+          humanArmPlannedTogether(
             context.handover,
             true,
             context.tempo,
@@ -236,25 +237,13 @@ export namespace AutoMovieMotionHumanBaseball {
         shape,
         bend,
       });
-    };
+    }
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let contacts: IAutoMovieMotionHumanContactWindow[] =
-      AutoMovieMotionHumanBase.plants();
+      humanBasePlants();
     const arm: number = m.upperArm + m.forearm;
 
-    // The ground ball's crouch and both gloved hands.
-    const groundBall: () => IAutoMovieMotionHumanPrimitive[] =
-      baseballGroundBall({
-        local,
-        entry,
-        arm,
-        body,
-        m,
-        modifiers,
-        context,
-        crouch,
-        placed,
-      });
+
     switch (p.kind) {
       case "catcherCrouch": {
         // Keep the hand guarded at the proximal edge of the thigh. The
@@ -267,24 +256,24 @@ export namespace AutoMovieMotionHumanBaseball {
           y: 0,
           z: -m.thighRadius - m.forearmRadius,
         };
-        const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+        const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
           body,
           "right",
           "grip",
           "fist",
-        );
-        const rotation: IAutoMovieQuaternion = HumanHand.align(grip, {
+        )();
+        const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(grip)({
           normal: { x: 0, y: 0, z: -1 },
           forward: { x: 0, y: 1, z: 0 },
         });
-        const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.place(
+        const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.preparePlace(
           body,
           "right",
           "grip",
-          target,
-          rotation,
           "fist",
-        );
+        )(target, rotation);
+        const chest = prepareHumanPlacedJoint(body, "chest");
+        const gloveOffset: IAutoMovieVector3 = { x: 0, y: 0, z: PRESENT * arm };
         const guard: IAutoMovieHumanLimbGoal = {
           point: wrist.point,
           rotation,
@@ -298,18 +287,12 @@ export namespace AutoMovieMotionHumanBaseball {
             "left",
             (
               posture: IAutoMovieMotionHumanPosture,
-              _seconds: number,
-              resolution?: baseballGroundBall.IFK,
+              _t: number,
             ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => ({
               // Ahead of the crouched chest, not of the standing one.
               point: AutoMovieEngineVector3.add(
-                AutoMovieMotionHumanPlaced.joint(
-                  body,
-                  posture,
-                  "chest",
-                  resolution,
-                ),
-                local(posture, { x: 0, y: 0, z: PRESENT * arm }),
+                chest(posture),
+                local(posture, gloveOffset),
               ),
               facing: local(posture, { x: 0, y: 0, z: 1 }),
               forward: { x: 0, y: 1, z: 0 },
@@ -317,33 +300,51 @@ export namespace AutoMovieMotionHumanBaseball {
             "flat",
             "forward",
           ),
-          AutoMovieMotionHumanArm.carried({
+          humanArmCarryCarried({
             body,
             side: "right",
-            from: 0,
-            to: clock.duration,
-            rest: rest("right"),
+            start: 0,
+            end: clock.end,
+            rest: rests.right,
             weight: into,
             span,
-            together: AutoMovieMotionHumanArmPlanned.together(
+            together: humanArmPlannedTogether(
               context.handover,
               true,
               context.tempo,
             ),
             goal: (): IAutoMovieHumanLimbGoal => guard,
           }),
-          AutoMovieMotionHumanHand.shape({
+          humanHandShape({
             side: "right",
             shape: "fist",
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             weight: into,
           }),
         );
         break;
       }
       case "groundBall": {
-        primitives.push(...groundBall());
+        primitives.push(
+          ...baseballGroundBall({
+            local: prepareHumanFramePoint({
+              origin: { x: 0, y: 0, z: 0 },
+              yaw: entry.yaw,
+            }),
+            entry,
+            arm,
+            body,
+            m,
+            modifiers,
+            context,
+            crouch,
+            placed,
+            ahead: AHEAD,
+            reach: REACH,
+            maximumPitch: INCLINED,
+          }),
+        );
         break;
       }
       case "battingStance": {
@@ -360,62 +361,61 @@ export namespace AutoMovieMotionHumanBaseball {
           ankle: context.entry.feet.left.ankle,
           rotation: context.entry.feet.left.rotation,
         };
+        const stepped: IAutoMovieMotionHumanFoot.IPlacement = {
+          ankle: AutoMovieEngineVector3.add(
+            from.ankle,
+            AutoMovieEngineVector3.scale(leftward, out),
+          ),
+          rotation: from.rotation,
+        };
+
+        const stepping: ReturnType<typeof prepareHumanLegArc> =
+          prepareHumanLegArc(from, stepped, 0.03 * m.stature);
 
         // The crouch plants the right foot; the left steps out on its own.
         primitives.push(
           crouch(0.03 * m.stature, 10, ["right"]),
-          AutoMovieMotionHumanLeg.place({
+          placeHumanLeg({
             body,
             side: "left",
-            from: 0,
-            to: clock.duration,
+            start: 0,
+            end: clock.end,
             placement: (
               _: IAutoMovieMotionHumanPosture,
-              s: number,
+              t: number,
             ): IAutoMovieMotionHumanFoot.IPlacement =>
-              AutoMovieMotionHumanLeg.arc(
-                from,
-                {
-                  ankle: AutoMovieEngineVector3.add(from.ankle, AutoMovieEngineVector3.scale(leftward, out)),
-                  rotation: from.rotation,
-                },
-                0.03 * m.stature,
-                into(s),
-              ),
-            planted: (s: number): boolean => into(s) <= 0 || into(s) >= 1,
+              stepping(into(t)),
+            planted: (t: number): boolean => into(t) <= 0 || into(t) >= 1,
           }),
         );
-        for (const side of ["left", "right"] as const)
+        const shoulder = prepareHumanPlacedJoint(body, "rightUpperArm");
+        for (const side of ["left", "right"] as const) {
+          const drop: number = side === "left" ? m.hand / 2 : 0;
+          const facing: IAutoMovieVector3 = {
+            x: side === "left" ? 1 : -1,
+            y: 0,
+            z: 0,
+          };
           primitives.push(
             ...placed(
               side,
-              (posture: IAutoMovieMotionHumanPosture, s: number) => {
+              (posture: IAutoMovieMotionHumanPosture, t: number) => {
                 // Ahead of the right shoulder's joint, far enough that the folded elbows reach it.
                 const handle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-                  AutoMovieMotionHumanPlaced.joint(
-                    body,
-                    posture,
-                    "rightUpperArm",
-                  ),
+                  shoulder(posture),
                   local(posture, {
                     x: 0,
                     y: 0,
                     z:
-                      (HANDS -
-                        0.1 * clock.progress("strokeStart", "stroke", s)) *
-                      arm,
+                      (HANDS - 0.1 * stroke(t)) * arm,
                   }),
                 );
                 return {
                   point: {
                     ...handle,
-                    y: handle.y - (side === "left" ? m.hand / 2 : 0),
+                    y: handle.y - drop,
                   },
-                  facing: local(posture, {
-                    x: side === "left" ? 1 : -1,
-                    y: 0,
-                    z: 0,
-                  }),
+                  facing: local(posture, facing),
                   forward: { x: 0, y: 1, z: 0 },
                 };
               },
@@ -423,21 +423,22 @@ export namespace AutoMovieMotionHumanBaseball {
               "folded",
             ),
           );
+        }
         // The right foot stands throughout; the left bears between its step
         // out and its step back.
         contacts = [
           {
             part: "rightFoot",
             kind: "plant",
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             support: { kind: "ground" },
           },
           {
             part: "leftFoot",
             kind: "plant",
-            from: clock.at("ready") / clock.duration,
-            to: clock.at("relax") / clock.duration,
+            start: clock.time("ready") / clock.end,
+            end: clock.time("relax") / clock.end,
             support: { kind: "ground" },
           },
         ];
@@ -445,7 +446,7 @@ export namespace AutoMovieMotionHumanBaseball {
       }
     }
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, contacts),
+      base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
       contact: "stroke",

@@ -139,6 +139,16 @@ export interface IAutoMovieBuiltConnector {
   operation?: IAutoMovieConnectorOperation;
 
   /**
+   * Inclusive shot-local second from which the connector can be traversed. A
+   * generated swinging door sets it to the moment its leaf clears the doorway,
+   * as it does for the threshold surface's
+   * {@link IAutoMovieSurface.availableStart}. Omitted, the connector is open
+   * throughout. Timeless geometry, adjacency and drawing queries ignore it; the
+   * route planner reads it.
+   */
+  availableFrom?: number;
+
+  /**
    * Visible elements realizing the connector, such as steps or a lift car; each
    * resolves and is listed once, and the list may not be empty when an
    * {@link operation} is stated.

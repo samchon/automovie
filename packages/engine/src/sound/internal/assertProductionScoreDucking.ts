@@ -16,6 +16,6 @@ export function assertProductionScoreDucking(
       policy.releaseFrames < 0)
   )
     throw new Error(
-      "Production score ducking requires a finite gain in [0, 1] and nonnegative safe-integer attack and release frames.",
+      "Production score ducking requires a gain in [0, 1] and nonnegative safe-integer attack and release frames.",
     );
 }

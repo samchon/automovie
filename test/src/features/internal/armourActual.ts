@@ -156,7 +156,7 @@ export namespace armourActual {
    * Signed distance to the actual declared closed wall-cell colliders.
    *
    * @evidence contracts/development/common.md#meaningful-documentation States model-metre query point, optional part prefix and minimum signed distance, negative in any actual wall cell.
-   * @evidence contracts/development/implementation.md#principled-implementation The engine's physicalShapeNearest point query evaluates current actual hull geometry with identity parent pose and each declared part transform.
+   * @evidence contracts/development/implementation.md#principled-implementation The engine's prepared physical shape query evaluates current actual hull geometry with identity parent pose and each declared part transform.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Select actual colliders and reduce their signed point distances.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A hollow body's overall convex hull, expected cavity formula or visual-only geometry never supplies containment.
    * @evidence contracts/development/implementation.md#efficient-algorithms One engine point query per selected actual cell; each query reuses the engine's prepared hull topology.
@@ -183,7 +183,11 @@ export namespace armourActual {
     return Math.min(
       ...shapes.map(
         (shape: IAutoMoviePhysicalShape): number =>
-          AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, point, point).distance,
+          AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(
+            pose,
+            point,
+            point,
+          ).distance,
       ),
     );
   }

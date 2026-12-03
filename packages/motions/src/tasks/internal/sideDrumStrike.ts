@@ -1,78 +1,26 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideDrumStrike,
-  IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { struckSurface } from "./struckSurface";
-import { useTool } from "./useTool";
+import { stickStrike } from "./stickStrike";
 
 /*
- * One scenic downstroke and rebound on a stationary batter head. This opt-in
- * row uses the held working-point arc of `useTool`. The up position after the
- * hit follows the rebound stroke taught in Vic Firth Drumset Lessons 1–2
- * (https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf).
- * Register the row with `AutoMovieMotionHumanPerformance` and align `contact1` to a cue using
- * the chain's `sync`. The stroke uses the existing provisional tool cycle and
- * keeps the stick held.
+ * One full stroke of a held drumstick on the fixed batter head of a side drum
+ * (`stickStrike`): raised, thrown down onto the head and rebounding to the
+ * height it was thrown from, as the full stroke is taught (Vic Firth, Drumset
+ * Lessons 1-2,
+ * https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf).
+ * Align `contact1` with a cue through the chain's `sync`. Events: `ready`,
+ * `contact1`, `recover`.
  */
-export const sideDrumStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSideDrumStrike> =
-  {
-    name: "sideDrumStrike",
-    interrupts: useTool.interrupts,
-    plan,
-  };
-
-/*
- * Resolve the stationary head and pass one stroke to the held-tool law. The
- * tool law refuses a missing grip or face and a stick the named hand does not
- * already hold.
- * Parameter context: The stroke's body, entry state and scene prop readers.
- * Returns: The held-tool plan with its `contact1` decisive instant.
- * When the stick or drum is empty, or the drum head is
- * missing, moving or tilted.
- */
-function plan(
+export function sideDrumStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSideDrumStrike>,
-): IAutoMovieMotionHumanUseTool.IPlan {
-  const { hand, stick, drum }: IAutoMovieMotionHumanSideDrumStrike =
-    context.params;
-  if (stick.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "stick",
-      value: stick,
-      reason: "the stroke requires a drumstick subject",
-      fix: "name the held drumstick",
-    });
-  if (drum.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "drum",
-      value: drum,
-      reason: "the stroke requires a drum subject",
-      fix: "name the fixed side drum",
-    });
-  if (struckSurface(context.prop(drum), context.start, "head") === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "drum",
-      value: drum,
-      reason:
-        "the stroke requires a fixed, horizontal, upward-facing head surface",
-      fix: "stage an upright side drum as a fixed prop",
-    });
-
-  return useTool.plan({
-    ...context,
-    params: {
-      hand,
-      prop: stick,
-      tool: "hammer",
-      on: { kind: "prop", subject: drum, point: "head" },
-      count: 1,
-    },
+): IAutoMovieMotionHumanPrepared {
+  return stickStrike(context, {
+    hand: context.params.hand,
+    stick: context.params.stick,
+    struck: { subject: context.params.drum, site: "head", axis: "drum" },
   });
 }

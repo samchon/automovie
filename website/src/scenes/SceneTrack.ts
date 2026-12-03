@@ -83,20 +83,16 @@ export namespace SceneTrack {
       0,
     );
     let values: Values = new Int16Array(frames.length * width * STRIDE);
-    const position: (metres: number) => number = (metres: number): number => {
+    function position(metres: number): number {
       const stored: number = Math.round(metres * POSITION_SCALE);
-      if (
-        !Number.isInteger(stored) ||
-        stored < -2147483648 ||
-        stored > 2147483647
-      )
+      if (stored < -2147483648 || stored > 2147483647)
         throw new Error(
           `A position of ${metres} m cannot be stored in the track`,
         );
       if ((stored < -32767 || stored > 32767) && values instanceof Int16Array)
         values = new Int32Array(values);
       return stored;
-    };
+    }
     let k: number = 0;
     frames.forEach(
       (groups: readonly (readonly IPlacement[])[], frame: number): void =>
@@ -155,8 +151,9 @@ export namespace SceneTrack {
     const v: Values = track.values;
     let a: number = lower * width * STRIDE;
     let b: number = upper * width * STRIDE;
-    const lerp: (i: number) => number = (i: number): number =>
-      (v[a + i]! + (v[b + i]! - v[a + i]!) * t) / POSITION_SCALE;
+    function lerp(i: number): number {
+      return (v[a + i]! + (v[b + i]! - v[a + i]!) * t) / POSITION_SCALE;
+    }
     return track.orders.map((order: string[]): IPlacement[] =>
       order.map((bone: string): IPlacement => {
         const placement: IPlacement = {

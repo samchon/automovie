@@ -1,7 +1,7 @@
 /** Authored footprint and constant world height for flat terrain construction. */
 export namespace IAutoMovieWorldTerrain {
   /** Construct a flat world surface from an authored XZ footprint and height. */
-  export type IInput = {
+  export interface IInput {
     /**
      * Authored surface identity, copied verbatim. This constructor does not
      * reject blank or duplicate IDs; downstream world validation owns that
@@ -12,15 +12,10 @@ export namespace IAutoMovieWorldTerrain {
      * Authored world XZ footprint in metres, cloned into the result without
      * geometry correction or validation.
      */
-    polygon: {
-      /** Footprint vertex world X in metres. */
-      x: number;
-      /** Footprint vertex world Z in metres. */
-      z: number;
-    }[];
+    polygon: IInputPolygonItem[];
     /**
-     * Constant world Y in metres for every point on the plane. Downstream
-     * validation checks finiteness; construction preserves the supplied value.
+     * Constant world Y in metres for every point on the plane. Construction
+     * preserves the supplied value.
      */
     height: number;
     /**
@@ -28,5 +23,13 @@ export namespace IAutoMovieWorldTerrain {
      * footprint's shape.
      */
     walkable: boolean;
-  };
+  }
+
+  /** One element of `polygon` of `IInput`. */
+  export interface IInputPolygonItem {
+    /** Footprint vertex world X in metres. */
+    x: number;
+    /** Footprint vertex world Z in metres. */
+    z: number;
+  }
 }

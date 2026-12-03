@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadFrontSource,
   IAutoMovieHumanHeadLayout,
@@ -201,7 +204,7 @@ export namespace AutoMovieHumanHeadFrontSource {
     source: IAutoMovieViewOutline.IOutline,
     station: number,
   ): IAutoMovieViewOutline.IReading {
-    const valueResult = AutoMovieEngineViewOutline.at(source, station);
+    const valueResult = AutoMovieEngineViewOutlineRead.at(source, station);
     if (!valueResult.success)
       throw new Error(`Head front source: ${valueResult.reason}`);
     return valueResult.value;

@@ -1,0 +1,276 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanComposed,
+  IAutoMovieMotionHumanFollow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
+import { prepareHumanLimbSeeds } from "../../compose/prepared/prepareHumanLimbSeeds";
+import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
+import { composeHumanSegment } from "./composeHumanSegment";
+import { humanMotionChannels } from "./humanMotionChannels";
+
+/*
+ * Solve what a placed action's limb goals are closed from, once, on the action
+ * as its own tracks compose it: the root and the trunk as every track of it
+ * leaves them, and the goals its posture leaves open, less a limb that a track
+ * of it closes on a goal of its own then.
+ */
+export function fitHumanSegment(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+): IAutoMovieMotionHumanPrepared {
+  const motion: IAutoMovieMotionHumanPrepared = segment.motion;
+  const postures: IAutoMovieMotionHumanPreparedPosture[] = [];
+  for (const track of motion.tracks)
+    if (track.type === "posture" && postures[track.slot] === undefined)
+      postures[track.slot] = track;
+  return {
+    ...motion,
+    tracks: motion.tracks.map(
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): IAutoMovieMotionHumanPreparedTrack => {
+        if (track.type !== "goals") return track;
+        const posture: IAutoMovieMotionHumanPreparedPosture =
+          postures[track.slot]!;
+        return {
+          ...track,
+          fits: prepareHumanLimbSeeds({
+            body: person.performer.body,
+            entry: segment.context.entry.pose,
+            end: motion.end,
+            events: motion.events,
+            contacts: motion.contacts,
+            posture: prepareOpened(person, segment, posture),
+            ...(posture.legsStill === undefined || moved(motion, posture)
+              ? {}
+              : { legsStill: posture.legsStill }),
+          }),
+        };
+      },
+    ),
+  };
+}
+
+/*
+ * The action's posture at one of its own seconds with its goals open, less an
+ * arm that follows a partner live then, whose follower plans it there.
+ */
+function prepareOpened(
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+  posture: IAutoMovieMotionHumanPreparedPosture,
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const { body } = person.performer;
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
+  const { offset: start }: IAutoMovieMotionHumanSegment = segment;
+  const end: number = segment.motion.end;
+  const readOpen: IAutoMovieMotionHumanPreparedPosture["read"] =
+    prepareReadUnfollowed(posture, end);
+  const trunk: composeHumanSegment.ISegment = {
+    ...segment,
+    entryTime: -Infinity,
+    stops: [],
+    motion: {
+      ...segment.motion,
+      tracks: segment.motion.tracks
+        .filter(
+          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+            rankHumanTrack(track) < 2,
+        )
+        .map(
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): IAutoMovieMotionHumanPreparedTrack =>
+            track.type !== "posture" || track.follows === undefined
+              ? track
+              : {
+                  ...track,
+                  read:
+                    track === posture
+                      ? readOpen
+                      : prepareReadUnfollowed(track, end),
+                },
+        ),
+    },
+  };
+  const { leaf }: IAutoMovieMotionHumanComposed = composeHumanSegment(
+    {
+      performer: person.performer,
+      segments: [trunk],
+      overlays: [],
+      holds: [],
+      layers: [],
+    },
+    trunk,
+  );
+  const limbs: readonly IOpened[] = HUMAN_POSTURE_LIMBS.filter(
+    (limb: AutoMovieHumanLimb): boolean => posture.channels.includes(limb),
+  ).map(
+    (limb: AutoMovieHumanLimb): IOpened => ({
+      limb,
+      closed: prepareClosed(segment.motion, posture, limb),
+    }),
+  );
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const read: IAutoMovieMotionHumanPosture = readOpen(t);
+    const goals: IAutoMovieMotionHumanPosture["limbs"] = assemble(read).limbs;
+    const open: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const { limb, closed } of limbs)
+      if (goals[limb] !== undefined && !closed(t)) open[limb] = goals[limb];
+    return {
+      ...leaf(start + t).posture,
+      ...(read.digits === undefined ? {} : { digits: read.digits }),
+      limbs: open,
+    };
+  };
+}
+
+/*
+ * Read the plan without its live follower channels while seeding the other
+ * limbs. A follow through the action's end also applies at the clamped end.
+ */
+function prepareReadUnfollowed(
+  track: IAutoMovieMotionHumanPreparedPosture,
+  motionEnd: number,
+): IAutoMovieMotionHumanPreparedPosture["read"] {
+  const { follows, prepareRead, read }: IAutoMovieMotionHumanPreparedPosture =
+    track;
+  if (follows === undefined || follows.length === 0 || prepareRead === undefined)
+    return read;
+  const windows: readonly IAutoMovieMotionHumanFollow[] = follows.map(
+    ({ channel, start, end }: IAutoMovieMotionHumanFollow): IAutoMovieMotionHumanFollow => ({
+      channel,
+      start,
+      end: end >= motionEnd ? Infinity : end,
+    }),
+  );
+  const times: readonly number[] = windows
+    .flatMap(({ start, end }: IWindow): number[] => [start, end])
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, index: number, all: readonly number[]): boolean =>
+        time !== Infinity && (index === 0 || time !== all[index - 1]),
+    );
+  const demands: readonly IFollowDemand[] = times.map(
+    (time: number): IFollowDemand => {
+      const open: AutoMovieMotionHumanChannel[] = HUMAN_CHANNEL_ORDER.filter(
+        (channel: AutoMovieMotionHumanChannel): boolean =>
+          !windows.some(
+            (follow: IAutoMovieMotionHumanFollow): boolean =>
+              follow.channel === channel &&
+              follow.start <= time &&
+              time < follow.end,
+          ),
+      );
+      return {
+        time,
+        read:
+          open.length === HUMAN_CHANNEL_ORDER.length
+            ? read
+            : prepareRead.call(track, open),
+      };
+    },
+  );
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      demands.length,
+      (index: number): number => demands[index]!.time,
+    );
+  return (
+    ...[t, projection, evaluation]: Parameters<typeof read>
+  ): IAutoMovieMotionHumanPosture =>
+    (demands[after(t) - 1]?.read ?? read)(t, projection, evaluation);
+}
+
+/*
+ * Whether a limb track of the action alone closes a limb at a second, or the
+ * limb follows a partner live there.
+ */
+function prepareClosed(
+  motion: IAutoMovieMotionHumanPrepared,
+  posture: IAutoMovieMotionHumanPreparedPosture,
+  limb: AutoMovieHumanLimb,
+): (t: number) => boolean {
+  // A window that runs to the motion's end holds there.
+  const windows: readonly IWindow[] = [
+    ...motion.tracks.filter(
+      (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+        track.type === "limb" &&
+        track.limb === limb &&
+        track.weight === undefined &&
+        track.mask === undefined,
+    ),
+    ...(posture.follows ?? []).filter(
+      ({ channel }: IAutoMovieMotionHumanFollow): boolean => channel === limb,
+    ),
+  ].map(
+    ({ start: from, end: to }: Pick<IAutoMovieMotionHumanFollow, "start" | "end">): IWindow => ({
+      start: from,
+      end: to >= motion.end ? Infinity : to,
+    }),
+  );
+  return (t: number): boolean =>
+    windows.some(
+      ({ start, end }: IWindow): boolean => start <= t && t < end,
+    );
+}
+
+/*
+ * Whether a track besides a posture moves what its legs' fit reads.
+ */
+function moved(
+  motion: IAutoMovieMotionHumanPrepared,
+  posture: IAutoMovieMotionHumanPreparedPosture,
+): boolean {
+  return humanMotionChannels({
+    tracks: motion.tracks.filter(
+      (track: IAutoMovieMotionHumanPreparedTrack): boolean => track !== posture,
+    ),
+  }).some(
+    (channel: AutoMovieMotionHumanChannel): boolean =>
+      channel === "root" ||
+      channel === "trunk" ||
+      channel === "leftLeg" ||
+      channel === "rightLeg",
+  );
+}
+
+/*
+ * The action seconds a limb is closed over.
+ */
+interface IWindow {
+  /* The first. */
+  start: number;
+
+  /* The one it is open again at. */
+  end: number;
+}
+
+/* A read with the channel demand that begins at this second. */
+interface IFollowDemand {
+  time: number;
+  read: IAutoMovieMotionHumanPreparedPosture["read"];
+}
+
+/*
+ * A limb whose goal the posture may leave open.
+ */
+interface IOpened {
+  /* The limb. */
+  limb: AutoMovieHumanLimb;
+
+  /* Whether a track closes it at a second. */
+  closed: (t: number) => boolean;
+}

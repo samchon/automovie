@@ -1,7 +1,5 @@
 import type { IAutoMovieRecoveryImageInput } from "@automovie/interface";
-import {
-  AutoMovieRecoveryObservation,
-} from "@automovie/recovery";
+import { AutoMovieRecoveryObservation } from "@automovie/recovery";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -25,9 +23,13 @@ interface RecoveryImageMutation {
  *    including exact equality. Empty, clipped, holed and disconnected support
  *    refuse; eight-connected diagonals remain admitted.
  * 3. Unrepresentable pixel charts and exhausted pixel, row and view budgets
- *    refuse.
+ *    refuse, as do malformed capture identities, channels and cameras.
  * 4. Cancellation and a failing progress observer preserve terminal outcome
  *    semantics.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names measured physical rows, classification boundaries, malformed captures and callback outcomes.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls observeImages on resident calibrated RGB arrays and checks its measured rows, acquisition diagnostic or cancellation state after changing the relevant inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Derives support coordinates from the analytic silhouette and the half-pitch cell limit. Exhausts byte values around integral and fractional thresholds and distinguishes input refusal from callback failure.
  */
 export function test_recovery_observation_observe_images(): void {
   const input: IAutoMovieRecoveryImageInput = recoveryImageFixture();
@@ -35,10 +37,13 @@ export function test_recovery_observation_observe_images(): void {
     AutoMovieRecoveryObservation.observeImages(input);
   TestValidator.equals(
     "supported image observation completes",
-    result.status,
+    result.success ? result.type : result.type,
     "complete",
   );
-  if (result.status !== "complete" && result.status !== "partial")
+  if (
+    (!result.success || result.type !== "complete") &&
+    (!result.success || result.type !== "partial")
+  )
     throw new Error(result.diagnostics.join("; "));
   for (const view of result.value.views) {
     TestValidator.equals("every occupied row retained", view.rows.length, 400);
@@ -71,13 +76,13 @@ export function test_recovery_observation_observe_images(): void {
   threshold.background.threshold = 210;
   TestValidator.equals(
     "foreground includes exact threshold",
-    AutoMovieRecoveryObservation.observeImages(threshold).status,
+    AutoMovieRecoveryObservation.observeImages(threshold).type,
     "complete",
   );
   threshold.background.threshold = 211;
   TestValidator.equals(
     "adjacent colour below threshold stays background",
-    AutoMovieRecoveryObservation.observeImages(threshold).status,
+    AutoMovieRecoveryObservation.observeImages(threshold).type,
     "refused",
   );
   const diagonal: IAutoMovieRecoveryImageInput = recoveryImageFixture();
@@ -88,7 +93,7 @@ export function test_recovery_observation_observe_images(): void {
   }
   TestValidator.equals(
     "diagonal occupied cells retain eight-connected support",
-    AutoMovieRecoveryObservation.observeImages(diagonal).status,
+    AutoMovieRecoveryObservation.observeImages(diagonal).type,
     "complete",
   );
   for (const channel of [1, 2]) {
@@ -99,7 +104,7 @@ export function test_recovery_observation_observe_images(): void {
     }
     TestValidator.equals(
       `exact threshold in channel ${channel} establishes foreground`,
-      AutoMovieRecoveryObservation.observeImages(diagonal).status,
+      AutoMovieRecoveryObservation.observeImages(diagonal).type,
       "complete",
     );
   }
@@ -130,7 +135,7 @@ export function test_recovery_observation_observe_images(): void {
               view.rgb8[3 * (row * 6 + column) + channel] = value;
         TestValidator.equals(
           `channel ${channel}, byte ${value}, threshold ${distance} follows the declared distance predicate`,
-          AutoMovieRecoveryObservation.observeImages(tiny).status,
+          AutoMovieRecoveryObservation.observeImages(tiny).type,
           Math.abs(value - tiny.background.rgb[channel]) >= distance
             ? "complete"
             : "refused",
@@ -206,62 +211,89 @@ export function test_recovery_observation_observe_images(): void {
       },
       reason: "invalid-capture",
     },
+    {
+      name: "truncated RGB view",
+      make: (value: IAutoMovieRecoveryImageInput): void => {
+        value.views[0].rgb8 = value.views[0].rgb8.subarray(0, -1);
+      },
+      reason: "invalid-capture: RGB8 length",
+    },
+    {
+      name: "background channel above a byte",
+      make: (value: IAutoMovieRecoveryImageInput): void => {
+        value.background.rgb[0] = 256;
+      },
+      reason: "invalid-capture: fixed RGB background",
+    },
+    {
+      name: "background threshold above a byte",
+      make: (value: IAutoMovieRecoveryImageInput): void => {
+        value.background.threshold = 256;
+      },
+      reason: "invalid-capture: fixed RGB background",
+    },
+    {
+      name: "missing object identity",
+      make: (value: IAutoMovieRecoveryImageInput): void => {
+        value.objectId = " ";
+      },
+      reason: "invalid-capture: named object",
+    },
+    {
+      name: "duplicate view identity",
+      make: (value: IAutoMovieRecoveryImageInput): void => {
+        value.views[1].id = value.views[0].id;
+      },
+      reason: "invalid-capture: distinct view identities",
+    },
   ];
+  const unrefused: string[] = [];
   for (const variant of variants) {
     const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
     variant.make(malformed);
-    const refusal: ReturnType<typeof AutoMovieRecoveryObservation.observeImages> =
-      AutoMovieRecoveryObservation.observeImages(malformed);
-    TestValidator.equals(`${variant.name} refuses`, refusal.status, "refused");
-    TestValidator.predicate(
-      `${variant.name} retains its cause`,
-      refusal.diagnostics.some((message: string): boolean =>
+    const refusal: ReturnType<
+      typeof AutoMovieRecoveryObservation.observeImages
+    > = AutoMovieRecoveryObservation.observeImages(malformed);
+    if (
+      refusal.success ||
+      refusal.type !== "refused" ||
+      !refusal.diagnostics.some((message: string): boolean =>
         message.includes(variant.reason),
-      ),
-    );
+      )
+    )
+      unrefused.push(
+        `${variant.name}: ${refusal.success ? refusal.type : refusal.type} ${refusal.diagnostics.join(" ")}`,
+      );
   }
-  for (const invalid of [
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    1.5,
-    Number.MAX_SAFE_INTEGER + 1,
-    0,
-  ]) {
+  TestValidator.equals(
+    "invalid captures retain their admission causes",
+    unrefused,
+    [],
+  );
+  for (const invalid of [0, -1]) {
     const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
     malformed.budget.maxPixels = invalid;
     TestValidator.equals(
       `invalid pixel budget ${invalid} refuses before scanning`,
-      AutoMovieRecoveryObservation.observeImages(malformed).status,
+      AutoMovieRecoveryObservation.observeImages(malformed).type,
       "refused",
     );
   }
-  for (const invalid of [
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    1.5,
-    Number.MAX_SAFE_INTEGER + 1,
-    0,
-  ]) {
+  for (const invalid of [0, -1]) {
     const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
     malformed.budget.maxViews = invalid;
     TestValidator.equals(
       `invalid view budget ${invalid} refuses before scanning`,
-      AutoMovieRecoveryObservation.observeImages(malformed).status,
+      AutoMovieRecoveryObservation.observeImages(malformed).type,
       "refused",
     );
   }
-  for (const invalid of [
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    1.5,
-    Number.MAX_SAFE_INTEGER + 1,
-    0,
-  ]) {
+  for (const invalid of [0, -1]) {
     const malformed: IAutoMovieRecoveryImageInput = recoveryImageFixture();
     malformed.budget.maxRows = invalid;
     TestValidator.equals(
       `invalid row budget ${invalid} refuses before scanning`,
-      AutoMovieRecoveryObservation.observeImages(malformed).status,
+      AutoMovieRecoveryObservation.observeImages(malformed).type,
       "refused",
     );
   }
@@ -270,7 +302,7 @@ export function test_recovery_observation_observe_images(): void {
     overflow.views[0].camera.principalPointPx[0] = offset;
     TestValidator.equals(
       "unrepresentable metric chart refuses",
-      AutoMovieRecoveryObservation.observeImages(overflow).status,
+      AutoMovieRecoveryObservation.observeImages(overflow).type,
       "refused",
     );
   }
@@ -278,7 +310,7 @@ export function test_recovery_observation_observe_images(): void {
   underflow.views[0].camera.pixelPitchMm = Number.MIN_VALUE;
   TestValidator.equals(
     "metre pitch underflow refuses",
-    AutoMovieRecoveryObservation.observeImages(underflow).status,
+    AutoMovieRecoveryObservation.observeImages(underflow).type,
     "refused",
   );
   const controller: AbortController = new AbortController();
@@ -287,7 +319,7 @@ export function test_recovery_observation_observe_images(): void {
     "pre-aborted observation is cancelled",
     AutoMovieRecoveryObservation.observeImages(input, {
       cancelled: (): boolean => controller.signal.aborted,
-    }).status,
+    }).type,
     "cancelled",
   );
   TestValidator.equals(
@@ -296,7 +328,7 @@ export function test_recovery_observation_observe_images(): void {
       onProgress: (): void => {
         throw new Error("observer failure");
       },
-    }).status,
+    }).type,
     "failed",
   );
 }

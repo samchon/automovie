@@ -9,7 +9,7 @@ import type {
  * millimetres and normals are unit vectors in the registered frame. Maps and
  * arrays are producer-owned mutable topology results.
  */
-export type IAutoMovieRecoveryObservedMeshTopology = {
+export interface IAutoMovieRecoveryObservedMeshTopology {
   /** Undirected current-mesh edge key to its directed triangle incidences. */
   edges: Map<string, IAutoMovieRecoveryDirectedEdgeIncidence[]>;
 
@@ -48,4 +48,4 @@ export type IAutoMovieRecoveryObservedMeshTopology = {
    * these remain observation evidence.
    */
   normals: Readonly<AutoMovieVector3Tuple>[];
-};
+}

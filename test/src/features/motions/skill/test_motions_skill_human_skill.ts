@@ -1,14 +1,13 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionHumanSkill,
+  IAutoMovieProficiency,
+  IAutoMovieProficiencyContinuous,
+  IAutoMovieProficiencyLevel,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import {
-  HumanSkill
-} from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { TestValidator } from "@nestia/e2e";
-
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
@@ -20,7 +19,8 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 64 * Number.EPSILON * 4;
 
 /** The indexed engine stream supplies unused members of the controlled draws. */
-const STREAM: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("0000000000000000");
+const STREAM: IAutoMovieRandom =
+  AutoMovieEngineRandom.createRandom("0000000000000000");
 
 /** Supply the exact fractions used in each independent distribution oracle. */
 function indexed(samples: readonly number[]): IAutoMovieRandom {
@@ -35,27 +35,30 @@ function indexed(samples: readonly number[]): IAutoMovieRandom {
 }
 
 /**
- * Keep skill axes, distribution terms and replay domains independent.
+ * Check skill overrides and deterministic distribution replay.
  *
  * Scenarios:
  *
- * 1. A named overall level fills absent axes and preserves zero and one overrides.
- *    Overall and axis values outside the admitted interval fail.
- * 2. A quarter proficiency maps to 5/32 of the novice to elite span.
- * 3. Reusing a stream address replays an indexed draw. Changing any address field,
- *    or requesting a series, changes the deterministic stream key.
- * 4. A normal draw at U=1/2 and V=1/2 is -sqrt(log(4)). An ex-Gaussian draw at a
- *    different offset adds the independent log(2) exponential term.
- * 5. With zero normal draw, log-normal timing is the planned mean divided by
- *    sqrt(1 + variance / mean squared). A zero instant draws nothing.
+ * 1. Fill absent axes from the overall level, preserve explicit zero and one, and
+ *    refuse values outside the interval. Compare the prescribed quarter-level
+ *    blend and scatter.
+ * 2. Replay a keyed sample, then change each address field and the series
+ *    selection to obtain distinct stream keys.
+ * 3. Compare fixed-input normal, ex-Gaussian and log-normal values. A zero-time
+ *    scale takes no sample.
+ * 4. Tagged level and continuous records keep their value and axis overrides.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases identify the skill fields, key domains, distribution inputs and zero-time behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification The skill functions use indexed deterministic streams and separate oracles for resolution, mapping and timing.
+ * @evidence contracts/development/testing.md#independent-expectations Literal fixed inputs give the interpolation and the standard normal transform, the independent exponential term and log-normal moment conversion.
  */
 export function test_motions_skill_human_skill(): void {
   const novice: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "novice" },
+    { type: "level", level: "novice" },
     "take",
   );
   const trained: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { level: "trained", axes: { timing: 0, path: 0.25, power: 1 } },
+    { type: "level", level: "trained", axes: { timing: 0, path: 0.25, power: 1 } },
     "take",
   );
   TestValidator.equals("named skill fills each absent axis", trained, {
@@ -76,17 +79,17 @@ export function test_motions_skill_human_skill(): void {
   });
   TestValidator.predicate(
     "both ends of the overall and axis ranges are admitted",
-    HumanSkill.resolve({ p: 1 }, "take").axes.reaction === 1 &&
-      throwsError((): unknown => HumanSkill.resolve({ p: -0.25 }, "take")) &&
-      throwsError((): unknown => HumanSkill.resolve({ p: 1.25 }, "take")) &&
+    HumanSkill.resolve({ type: "continuous", p: 1 }, "take").axes.reaction === 1 &&
+      throwsError((): unknown => HumanSkill.resolve({ type: "continuous", p: -0.25 }, "take")) &&
+      throwsError((): unknown => HumanSkill.resolve({ type: "continuous", p: 1.25 }, "take")) &&
       throwsError(
         (): unknown =>
-          HumanSkill.resolve({ p: 0.5, axes: { timing: 1.25 } }, "take"),
+          HumanSkill.resolve({ type: "continuous", p: 0.5, axes: { timing: 1.25 } }, "take"),
         "timing",
       ) &&
       throwsError(
         (): unknown =>
-          HumanSkill.resolve({ p: 0.5, axes: { path: -0.25 } }, "take"),
+          HumanSkill.resolve({ type: "continuous", p: 0.5, axes: { path: -0.25 } }, "take"),
         "path",
       ),
   );
@@ -96,7 +99,42 @@ export function test_motions_skill_human_skill(): void {
   );
   TestValidator.predicate(
     "scatter scales with distance per second on the path axis",
-    nclose(HumanSkill.scatter(trained, 3, 0.5), 0.0645, ROUNDING),
+    nclose(HumanSkill.prepareScatter(trained)(3, 0.5), 0.0645, ROUNDING),
+  );
+
+  const namedInput: IAutoMovieProficiencyLevel = {
+    type: "level",
+    level: "trained",
+    axes: { timing: 0, path: 0.25, power: 1 },
+  };
+  const continuousInput: IAutoMovieProficiencyContinuous = {
+    type: "continuous",
+    p: 0.25,
+    axes: { timing: 0, power: 1 },
+  };
+  const explicitNamed: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+    namedInput,
+    "take",
+  );
+  const explicitContinuous: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+    continuousInput,
+    "take",
+  );
+  TestValidator.predicate(
+    "tagged modes preserve the level and override precedence",
+    nclose(explicitNamed.p, 2 / 3, ROUNDING) &&
+      nclose(explicitContinuous.p, 0.25, ROUNDING) &&
+      nclose(explicitContinuous.axes.timing, 0, ROUNDING) &&
+      nclose(explicitContinuous.axes.power, 1, ROUNDING) &&
+      HumanSkill.AXES.every(
+        (axis: IAutoMovieProficiency.Axis): boolean =>
+          nclose(explicitNamed.axes[axis], trained.axes[axis], ROUNDING) &&
+          nclose(
+            explicitContinuous.axes[axis],
+            axis === "timing" ? 0 : axis === "power" ? 1 : 0.25,
+            ROUNDING,
+          ),
+      ),
   );
 
   const draw: IAutoMovieRandom = HumanSkill.stream(
@@ -156,18 +194,20 @@ export function test_motions_skill_human_skill(): void {
     ),
   );
 
+  const jitter: (random: IAutoMovieRandom, duration: number) => number =
+    HumanSkill.prepareJitter(novice);
   const variance: number = 0.025 ** 2 + 0.14 ** 2;
   TestValidator.predicate(
     "zero normal draw gives the log-normal median",
     nclose(
-      HumanSkill.jitter(novice, indexed([0.5, 0.25]), 2),
+      jitter(indexed([0.5, 0.25]), 2),
       2 / Math.sqrt(1 + variance / 4),
       ROUNDING,
     ),
   );
   TestValidator.equals(
     "a zero instant draws nothing",
-    HumanSkill.jitter(novice, indexed([]), 0),
+    jitter(indexed([]), 0),
     0,
   );
 }

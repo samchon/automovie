@@ -10,15 +10,17 @@ import type {
  * @param parts The model's parts, in order.
  * @returns A fresh model the caller owns.
  */
-export const geometryPartsModel: (
+export function geometryPartsModel(
   parts: IAutoMovieModelPart[],
-) => IAutoMovieModel = (parts: IAutoMovieModelPart[]): IAutoMovieModel => ({
-  id: "geometry",
-  name: "geometry",
-  origin: "imported",
-  parts,
-  materials: [],
-  skeleton: null,
-  body: null,
-  asset: null,
-});
+): IAutoMovieModel {
+  return {
+    id: "geometry",
+    name: "geometry",
+    origin: "imported",
+    parts,
+    materials: [],
+    skeleton: null,
+    body: null,
+    asset: null,
+  };
+}

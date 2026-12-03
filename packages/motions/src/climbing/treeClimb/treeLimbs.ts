@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -40,6 +43,9 @@ export namespace treeLimbs {
      * Its index from the lowest.
      */
     index: number;
+
+    /** The id of the bar affordance from which this branch was read. */
+    site: string;
 
     /*
      * The axis at the trunk face, world metres.
@@ -120,17 +126,22 @@ export namespace treeLimbs {
         subject,
         `${subject} is no fixed tree with a bole and branches`,
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
-    const place = (item: IAutoMovieAffordance): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
+    function place(item: IAutoMovieAffordance): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, item.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          world.rotation,
+          item.frame.translation,
+        ),
       );
-    const axis = (item: IAutoMovieAffordance): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+    }
+    function axis(item: IAutoMovieAffordance): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.multiply(world.rotation, item.frame.rotation),
         { x: 1, y: 0, z: 0 },
       );
+    }
     const centre: IAutoMovieVector3 = place(bole);
     const branches: IBranch[] = [];
     for (let k: number = 0; ; k++) {
@@ -149,6 +160,7 @@ export namespace treeLimbs {
       const direction: IAutoMovieVector3 = axis(bar);
       branches.push({
         index: k,
+        site: bar.id,
         root: AutoMovieEngineVector3.add(
           place(bar),
           AutoMovieEngineVector3.scale(direction, -bar.length / 2),
@@ -188,7 +200,10 @@ export namespace treeLimbs {
     return AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.add(
         branch.root,
-        AutoMovieEngineVector3.scale(branch.direction, Math.min(branch.length, out)),
+        AutoMovieEngineVector3.scale(
+          branch.direction,
+          Math.min(branch.length, out),
+        ),
       ),
       { x: 0, y: lift * branch.radius, z: 0 },
     );

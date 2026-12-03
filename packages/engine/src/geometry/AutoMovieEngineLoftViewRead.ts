@@ -5,9 +5,8 @@ import type {
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
-
-import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewSection } from "./AutoMovieEngineViewSection";
+import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
 
 /**
  * Original scalar values and qualified physical jets for native view
@@ -392,7 +391,7 @@ function value(
   station: number,
   name: string,
 ): number {
-  const result: IAutoMovieResult<number> = AutoMovieEngineViewOutline.value(
+  const result: IAutoMovieResult<number> = AutoMovieEngineViewOutlineRead.value(
     outline,
     station,
   );
@@ -410,7 +409,7 @@ function jet(
   name: string,
 ): IAutoMovieViewSectionField.IStationJet {
   const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-    AutoMovieEngineViewOutline.at(outline, station);
+    AutoMovieEngineViewOutlineRead.at(outline, station);
   if (!result.success) throw new Error(`${name}: ${result.reason}`);
   const reading: IAutoMovieViewOutline.IReading = result.value;
   if (reading.stationJet === null)

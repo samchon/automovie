@@ -1,10 +1,18 @@
-
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { athletics } from "../../sport/internal/athletics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -42,7 +50,7 @@ export function athleticsCases(
       man.body.profile,
     );
     const name: string = `athletics-set${bodies.length === 1 ? "" : `-${id}`}`;
-    let performance: IAutoMovieMotionHumanPerformance;
+    let performance: IAutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
     try {
@@ -54,10 +62,14 @@ export function athleticsCases(
             body,
             at: { x: 0, y: 0, z: 0 },
             yaw: 0,
-            proficiency: { level: "trained" as const },
+            proficiency: { type: "level", level: "trained" as const },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject("a").act("athletics", {}).node,
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "athletics",
+          template: athletics.template,
+          params: {},
+        }).node,
       });
     } catch (error) {
       out.push(FamilyCaseKit.refused(name, error));
@@ -68,64 +80,64 @@ export function athleticsCases(
     const window: number[] = [];
     for (let t: number = set; t <= gun + 1e-9; t += 1 / 24) window.push(t);
     const mass: IAutoMovieResolveCenterOfMass.IModel =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
-    const knee = (
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+        body.skeleton,
+        body.profile,
+      );
+    const legs: Record<
+      AutoMovieHumanSide,
+      [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone]
+    > = {
+      left: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
+      right: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
+    };
+    function knee(
       side: AutoMovieHumanSide,
       want: number,
       limit: number,
-    ): IMotionCaptureCase.IVerdict =>
-      everydayVerdicts.within(
+    ): IMotionCaptureCase.IVerdict {
+      const included: ReturnType<typeof StanceVerdicts.prepareIncluded> =
+        StanceVerdicts.prepareIncluded(performance, "a", ...legs[side]);
+      return everydayVerdicts.within(
         `${side} knee's included angle off ${want} deg through the set`,
         Math.max(
-          ...window.map((t: number): number =>
-            Math.abs(
-              StanceVerdicts.included(
-                performance,
-                "a",
-                `${side}UpperLeg`,
-                `${side}LowerLeg`,
-                `${side}Foot`,
-                t,
-              ) - want,
-            ),
-          ),
+          ...window.map((t: number): number => Math.abs(included(t) - want)),
         ),
         limit,
         "deg",
       );
+    }
     const palm = { surface: "palm", shape: "flat" } as const;
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
       knee("left", athletics.FRONT, 10),
       knee("right", 117, 11),
     ];
-    for (const side of ["left", "right"] as const)
+    for (const side of ["left", "right"] as const) {
+      const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+        prepareHumanTouchEffectorPoint(body, side, palm);
+      const pad: number = prepareHumanTouchEffectorPad(body, side)(palm);
       verdicts.push(
         TouchVerdicts.within(
           `${side} palm on the floor`,
-          (t: number): number =>
-            Math.abs(
-              AutoMovieMotionHumanTouchEffector.point(
-                body,
-                performance.bones("a", t),
-                side,
-                palm,
-              ).y - AutoMovieMotionHumanTouchEffector.pad(body, side, palm),
-            ),
+          (t: number): number => Math.abs(pointAt(bonesOf(t)).y - pad),
           window,
           0.01,
         ),
       );
+    }
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
     verdicts.push(
       TouchVerdicts.within(
         "centre of mass behind the start line",
         (t: number): number => {
-          const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-            performance.bones("a", t);
-          const centre: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-            mass,
-            bones,
-          );
+          const bones: IAutoMovieResolvedBones = bonesOf(t);
+          const centre: IAutoMovieVector3 = place(bones);
           return Math.abs(
             body.measure.footLength - centre.z - athletics.CENTRE.male,
           );
@@ -136,7 +148,7 @@ export function athleticsCases(
     );
     out.push({
       name,
-      times: TouchVerdicts.times(performance.duration, 0.125, [
+      times: TouchVerdicts.times(performance.end, 0.125, [
         [set, "set"],
         [gun, "gun"],
       ]),

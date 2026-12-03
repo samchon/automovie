@@ -1,6 +1,6 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanEnsemble,
-  IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,73 +20,29 @@ export function manoeuvreCrossings(
   at: number,
 ): void {
   const members: readonly manoeuvreCrossings.IMember[] = ensemble.members;
-  const lengths: number[][] = parts.map(
-    (p: IAutoMovieMotionHumanManoeuvre.IPart): number[] => {
-      const out: number[] = [0];
-      for (let k: number = 1; k < p.via.length; ++k)
-        out.push(
-          out[k - 1]! +
-            Math.hypot(
-              p.via[k]!.x - p.via[k - 1]!.x,
-              p.via[k]!.z - p.via[k - 1]!.z,
-            ),
-        );
-      return out;
-    },
+  // One record per part, in the parts' order: its member, the place it stands
+  // at the word and ends on, and where it is at a time after the word.
+  const walkers: IWalker[] = parts.map(
+    (part: IAutoMovieMotionHumanManoeuvre.IPart, i: number): IWalker =>
+      prepareWalker(part, members[i]!, speeds[i]!, at),
   );
-
-  // Each station's formation, prepared once for every part that keeps it.
-  const stations: Map<
-    IAutoMovieMotionHumanFormation,
-    HumanFormation.IPrepared
-  > = new Map();
-  for (const p of parts)
-    if (p.station !== undefined && !stations.has(p.station.formation))
-      stations.set(
-        p.station.formation,
-        HumanFormation.prepare(p.station.formation),
-      );
-  const where: (i: number, t: number) => IAutoMovieVector3 = (
-    i: number,
-    t: number,
-  ): IAutoMovieVector3 => {
-    const p: IAutoMovieMotionHumanManoeuvre.IPart = parts[i]!;
-    if (p.station !== undefined)
-      return stations.get(p.station.formation)!.slot(p.station.slot, at + t).at;
-    const s: number = Math.max(0, (t - p.delay) * speeds[i]!);
-    const arcs: number[] = lengths[i]!;
-    let k: number = 0;
-    while (k + 2 < p.via.length && arcs[k + 1]! < s) ++k;
-    if (p.via.length === 1) return p.via[0]!;
-    const span: number = arcs[k + 1]! - arcs[k]!;
-    const u: number = span < 1e-12 ? 1 : Math.min(1, (s - arcs[k]!) / span);
-    return {
-      x: p.via[k]!.x + (p.via[k + 1]!.x - p.via[k]!.x) * u,
-      y: 0,
-      z: p.via[k]!.z + (p.via[k + 1]!.z - p.via[k]!.z) * u,
-    };
-  };
   const end: number = Math.max(
     0,
-    ...parts.map(
-      (p: IAutoMovieMotionHumanManoeuvre.IPart, i: number): number =>
-        p.station === undefined
-          ? p.delay + lengths[i]![lengths[i]!.length - 1]! / speeds[i]!
-          : (stations.get(p.station.formation)!.end ?? at) - at,
-    ),
+    ...walkers.map((walker: IWalker): number => walker.end),
   );
-  const n: number = parts.length;
+  const n: number = walkers.length;
   const floor: number[][] = [];
   for (let i: number = 0; i < n; ++i) {
     floor.push([]);
     for (let j: number = 0; j < n; ++j) {
-      const a0: IAutoMovieVector3 = where(i, 0);
-      const b0: IAutoMovieVector3 = where(j, 0);
-      const a1: IAutoMovieVector3 = parts[i]!.via[parts[i]!.via.length - 1]!;
-      const b1: IAutoMovieVector3 = parts[j]!.via[parts[j]!.via.length - 1]!;
+      const a0: IAutoMovieVector3 = walkers[i]!.first;
+      const b0: IAutoMovieVector3 = walkers[j]!.first;
+      const a1: IAutoMovieVector3 = walkers[i]!.last;
+      const b1: IAutoMovieVector3 = walkers[j]!.last;
       floor[i]!.push(
         Math.min(
-          HumanCrowd.half(members[i]!) + HumanCrowd.half(members[j]!),
+          HumanCrowd.half(walkers[i]!.member) +
+            HumanCrowd.half(walkers[j]!.member),
           Math.hypot(a0.x - b0.x, a0.z - b0.z),
           Math.hypot(a1.x - b1.x, a1.z - b1.z),
         ),
@@ -94,9 +50,8 @@ export function manoeuvreCrossings(
     }
   }
   for (let t: number = 0; t <= end + 1e-9; t += HumanCrowd.STEP) {
-    const points: IAutoMovieVector3[] = parts.map(
-      (_: IAutoMovieMotionHumanManoeuvre.IPart, i: number): IAutoMovieVector3 =>
-        where(i, t),
+    const points: IAutoMovieVector3[] = walkers.map(
+      (walker: IWalker): IAutoMovieVector3 => walker.where(t),
     );
     for (let i: number = 0; i < n; ++i)
       for (let j: number = i + 1; j < n; ++j) {
@@ -107,14 +62,121 @@ export function manoeuvreCrossings(
         if (d < floor[i]![j]! - 1e-3)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
-            performer: members[i]!.subject,
+            performer: walkers[i]!.member.subject,
             axis: `${ensemble.input.id}.manoeuvre`,
-            value: members[j]!.subject,
-            reason: `${members[i]!.subject} and ${members[j]!.subject} come ${d.toFixed(3)} m apart ${t.toFixed(3)} s after the word, closer than ${floor[i]![j]!.toFixed(3)} m: their ways cross`,
+            value: walkers[j]!.member.subject,
+            reason: `${walkers[i]!.member.subject} and ${walkers[j]!.member.subject} come ${d.toFixed(3)} m apart ${t.toFixed(3)} s after the word, closer than ${floor[i]![j]!.toFixed(3)} m: their ways cross`,
             fix: "step off in another order, or let the crowd's steering take the crossing (path: steered)",
           });
       }
   }
+}
+
+/*
+ * Prepare a part's way: where it is at a time after the word. A part with a
+ * station is read on the station's formation; otherwise it walks its corners at
+ * its speed from its delay, its arc lengths and the span of each stretch laid
+ * once.
+ * Parameter part: The part.
+ * Parameter member: The part's member.
+ * Parameter speed: The travel's speed, metres per second.
+ * Parameter at: The word's film second.
+ * Returns: The part's walker.
+ */
+function prepareWalker(
+  part: IAutoMovieMotionHumanManoeuvre.IPart,
+  member: manoeuvreCrossings.IMember,
+  speed: number,
+  at: number,
+): IWalker {
+  const last: IAutoMovieVector3 = part.via[part.via.length - 1]!;
+  if (part.station !== undefined) {
+    const prepared: HumanFormation.IPrepared = HumanFormation.prepare(
+      part.station.formation,
+    );
+    const slot: ReturnType<HumanFormation.IPrepared["slot"]> = prepared.slot(
+      part.station.slot,
+    );
+    const where = (t: number): IAutoMovieVector3 => slot(at + t).at;
+    return {
+      member,
+      where,
+      first: where(0),
+      last,
+      end: (prepared.end ?? at) - at,
+    };
+  }
+  const arcs: number[] = [0];
+  for (let k: number = 1; k < part.via.length; ++k)
+    arcs.push(
+      arcs[k - 1]! +
+        Math.hypot(
+          part.via[k]!.x - part.via[k - 1]!.x,
+          part.via[k]!.z - part.via[k - 1]!.z,
+        ),
+    );
+  const stretches: IStretch[] = [];
+  for (let k: number = 0; k + 1 < part.via.length; ++k)
+    stretches.push({
+      start: arcs[k]!,
+      span: arcs[k + 1]! - arcs[k]!,
+      from: part.via[k]!,
+      dx: part.via[k + 1]!.x - part.via[k]!.x,
+      dz: part.via[k + 1]!.z - part.via[k]!.z,
+    });
+  const reached: ReturnType<
+    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    arcs.length,
+    (index: number): number => arcs[index]!,
+  );
+  const where = (t: number): IAutoMovieVector3 => {
+    if (part.via.length === 1) return part.via[0]!;
+    const s: number = Math.max(0, (t - part.delay) * speed);
+    // The last stretch that has started at the arc distance, so a corner
+    // belongs to the stretch it opens; the last stretch for any beyond it.
+    const stretch: IStretch =
+      stretches[
+        Math.min(stretches.length - 1, Math.max(0, reached(s) - 1))
+      ]!;
+    const u: number =
+      stretch.span < 1e-12 ? 1 : Math.min(1, (s - stretch.start) / stretch.span);
+    return {
+      x: stretch.from.x + stretch.dx * u,
+      y: 0,
+      z: stretch.from.z + stretch.dz * u,
+    };
+  };
+  return {
+    member,
+    where,
+    first: where(0),
+    last,
+    end: part.delay + arcs[arcs.length - 1]! / speed,
+  };
+}
+
+/*
+ * A part's way: its member, where it is at a time after the word, the places
+ * it starts and ends on, and the time after the word it ends at.
+ */
+interface IWalker {
+  member: manoeuvreCrossings.IMember;
+  where: (t: number) => IAutoMovieVector3;
+  first: IAutoMovieVector3;
+  last: IAutoMovieVector3;
+  end: number;
+}
+
+/*
+ * One straight stretch of a part's way between two corners.
+ */
+interface IStretch {
+  start: number;
+  span: number;
+  from: IAutoMovieVector3;
+  dx: number;
+  dz: number;
 }
 
 /*

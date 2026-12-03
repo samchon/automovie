@@ -16,7 +16,7 @@ export function stopDropRollTimeline(
   down: number,
 ): stopDropRollTimeline.ITimeline {
   const count: number = Math.round(rolls ?? 4);
-  if (!(count > 0))
+  if (count <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "rolls",
@@ -30,10 +30,10 @@ export function stopDropRollTimeline(
     rolls: count,
     duration,
     events: [
-      { name: "stop", share: 0 },
-      { name: "drop", share: stop / duration },
-      { name: "down", share: (stop + down) / duration },
-      { name: "end", share: 1 },
+      { name: "stop", time: 0 },
+      { name: "drop", time: stop },
+      { name: "down", time: (stop + down) },
+      { name: "end", time: duration },
     ],
   };
 }

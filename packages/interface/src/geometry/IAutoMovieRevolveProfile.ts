@@ -5,10 +5,9 @@ import type { IAutoMovieProfilePoint } from "./IAutoMovieProfilePoint";
  * revolution.
  *
  * Profile x is nonnegative radius and y is height in metres; angular segments
- * count one complete turn. The producer checks at least two finite profile
- * points and a safe-integer segment count of at least three; closure,
- * orientation and self-intersections remain properties of the authored
- * meridian.
+ * count one complete turn. The producer checks at least two profile points and
+ * a safe-integer segment count of at least three; closure, orientation and
+ * self-intersections remain properties of the authored meridian.
  */
 export namespace IAutoMovieRevolveProfile {
   /**
@@ -87,18 +86,18 @@ export namespace IAutoMovieRevolveProfile {
    *
    * A directional finish therefore wants a meridian within a few degrees of the
    * axis, which is a drum, a shaft, a turret barrel. A sloped or domed form
-   * that must carry one is authored as flat faces through
-   * `buildPolyhedron`, whose per-face frame is isometric, or as a flat
-   * cap through `AutoMovieEnginePlanarRegion.extrude`, and a spire built as
-   * facets is how a spire is built anyway. `meshSweep` is not the
-   * escape here that it is for the coordinate-less builders. It measures this
-   * same pair, a tapered loft shears the same way, and it gives up something
-   * this one keeps: the map here is exactly equiareal, while a loft's `v` is
-   * path distance rather than surface distance, so a taper or a bend costs it
-   * texel density on top of the angle. Where the form has to stay a true
-   * surface of revolution, the finish on it stays non-directional.
+   * that must carry one is authored as flat faces through `buildPolyhedron`,
+   * whose per-face frame is isometric, or as a flat cap through
+   * `AutoMovieEnginePlanarRegion.extrude`, and a spire built as facets is how a
+   * spire is built anyway. `meshSweep` is not the escape here that it is for
+   * the coordinate-less builders. It measures this same pair, a tapered loft
+   * shears the same way, and it gives up something this one keeps: the map here
+   * is exactly equiareal, while a loft's `v` is path distance rather than
+   * surface distance, so a taper or a bend costs it texel density on top of the
+   * angle. Where the form has to stay a true surface of revolution, the finish
+   * on it stays non-directional.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed ordered meridian with at least two finite radius/height points
      * in metres; radius x is nonnegative. Authored order sets winding; ends off
@@ -111,5 +110,5 @@ export namespace IAutoMovieRevolveProfile {
      * before allocation. One extra duplicate ring carries the UV seam.
      */
     segments: number;
-  };
+  }
 }

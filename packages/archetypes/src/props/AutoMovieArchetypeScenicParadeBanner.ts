@@ -1,106 +1,104 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 /** Constructs the scenic parade banner archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicParadeBanner {
-/**
- * A wide parade banner carried as one rigid prop by two performers. The pole
- * bases sit at local Y zero and the panel faces +Z. Use leftGrip on the
- * negative-X pole and rightGrip on the positive-X pole as separate carrier
- * sites on the same motion prop. The face site marks the panel center and spans
- * the panel's front, read with model `+Y` up.
- *
- * @param params Fixed set dimensions in metres and kilograms, and an optional
- *   scene-unique id.
- * @param seed Draws any omitted dimensions. Without a seed, use each band's
- *   midpoint.
- * @returns One framed panel with two pole grips and a front surface site.
- * @throws {AutoMovieArchetypeRefusal} When a fixed dimension lies outside its
- *   band.
- */
-export function create(
-  params: AutoMovieArchetypeScenicParadeBanner.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<Affordance, Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<Dimension> =
-    new AutoMovieArchetypeDrawSession(
-      "scenicParadeBanner",
-      UNITS,
-      seed,
-      params,
-    );
-  const {
-    width,
-    panelHeight,
-    depth,
-    poleHeight,
-    poleDiameter,
-    mass,
-  }: Record<Dimension, number> = draw.dimensions(BANDS);
-  const builder: AutoMovieArchetypeBuilder<Affordance, Dimension> =
-    new AutoMovieArchetypeBuilder({
-      material: "wood",
-      id: params.id,
-      name: "scenic parade banner",
-      draw,
-    });
+  /**
+   * A wide parade banner carried as one rigid prop by two performers. The pole
+   * bases sit at local Y zero and the panel faces +Z. Use leftGrip on the
+   * negative-X pole and rightGrip on the positive-X pole as separate carrier
+   * sites on the same motion prop. The face site marks the panel center and spans
+   * the panel's front, read with model `+Y` up.
+   *
+   * @param params Fixed set dimensions in metres and kilograms, and an optional
+   *   scene-unique id.
+   * @param seed Draws any omitted dimensions. Without a seed, use each band's
+   *   midpoint.
+   * @returns One framed panel with two pole grips and a front surface site.
+   * @throws {AutoMovieArchetypeRefusal} When a fixed dimension lies outside its
+   *   band.
+   */
+  export function create(
+    params: AutoMovieArchetypeScenicParadeBanner.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<Affordance, Dimension> {
+    const draw: AutoMovieArchetypeDrawSession<Dimension> =
+      new AutoMovieArchetypeDrawSession(
+        "scenicParadeBanner",
+        UNITS,
+        seed,
+        params,
+      );
+    const {
+      width,
+      panelHeight,
+      depth,
+      poleHeight,
+      poleDiameter,
+      mass,
+    }: Record<Dimension, number> = draw.dimensions(BANDS);
+    const builder: AutoMovieArchetypeBuilder<Affordance, Dimension> =
+      new AutoMovieArchetypeBuilder({
+        material: "wood",
+        id: params.id,
+        name: "scenic parade banner",
+        draw,
+      });
 
-  const panelBottom: number = poleHeight - panelHeight;
-  const panelCenter: number = poleHeight - panelHeight / 2;
-  builder.box(
-    "panel",
-    AutoMovieEngineVector3.create(width, panelHeight, depth),
-    AutoMovieEngineVector3.create(0, panelCenter, 0),
-    { color: "#885149" },
-  );
-  for (const [pole, grip, x] of [
-    ["leftPole", "leftGrip", -width / 2],
-    ["rightPole", "rightGrip", width / 2],
-  ] as const) {
-    builder.rod(
-      pole,
-      poleDiameter / 2,
-      AutoMovieEngineVector3.create(x, 0, 0),
-      AutoMovieEngineVector3.create(x, poleHeight, 0),
+    const panelBottom: number = poleHeight - panelHeight;
+    const panelCenter: number = poleHeight - panelHeight / 2;
+    builder.box(
+      "panel",
+      AutoMovieEngineVector3.create(width, panelHeight, depth),
+      AutoMovieEngineVector3.create(0, panelCenter, 0),
+      { color: "#885149" },
     );
+    for (const [pole, grip, x] of [
+      ["leftPole", "leftGrip", -width / 2],
+      ["rightPole", "rightGrip", width / 2],
+    ] as const) {
+      builder.rod(
+        pole,
+        poleDiameter / 2,
+        AutoMovieEngineVector3.create(x, 0, 0),
+        AutoMovieEngineVector3.create(x, poleHeight, 0),
+      );
+      builder.affordance({
+        id: grip,
+        kind: "handle",
+        frame: AutoMovieArchetypeFrame.facing(
+          AutoMovieEngineVector3.create(x, panelBottom / 2, 0),
+          AutoMovieEngineVector3.create(0, 0, -1),
+          AutoMovieEngineVector3.create(0, 1, 0),
+        ),
+        extent: null,
+        grip: "power",
+        symmetry: "round",
+        aperture: poleDiameter,
+        length: panelBottom,
+      });
+    }
+
     builder.affordance({
-      id: grip,
-      kind: "handle",
+      id: "face",
+      kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, panelBottom / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, panelCenter, depth / 2),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      grip: "power",
-      symmetry: "round",
-      aperture: poleDiameter,
-      length: panelBottom,
+      width,
+      depth: panelHeight,
     });
+    return builder.build(mass);
   }
-
-  builder.affordance({
-    id: "face",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, panelCenter, depth / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    width,
-    depth: panelHeight,
-  });
-  return builder.build(mass);
-}
 
   /*
    * Fixed banner dimensions in metres and prop mass in kilograms, plus an

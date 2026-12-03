@@ -4,9 +4,9 @@ export namespace WorkoutWallSitData {
   /*
    * The torso bones whose exterior can carry wall reaction.
    */
-  export const TORSO: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  export const TORSO: readonly AutoMovieHumanoidBone[] = [
     "hips",
     "spine",
     "chest",
-  ]);
+  ];
 }

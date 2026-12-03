@@ -21,7 +21,7 @@ import { AutoMovieHumanFootBody } from "./AutoMovieHumanFootBody";
 import { AutoMovieHumanFootBodyChain } from "./AutoMovieHumanFootBodyChain";
 import { AutoMovieHumanFootBones } from "./AutoMovieHumanFootBones";
 import { AutoMovieHumanFootCrestForefoot } from "./AutoMovieHumanFootCrestForefoot";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootKnots } from "./AutoMovieHumanFootKnots";
 import { AutoMovieHumanFootMalleolus } from "./AutoMovieHumanFootMalleolus";
 import { AutoMovieHumanFootReflection } from "./AutoMovieHumanFootReflection";
@@ -158,15 +158,13 @@ export namespace AutoMovieHumanFootConstruction {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IFoot {
     const sign: 1 | -1 = side === "left" ? 1 : -1;
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
     const centres: IAutoMovieHumanFootBones.ICentres =
       AutoMovieHumanFootBones.of(d, 1);
     const k: IAutoMovieHumanFootFrame.IFrame = centres.frame;
     const line: IAutoMovieHumanFootWebLine.IWebLine =
       AutoMovieHumanFootWebLine.of({
         frame: k,
-        depth: AutoMovieHumanFootCrestForefoot.depth,
+        depth: AutoMovieHumanFootCrestForefoot.prepareDepth(),
       });
     const guides: IAutoMovieHumanFootBody.IGuides =
       AutoMovieHumanFootKnots.guides(k, line);
@@ -179,29 +177,31 @@ export namespace AutoMovieHumanFootConstruction {
     });
     const web: IAutoMovieHumanFootWebRing.IWebRing =
       AutoMovieHumanFootWebRing.of(k, body);
-    const toes: IAutoMovieHumanFootToeSpan.IToe[] = prior.toes.map(
-      (
-        _: IAutoMovieHumanFootPrior.IToe,
-        i: number,
-      ): IAutoMovieHumanFootToeSpan.IToe =>
-        AutoMovieHumanFootToeSpan.of({
-          frame: k,
-          lines: centres.lines,
-          index: i,
-        }),
-    );
+    const toes: IAutoMovieHumanFootToeSpan.IToe[] =
+      AutoMovieHumanFootPrior.PRIOR.toes.map(
+        (
+          _: IAutoMovieHumanFootPrior.IToe,
+          i: number,
+        ): IAutoMovieHumanFootToeSpan.IToe =>
+          AutoMovieHumanFootToeSpan.of({
+            frame: k,
+            lines: centres.lines,
+            index: i,
+          }),
+      );
     function name(n: string): string {
       return n.replace("{side}", side);
     }
-    const splits: IAutoMovieHumanBranchSplit[] = prior.toes.map(
-      (
-        t: IAutoMovieHumanFootPrior.IToe,
-        i: number,
-      ): IAutoMovieHumanBranchSplit => ({
-        child: name(t.name),
-        arcs: AutoMovieHumanFootReflection.arcs(web.arcs[i]!, sign),
-      }),
-    );
+    const splits: IAutoMovieHumanBranchSplit[] =
+      AutoMovieHumanFootPrior.PRIOR.toes.map(
+        (
+          t: IAutoMovieHumanFootPrior.IToe,
+          i: number,
+        ): IAutoMovieHumanBranchSplit => ({
+          child: name(t.name),
+          arcs: AutoMovieHumanFootReflection.arcs(web.arcs[i]!, sign),
+        }),
+      );
     return {
       chains: [
         AutoMovieHumanFootBodyChain.of(body, name("foot.{side}"), sign, [
@@ -217,7 +217,7 @@ export namespace AutoMovieHumanFootConstruction {
         {
           parent: name("leg.{side}"),
           direction: "down",
-          splits: [{ child: name("foot.{side}"), arcs: [[0, G.TWO_PI]] }],
+          splits: [{ child: name("foot.{side}"), arcs: [[0, AutoMovieHumanFootGeometry.TWO_PI]] }],
         },
         {
           parent: name("foot.{side}"),
@@ -231,7 +231,7 @@ export namespace AutoMovieHumanFootConstruction {
           chain: name(t.name),
           end: "bottom",
           critical: true,
-          point: G.sided(t.pole, sign),
+          point: AutoMovieHumanFootGeometry.sided(t.pole, sign),
         }),
       ),
       nails: toes.map(

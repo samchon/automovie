@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanCarryPlaceResultValue } from "./IAutoMovieMotionHumanCarryPlaceResultValue";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -79,11 +80,6 @@ export namespace IAutoMovieMotionHumanCarry {
    * undefined for a free hand.
    */
   export type IPlaceResult =
-    | {
-        /** Carrying contact point in world metres. */
-        point: IAutoMovieVector3;
-        /** Outward normal of the contacted surface in world coordinates. */
-        normal: IAutoMovieVector3;
-      }
+    | IAutoMovieMotionHumanCarryPlaceResultValue
     | undefined;
 }

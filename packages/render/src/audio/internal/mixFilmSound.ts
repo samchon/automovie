@@ -1,5 +1,10 @@
-import { AutoMovieEngineRandom, AutoMovieEngineSound, AutoMovieEngineCanonicalJson, AutoMovieEngineRenderTarget, AutoMovieEnginePicture } from "@automovie/engine";
-
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEnginePicture,
+  AutoMovieEngineRandom,
+  AutoMovieEngineRenderTarget,
+  AutoMovieEngineSound,
+} from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
 import type {
   IAutoMovieFilmSound,
@@ -42,20 +47,17 @@ export async function mixFilmSound(
     "cue",
     sound.cues.map((cue: IAutoMovieFilmSound.ICue): string => cue.id),
   );
-  const read: (path: string) => Promise<Uint8Array> = async (
-    path: string,
-  ): Promise<Uint8Array> => {
+  async function read(path: string): Promise<Uint8Array> {
     try {
       return await props.read(path);
     } catch (cause) {
       throw new Error(`Film sound cannot read "${path}".`, { cause });
     }
-  };
+  }
 
   // Lines: admitted against their receipts, decoded at the mix rate and
   // placed over their speech spans.
-  const lines: IAutoMovieMixFilmSound.ILine[] =
-    await admitFilmDialogue(props);
+  const lines: IAutoMovieMixFilmSound.ILine[] = await admitFilmDialogue(props);
 
   // Cues: each distinct asset read and decoded once, and digested for the
   // plan's identity.
@@ -64,7 +66,8 @@ export async function mixFilmSound(
   for (const cue of sound.cues) {
     if (assets.has(cue.asset)) continue;
     const bytes: Uint8Array = await read(cue.asset);
-    assetDigests[cue.asset] = AutoMovieEnginePicture.digestAutoMovieBytes(bytes);
+    assetDigests[cue.asset] =
+      AutoMovieEnginePicture.digestAutoMovieBytes(bytes);
     assets.set(
       cue.asset,
       AutoMovieIngestAudio.decodeAsset({
@@ -115,9 +118,9 @@ export async function mixFilmSound(
       ): IAutoMovieProductionSoundPlan["cues"][number] => ({
         ...cue,
         seed: Number.parseInt(
-          AutoMovieEngineRandom.hashFnv1a64(AutoMovieEnginePicture.utf8Bytes(`${fingerprint}|cue|${cue.id}`)).slice(
-            8,
-          ),
+          AutoMovieEngineRandom.hashFnv1a64(
+            AutoMovieEnginePicture.utf8Bytes(`${fingerprint}|cue|${cue.id}`),
+          ).slice(8),
           16,
         ),
       }),
@@ -138,22 +141,23 @@ export async function mixFilmSound(
 
   // The mix levels each line to the dialogue target; the master stage then
   // meets the integrated target under the true-peak ceiling.
-  const rendered: IAutoMovieRenderedProductionSound = AutoMovieEngineSound.masterProductionSound({
-    plan,
-    rendered: AutoMovieEngineSound.renderProductionSound({
+  const rendered: IAutoMovieRenderedProductionSound =
+    AutoMovieEngineSound.masterProductionSound({
       plan,
-      dialogue: new Map(
-        lines.map(
-          (entry: IAutoMovieMixFilmSound.ILine): [string, Float32Array] => [
-            entry.receipt.line,
-            entry.samples,
-          ],
+      rendered: AutoMovieEngineSound.renderProductionSound({
+        plan,
+        dialogue: new Map(
+          lines.map(
+            (entry: IAutoMovieMixFilmSound.ILine): [string, Float32Array] => [
+              entry.receipt.line,
+              entry.samples,
+            ],
+          ),
         ),
-      ),
-      assets,
-      ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
-    }),
-  });
+        assets,
+        ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
+      }),
+    });
   const frames: number = rendered.pcm.length / 2;
   const left: Float32Array = new Float32Array(frames);
   const right: Float32Array = new Float32Array(frames);
@@ -180,14 +184,11 @@ const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 /*
  * Refuse an id that repeats, because the report and ducking key on it.
  */
-const assertUnique: (kind: string, ids: readonly string[]) => void = (
-  kind: string,
-  ids: readonly string[],
-): void => {
+function assertUnique(kind: string, ids: readonly string[]): void {
   const seen: Set<string> = new Set();
   for (const id of ids) {
     if (seen.has(id))
       throw new Error(`Film sound declares ${kind} id "${id}" more than once.`);
     seen.add(id);
   }
-};
+}

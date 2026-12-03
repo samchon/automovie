@@ -1,4 +1,4 @@
-import type { AuthoredLayer } from "../AuthoredLayer";
+import type { AuthoredLayer } from "./AuthoredLayer";
 
 /*
  * Every authored layer, canon first and then in pipeline order.

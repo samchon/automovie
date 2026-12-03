@@ -83,7 +83,7 @@ function frontierOf(
   anchor: THREE.Object3D,
 ): ReadonlyMap<string, readonly THREE.Object3D[]> {
   const groups: Map<string, THREE.Object3D[]> = new Map();
-  const visit = (parent: THREE.Object3D): void => {
+  function visit(parent: THREE.Object3D): void {
     for (const child of parent.children)
       if (child.name === "") visit(child);
       else {
@@ -91,7 +91,7 @@ function frontierOf(
         if (group === undefined) groups.set(child.name, [child]);
         else group.push(child);
       }
-  };
+  }
   visit(anchor);
   return groups;
 }

@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -17,18 +20,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { courseArmAtPace } from "../../compose/internal/courseArmAtPace";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
+import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareDanceBeats } from "../../exercise/internal/prepareDanceBeats";
 import { writeWith } from "../../handling/internal/writeWith";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
 import { conductTip } from "./conductTip";
-import { ConductData } from "./ConductData";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Beat time with a held baton. Register as `conduct`.
@@ -44,7 +50,7 @@ import { ConductData } from "./ConductData";
  * beat clock (`prepareDanceBeats`): at `bpm`, or on a cue track's beats when
  * locked. The hand comes in over the lead before the first beat and returns
  * over one beat after the last. A beat is a delivered stroke, so the arm is
- * coursed at its goal's own peak speed (`courseArmAtPace`), not a reach's pace.
+ * traced at its goal's own peak speed (`trajectoryArmAtPace`), not a reach's pace.
  * Events: `strokeStart` at the first ictus and `strokeEnd` at the last.
  */
 export const conduct: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanConduct.IParams> =
@@ -87,7 +93,7 @@ function plan(
   );
   const frame: IAutoMovieRigidTransform = context
     .prop(p.baton)
-    .frame(context.entry.seconds);
+    .frame(context.entry.time);
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     AutoMovieEngineQuaternion.multiply(
       frame.rotation,
@@ -95,10 +101,13 @@ function plan(
     ),
   );
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(context.body, side, "grip").point,
-    motionHumanHeld.point(held, "tip").point,
+    HumanHand.prepareOffset(context.body, side, "grip")().point,
+    prepareHumanHeldPoint(held)("tip").point,
   );
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, contact);
+  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    contact,
+  );
 
   // The figure's centre a forearm ahead of the chest, on the baton's side.
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -114,87 +123,100 @@ function plan(
   writeWith.reach(context, side, [...ictus, top], lever);
   const first: number = beats.at(1);
   const last: number = beats.at(beats.count);
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
+  const clock: IAutoMovieMotionClock = motionClockPhrase({
     prepare: first,
     attack: last - first,
     retract: beats.period,
   });
-  const tip: (seconds: number) => IAutoMovieVector3 = conductTip(
+  const tip: (t: number) => IAutoMovieVector3 = conductTip(
     ictus,
     top,
     beats,
     ConductData.REBOUND * conductFigure.HALF,
+    p.lock?.mode === "exact",
   );
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    posture,
     side,
-  );
-  const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
+  )(posture);
+  const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    held,
+    clock.end,
   );
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
-    context,
-    clock.duration,
-  );
-  const composed: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: {
-        ...base,
-        posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-          const at: IAutoMovieMotionHumanPosture = base.posture(seconds);
-          return { ...at, joints: { ...at.joints, ...kept.fingers } };
-        },
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: {
+      ...base,
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const at: IAutoMovieMotionHumanPosture = base.posture(t);
+        return { ...at, joints: { ...at.joints, ...kept.fingers } };
       },
-      clock,
-      primitives: [],
-      contact: "strokeStart",
-    });
+    },
+    clock,
+    primitives: [],
+    contact: "strokeStart",
+  });
   // The baton hand's goal at each second: the wrist that puts the tip on
-  // the figure. A beat is a delivered stroke, so the arm is coursed at the
-  // goal's own peak speed (`courseArmAtPace`), not a reach's pace.
+  // the figure. A beat is a delivered stroke, so the arm is traced at the
+  // goal's own peak speed (`trajectoryArmAtPace`), not a reach's pace.
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const goals: IAutoMovieMotionHumanActionPlan = {
-    ...composed,
-    posture: (
-      seconds: number,
-      ...rest: PostureRest
-    ): IAutoMovieMotionHumanPosture => {
-      const at: IAutoMovieMotionHumanPosture = composed.posture(
-        seconds,
-        ...rest,
-      );
+  function prepareGoal(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const at: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
       const goal: IAutoMovieHumanLimbGoal = {
-        point: AutoMovieEngineVector3.subtract(tip(seconds), lever),
+        point: AutoMovieEngineVector3.subtract(tip(t), lever),
         rotation,
         contact,
         bend,
       };
       return { ...at, limbs: { ...at.limbs, [limb]: goal } };
-    },
-  };
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmAtPace(
+    };
+  }
+  function addGoal(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plain } = source;
+    return {
+      ...plain,
+      posture: prepareGoal(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              prepareGoal(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => addGoal(prepare.call(source)) }),
+    };
+  }
+  const goals: IAutoMovieMotionHumanActionPlan = addGoal(composed);
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmAtPace(
     context,
     goals,
     side,
-    { start: 0, ready: first * ConductData.PREP, relax: last, end: clock.duration },
+    {
+      start: 0,
+      ready: first * ConductData.PREP,
+      relax: last,
+      end: clock.end,
+    },
   );
-  return {
-    ...coursed,
-    hands: [side],
-    contacts: [...coursed.contacts, motionHumanHeld.grip(held)],
-    holds: [...(coursed.holds ?? []), { ...kept, from: 1 }],
-  };
+  function placeHold(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, ...plain } = source;
+    return {
+      ...plain,
+      hands: [side],
+      contacts: [...source.contacts, humanHeldGrip(held)],
+      holds: [...(source.holds ?? []), { ...kept, start: 1 }],
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => placeHold(prepare.call(source)) }),
+    };
+  }
+  return placeHold(traced);
 }
-
-/*
- * The posture reader's arguments after the second.
- */
-type PostureRest =
-  Parameters<IAutoMovieMotionHumanActionPlan["posture"]> extends [
-    number,
-    ...infer R,
-  ]
-    ? R
-    : never;

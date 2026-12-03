@@ -1,5 +1,6 @@
+import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
+
 import { createDualQuaternionSkinningShaderPatch } from "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
-import type { IAutoMoviePreparePhysicalGeometry as Geometry } from "@automovie/interface";
 
 export namespace ReadAutoMovieDisplayedBoxData {
   /*
@@ -16,5 +17,5 @@ export namespace ReadAutoMovieDisplayedBoxData {
   export const IDENTITY = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
-  } satisfies Geometry.ICollider["pose"];
+  } satisfies IAutoMoviePreparePhysicalGeometry.ICollider["pose"];
 }

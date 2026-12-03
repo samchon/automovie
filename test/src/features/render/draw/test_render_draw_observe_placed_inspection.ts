@@ -23,6 +23,10 @@ const ASPECT_TOLERANCE: number = 16 * Number.EPSILON;
  *    film placement refreshes world matrices and is omitted for a shot seek.
  * 3. Another film second, another frame, or a frame on an off-grid sample is
  *    refused. A subject without a producer has no observation.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Uses the placed sample's camera and exact output index, refreshes native matrices and refuses inconsistent clocks.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls placed observation at a delivered sample, off-grid and end samples, a shot seek, mismatched packets and absent observation support.
+ * @evidence contracts/development/testing.md#independent-expectations At four fps a half-second is output frame 2. Off-grid and end samples lack an index, and independent camera and matrix fixtures identify the projection and placement owner.
  */
 export function test_render_draw_observe_placed_inspection(): void {
   const scene: Scene = new Scene();
@@ -33,7 +37,7 @@ export function test_render_draw_observe_placed_inspection(): void {
   const samples: IAutoMovieRenderDrawScene.IPlacedSample[] = [];
   const sourceClock: IAutoMovieInspectionDiagnostics.IShotTime = {
     path: "shot:hold",
-    seconds: 0.125,
+    time: 0.125,
   };
   const base: IAutoMovieRenderDrawScene = {
     scene,
@@ -64,11 +68,11 @@ export function test_render_draw_observe_placed_inspection(): void {
             nclose(camera.matrixWorld.elements[12]!, 1, EXACT_TOLERANCE) &&
             nclose(subjectRoot.matrixWorld.elements[12]!, 2, EXACT_TOLERANCE),
         );
-        sample.place(sample.time.filmSeconds);
+        sample.place(sample.time.filmTime);
       }
       return {
         scope: "set/hold",
-        time: { filmSeconds: sample.time.filmSeconds, shot: sourceClock },
+        time: { filmTime: sample.time.filmTime, shot: sourceClock },
         findings: [],
         coverage: [],
       };
@@ -97,8 +101,8 @@ export function test_render_draw_observe_placed_inspection(): void {
       sample.time.outputFrame === 2 &&
       exact.time.outputFrame === 2 &&
       exact.time.shot?.path === sourceClock.path &&
-      nclose(exact.time.shot.seconds, 0.125, EXACT_TOLERANCE) &&
-      nclose(exact.time.filmSeconds, 0.5, EXACT_TOLERANCE) &&
+      nclose(exact.time.shot.time, 0.125, EXACT_TOLERANCE) &&
+      nclose(exact.time.filmTime, 0.5, EXACT_TOLERANCE) &&
       placements.length === 2 &&
       nclose(placements[0]!, 0.25, EXACT_TOLERANCE) &&
       nclose(placements[1]!, 0.5, EXACT_TOLERANCE),
@@ -130,9 +134,9 @@ export function test_render_draw_observe_placed_inspection(): void {
     seconds: number;
     time: IAutoMovieInspectionDiagnostics.ITime;
   }[] = [
-    { seconds: 0.5, time: { filmSeconds: 0.25 } },
-    { seconds: 0.5, time: { filmSeconds: 0.5, outputFrame: 1 } },
-    { seconds: 0.375, time: { filmSeconds: 0.375, outputFrame: 2 } },
+    { seconds: 0.5, time: { filmTime: 0.25 } },
+    { seconds: 0.5, time: { filmTime: 0.5, outputFrame: 1 } },
+    { seconds: 0.375, time: { filmTime: 0.375, outputFrame: 2 } },
   ];
   for (const { seconds, time } of invalid)
     TestValidator.predicate(

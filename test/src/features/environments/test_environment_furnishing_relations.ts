@@ -6,12 +6,10 @@ import {
   AutoMovieArchetypeTable,
 } from "@automovie/archetypes";
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import {
-  AutoMovieArchetypeEnvironmentFurnishing
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { AutoMovieEngineFilm, AutoMovieEngineQuaternion, AutoMovieEngineTransform } from "@automovie/engine";
+  AutoMovieEngineFraming,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieEnvironment,
@@ -25,6 +23,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
 import {
   namedFacts,
   nclose,
@@ -70,25 +70,17 @@ interface IBox {
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds rooms through the public `createFurnishedRoom` in `createEnvironment` and reads the staged frames, which catches a wall face off the wall, a run or heading in the wrong direction, an `after` or `facing` that ignores the measured box, a hung piece dropped to the floor, a clearance not reserved and a refusal without its role.
  * @evidence contracts/development/testing.md#independent-expectations Every expected face, gap and height is computed from the room dimensions, the authored offsets and the producers' own rest boxes measured through the engine's `computeModelRestExtent` and turned by the staged rotation; the headings and run directions are the issue's table.
- * @evidence contracts/development/testing.md#distinguishing-cases Pairs a two-place and a three-place sofa, an accepted and a refused chest gap on either side of the 0.76 m clearance, all four walls and four distinct refusals; `test_environment_furnishing` keeps the cafe and gym cases.
- * @evidence contracts/development/testing.md#execution-ownership A CPU-only feature scenario over in-memory rooms; it starts no renderer or host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists its seven scenarios with the input and expected behavior of each.
+ * @evidence contracts/development/common.md#meaningful-documentation Checks staged facing, wall runs, hanging height and measured `after` gaps over four walls. Exercises two sofa sizes, accepted and refused chest clearances, and missing or incompatible references.
  */
 export function test_environment_furnishing_relations(): void {
-  const build: (
+  function build(
     room: { width: number; depth: number },
     pieces: Readonly<Record<string, IAutoMovieFurnishingPiece>>,
     keepClear?: Readonly<
       Record<string, { x: number; z: number; width: number; depth: number }>
     >,
-  ) => IAutoMovieEnvironment = (
-    room: { width: number; depth: number },
-    pieces: Readonly<Record<string, IAutoMovieFurnishingPiece>>,
-    keepClear?: Readonly<
-      Record<string, { x: number; z: number; width: number; depth: number }>
-    >,
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({
+  ): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
       id: "home",
       seed: 7,
       items: {
@@ -101,42 +93,35 @@ export function test_environment_furnishing_relations(): void {
         },
       },
     });
+  }
 
   // A role's world box from its staged frame and its model's rest box.
-  const box: (
+  function box(
     environment: IAutoMovieEnvironment,
     role: string,
     model: IAutoMovieModel,
-  ) => IBox = (
-    environment: IAutoMovieEnvironment,
-    role: string,
-    model: IAutoMovieModel,
-  ): IBox => {
+  ): IBox {
     const frame: IAutoMovieTransform = environment.anchors[`room/${role}`]!;
     const rest: IAutoMoviePropBox =
-      AutoMovieEngineFilm.computeModelRestExtent(model)!;
+      AutoMovieEngineFraming.computeModelRestExtent(model)!;
     const corners: IAutoMovieVector3[] = [];
     for (const x of [rest.min.x, rest.max.x])
       for (const y of [rest.min.y, rest.max.y])
         for (const z of [rest.min.z, rest.max.z]) {
-          const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            frame.rotation,
-            { x, y, z },
-          );
+          const turned: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x, y, z });
           corners.push({
             x: frame.translation.x + turned.x,
             y: frame.translation.y + turned.y,
             z: frame.translation.z + turned.z,
           });
         }
-    const pick: (
+    function pick(
       axis: "x" | "y" | "z",
       reduce: (...values: number[]) => number,
-    ) => number = (
-      axis: "x" | "y" | "z",
-      reduce: (...values: number[]) => number,
-    ): number =>
-      reduce(...corners.map((p: IAutoMovieVector3): number => p[axis]));
+    ): number {
+      return reduce(...corners.map((p: IAutoMovieVector3): number => p[axis]));
+    }
     return {
       min: {
         x: pick("x", Math.min),
@@ -149,19 +134,20 @@ export function test_environment_furnishing_relations(): void {
         z: pick("z", Math.max),
       },
     };
-  };
-  const forward: (
+  }
+  function forward(
     environment: IAutoMovieEnvironment,
     role: string,
-  ) => IAutoMovieVector3 = (
-    environment: IAutoMovieEnvironment,
-    role: string,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(environment.anchors[`room/${role}`]!.rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+  ): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
+      environment.anchors[`room/${role}`]!.rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
+  }
 
   // Scenarios 1 and 2: a sofa, a chest after it and a coffee table facing it.
   const chest: IAutoMovieModel = AutoMovieArchetypeDrawerUnit.create(
@@ -172,10 +158,8 @@ export function test_environment_furnishing_relations(): void {
     { kind: "coffee" },
     1016,
   );
-  const lounge: (sofa: IAutoMovieModel) => IAutoMovieEnvironment = (
-    sofa: IAutoMovieModel,
-  ): IAutoMovieEnvironment =>
-    build(
+  function lounge(sofa: IAutoMovieModel): IAutoMovieEnvironment {
+    return build(
       { width: 4.0, depth: 3.2 },
       {
         sofa: { model: sofa, place: { kind: "wall", wall: "-z", offset: 0.4 } },
@@ -189,6 +173,7 @@ export function test_environment_furnishing_relations(): void {
         },
       },
     );
+  }
   const sofaA: IAutoMovieModel = AutoMovieArchetypeSeat.create(
     { kind: "sofa" },
     1017,
@@ -197,13 +182,11 @@ export function test_environment_furnishing_relations(): void {
     { kind: "sofa", places: 3 },
     1018,
   );
-  const widthOf: (model: IAutoMovieModel) => number = (
-    model: IAutoMovieModel,
-  ): number => {
+  function widthOf(model: IAutoMovieModel): number {
     const rest: IAutoMoviePropBox =
-      AutoMovieEngineFilm.computeModelRestExtent(model)!;
+      AutoMovieEngineFraming.computeModelRestExtent(model)!;
     return rest.max.x - rest.min.x;
-  };
+  }
   const first: IAutoMovieEnvironment = lounge(sofaA);
   const second: IAutoMovieEnvironment = lounge(sofaB);
   const sofa1: IBox = box(first, "sofa", sofaA);
@@ -256,7 +239,7 @@ export function test_environment_furnishing_relations(): void {
     1019,
   );
   const mirrorRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(mirror)!;
+    AutoMovieEngineFraming.computeModelRestExtent(mirror)!;
   const hungPieces: Readonly<Record<string, IAutoMovieFurnishingPiece>> = {
     sofa: { model: sofaA, place: { kind: "wall", wall: "-z", offset: 0.4 } },
     mirror: { model: mirror, place: { kind: "wall", wall: "+x", offset: 1.0 } },
@@ -283,10 +266,8 @@ export function test_environment_furnishing_relations(): void {
     { kind: "single" },
     1020,
   );
-  const bedroom: (gap: number) => IAutoMovieEnvironment = (
-    gap: number,
-  ): IAutoMovieEnvironment =>
-    build(
+  function bedroom(gap: number): IAutoMovieEnvironment {
+    return build(
       { width: 4.0, depth: 3.2 },
       {
         bed: {
@@ -303,8 +284,9 @@ export function test_environment_furnishing_relations(): void {
         },
       },
     );
+  }
   const sofaRest: IAutoMoviePropBox =
-    AutoMovieEngineFilm.computeModelRestExtent(sofaA)!;
+    AutoMovieEngineFraming.computeModelRestExtent(sofaA)!;
 
   const facts: Record<string, boolean> = namedFacts([
     [
@@ -390,10 +372,11 @@ export function test_environment_furnishing_relations(): void {
       (): boolean => {
         const mounts: readonly IAutoMovieWallMount[] =
           contribution.mounts ?? [];
-        const of: (node: string) => IAutoMovieWallMount | undefined = (
-          node: string,
-        ): IAutoMovieWallMount | undefined =>
-          mounts.find((m: IAutoMovieWallMount): boolean => m.node === node);
+        function of(node: string): IAutoMovieWallMount | undefined {
+          return mounts.find(
+            (m: IAutoMovieWallMount): boolean => m.node === node,
+          );
+        }
         const mirrorMount: IAutoMovieWallMount | undefined =
           of("home/room/mirror");
         return (

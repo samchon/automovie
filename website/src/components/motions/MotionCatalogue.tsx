@@ -49,35 +49,34 @@ export function MotionCatalogue(props: {
     setQuery(new URLSearchParams(window.location.search).get("q") ?? "");
   }, [props.index]);
 
-  const change: (value: string) => void = (value: string): void => {
+  function change(value: string): void {
     setQuery(value);
     window.history.replaceState(
       window.history.state,
       "",
       `${window.location.pathname}${value === "" ? "" : `?q=${encodeURIComponent(value)}`}${window.location.hash}`,
     );
-  };
+  }
   const words: string[] = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches: (
+  function matches(
     entry: MotionIndex.IEntry,
     family: MotionIndex.IFamily,
-  ) => boolean = (
-    entry: MotionIndex.IEntry,
-    family: MotionIndex.IFamily,
-  ): boolean =>
-    words.every(
+  ): boolean {
+    return words.every(
       (w: string): boolean =>
         entry.name.toLowerCase().includes(w) ||
         family.label.toLowerCase().includes(w),
     );
+  }
 
   // A family's motions the search keeps.
-  const kept: (family: MotionIndex.IFamily) => MotionIndex.IEntry[] = (
+  function kept(
     family: MotionIndex.IFamily,
-  ): MotionIndex.IEntry[] =>
-    family.motions.filter((m: MotionIndex.IEntry): boolean =>
+  ): MotionIndex.IEntry[] {
+    return family.motions.filter((m: MotionIndex.IEntry): boolean =>
       matches(m, family),
     );
+  }
   const shown: number = props.index.categories.reduce(
     (sum: number, c: MotionIndex.ICategory): number =>
       sum +

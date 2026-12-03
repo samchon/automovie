@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieForgedProp,
@@ -32,7 +32,7 @@ function refuses(
 ): boolean {
   const spec: IAutoMoviePropSpec = createImportedPropSpec();
   mutate(spec);
-  const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+  const result: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
   return (
     result.success === false &&
     result.violations.some(
@@ -51,7 +51,7 @@ function refuses(
 function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
   const spec: IAutoMoviePropSpec = createImportedPropSpec();
   mutate(spec);
-  return AutoMovieEngineFilm.forgeProp(spec).success;
+  return AutoMovieEngineProp.forgeProp(spec).success;
 }
 
 /**
@@ -93,9 +93,15 @@ function tolerated(mutate: (spec: IAutoMoviePropSpec) => void): boolean {
  *    `validateModel` still judges the deterministic proxy it left behind, and
  *    the door's own hinge articulation both rides on it and is still gated on
  *    it, so the reference buys the pixels and not an exemption.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify registered prop media, original generated behavior and errors for appearance, byte ledger, LOD closure and underlying prop geometry.
+ * @evidence contracts/development/testing.md#behavioral-verification The test forges genuine prepared imported and generated specs and checks the accepted join and the exact reported paths on changed media records. It also varies the body, model and articulation beneath a valid appearance.
+ * @evidence contracts/development/testing.md#independent-expectations The registered chair's rigid profile and sealed paths/digests establish its byte and level identity. Empty or repeated paths and invalid digest syntax break independent prerequisites. Imported bytes change only appearance, so the same generated-prop authorship and physical proxy requirements still determine ordinary model and joint results.
  */
 export function test_engine_film_prop_imported_appearance(): void {
-  const forged: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(createImportedPropSpec());
+  const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
+    createImportedPropSpec(),
+  );
   TestValidator.predicate(
     "an imported chair forges",
     forged.success === true &&
@@ -113,14 +119,16 @@ export function test_engine_film_prop_imported_appearance(): void {
     namedFacts([
       [
         "generatedDoorStillForges",
-        (): boolean => AutoMovieEngineFilm.forgeProp(createDoorPropSpec()).success,
+        (): boolean =>
+          AutoMovieEngineProp.forgeProp(createDoorPropSpec()).success,
       ],
       [
         "importedWithoutReferenceIsRefusedVerbatim",
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           delete spec.modelRef;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.some(
@@ -137,7 +145,8 @@ export function test_engine_film_prop_imported_appearance(): void {
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.modelRef = null;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.some(
@@ -153,7 +162,8 @@ export function test_engine_film_prop_imported_appearance(): void {
         "aGeneratedPropNamingNoReferenceIsNotJudgedAsImported",
         (): boolean => {
           const spec: IAutoMoviePropSpec = createDoorPropSpec();
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineProp.forgeProp(spec);
           return result.success === true && (spec.modelRef ?? null) === null;
         },
       ],
@@ -202,7 +212,8 @@ export function test_engine_film_prop_imported_appearance(): void {
         (): boolean => {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           delete spec.model.imported;
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(
@@ -293,7 +304,8 @@ export function test_engine_film_prop_imported_appearance(): void {
           const spec: IAutoMoviePropSpec = createImportedPropSpec();
           spec.model.imported!.assets[0]!.path = "";
           spec.model.imported!.assets[1]!.path = "";
-          const result: IAutoMovieForgedProp = AutoMovieEngineFilm.forgeProp(spec);
+          const result: IAutoMovieForgedProp =
+            AutoMovieEngineProp.forgeProp(spec);
           return (
             result.success === false &&
             result.violations.every(
@@ -387,7 +399,7 @@ export function test_engine_film_prop_imported_appearance(): void {
                 shape: { type: "box", width: 0, height: 0.9, depth: 0.5 },
               }),
             "$input.model.parts[0].geometry.shape.width",
-            "must be a finite number > 0",
+            "must be > 0",
           ),
       ],
       [

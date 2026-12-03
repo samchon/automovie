@@ -1,31 +1,24 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
 export namespace AutoMovieArchetypeGolfClubData {
   /*
-   * A band in metres.
-   */
-  export const m = (
-    minimum: number,
-    maximum: number,
-    source: string,
-    provisional: boolean = false,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.metres(minimum, maximum, source, provisional);
-
-  /*
    * A mass band.
    */
-  export const kg = (
+  export function kg(
     minimum: number,
     maximum: number,
     source: string,
     provisional: boolean = false,
-  ): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.of("kg", minimum, maximum, source, provisional);
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.of(
+      "kg",
+      minimum,
+      maximum,
+      source,
+      provisional,
+    );
+  }
 
   /*
    * The R&A Rules of Equipment, Part 2.
@@ -42,7 +35,7 @@ export namespace AutoMovieArchetypeGolfClubData {
   /*
    * The grip's band, every club alike: under the rule's limit, its size unread.
    */
-  export const GRIP: IAutoMovieArchetypeBand = m(
+  export const GRIP: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
     0.02,
     0.024,
     `${RANDA}, 2.3b(iii): the grip at most 1.75 in across; the band inside it ${UNREAD}`,

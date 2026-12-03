@@ -15,7 +15,7 @@ export namespace IAutoMoviePlanSurfaceRigPatches {
    * normals and axial derivatives use the same geometric field as their loop
    * positions, before control pins.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed surface-network patch declarations. Planning preserves input
      * vertex registration and cell reach semantics for the selected tier.
@@ -62,5 +62,5 @@ export namespace IAutoMoviePlanSurfaceRigPatches {
       edges: IAutoMovieSurfaceNetwork.IEdge[],
       what: string,
     ) => IAutoMovieSurfaceSample[];
-  };
+  }
 }

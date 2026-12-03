@@ -1,6 +1,8 @@
-import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../IAutoMovieViewerInspectorScene";
+import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 
 /*
  * Report confirmed problems when first seen and summarize observed multi-sample
@@ -35,26 +37,23 @@ export class AutoMovieInspectorDiagnosticLog {
    * playhead state it was painted at.
    */
   public observe(
-    packet: Diagnostics,
-    playhead: { playing: boolean; jump: number },
+    packet: IAutoMovieInspectionDiagnostics,
+    playhead: IInspectorPlayhead,
   ): void {
     if (this.report.diagnosticIncident === undefined) return;
     const { scope, time } = packet;
     const previous: IPrevious | undefined = this.previous;
     if (
       previous?.scope === scope &&
-      previous.time.filmSeconds === time.filmSeconds
+      previous.time.filmTime === time.filmTime
     )
       return;
-    const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined = linkOf(
-      previous,
-      scope,
-      time,
-      playhead,
-    );
+    const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined =
+      linkOf(previous, scope, time, playhead);
     const checked: Set<string> = new Set();
     for (const row of packet.coverage)
-      if (row.status === "checked") checked.add(checkKey(row));
+      if (row.success)
+        checked.add(AutoMovieRenderInspectionMarks.coverageKey(row));
 
     const next: Map<string, IOpen> = new Map();
     for (const finding of packet.findings) {
@@ -69,11 +68,13 @@ export class AutoMovieInspectorDiagnosticLog {
       ]);
       const old: IOpen | undefined = this.active.get(key);
       const fresh: boolean = this.remember(key, time);
-      const observation: Diagnostics.IObservation = {
+      const observation: IAutoMovieInspectionDiagnostics.IObservation = {
         time: finding.witness.time ?? time,
         finding,
       };
-      const covered: boolean = checked.has(checkKey(finding));
+      const covered: boolean = checked.has(
+        AutoMovieRenderInspectionMarks.coverageKey(finding),
+      );
       if (
         old !== undefined &&
         link !== undefined &&
@@ -146,14 +147,14 @@ export class AutoMovieInspectorDiagnosticLog {
    * Remember one actual sample, returning whether this is a new visit in the
    * recent history.
    */
-  private remember(key: string, time: Diagnostics.ITime): boolean {
+  private remember(key: string, time: IAutoMovieInspectionDiagnostics.ITime): boolean {
     const frame: number | undefined = time.outputFrame;
-    let extension: Extract<ISeen, { kind: "frames" }> | undefined;
+    let extension: ISeenFrames | undefined;
     for (let index: number = this.recent.length - 1; index >= 0; --index) {
       const known: ISeen = this.recent[index]!;
       if (known.key !== key) continue;
       if (known.kind === "second") {
-        if (frame === undefined && known.seconds === time.filmSeconds)
+        if (frame === undefined && known.seconds === time.filmTime)
           return false;
       } else if (frame !== undefined) {
         if (frame >= known.first && frame <= known.last) return false;
@@ -166,13 +167,14 @@ export class AutoMovieInspectorDiagnosticLog {
     }
     this.recent.push(
       frame === undefined
-        ? { key, kind: "second", seconds: time.filmSeconds }
+        ? { key, kind: "second", seconds: time.filmTime }
         : { key, kind: "frames", first: frame, last: frame },
     );
     if (this.recent.length > HISTORY_LIMIT) this.recent.shift();
     return true;
   }
 }
+
 
 /*
  * Maximum recent ranges retained for replay deduplication per mounted subject.
@@ -186,13 +188,13 @@ const HISTORY_LIMIT: number = 128;
 function linkOf(
   previous: IPrevious | undefined,
   scope: string,
-  time: Diagnostics.ITime,
-  playhead: { playing: boolean; jump: number },
+  time: IAutoMovieInspectionDiagnostics.ITime,
+  playhead: ILinkOfPlayhead,
 ): IAutoMovieViewerInspectorScene.EpisodeBasis | undefined {
   if (
     previous === undefined ||
     previous.scope !== scope ||
-    time.filmSeconds <= previous.time.filmSeconds
+    time.filmTime <= previous.time.filmTime
   )
     return undefined;
   if (playhead.playing)
@@ -206,22 +208,15 @@ function linkOf(
 }
 
 /*
- * A matching checked obligation permits a finding to extend its span.
- */
-function checkKey(value: Pick<Diagnostics.IFinding, "check" | "key">): string {
-  return JSON.stringify([value.check, value.key]);
-}
-
-/*
  * A run of observations while its last and worst witness can still advance.
  */
 interface IOpen {
   scope: string;
   basis: IAutoMovieViewerInspectorScene.EpisodeBasis;
-  first: Diagnostics.IObservation;
-  firstSample: Diagnostics.ITime;
-  worst: Diagnostics.IObservation;
-  last: Diagnostics.ITime;
+  first: IAutoMovieInspectionDiagnostics.IObservation;
+  firstSample: IAutoMovieInspectionDiagnostics.ITime;
+  worst: IAutoMovieInspectionDiagnostics.IObservation;
+  last: IAutoMovieInspectionDiagnostics.ITime;
   samples: number;
   checked: boolean;
   fresh: boolean;
@@ -232,7 +227,7 @@ interface IOpen {
  */
 interface IPrevious {
   scope: string;
-  time: Diagnostics.ITime;
+  time: IAutoMovieInspectionDiagnostics.ITime;
   playing: boolean;
   jump: number;
 }
@@ -240,6 +235,22 @@ interface IPrevious {
 /*
  * Previously seen sample coordinates used only to deduplicate reporting.
  */
-type ISeen =
-  | { key: string; kind: "frames"; first: number; last: number }
-  | { key: string; kind: "second"; seconds: number };
+type ISeen = ISeenFrames | ISeenSecond;
+
+interface ILinkOfPlayhead {
+  playing: boolean;
+  jump: number;
+}
+
+interface ISeenFrames {
+  key: string;
+  kind: "frames";
+  first: number;
+  last: number;
+}
+
+interface ISeenSecond {
+  key: string;
+  kind: "second";
+  seconds: number;
+}

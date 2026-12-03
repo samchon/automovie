@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionFill,
@@ -28,10 +27,10 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations The mesh indices must be preserved, an off-skin datum must leave all positions fixed, and two descriptions of one physical datum must produce identical positions.
  */
 export function test_engine_geometry_construction_fill(): void {
-  const realize = (
+  function realize(
     fills: IAutoMovieConstructionFill[],
-  ): IAutoMovieConstructionRealization.IRealization =>
-    AutoMovieEngineConstruction.realize(
+  ): IAutoMovieConstructionRealization.IRealization {
+    return AutoMovieEngineConstruction.realize(
       {
         name: "made.fill",
         root: ConstructionShapes.assembly(1, "left"),
@@ -39,6 +38,7 @@ export function test_engine_geometry_construction_fill(): void {
       },
       { chord: 1e-4 },
     );
+  }
   const plain: IAutoMovieConstructionRealization.IRealization = realize([]);
   const p: number[] = plain.mesh.positions;
   const v: number = Math.floor(p.length / 6);

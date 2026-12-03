@@ -3,8 +3,8 @@ import { FamilyConicConvert as T } from "./FamilyConicConvert";
 import type { FamilyConicSection as C } from "./FamilyConicSection";
 
 /**
- * The hand's region entry of the conversion tool: the hand family's observed cuts on its own course (`FamilyConicBody.ts hand
- * --dump-sections=<file>`, every station's loop in its course's chart, the course point at the origin), over a station range, converted at
+ * The hand's region entry of the conversion tool: the hand family's observed cuts on its own path (`FamilyConicBody.ts hand
+ * --dump-sections=<file>`, every station's loop in its path's chart, the path point at the origin), over a station range, converted at
  * the layout tolerance. The question it answers is whether the dorsal valleys between the metacarpals hold as lines along the stations.
  *
  * Run from `test` after bundling: `node <bundle>/FamilyConicConvertHand.cjs <sections.json> [from] [to]`.
@@ -23,7 +23,7 @@ export namespace FamilyConicConvertHand {
         const area: number = loop.reduce((sum: number, p: C.P, k: number): number => sum + p[0] * loop[(k + 1) % loop.length]![1] - loop[(k + 1) % loop.length]![0] * p[1], 0);
         return { s: row.s, points: area > 0 ? loop : [...loop].reverse() };
       });
-    await T.report("hand", sections, { ladder: T.LADDER, note: `the hand family's observed cuts ${from}..${to} mm on its course, from ${file}` });
+    await T.report("hand", sections, { ladder: T.LADDER, note: `the hand family's observed cuts ${from}..${to} mm on its path, from ${file}` });
   }
 }
 

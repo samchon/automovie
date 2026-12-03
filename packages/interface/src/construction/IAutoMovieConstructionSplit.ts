@@ -62,9 +62,9 @@ export interface IAutoMovieConstructionSplit {
   hostCut?: IAutoMovieConstructionSplit.IHostCut | IAutoMovieConstructionSplit.IHostArch;
 
   /**
-   * The seam chord's two ends as host phases `[a, b]` on that end's ring,
-   * radians, `a < b < a + 2 pi`: child 0 takes the arc `[a, b]`, child 1 the
-   * arc `[b, a + 2 pi]`.
+   * The seam chord's two ends as `startPhaseRad` and `endPhaseRad` on that
+   * end's ring, radians with `startPhaseRad < endPhaseRad < startPhaseRad + 2
+   * pi`: child 0 takes the arc between them, child 1 the arc `[b, a + 2 pi]`.
    */
   seam: IAutoMovieConstructionSplit.ISeamPhases;
 
@@ -171,8 +171,7 @@ export namespace IAutoMovieConstructionSplit {
    * A plane with a kept side: the points `x` with `normal . (x - point) >= 0`
    * are kept.
    *
-   * Engine admission: every coordinate finite and the normal not zero; the
-   * normal need not be unit.
+   * Engine admission: a nonzero normal; the normal need not be unit.
    */
   export interface IPlane {
     /** A point of the plane, metres, in the holding record's frame. */
@@ -334,7 +333,7 @@ export namespace IAutoMovieConstructionSplit {
    * In it the seam is the clamped cubic spline, on chord-length parameters
    * between its knots, through the chord's first end (host phase `a`), the
    * authored knots and its second end (phase `b`). It is parameterized by its
-   * own course, not by the chord, so its knots need not advance along the
+   * own path, not by the chord, so its knots need not advance along the
    * chord: a seam whose web stands well out of the end beside a fork, as
    * between the toes on top of the foot, runs out along the host first and then
    * turns across. At each end its tangent is the line where the host's tangent
@@ -364,8 +363,8 @@ export namespace IAutoMovieConstructionSplit {
    */
   export interface IProfile {
     /**
-     * Interior knots in the seam plane, metres, in the seam's own order:
-     * `{ alongM, depthM }`, `along` the distance from the seam's first end toward
+     * Interior knots in the seam plane, metres, in the seam's own order: `{
+     * alongM, depthM }`, `along` the distance from the seam's first end toward
      * its second along the chord, in `[0, chord]` and not necessarily
      * increasing, `depth` along the host end's outward normal (positive out of
      * the host).
@@ -430,8 +429,8 @@ export namespace IAutoMovieConstructionSplit {
      * A world direction the seam plane holds in place of the host end's outward
      * normal, unit or not, not along the chord; `depth` is then measured along
      * its part square to the chord, oriented out of the host. A seam between
-     * two digits that leave a limb's end aslant to its course lies in the plane
-     * between the digits, which holds their direction and not the course's.
+     * two digits that leave a limb's end aslant to its path lies in the plane
+     * between the digits, which holds their direction and not the path's.
      * Absent, the end normal.
      */
     heading?: [number, number, number];

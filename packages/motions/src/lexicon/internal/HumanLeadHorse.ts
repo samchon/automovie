@@ -9,18 +9,23 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitLeadReach } from "./admitLeadReach";
-import { humanRideGripTiming } from "./humanRideGripTiming";
+import {
+  humanRideGripTiming,
+  prepareHumanRideGripTiming,
+} from "./humanRideGripTiming";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Keep one handler's hand on the horse's actual moving lead frame.
@@ -46,10 +51,10 @@ function planHumanLeadHorse(
     on,
     hand: side,
     point = "lead",
-    duration: seconds,
+    duration,
     transition,
   } = context.params;
-  if (!(transition > 0 && 2 * transition < seconds))
+  if (transition <= 0 || 2 * transition >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -71,11 +76,7 @@ function planHumanLeadHorse(
   const rope: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === point,
   );
-  if (
-    rope?.kind !== "rein" ||
-    rope.symmetry !== "round" ||
-    !(rope.aperture! > 0)
-  )
+  if (rope?.kind !== "rein" || rope.symmetry !== "round" || (rope.aperture ?? 0) <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",
@@ -84,15 +85,19 @@ function planHumanLeadHorse(
       reason: `${on}.${point} does not describe a round lead with an actual aperture`,
       fix: "Name the horse's actual lead affordance.",
     });
-  const base: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.under(
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
-    seconds,
+    duration,
   );
-  const first: IAutoMovieRigidTransform = support.frame(context.start);
-  const { gripsAt, closures }: HumanRideHands.IHands = HumanRideHands(
+  const first: IAutoMovieRigidTransform = support.frame(context.offset);
+  const { gripsAt, closures }: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
-      params: { on, duration: seconds, hands: { [side]: point } },
+      params: {
+        on,
+        duration,
+        hands: side === "left" ? { left: point } : { right: point },
+      },
     },
     on,
     support,
@@ -102,62 +107,60 @@ function planHumanLeadHorse(
   );
   const channels = [`${side}Arm`, `${side}Hand`] as const;
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([wrist]);
-  const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
+  const requested: readonly AutoMovieHumanoidBone[] = [wrist];
+  const timing: humanRideGripTiming.ITiming = prepareHumanRideGripTiming(
     transition,
-    seconds,
+    duration,
+  );
+  const holdHand: ReturnType<typeof HumanMountRider.prepareHold> =
+    HumanMountRider.prepareHold(context.body, side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body, requested);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    requested,
   );
   const onShare: number = timing.on;
   const offShare: number = timing.off;
   // The law's goal: the hand on the lead where the horse has it at every
   // second, the fingers closing and opening over the transitions.
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration: seconds,
+    end: duration,
     channels,
     enteredChannels: channels,
     hands: [side],
     events: [
-      { name: "leadOn", share: onShare },
-      { name: "leadOff", share: offShare },
+      { name: "leadOn", time: onShare * duration },
+      { name: "leadOff", time: offShare * duration },
     ],
     contacts: [
       {
         part: `${side}Hand`,
         kind: "grip",
-        from: onShare,
-        to: offShare,
+        start: onShare,
+        end: offShare,
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(
-      at,
-      _channels,
-      resolution,
-      projection,
-    ): IAutoMovieMotionHumanPosture {
-      const time: number = Math.max(0, Math.min(seconds, at));
+    posture(t, projection, evaluation): IAutoMovieMotionHumanPosture {
+      const clamped: number = Math.max(0, Math.min(duration, t));
       const torso: IAutoMovieMotionHumanPosture = base.posture(
-        time,
-        undefined,
-        resolution,
+        clamped,
         projection,
+        evaluation,
       );
-      const share: number = timing.closure(time);
-      const film: number = context.start + time;
+      const weight: number = timing.closure(clamped);
+      const film: number = context.offset + clamped;
       const grip: HumanRideHands.IMaterialGrip = gripsAt(
         film,
         support.frame(film),
       )[side]!;
-      const hand: ReturnType<typeof HumanMountRider.hold> =
-        HumanMountRider.hold(
-          context.body,
-          side,
+      const hand: ReturnType<ReturnType<typeof HumanMountRider.prepareHold>> =
+        holdHand(
           torso,
           grip,
           1,
-          closures[side] ?? {},
-          resolution,
-          projection,
+          (side === "left" ? closures.left : closures.right) ?? {},
         );
       const fingers: IAutoMovieMotionHumanPosture["joints"] = {};
       for (const [bone, closed] of Object.entries(hand.fingers)) {
@@ -166,35 +169,24 @@ function planHumanLeadHorse(
           bone as AutoMovieHumanoidBone
         ] ?? [0, 0, 0];
         fingers[bone as AutoMovieHumanoidBone] = [
-          open[0] + (closed[0] - open[0]) * share,
-          open[1] + (closed[1] - open[1]) * share,
-          open[2] + (closed[2] - open[2]) * share,
+          open[0] + (closed[0] - open[0]) * weight,
+          open[1] + (closed[1] - open[1]) * weight,
+          open[2] + (closed[2] - open[2]) * weight,
         ];
       }
       const shown: IAutoMovieMotionHumanPosture = {
         ...torso,
-        limbs: { ...torso.limbs, [`${side}Arm`]: hand.arm },
+        limbs:
+          side === "left"
+            ? { ...torso.limbs, leftArm: hand.arm }
+            : { ...torso.limbs, rightArm: hand.arm },
         joints: { ...torso.joints, ...fingers },
       };
-      if (share === 1) {
-        const read: ReturnType<typeof prepareHumanPoseResolution> =
-          prepareHumanPoseResolution(resolution);
-        const pose: ReturnType<typeof resolveHumanPosture.seeded> =
-          resolveHumanPosture.seeded(
-            context.body,
-            shown,
-            undefined,
-            undefined,
-            read,
-            requested,
-            projection,
-          );
-        const actual: IAutoMovieResolvedBone = poseBones(
-          context.body,
-          pose.pose,
-          read(),
-          requested,
-        ).get(wrist)!;
+      if (weight === 1) {
+        const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+          resolve(shown);
+        const actual: IAutoMovieResolvedBone =
+          posed(pose.pose)[AutoMovieEngineBoneIndex[wrist]]!;
         admitLeadReach(actual, hand.arm.contact, grip, {
           side,
           subject: on,
@@ -206,17 +198,17 @@ function planHumanLeadHorse(
     },
   };
 
-  // The arm reaches, holds and lets go on one planned course, following
+  // The arm reaches, holds and lets go on one planned trajectory, following
   // the lead as the horse moves it without changing branch.
-  return courseArmGoal({
+  return trajectoryArmGoal({
     context,
     plan: goals,
     side,
     span: {
       start: 0,
       ready: transition,
-      relax: seconds - transition,
-      end: seconds,
+      relax: duration - transition,
+      end: duration,
     },
   });
 }

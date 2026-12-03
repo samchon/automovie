@@ -1,26 +1,25 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
 
 /*
  * The shoulder joint of an arm in a posture, world metres.
+ * Parameter context: The action's context.
+ * Parameter side: The arm.
+ * Returns: The shoulder at a posture.
  */
-export function pickUpPostureShoulder(
+export function preparePickUpPostureShoulder(
   context: IAutoMovieMotionHumanActionContext<object>,
   side: AutoMovieHumanSide,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieVector3 {
-  return HumanTrunk.resolve(
-    context.body,
-    posture,
-    undefined,
-    undefined,
-    new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]),
-  ).get(`${side}UpperArm`)!.worldPosition;
+): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+  return preparePickUpAdjustShoulder(
+    side,
+    prepareHumanTrunkResolve(context.body, [`${side}UpperArm`]),
+  );
 }

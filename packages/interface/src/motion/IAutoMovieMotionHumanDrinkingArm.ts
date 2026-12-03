@@ -68,10 +68,10 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
    * the source's are the laboratory's; the points are the joints' centres,
    * where the source's are skin markers; and the source's own caution holds,
    * that these "are not the true joint angles". Result returned by
-   * AutoMovieMotionHumanDrinkingArm.measured. The flexion and the abduction,
+   * measureDrinkingShoulder. The flexion and the abduction,
    * degrees, unsigned.
    */
-  export type IMeasuredResult = {
+  export interface IMeasuredResult {
     /**
      * Unsigned angle in degrees between shoulder-elbow and shoulder-hip vectors
      * projected on the body's sagittal plane; this is the drinking study's
@@ -84,5 +84,5 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
      * the clinical abduction coordinate.
      */
     abduction: number;
-  };
+  }
 }

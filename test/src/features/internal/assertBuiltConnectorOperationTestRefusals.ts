@@ -7,7 +7,7 @@ import { builtConnectorOperationTestRefusalPaths as refusalPaths } from "./built
  * Run the existing malformed BuiltConnectorOperationTest cases in their
  * authored order.
  */
-export const assertBuiltConnectorOperationTestRefusals = (): void => {
+export function assertBuiltConnectorOperationTestRefusals(): void {
   const malformed: Array<
     readonly [string, (value: IAutoMovieBuiltEnvironment) => void, string]
   > = [
@@ -220,4 +220,4 @@ export const assertBuiltConnectorOperationTestRefusals = (): void => {
       true,
     ),
   );
-};
+}

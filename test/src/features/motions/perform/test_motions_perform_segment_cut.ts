@@ -1,9 +1,11 @@
-import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
-import {
-  HumanSegmentCut
-} from "../../../../../packages/motions/src/perform/internal/HumanSegmentCut";
+import type {
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPreparedCuts,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSegmentCut } from "../../../../../packages/motions/src/perform/internal/HumanSegmentCut";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { throwsError } from "../../internal/throwsError";
 
 /** A redirect into a run, from a quarter of the walk to its contact event. */
@@ -30,10 +32,13 @@ const PHASE: IAutoMovieMotionHumanInterruptRow = {
 /** A walk over 0 to 2 s, its contact event at half of it. */
 const WALK: HumanSegmentCut.IPrevious = {
   name: "walk",
-  start: 0,
+  offset: 0,
   end: 2,
-  plan: { duration: 2, events: [{ name: "contact", share: 0.5 }] },
-  law: { interrupts: { run: [REDIRECT], any: [ANY] } },
+  motion: {
+    ...preparedMotion.part({ events: [{ name: "contact", time: 1 }] }),
+    end: 2,
+    interrupts: { run: [REDIRECT], any: [ANY] },
+  },
 };
 
 /** The walk's schedule entry, ending at its natural end. */
@@ -63,22 +68,42 @@ const ENDED: HumanSegmentCut.IBefore = { end: 2 };
  * 6. A sprint of the run family at 0.8 s takes the run's row.
  * 7. A kneel that accepts walks by phase, at 0.8 s, takes its own row before the
  *    walk's `any`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names cut-row selection by exact action, family, entered acceptance, or fallback, plus an outside-window refusal and natural handoffs.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanSegmentCut.row` with authored interrupt tables, a prepared plan event, and explicit schedule entry cases. It checks exact row identity or the two diagnostic fragments.
+ * @evidence contracts/development/testing.md#independent-expectations The two-second walk converts 0.8, 1, and 1.5 s to shares 0.4, 0.5, and 0.75. Only the first two lie in the redirect's [0.25, contact] window. A 1.9 s sit falls in the last tenth and an explicitly cut end has share 1.
  */
 export function test_motions_perform_segment_cut(): void {
-  const row = (
+  function row(
     name: string,
     start: number,
     before: HumanSegmentCut.IBefore = ENDED,
-    accepts?: Parameters<typeof HumanSegmentCut.row>[5],
-    family?: string,
-  ): IAutoMovieMotionHumanInterruptRow | undefined =>
-    HumanSegmentCut.row("ana", WALK, before, name, start, accepts, family);
+    accepts: IAutoMovieMotionHumanPreparedCuts = {},
+    family: string = name,
+  ): IAutoMovieMotionHumanInterruptRow | undefined {
+    return HumanSegmentCut.row({
+      subject: "ana",
+      previous: WALK,
+      before,
+      name,
+      start,
+      accepts,
+      family,
+    });
+  }
 
   // 1. No cut.
   TestValidator.predicate(
     "a first action and a natural end need no row",
-    HumanSegmentCut.row("ana", undefined, undefined, "run", 0.8) ===
-      undefined && row("run", 2) === undefined,
+    HumanSegmentCut.row({
+      subject: "ana",
+      previous: undefined,
+      before: undefined,
+      name: "run",
+      start: 0.8,
+      accepts: {},
+      family: "run",
+    }) === undefined && row("run", 2) === undefined,
   );
 
   // 2. Inside the redirect's window.
@@ -102,7 +127,7 @@ export function test_motions_perform_segment_cut(): void {
   // 5. A scheduled cut at the end.
   TestValidator.predicate(
     "a scheduled cut at the walk's end",
-    row("sit", 2, { end: 2, cut: { share: 1 } }) === ANY,
+    row("sit", 2, { end: 2, cut: { ratio: 1, time: 2 } }) === ANY,
   );
 
   // 6. The family.

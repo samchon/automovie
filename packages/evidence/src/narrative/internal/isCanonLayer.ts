@@ -1,4 +1,4 @@
-import type { AuthoredLayer } from "../AuthoredLayer";
+import type { AuthoredLayer } from "./AuthoredLayer";
 
 /*
  * Reports whether a layer is canon, long-route settings or short-route brief,

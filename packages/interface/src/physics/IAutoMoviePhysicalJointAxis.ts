@@ -30,10 +30,16 @@ export interface IAutoMoviePhysicalJointAxis {
    */
   passiveDamping?: number;
 
-  /** Positive maximum motor torque, N m; toward the axis maximum when `reverseTorque` is given, both ways otherwise. */
+  /**
+   * Positive maximum motor torque, N m; toward the axis maximum when
+   * `reverseTorque` is given, both ways otherwise.
+   */
   maximumTorque: number;
 
-  /** Positive maximum motor torque toward the axis minimum, N m, where it differs from `maximumTorque`, as a joint's extensors and flexors differ. */
+  /**
+   * Positive maximum motor torque toward the axis minimum, N m, where it
+   * differs from `maximumTorque`, as a joint's extensors and flexors differ.
+   */
   reverseTorque?: number;
 
   /** Provider's authoring coordinate, for honest ROM correspondence. */
@@ -49,9 +55,15 @@ export interface IAutoMoviePhysicalJointAxis {
    * Source authoring domain in radians before coordinateSign; physical limits
    * must lie inside it.
    */
-  sourceDomain?: {
+  sourceDomain?: IAutoMoviePhysicalJointAxis.ISourceDomain;
+}
+
+/** Named shapes of `IAutoMoviePhysicalJointAxis`. */
+export namespace IAutoMoviePhysicalJointAxis {
+  /** The `sourceDomain` of `IAutoMoviePhysicalJointAxis`. */
+  export interface ISourceDomain {
     /** Lower source radians. */ minimum: number;
 
     /** Upper source radians. */ maximum: number;
-  };
+  }
 }

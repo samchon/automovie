@@ -1,4 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -9,14 +14,16 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { floorEntry } from "../../floor/internal/floorEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { floorEntryDisplayed } from "../../compose/floor/floorEntry";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The
@@ -31,19 +38,23 @@ import { poseBones } from "../../posture/internal/poseBones";
  */
 export function planProneOpening(
   context: IAutoMovieMotionHumanActionContext<object>,
-  frame: HumanFrame.IPrepared,
+  frame: IHumanFramePrepared,
   near: number,
   far: number,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const entry: IAutoMovieMotionHumanPosture = floorEntry.displayed(context);
+  const entry: IAutoMovieMotionHumanPosture = floorEntryDisplayed(context);
   const rootFrame: IAutoMovieMotionHumanActionContext["entry"]["pose"]["root"] =
     context.entry.pose.root;
   if (
     context.entry.base.kind !== "lying" ||
     rootFrame === undefined ||
     rootFrame === null ||
-    AutoMovieEngineQuaternion.rotateVector(rootFrame.rotation, { x: 0, y: 0, z: 1 }).y > -PRONE
+    AutoMovieEngineQuaternion.rotateVector(rootFrame.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }).y > -PRONE
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -69,11 +80,10 @@ export function planProneOpening(
       reason: "the prone actor is already beyond the near side of the opening",
       fix: "stage the prone entry on the approach side",
     });
-  const forward: IAutoMovieVector3 = HumanFrame.forward(
+  const forward: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
-  const rest: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const rest: IAutoMovieResolvedBones = preparePoseBones(body)(
     context.entry.pose,
   );
 
@@ -83,115 +93,152 @@ export function planProneOpening(
     2,
     Math.ceil(distance / (STROKE * body.measure.forearm)),
   );
-  const duration: number =
+  const end: number =
     strokes * STROKE_SECONDS * Math.sqrt(body.measure.hipHeight / STROKE_HIP);
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    { part: "back", kind: "lie", support: { kind: "ground" }, from: 0, to: 1 },
+    { part: "back", kind: "lie", support: { kind: "ground" }, start: 0, end: 1 },
   ];
   const events: IAutoMovieMotionEvent[] = [];
-  const hands: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.shape>
-  > = {
-    left: HumanHand.shape("left", "flat"),
-    right: HumanHand.shape("right", "flat"),
-  };
-  const palm: Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.IFrame> = {
-    left: HumanHand.offset(body, "left", "palm", "flat"),
-    right: HumanHand.offset(body, "right", "palm", "flat"),
-  };
+  // One hand's fixed values: its flat shape against the entry's, its palm
+  // frame, the wrist that lays the palm on a floor frame, and its bones.
+  function support(side: AutoMovieHumanSide): ISupport {
+    const left: boolean = side === "left";
+    const shape: ReturnType<typeof HumanHandShape> = HumanHandShape(
+      side,
+      "flat",
+    );
+    return {
+      fingers: Object.keys(shape).map(
+        (bone: string): IFinger => {
+          const joint = bone as keyof IAutoMovieMotionHumanPosture["joints"];
+          const before: readonly [number, number, number] = entry.joints[
+            joint
+          ] ?? [0, 0, 0];
+          const after: readonly [number, number, number] = shape[joint]!;
+          return {
+            bone: joint,
+            before,
+            delta: [
+              after[0] - before[0],
+              after[1] - before[1],
+              after[2] - before[2],
+            ],
+          };
+        },
+      ),
+      palm: HumanHand.prepareOffset(body, side, "palm", "flat")(),
+      reach: HumanHand.prepareReach(body, side, "palm", "flat"),
+      shoulder:
+        rest[
+          left
+            ? AutoMovieEngineBoneIndex.leftUpperArm
+            : AutoMovieEngineBoneIndex.rightUpperArm
+        ]!,
+      forearm:
+        rest[
+          left
+            ? AutoMovieEngineBoneIndex.leftLowerArm
+            : AutoMovieEngineBoneIndex.rightLowerArm
+        ]!,
+      hand:
+        rest[
+          left
+            ? AutoMovieEngineBoneIndex.leftHand
+            : AutoMovieEngineBoneIndex.rightHand
+        ]!,
+    };
+  }
+  const leftHand: ISupport = support("left");
+  const rightHand: ISupport = support("right");
+  const rootAt = AutoMovieEngineVector3.prepareLerp(from, finish);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const placements: IPalmPlacement[] = [];
   for (let index: number = 0; index < strokes; index++) {
     const side: AutoMovieHumanSide = index % 2 === 0 ? "left" : "right";
+    const hand: ISupport = side === "left" ? leftHand : rightHand;
     const contactFrom: number = (index + 0.5 - BEAR / 2) / strokes;
     const contactTo: number = (index + 0.5 + BEAR / 2) / strokes;
-    const shoulder: IAutoMovieVector3 = frame.local(
-      rest.get(`${side}UpperArm`)!.worldPosition,
-    );
+    const shoulder: IAutoMovieVector3 = frame.local(hand.shoulder.worldPosition);
     const point: IAutoMovieVector3 = frame.point({
       x: shoulder.x - from.x + from.x * (1 - (index + 0.5) / strokes),
       y: 0,
       z: shoulder.z + (distance * (index + REACH)) / strokes,
     });
+    const wrist = hand.reach({
+      point,
+      normal: { x: 0, y: -1, z: 0 },
+      forward,
+    });
     placements.push({
       side,
-      wrist: HumanHand.reach(
-        body,
-        side,
-        "palm",
-        {
-          point,
-          normal: { x: 0, y: -1, z: 0 },
-          forward,
-        },
-        "flat",
-      ),
+      hand,
+      wrist,
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(hand.hand.worldRotation, wrist.rotation),
     });
     contacts.push({
       part: `${side}Hand`,
       kind: "plant",
       support: { kind: "ground" },
-      from: contactFrom,
-      to: contactTo,
+      start: contactFrom,
+      end: contactTo,
     });
     events.push(
-      { name: `${side}PalmBearing${index + 1}`, share: contactFrom },
-      { name: `${side}PalmRelease${index + 1}`, share: contactTo },
+      { name: `${side}PalmBearing${index + 1}`, time: contactFrom * end },
+      { name: `${side}PalmRelease${index + 1}`, time: contactTo * end },
     );
   }
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    seconds: number,
+    t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const share: number = Math.min(1, Math.max(0, seconds / duration));
-    const scaled: number = share * strokes;
+    const ratio: number = Math.min(1, Math.max(0, t / end));
+    const scaled: number = ratio * strokes;
     const index: number = Math.min(strokes - 1, Math.floor(scaled));
-    const phase: number = scaled - index;
-    const progress: number = (index + AutoMovieEngineMotionSampling.minimumJerkShare(phase)) / strokes;
-    const root: IAutoMovieVector3 = frame.point(
-      AutoMovieEngineVector3.lerp(from, finish, progress),
-    );
+    const u: number = scaled - index;
+    const distanceRatio: number = (index + share(u)) / strokes;
+    const root: IAutoMovieVector3 = frame.point(rootAt(distanceRatio));
     const base: IAutoMovieMotionHumanPosture = { ...entry, root };
     const mount: number = Math.min(
       1,
-      (2 * phase) / (1 - BEAR),
-      (2 * (1 - phase)) / (1 - BEAR),
+      (2 * u) / (1 - BEAR),
+      (2 * (1 - u)) / (1 - BEAR),
     );
-    if (!(mount > 0)) return base;
+    if (mount <= 0) return base;
 
-    const { side, wrist } = placements[index]!;
-    const forearm: IAutoMovieResolvedBone = rest.get(`${side}LowerArm`)!;
-    const hand: IAutoMovieResolvedBone = rest.get(`${side}Hand`)!;
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(root, entry.root);
+    const { side, hand: held, wrist, rotation } = placements[index]!;
+    const { forearm, hand }: ISupport = held;
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      root,
+      entry.root,
+    );
     const lifted: number = LIFT * Math.sin(Math.PI * mount);
-    const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(mount);
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const weight: number = share(mount);
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       AutoMovieEngineVector3.add(hand.worldPosition, offset),
       wrist.point,
-      weight,
-    );
+    )(weight);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...entry.joints };
-    for (const bone of Object.keys(hands[side]) as (keyof typeof joints)[]) {
-      const before: readonly [number, number, number] = entry.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      const after: readonly [number, number, number] = hands[side][bone]!;
+    for (const { bone, before, delta } of held.fingers)
       joints[bone] = [
-        before[0] + (after[0] - before[0]) * weight,
-        before[1] + (after[1] - before[1]) * weight,
-        before[2] + (after[2] - before[2]) * weight,
+        before[0] + delta[0] * weight,
+        before[1] + delta[1] * weight,
+        before[2] + delta[2] * weight,
       ];
-    }
     const goal: IAutoMovieHumanLimbGoal = {
       point: { ...point, y: point.y + lifted },
-      rotation: AutoMovieEngineQuaternion.slerp(hand.worldRotation, wrist.rotation, weight),
+      rotation: rotation(weight),
       bend: AutoMovieEngineVector3.add(forearm.worldPosition, offset),
-      ...(mount === 1 ? { contact: palm[side].point, planted: true } : {}),
+      ...(mount === 1 ? { contact: held.palm.point, planted: true } : {}),
     };
-    return { ...base, joints, limbs: { [side + "Arm"]: goal } };
+    return {
+      ...base,
+      joints,
+      limbs: side === "left" ? { leftArm: goal } : { rightArm: goal },
+    };
   };
   return {
-    duration,
+    end,
     events,
     contacts,
     base: { kind: "lying" },
@@ -254,7 +301,43 @@ interface IPalmPlacement {
   side: AutoMovieHumanSide;
 
   /*
+   * The hand's fixed values.
+   */
+  hand: ISupport;
+
+  /*
    * Its wrist goal with the palm flat on the floor.
    */
   wrist: IAutoMovieMotionHumanHand.IWrist;
+  rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp>;
+}
+
+/*
+ * One hand finger joint: its entry angles and its turn to the flat shape.
+ */
+interface IFinger {
+  bone: keyof IAutoMovieMotionHumanPosture["joints"];
+  before: readonly [number, number, number];
+  delta: readonly [number, number, number];
+}
+
+/*
+ * One hand's values fixed by its entry.
+ */
+interface ISupport {
+  /* The finger joints, from the entry to the flat shape. */
+  fingers: readonly IFinger[];
+
+  /* The palm's frame under the flat shape. */
+  palm: IAutoMovieMotionHumanHand.IFrame;
+
+  /* The wrist that lays the palm on a world frame. */
+  reach: (
+    target: IAutoMovieMotionHumanHand.IFrame,
+  ) => IAutoMovieMotionHumanHand.IWrist;
+
+  /* The upper arm, the forearm and the hand as the entry rests them. */
+  shoulder: IAutoMovieResolvedBone;
+  forearm: IAutoMovieResolvedBone;
+  hand: IAutoMovieResolvedBone;
 }

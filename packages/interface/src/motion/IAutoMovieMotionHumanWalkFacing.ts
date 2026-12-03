@@ -1,4 +1,5 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanWalkFacingToward } from "./IAutoMovieMotionHumanWalkFacingToward";
+import type { IAutoMovieMotionHumanWalkFacingYaw } from "./IAutoMovieMotionHumanWalkFacingYaw";
 
 /**
  * How much of its speed and step a walk keeps when the body does not face the
@@ -15,17 +16,6 @@ export namespace IAutoMovieMotionHumanWalkFacing {
    * (`walkSteps`).
    */
   export type IFacing =
-    | {
-        /** Fixed heading in degrees about world +Y, zero toward +Z. */
-        yaw: number;
-      }
-    | {
-        /** World-space point, metres, toward which the walking body faces. */
-        toward: IAutoMovieVector3;
-        /**
-         * Additional yaw in degrees relative to the direction toward the point;
-         * zero when omitted.
-         */
-        turn?: number;
-      };
+    | IAutoMovieMotionHumanWalkFacingYaw
+    | IAutoMovieMotionHumanWalkFacingToward;
 }

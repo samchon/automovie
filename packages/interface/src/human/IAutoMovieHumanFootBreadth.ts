@@ -8,6 +8,7 @@ import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDef
  * AutoMovieHumanFootBreadth in Human.
  */
 export namespace IAutoMovieHumanFootBreadth {
+  /** A foot source definition, or the site controls it outputs. */
   export type IDefinition =
     | IAutoMovieHumanSourceDefinition
     | IAutoMovieHumanSiteControls.IOutput;

@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountRider } from "./HumanMountRider";
+import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
  * A mounted rider's seat response to the carrier's own pitch and roll: the
@@ -21,64 +21,100 @@ import { HumanMountRider } from "./HumanMountRider";
  * inclination in space as it was.
  *
  * The turn is read as the carrier's pitch and roll in the posture convention
- * (`humanPostureHeading.angles`) of its rotation now against its rotation at
+ * (`humanPostureHeadingAngles`) of its rotation now against its rotation at
  * the start, and spread over the spine and the chest, six and four tenths, each
  * held within its own range of motion (`getConstraint`).
  * Parameter body: The body.
- * Parameter posture: The posture in the carrier's frame.
- * Parameter start: The carrier's rotation when the performance began.
- * Parameter now: The carrier's rotation now.
- * Parameter share: How much of the turn the trunk cancels, 0 to 1.
- * Parameter reach: How much of the forward lean that brings the holding hands in
- * reach the trunk takes, 0 to 1; all of it when absent.
- * Parameter surge: The carrier's forward acceleration, metres per second squared
- * (`HumanMountedFrame.surge`): the trunk leans forward into a surge and back
- * against a pull-up, by the angle whose tangent is the acceleration over
- * gravity, so the felt vertical stays along it.
- * Parameter grips: Where the holding hands' contacts are now, in the carrier frame:
- * the trunk leans forward as far as brings them in reach after the response
- * (`HumanMountRider.lean`).
- * Returns: The posture with its trunk joints leant against the turn.
+ * Returns: The posture with its trunk joints leant against the turn, for:
+ * - posture: The posture in the carrier's frame.
+ * - start: The carrier's rotation when the performance began.
+ * - now: The carrier's rotation now.
+ * - share: How much of the turn the trunk cancels, 0 to 1.
+ * - grips: Where the holding hands' contacts are now, in the carrier frame: the
+ *   trunk leans forward as far as brings them in reach after the response
+ *   (`HumanMountRider.lean`).
+ * - surge: The carrier's forward acceleration, metres per second squared
+ *   (`HumanMountedFrame.surge`): the trunk leans forward into a surge and back
+ *   against a pull-up, by the angle whose tangent is the acceleration over
+ *   gravity, so the felt vertical stays along it.
+ * - reach: How much of the forward lean that brings the holding hands in reach
+ *   the trunk takes, 0 to 1; all of it when absent.
  */
-export function respondHumanMounted(
+export function prepareRespondHumanMounted(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   start: IAutoMovieQuaternion,
   now: IAutoMovieQuaternion,
   share: number,
   grips: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   surge: number,
-  reach: number = 1,
-): IAutoMovieMotionHumanPosture {
-  if (share === 0) return posture;
-  // Leaning with a surge by the angle whose tangent is the acceleration over gravity keeps the trunk along the felt vertical.
-  const lean: number = (Math.atan2(surge, GRAVITY) * 180) / Math.PI;
-  const turn: Pick<IAutoMovieMotionHumanPosture, RespondHumanMountedTurn> =
-    humanPostureHeading.angles(
-      AutoMovieEngineQuaternion.multiply(now, AutoMovieEngineQuaternion.inverse(start)),
+  reach?: number,
+) => IAutoMovieMotionHumanPosture {
+  // Each joint's own range of motion, which no second changes.
+  const spine: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+    AutoMovieEngineKinematics.getConstraint(
+      "spine",
+      readHumanBone(body, "spine")?.constraint ?? null,
     );
-  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
-  for (const [bone, part] of SHARES) {
-    const limits: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> = AutoMovieEngineKinematics.getConstraint(
-      bone,
-      readHumanBone(body, bone)?.constraint ?? null,
+  const chest: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> =
+    AutoMovieEngineKinematics.getConstraint(
+      "chest",
+      readHumanBone(body, "chest")?.constraint ?? null,
     );
-    const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-    const flex: number = was[0] + share * part * (lean - turn.pitch);
-    const bend: number = was[1] - share * part * turn.roll;
-    joints[bone] = [
-      clamp(flex, limits?.flexion),
-      clamp(bend, limits?.abduction),
+  const spineFlexion: (value: number) => number = prepareClamp(spine?.flexion);
+  const spineAbduction: (value: number) => number = prepareClamp(
+    spine?.abduction,
+  );
+  const chestFlexion: (value: number) => number = prepareClamp(chest?.flexion);
+  const chestAbduction: (value: number) => number = prepareClamp(
+    chest?.abduction,
+  );
+  const reachLean: ReturnType<typeof HumanMountRider.prepareLean> =
+    HumanMountRider.prepareLean(body);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    start: IAutoMovieQuaternion,
+    now: IAutoMovieQuaternion,
+    share: number,
+    grips: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+    surge: number,
+    reach: number = 1,
+  ): IAutoMovieMotionHumanPosture => {
+    if (share === 0) return posture;
+    // Leaning with a surge by the angle whose tangent is the acceleration over gravity keeps the trunk along the felt vertical.
+    const lean: number = (Math.atan2(surge, GRAVITY) * 180) / Math.PI;
+    const turn: Pick<IAutoMovieMotionHumanPosture, RespondHumanMountedTurn> =
+      humanPostureHeadingAngles(
+        AutoMovieEngineQuaternion.multiply(
+          now,
+          AutoMovieEngineQuaternion.inverse(start),
+        ),
+      );
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
+    // The trunk joints share the response, and each one's share of it.
+    const was: readonly [number, number, number] = joints.spine ?? [0, 0, 0];
+    joints.spine = [
+      spineFlexion(was[0] + share * SPINE * (lean - turn.pitch)),
+      spineAbduction(was[1] - share * SPINE * turn.roll),
       was[2],
     ];
-  }
-  const leant: IAutoMovieMotionHumanPosture = { ...posture, joints };
-  return reach === 0
-    ? leant
-    : HumanMountRider.leant(
-        leant,
-        reach * HumanMountRider.lean(body, leant, grips),
-      );
+    const upper: readonly [number, number, number] = joints.chest ?? [0, 0, 0];
+    joints.chest = [
+      chestFlexion(upper[0] + share * CHEST * (lean - turn.pitch)),
+      chestAbduction(upper[1] - share * CHEST * turn.roll),
+      upper[2],
+    ];
+    const leant: IAutoMovieMotionHumanPosture = { ...posture, joints };
+    return reach === 0
+      ? leant
+      : HumanMountRider.leant(
+          leant,
+          reach * reachLean(leant, grips),
+        );
+  };
 }
 /*
  * Standard gravity, metres per second squared.
@@ -86,16 +122,10 @@ export function respondHumanMounted(
 const GRAVITY: number = 9.80665;
 
 /*
- * The alternatives of `SHARESItem`'s site.
+ * The spine's and the chest's shares of the response.
  */
-type SHARESItem = "spine" | "chest";
-/*
- * The trunk joints that share the response, and each one's share of it.
- */
-const SHARES: readonly (readonly [SHARESItem, number])[] = [
-  ["spine", 0.6],
-  ["chest", 0.4],
-];
+const SPINE: number = 0.6;
+const CHEST: number = 0.4;
 
 /*
  * The alternatives of `RespondHumanMountedTurn`'s site.
@@ -110,8 +140,8 @@ type Range = NonNullable<ReturnType<typeof AutoMovieEngineKinematics.getConstrai
 /*
  * A value held within a range; unchanged where the joint has none.
  */
-function clamp(value: number, range: Range | undefined): number {
+function prepareClamp(range: Range | undefined): (value: number) => number {
   return range === null || range === undefined
-    ? value
-    : Math.max(range.min, Math.min(range.max, value));
+    ? (value: number): number => value
+    : (value: number): number => Math.max(range.min, Math.min(range.max, value));
 }

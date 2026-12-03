@@ -1,9 +1,9 @@
 import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
-import type * as Render from "@automovie/render";
 
-import type { IAutoMovieDeliveryProfileFinding } from "./IAutoMovieDeliveryProfileFinding";
+import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import { AutoMovieCliDelivery } from "../AutoMovieCliDelivery";
 import type { IAutoMovieCliDeliveryProbe } from "../IAutoMovieCliDeliveryProbe";
-import { readDeliveryProbe } from "./readDeliveryProbe";
+import type { IAutoMovieDeliveryProfileFinding } from "./IAutoMovieDeliveryProfileFinding";
 
 /*
  * Check an encoded delivery file against the profiles it must carry, before it
@@ -27,21 +27,12 @@ import { readDeliveryProbe } from "./readDeliveryProbe";
  * Parameter props.audio: Whether the encoder muxed a soundtrack.
  * Returns: The findings, empty when the file conforms.
  */
-export async function auditDeliveryProfile(props: {
-  render: Pick<
-    typeof Render,
-    | "AutoMovieRenderMp4SrgbColour"
-    | "AutoMovieRenderDelivery"
-  >;
-  path: string;
-  width: number;
-  height: number;
-  frameRate: readonly [number, number];
-  audio: boolean;
-}): Promise<IAutoMovieDeliveryProfileFinding[]> {
+export async function auditDeliveryProfile(
+  props: IAuditDeliveryProfileInput,
+): Promise<IAutoMovieDeliveryProfileFinding[]> {
   let probe: IAutoMovieCliDeliveryProbe;
   try {
-    probe = await readDeliveryProbe(
+    probe = await AutoMovieCliDelivery.readProbe(
       props.path,
       props.render.AutoMovieRenderMp4SrgbColour,
     );
@@ -57,10 +48,7 @@ export async function auditDeliveryProfile(props: {
   }
 
   const findings: IAutoMovieDeliveryProfileFinding[] = [];
-  const check: (media: "video" | "audio", task: () => void) => void = (
-    media: "video" | "audio",
-    task: () => void,
-  ): void => {
+  function check(media: "video" | "audio", task: () => void): void {
     try {
       task();
     } catch (error) {
@@ -78,7 +66,7 @@ export async function auditDeliveryProfile(props: {
             },
       );
     }
-  };
+  }
   check("video", (): void =>
     props.render.AutoMovieRenderDelivery.assertVideoProfile({
       expected: props.render.AutoMovieRenderDelivery.resolveVideoProfile({
@@ -108,8 +96,19 @@ export async function auditDeliveryProfile(props: {
       observed: audio.codec,
     });
   else if (audio !== null)
-    check("audio", (): void => props.render.AutoMovieRenderDelivery.assertAacProfile(audio));
+    check("audio", (): void =>
+      props.render.AutoMovieRenderDelivery.assertAacProfile(audio),
+    );
   return findings;
+}
+
+interface IAuditDeliveryProfileInput {
+  render: AutoMovieCliRender.IRenderVideoProfileHost;
+  path: string;
+  width: number;
+  height: number;
+  frameRate: readonly [number, number];
+  audio: boolean;
 }
 
 /*

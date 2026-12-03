@@ -8,8 +8,7 @@
  *
  * These are caller-owned mutable data. A reader applies the stated formula; it
  * supplies no fitted range, clamping or validation. The coefficient producer
- * and its consuming model own finite values and the predictor's admitted
- * range.
+ * and its consuming model own values and the predictor's admitted range.
  */
 export interface IAutoMovieAffineCoefficients {
   /** Value at zero predictor, in the output measure's units. */

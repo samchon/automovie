@@ -1,4 +1,7 @@
-import { AutoMovieEngineLipSync, AutoMovieEngineSound } from "@automovie/engine";
+import {
+  AutoMovieEngineLipSync,
+  AutoMovieEngineSound,
+} from "@automovie/engine";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
@@ -31,43 +34,19 @@ import { visemeChannelWeights } from "../../scene/internal/visemeChannelWeights"
  * plan's clock and frame count, and the mouths read on each drawn frame.
  * Returns: One entry per line, in list order.
  */
-export function measureDialogueLipSync(props: {
-  /*
-   * The adopted lines with their receipts and 48 kHz samples.
-   */
-  lines: readonly IAutoMovieMixFilmSound.ILine[];
-
-  /*
-   * The mouth track the subject was handed.
-   */
-  track: IAutoMovieDialogueMouthTrack;
-
-  /*
-   * The film clock at 48 kHz and its frame count.
-   */
-  plan: Pick<
-    IAutoMovieProductionSoundPlan,
-    "fps" | "frameRate" | "sampleRate" | "totalFrames"
-  >;
-
-  /*
-   * The mouths the subject read at each output frame, by frame index; absent
-   * where it read none.
-   */
-  drawn: readonly (readonly IAutoMovieDrawnMouth[] | undefined)[];
-}): IAutoMovieDialogueLipSync[] {
+export function measureDialogueLipSync(
+  props: IMeasureDialogueLipSyncProps,
+): IAutoMovieDialogueLipSync[] {
   const fps: number = props.track.fps;
   const reach: number = Math.ceil(AutoMovieEngineLipSync.windowSeconds * fps);
-  const read: (
+  function read(
     frame: number,
     actor: string,
-  ) => IAutoMovieDrawnMouth | undefined = (
-    frame: number,
-    actor: string,
-  ): IAutoMovieDrawnMouth | undefined =>
-    props.drawn[frame]?.find(
+  ): IAutoMovieDrawnMouth | undefined {
+    return props.drawn[frame]?.find(
       (mouth: IAutoMovieDrawnMouth): boolean => mouth.actor === actor,
     );
+  }
   return props.lines.map(
     (entry: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync => {
       const planned: IAutoMovieDialogueMouthTrack.ILine | undefined =
@@ -144,17 +123,41 @@ export function measureDialogueLipSync(props: {
 /*
  * The entry of a line bound to an actor but not measured.
  */
-const unmeasured: (
+function unmeasured(
   entry: IAutoMovieMixFilmSound.ILine,
   planned: IAutoMovieDialogueMouthTrack.ILine,
   reason: "envelope-jaw" | "mouth-not-drawn",
-) => IAutoMovieDialogueLipSync = (
-  entry: IAutoMovieMixFilmSound.ILine,
-  planned: IAutoMovieDialogueMouthTrack.ILine,
-  reason: "envelope-jaw" | "mouth-not-drawn",
-): IAutoMovieDialogueLipSync => ({
-  line: entry.line.id,
-  actor: planned.actor,
-  status: "unmeasured",
-  reason,
-});
+): IAutoMovieDialogueLipSync {
+  return {
+    line: entry.line.id,
+    actor: planned.actor,
+    status: "unmeasured",
+    reason,
+  };
+}
+
+interface IMeasureDialogueLipSyncProps {
+  /*
+   * The adopted lines with their receipts and 48 kHz samples.
+   */
+  lines: readonly IAutoMovieMixFilmSound.ILine[];
+
+  /*
+   * The mouth track the subject was handed.
+   */
+  track: IAutoMovieDialogueMouthTrack;
+
+  /*
+   * The film clock at 48 kHz and its frame count.
+   */
+  plan: Pick<
+    IAutoMovieProductionSoundPlan,
+    "fps" | "frameRate" | "sampleRate" | "totalFrames"
+  >;
+
+  /*
+   * The mouths the subject read at each output frame, by frame index; absent
+   * where it read none.
+   */
+  drawn: readonly (readonly IAutoMovieDrawnMouth[] | undefined)[];
+}

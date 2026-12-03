@@ -1,4 +1,9 @@
-import { AutoMovieEngineLoftChain, AutoMovieEngineViewJointedCourse, AutoMovieEngineConstruction, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineGeometry,
+  AutoMovieEngineLoftPoint,
+  AutoMovieEngineViewJointedPath,
+} from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanConicPose as Q,
@@ -22,7 +27,7 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 import { FamilyConicInteriorGuides } from "./FamilyConicInteriorGuides";
 import { FamilyConicMeshTopology } from "./FamilyConicMeshTopology";
@@ -33,7 +38,7 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
 
 /**
  * F1 at the neutral pose, before anything is realized: what the pose law
- * (`AutoMovieHumanConicPose`) makes of every family's course and what every
+ * (`AutoMovieHumanConicPose`) makes of every family's path and what every
  * port's loop reads on the trunk's chart, beside the reference pose.
  *
  * Usage, from `test/` after `pnpm conic:build`: `node
@@ -85,16 +90,16 @@ import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
  * walls at both poses, nothing realized: the thumb capsule's seed line against
  * the hand's wall, the leg's first ring against the trunk's end ring, and the
  * arm's first sections against the armscye's plane. A signed distance is read
- * in the wall's own section: the point's distance from the course less the
+ * in the wall's own section: the point's distance from the path less the
  * wall's along the same ray, positive outside. The arm rings also use a control
  * with only the reference shoulder rotation.
  *
  * The table lists, per family: every run's owning segment with its basis and
  * its segment's length at both poses; per turn its angle, its half, its
  * set-back, the span the station map gives it with its ratio, and the shift of
- * the stations past it; the engine's own admission of the posed course; and the
+ * the stations past it; the engine's own admission of the posed path; and the
  * roll the joints' twists ask for. Then the station every rail and reach reads
- * beside its course's first turn. Then each port's loop (`armscye`, `nostril`,
+ * beside its path's first turn. Then each port's loop (`armscye`, `nostril`,
  * `mammary`) at both poses: its centre and half extents in station and phase,
  * or the refusal that stopped it, and whether the armscye's and the breast's
  * loops' boxes stay apart.
@@ -132,12 +137,10 @@ namespace FamilyConicNeutral {
         identity && name === "thumb.metacarpal" ? IDENTITY : P.NEUTRAL(name),
       );
       await fs.mkdir(thumbBaseControl, { recursive: true });
-      await realize(
-        thumbBaseControl,
-        neutral,
-        identity ? "identity" : bound ? "bind" : "reference",
-        bound ? bind(neutral) : undefined,
-      );
+      await realize(thumbBaseControl, neutral, {
+        thumbBase: identity ? "identity" : bound ? "bind" : "reference",
+        deform: bound ? bind(neutral) : undefined,
+      });
       return;
     }
     // `--pose-control=<directory> [--pose=<joint>,...]`: the whole figure realized with the named joints on their reference rotations
@@ -159,7 +162,13 @@ namespace FamilyConicNeutral {
       if (region !== undefined && !(REGIONS as readonly string[]).includes(region))
         throw new Error("--region takes one of " + REGIONS.join(", "));
       await fs.mkdir(poseControl, { recursive: true });
-      await realize(poseControl, placed, undefined, undefined, region as (typeof REGIONS)[number] | undefined);
+      await realize(poseControl, placed, {
+        region: region as (typeof REGIONS)[number] | undefined,
+        pose:
+          held === undefined
+            ? "reference pose"
+            : `reference rotations (${held.join(", ")})`,
+      });
       return;
     }
     const output = process.argv
@@ -182,18 +191,18 @@ namespace FamilyConicNeutral {
       await fs.mkdir(output, { recursive: true });
       await Promise.all([
         fs.writeFile(
-          path.join(output, "construction.json"),
+          nodePath.join(output, "construction.json"),
           JSON.stringify({ root, fills, sources: Object.fromEntries(sources) }),
         ),
         fs.writeFile(
-          path.join(output, "placement.json"),
+          nodePath.join(output, "placement.json"),
           JSON.stringify({ assembled }),
         ),
       ]);
       return;
     }
-    const root: string = path.resolve(process.cwd(), "..");
-    const out: string = path.join(
+    const root: string = nodePath.resolve(process.cwd(), "..");
+    const out: string = nodePath.join(
       root,
       "test/.shots/family-conic-neutral",
       new Date().toISOString().replaceAll(":", "-"),
@@ -250,19 +259,19 @@ namespace FamilyConicNeutral {
     for (const [i, stored] of reference.families.entries()) {
       const posed: IFamily = neutral.families[i]!;
       if (stored.centres.length < 3) continue;
-      const [a, b]: IAutoMovieHumanConicPose.ICourse[] = [
-        Q.course(stored.centres, stored.halves),
-        Q.course(posed.centres, posed.halves),
+      const [a, b]: IAutoMovieHumanConicPose.IPath[] = [
+        Q.path(stored.centres, stored.halves),
+        Q.path(posed.centres, posed.halves),
       ];
       const segments: string[] = P.runs(stored.name);
-      const admitted: ReturnType<typeof AutoMovieEngineViewJointedCourse.prepare> =
-        AutoMovieEngineViewJointedCourse.prepare(posed.centres, posed.halves);
+      const admitted: ReturnType<typeof AutoMovieEngineViewJointedPath.prepare> =
+        AutoMovieEngineViewJointedPath.prepare(posed.centres, posed.halves);
       lines.push(
         stored.name +
           ": engine " +
           (!admitted.success
             ? "REFUSES: " + admitted.reason
-            : "admits the neutral course") +
+            : "admits the neutral path") +
           "; arclength " +
           n(a!.total) +
           " -> " +
@@ -270,14 +279,14 @@ namespace FamilyConicNeutral {
       );
       if (!admitted.success)
         premises.push(
-          stored.name + ": the engine refuses the neutral course: " + admitted.reason,
+          stored.name + ": the engine refuses the neutral path: " + admitted.reason,
         );
       a!.lengths.forEach((length: number, k: number): void => {
         const moved: number = b!.lengths[k]! - length;
         // The run's owner is the bone that ends at its far centre; its near centre is on that bone too, or a corner built on another segment.
         const [near, far]: string[] = [
-          T.COURSES[stored.name]![k]!,
-          T.COURSES[stored.name]![k + 1]!,
+          T.PATHS[stored.name]![k]!,
+          T.PATHS[stored.name]![k + 1]!,
         ];
         const basis: string =
           "owner " +
@@ -384,9 +393,9 @@ namespace FamilyConicNeutral {
       lines.push("");
     }
 
-    // The stations the bands' rails and the web's fine layers read, beside the first turn of their course.
+    // The stations the bands' rails and the web's fine layers read, beside the first turn of their nodePath.
     lines.push(
-      "rails and reaches read along a posed family, each carried by the station map (`IAssembly.station`): station at the reference -> at neutral; the course's first turn at the reference -> at neutral",
+      "rails and reaches read along a posed family, each carried by the station map (`IAssembly.station`): station at the reference -> at neutral; the path's first turn at the reference -> at neutral",
     );
     const reads: [string, string, number, number][] = [
       ...reference.digits
@@ -421,9 +430,9 @@ namespace FamilyConicNeutral {
       const posed: IFamily = neutral.families.find(
         (family: IFamily): boolean => family.name === name,
       )!;
-      const [a, b]: IAutoMovieHumanConicPose.ICourse[] = [
-        Q.course(stored.centres, stored.halves),
-        Q.course(posed.centres, posed.halves),
+      const [a, b]: IAutoMovieHumanConicPose.IPath[] = [
+        Q.path(stored.centres, stored.halves),
+        Q.path(posed.centres, posed.halves),
       ];
       const where: string =
         from + length < a!.starts[0]!
@@ -584,17 +593,17 @@ namespace FamilyConicNeutral {
         : premises.length + " selected legacy readings reported refusals",
       ...premises.map((text: string): string => "  " + text),
     );
-    await fs.writeFile(path.join(out, "precheck.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "precheck.txt"), lines.join("\n") + "\n");
     process.stdout.write(
-      lines.join("\n") + "\nout " + path.join(out, "precheck.txt") + "\n",
+      lines.join("\n") + "\nout " + nodePath.join(out, "precheck.txt") + "\n",
     );
     if (process.argv.includes("--measure"))
       await measure(out, reference, neutral, pose);
     if (process.argv.includes("--realize"))
-      await realize(out, neutral, undefined, bind(neutral), undefined, compareBind);
+      await realize(out, neutral, { deform: bind(neutral), compareBind });
   }
 
-  /** A lofted wall to read distances against: its course and its chain. */
+  /** A lofted wall to read distances against: its path and its chain. */
   interface IWall {
     family: IFamily;
     chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
@@ -621,9 +630,9 @@ namespace FamilyConicNeutral {
   /**
    * A point's signed distance from a wall, mm, positive outside, with the
    * station it is read at: the station between the wall's first and last knots
-   * whose section plane holds the point nearest the course (scanned every
+   * whose section plane holds the point nearest the path (scanned every
    * millimetre, refined by bisection), and there the point's distance from the
-   * course less the ring's along the same ray. Null when no section plane
+   * path less the ring's along the same ray. Null when no section plane
    * between the knots holds the point.
    */
   function signed(
@@ -674,7 +683,7 @@ namespace FamilyConicNeutral {
     const ring: [number, number][] = Array.from(
       { length: 360 },
       (_: unknown, j: number): [number, number] => {
-        const q: number[] = AutoMovieEngineLoftChain.point(
+        const q: number[] = AutoMovieEngineLoftPoint.point(
           against.chain,
           best!.station,
           (2 * Math.PI * j) / 360,
@@ -734,7 +743,7 @@ namespace FamilyConicNeutral {
     ): [number, number[] | string][] {
       return stations.map((s: number): [number, number[] | string] => {
         try {
-          return [s, AutoMovieEngineLoftChain.point(chain, s, phase)];
+          return [s, AutoMovieEngineLoftPoint.point(chain, s, phase)];
         } catch (error) {
           return [
             s,
@@ -821,7 +830,7 @@ namespace FamilyConicNeutral {
       const end: number[][] = Array.from(
         { length: 360 },
         (_: unknown, j: number): number[] =>
-          AutoMovieEngineLoftChain.point(
+          AutoMovieEngineLoftPoint.point(
             trunk.chain,
             trunk.family.knots[0]!,
             (2 * Math.PI * j) / 360,
@@ -830,7 +839,7 @@ namespace FamilyConicNeutral {
       const gaps: number[] = Array.from(
         { length: 72 },
         (_: unknown, j: number): number => {
-          const p: number[] = AutoMovieEngineLoftChain.point(
+          const p: number[] = AutoMovieEngineLoftPoint.point(
             leg.chain,
             at,
             (2 * Math.PI * j) / 72,
@@ -851,7 +860,7 @@ namespace FamilyConicNeutral {
       const heights: number[] = Array.from(
         { length: 72 },
         (_: unknown, j: number): number =>
-          AutoMovieEngineLoftChain.point(leg.chain, at, (2 * Math.PI * j) / 72)[1]!,
+          AutoMovieEngineLoftPoint.point(leg.chain, at, (2 * Math.PI * j) / 72)[1]!,
       );
       lines.push(
         "  " +
@@ -908,7 +917,7 @@ namespace FamilyConicNeutral {
           const ring: AutoMovieVector3Tuple[] = Array.from(
             { length: 72 },
             (_: unknown, j: number): AutoMovieVector3Tuple =>
-              AutoMovieEngineLoftChain.point(arm.chain, s, (2 * Math.PI * j) / 72),
+              AutoMovieEngineLoftPoint.point(arm.chain, s, (2 * Math.PI * j) / 72),
           );
           const sides: number[] = ring.map(([, , z]) => z);
           const heights: number[] = ring.map(([, y]) => y);
@@ -928,7 +937,7 @@ namespace FamilyConicNeutral {
           );
         },
       );
-      const turn: number = Q.course(
+      const turn: number = Q.path(
         placed.body.arm.centres,
         placed.body.arm.halves,
       ).angles[0]!;
@@ -941,9 +950,9 @@ namespace FamilyConicNeutral {
           read.join("; "),
       );
     }
-    await fs.writeFile(path.join(out, "measures.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "measures.txt"), lines.join("\n") + "\n");
     process.stdout.write(
-      lines.join("\n") + "\nout " + path.join(out, "measures.txt") + "\n",
+      lines.join("\n") + "\nout " + nodePath.join(out, "measures.txt") + "\n",
     );
   }
 
@@ -1003,7 +1012,7 @@ namespace FamilyConicNeutral {
     const [from, to]: number[] = [ear.knots[0]!, ear.knots.at(-1)!];
     const metres = (p: readonly number[]): N.Point => [p[0]! / 1000, p[1]! / 1000, p[2]! / 1000];
     const rings: N.Curve[] = ear.knots.map((s: number, i: number): N.Curve => {
-      const at: (phase: number) => number[] = AutoMovieEngineLoftChain.sampler(chain, s);
+      const at: (phase: number) => number[] = AutoMovieEngineLoftPoint.sampler(chain, s);
       return {
         id: "ear.ring." + i,
         points: Array.from({ length: 96 }, (_: unknown, k: number): N.Point => metres(at((2 * Math.PI * k) / 96))),
@@ -1014,7 +1023,7 @@ namespace FamilyConicNeutral {
     const along: N.Curve[] = Array.from({ length: 24 }, (_: unknown, j: number): N.Curve => ({
       id: "ear.line." + j,
       points: Array.from({ length: 121 }, (_: unknown, k: number): N.Point =>
-        metres(AutoMovieEngineLoftChain.point(chain, from + ((to - from) * k) / 120, (2 * Math.PI * j) / 24)),
+        metres(AutoMovieEngineLoftPoint.point(chain, from + ((to - from) * k) / 120, (2 * Math.PI * j) / 24)),
       ),
       closed: false,
       colour: "2F5FA8",
@@ -1083,17 +1092,32 @@ namespace FamilyConicNeutral {
     };
   }
 
-  /**
-   * `--realize`: the neutral figure realized once, its diagnostics, frames and
-   * folds.
-   */
+  interface IRealizeOptions {
+    thumbBase?: "identity" | "reference" | "bind";
+    deform?: (
+      positions: number[],
+      owner: (v: number) => string,
+      mesh: Pick<
+        IAutoMovieConstructionRealization.IMesh,
+        "positions" | "coordinates" | "owners"
+      >,
+    ) => void;
+    region?: (typeof REGIONS)[number];
+    compareBind?: boolean;
+    pose?: string;
+  }
+
+  /** Realize one pose and record its diagnostics, frames and folds. */
   async function realize(
     out: string,
     neutral: IAutoMovieHumanF1.IAssembly,
-    thumbBase?: "identity" | "reference" | "bind",
-    deform?: (positions: number[], owner: (v: number) => string, mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "coordinates" | "owners">) => void,
-    region?: (typeof REGIONS)[number],
-    compareBind: boolean = false,
+    {
+      thumbBase,
+      deform,
+      region,
+      compareBind = false,
+      pose = "neutral",
+    }: IRealizeOptions = {},
   ): Promise<void> {
     function message(error: unknown): string {
       return error instanceof Error ? (error.stack ?? error.message) : String(error);
@@ -1113,11 +1137,11 @@ namespace FamilyConicNeutral {
       );
     } catch (error) {
       await fs.writeFile(
-        path.join(out, "realization.json"),
-        JSON.stringify({ realized: false, refusal: message(error) }, null, 2),
+        nodePath.join(out, "realization.json"),
+        JSON.stringify({ realized: false, pose, refusal: message(error) }, null, 2),
       );
       process.stdout.write(
-        "neutral: REFUSED before a mesh: " +
+        pose + ": REFUSED before a mesh: " +
           message(error).split("\n")[0] +
           "\n",
       );
@@ -1130,11 +1154,11 @@ namespace FamilyConicNeutral {
     const mesh = real.mesh;
     if (mesh === null) {
       await fs.writeFile(
-        path.join(out, "realization.json"),
-        JSON.stringify({ realized: false, diagnostics }, null, 2),
+        nodePath.join(out, "realization.json"),
+        JSON.stringify({ realized: false, pose, diagnostics }, null, 2),
       );
       process.stdout.write(
-        "neutral: no mesh; " + diagnostics.length + " diagnostics\n",
+        pose + ": no mesh; " + diagnostics.length + " diagnostics\n",
       );
       return;
     }
@@ -1157,7 +1181,7 @@ namespace FamilyConicNeutral {
           pieces: AutoMovieEngineGeometry.measureMeshPieces(surface),
         };
       }
-      await fs.writeFile(path.join(out, "bind-comparison.json"), JSON.stringify({
+      await fs.writeFile(nodePath.join(out, "bind-comparison.json"), JSON.stringify({
         unbound: topology(unbound),
         bound: topology(mesh.positions),
         diagnostics,
@@ -1266,7 +1290,7 @@ namespace FamilyConicNeutral {
 
     if (thumbBase !== undefined)
       await fs.writeFile(
-        path.join(out, "owners.json"),
+        nodePath.join(out, "owners.json"),
         JSON.stringify(
           owners.map(({ id, colour }) => ({ id, colour })),
           null,
@@ -1304,7 +1328,7 @@ namespace FamilyConicNeutral {
         "depth",
         title,
       ).png;
-      await fs.writeFile(path.join(out, file), png);
+      await fs.writeFile(nodePath.join(out, file), png);
       frames.push({
         file,
         sha256: createHash("sha256").update(png).digest("hex"),
@@ -1346,10 +1370,10 @@ namespace FamilyConicNeutral {
       const lines: N.Curve[] = region === "ear" ? earLines(neutral) : [];
       for (const [view, direction, framed] of views) {
         const camera: N.Camera = aimed(view, direction, framed, 1000, 1000);
-        await shoot(region + "." + view + ".clay.png", camera, clay, "f1 | " + region + " | " + view);
-        await shoot(region + "." + view + ".owners.png", camera, owners, "f1 | " + region + " owners | " + view);
+        await shoot(region + "." + view + ".clay.png", camera, clay, `f1 | ${pose} | ${region} | ${view}`);
+        await shoot(region + "." + view + ".owners.png", camera, owners, `f1 | ${pose} | ${region} owners | ${view}`);
         if (lines.length > 0)
-          await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, "f1 | " + region + " | " + view, lines);
+          await shoot(region + "." + view + ".curves-over-clay.png", camera, clay, `f1 | ${pose} | ${region} | ${view}`, lines);
       }
     }
     for (const view of thumbBase === undefined && region === undefined
@@ -1360,13 +1384,13 @@ namespace FamilyConicNeutral {
         "figure." + view + ".clay.png",
         camera,
         clay,
-        "f1 | neutral | " + view,
+        `f1 | ${pose} | ${view}`,
       );
       await shoot(
         "figure." + view + ".owners.png",
         camera,
         owners,
-        "f1 | neutral owners | " + view,
+        `f1 | ${pose} owners | ${view}`,
       );
     }
     const zones: [string, string, number, 1 | -1][] = [
@@ -1427,7 +1451,7 @@ namespace FamilyConicNeutral {
           zone + "." + view + ".clay.png",
           camera,
           clay,
-          "f1 | neutral | " + zone + " " + view,
+          `f1 | ${pose} | ${zone} ${view}`,
         );
         if (comparison !== undefined && /^(?:shoulder|armpit|hip)(?:\.|$)/.test(zone))
           await shootComparison(`${zone}.${view}`, camera);
@@ -1436,7 +1460,7 @@ namespace FamilyConicNeutral {
             zone + "." + view + ".owners.png",
             camera,
             owners,
-            "f1 | neutral owners | " + zone + " " + view,
+            `f1 | ${pose} owners | ${zone} ${view}`,
           );
           const name: string = "web.finger.thumb" + (side > 0 ? "" : ".mirror");
           const contact = real.joins.find((entry) => entry.name === name)?.join
@@ -1462,7 +1486,7 @@ namespace FamilyConicNeutral {
             zone + "." + view + ".curves-over-clay.png",
             camera,
             clay,
-            "f1 | neutral | " + zone + " " + view,
+            `f1 | ${pose} | ${zone} ${view}`,
             curves,
           );
           continue;
@@ -1471,7 +1495,7 @@ namespace FamilyConicNeutral {
           zone + "." + view + ".owners.png",
           camera,
           owners,
-          "f1 | neutral owners | " + zone + " " + view,
+          `f1 | ${pose} owners | ${zone} ${view}`,
         );
       }
     }
@@ -1675,12 +1699,12 @@ namespace FamilyConicNeutral {
         }
         reports.push(...crossed, name + ": " + crossed.length + " row steps run against the loop");
       }
-      await fs.writeFile(path.join(out, "columns.txt"), reports.join("\n") + "\n");
-      await fs.writeFile(path.join(out, "chords.txt"), chords.join("\n") + "\n");
+      await fs.writeFile(nodePath.join(out, "columns.txt"), reports.join("\n") + "\n");
+      await fs.writeFile(nodePath.join(out, "chords.txt"), chords.join("\n") + "\n");
       // Each realized relief net's footprint in its chain's chart: the stations and phases of its controls over 0.1 mm, at their Greville
       // abscissae (control i of n at parameter i - 1 of [0, n - 3]).
       await fs.writeFile(
-        path.join(out, "nets.txt"),
+        nodePath.join(out, "nets.txt"),
         real.chains
           .flatMap((chain) =>
             (chain.reliefs ?? []).map((relief): string => {
@@ -1704,7 +1728,7 @@ namespace FamilyConicNeutral {
       // Each traced join: the angle its two walls meet at along the trace (`IAutoMovieSolidIntersection.IPoint.angle`, zero where
       // they touch), its least, and every traced point where they meet within `GRAZING_DEGREES`.
       await fs.writeFile(
-        path.join(out, "joins.txt"),
+        nodePath.join(out, "joins.txt"),
         real.joins
           .flatMap((entry): string[] => {
             const points = entry.join.curve.points;
@@ -1727,7 +1751,7 @@ namespace FamilyConicNeutral {
           .join("\n") + "\n",
       );
       await fs.writeFile(
-        path.join(out, "edges.txt"),
+        nodePath.join(out, "edges.txt"),
         [
           "fold deg  triangle owners  middle mm  each end: owner, station mm, phase rad",
           ...sharp
@@ -1737,7 +1761,7 @@ namespace FamilyConicNeutral {
       );
     }
     await fs.writeFile(
-      path.join(out, "folds.json"),
+      nodePath.join(out, "folds.json"),
       JSON.stringify({
         cellMm: CELL_MM,
         cells: folds.map(
@@ -1749,10 +1773,11 @@ namespace FamilyConicNeutral {
       }),
     );
     await fs.writeFile(
-      path.join(out, "realization.json"),
+      nodePath.join(out, "realization.json"),
       JSON.stringify(
         {
           realized: true,
+          pose,
           thumbBase,
           generationMs: Math.round(performance.now() - started),
           vertices,
@@ -1766,7 +1791,7 @@ namespace FamilyConicNeutral {
       ),
     );
     process.stdout.write(
-      "neutral: realized " +
+      pose + ": realized " +
         count +
         " triangles; " +
         diagnostics.length +

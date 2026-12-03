@@ -1,3 +1,6 @@
+import type { IAutoMovieSpeedProfileDistance } from "./IAutoMovieSpeedProfileDistance";
+import type { IAutoMovieSpeedProfileSeconds } from "./IAutoMovieSpeedProfileSeconds";
+
 /**
  * Distance-based timing produced by speedProfile. Input speeds, durations,
  * lengths and supplied rates are admitted by that function; reach is an
@@ -35,43 +38,13 @@ export namespace IAutoMovieSpeedProfile {
      * Stretches in path order. An empty array yields start === end, zero
      * length, and the initial speed at and after start.
      */
-    stretches: readonly IAutoMovieSpeedProfile.Stretch[];
+    stretches: readonly IAutoMovieSpeedProfile.IStretchPlan[];
   }
 
   /** One stretch of the path, ending at a speed mark. */
-  export type Stretch =
-    | IAutoMovieSpeedProfile.IDistance
-    | IAutoMovieSpeedProfile.ISeconds;
-
-  /** A stretch that ends at its mark after a stated length. */
-  export interface IDistance {
-    /** The discriminator. */
-    kind: "distance";
-
-    /** Its length along the path, metres, positive. */
-    length: number;
-
-    /** The speed at its end, metres per second, at least 0: 0 for a stop. */
-    speed: number;
-
-    /**
-     * Speed ceiling in metres per second, positive and at least entry/end
-     * speeds; a short stretch can peak below it.
-     */
-    cap: number;
-  }
-
-  /** A stretch that ends at its mark after a stated time. */
-  export interface ISeconds {
-    /** The discriminator. */
-    kind: "seconds";
-
-    /** Its duration, seconds, positive. */
-    seconds: number;
-
-    /** The speed at its end, metres per second, at least 0. */
-    speed: number;
-  }
+  export type IStretchPlan =
+    | IAutoMovieSpeedProfileDistance
+    | IAutoMovieSpeedProfileSeconds;
 
   /** One phase of constant acceleration. */
   export interface IPhase {
@@ -180,7 +153,7 @@ export namespace IAutoMovieSpeedProfile {
      * The state at a film second: at rest at the path's start before `start`,
      * at the start speed at `start`, and the end state after `end`.
      */
-    at: (seconds: number) => IAutoMovieSpeedProfile.IState;
+    at: (t: number) => IAutoMovieSpeedProfile.IState;
 
     /**
      * The film second a distance is first reached, after clamping distance to

@@ -1,7 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
-import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
 
 /** Return a warm support seed's redundant coordinates to the authored posture. */
 export namespace IAutoMovieResolvePhysicalSupportRedundancy {
@@ -32,19 +31,13 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
    * budget, so numerically null directions always return. ROM projection
    * follows the update.
    */
-  export type IInput = {
-    /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
-    /** Declared parent joints, indexed by child bone. */ joints: ReadonlyMap<
-      string,
-      IAutoMoviePhysicalJoint
-    >;
-    /** Exact descendant lists, indexed by subtree root bone. */ descendants: ReadonlyMap<
-      string,
-      readonly string[]
-    >;
-    /** Coordinates owned by the support fit. */ selected: ReadonlySet<string>;
+  export interface IInput {
+
+    /** The run-owned tree's joints, parent first. */ joints: readonly IAutoMoviePhysicalJoint[];
+    /** The bones each joint carries, its child first, in the joints' order. */ descendants: readonly (readonly string[])[];
+    /** Coordinates owned by the support fit. */ selected: readonly string[];
     /** Support endpoints and their optional planted witnesses. */ pattern: IAutoMovieFootfallPattern;
-    /** Endpoints whose declared floor witnesses join the task. */ planted: ReadonlySet<string>;
+    /** Endpoints whose declared floor witnesses join the task. */ planted: readonly string[];
     /** Current authored placements, the null-space anchor. */ authored: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
@@ -55,5 +48,5 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
     /** Warm seed placements; borrowed, never mutated. */ seed: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
-  };
+  }
 }

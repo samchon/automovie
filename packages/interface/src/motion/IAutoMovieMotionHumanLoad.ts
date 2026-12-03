@@ -7,7 +7,7 @@ export namespace IAutoMovieMotionHumanLoad {
    * body's mass and centre height, and the load's mass and its distance ahead
    * of the centre.
    */
-  export type ILeanProps = {
+  export interface ILeanProps {
     /** The body's mass, kilograms. */
     mass: number;
 
@@ -22,5 +22,5 @@ export namespace IAutoMovieMotionHumanLoad {
      * metres; negative behind.
      */
     ahead: number;
-  };
+  }
 }

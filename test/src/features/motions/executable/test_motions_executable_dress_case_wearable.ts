@@ -3,19 +3,20 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-import {
-  dressCaseWearable
-} from "../../../../../packages/motions/src/executable/cases/internal/dressCaseWearable";
 import { TestValidator } from "@nestia/e2e";
 
+import { dressCaseWearable } from "../../../../../packages/motions/src/executable/cases/internal/dressCaseWearable";
 import { vclose } from "../../internal/vclose";
 
 /** An affordance of the item by its id. */
-const contact = (
+function contact(
   item: IAutoMovieMotionHumanProp,
   id: string,
-): IAutoMovieAffordance =>
-  item.affordances!.find((a: IAutoMovieAffordance): boolean => a.id === id)!;
+): IAutoMovieAffordance {
+  return item.affordances!.find(
+    (a: IAutoMovieAffordance): boolean => a.id === id,
+  )!;
+}
 
 /**
  * `dressCaseWearable` shapes an item to put on as `createWearable` does: a hat
@@ -29,6 +30,10 @@ const contact = (
  *    socket 0.11 m up with its `+X` along the hat's `+Z` and `+Y` down.
  * 2. The spectacles are turned half about the vertical, their `+X` to world `-X`,
  *    held 2 cm up at the bridge, worn 16 mm up.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines placed hat and spectacles geometry, hold sites, rotations and wear sockets.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds both wearable fixtures and reads their authoring placement and actual affordance transforms.
+ * @evidence contracts/development/testing.md#independent-expectations The hat uses the declared brim offset 0.13 m and wear height 0.11 m, while the glasses half-turn changes +X to −X and preserves its bridge and wear heights.
  */
 export function test_motions_executable_dress_case_wearable(): void {
   const hat: IAutoMovieMotionHumanProp = dressCaseWearable("hat", {
@@ -41,7 +46,11 @@ export function test_motions_executable_dress_case_wearable(): void {
     "the hat",
     vclose(hat.frame.position, { x: 1, y: 0.8, z: 2 }, 0) &&
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(hat.frame.rotation, { x: 1, y: 0, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(hat.frame.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
         { x: 1, y: 0, z: 0 },
         1e-12,
       ) &&
@@ -53,12 +62,20 @@ export function test_motions_executable_dress_case_wearable(): void {
       contact(hat, "hold").grip === "precision" &&
       vclose(wear.frame.translation, { x: 0, y: 0.11, z: 0 }, 0) &&
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, { x: 1, y: 0, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, {
+          x: 1,
+          y: 0,
+          z: 0,
+        }),
         { x: 0, y: 0, z: 1 },
         1e-12,
       ) &&
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, { x: 0, y: 1, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
         { x: 0, y: -1, z: 0 },
         1e-12,
       ),
@@ -71,7 +88,11 @@ export function test_motions_executable_dress_case_wearable(): void {
   TestValidator.predicate(
     "the spectacles",
     vclose(
-      AutoMovieEngineQuaternion.rotateVector(glasses.frame.rotation, { x: 1, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(glasses.frame.rotation, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
       { x: -1, y: 0, z: 0 },
       1e-12,
     ) &&

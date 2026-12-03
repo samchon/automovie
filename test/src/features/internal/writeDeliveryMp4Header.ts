@@ -70,8 +70,8 @@ export function writeDeliveryMp4Header(props: {
     offsets?: readonly number[];
   };
 }): Buffer {
-  const edits = (edit?: { segment: number; mediaTime: number }): Buffer[] =>
-    edit === undefined
+  function edits(edit?: { segment: number; mediaTime: number }): Buffer[] {
+    return edit === undefined
       ? []
       : [
           box(
@@ -86,24 +86,42 @@ export function writeDeliveryMp4Header(props: {
             ),
           ),
         ];
-  const handler = (type: string): Buffer =>
-    box("hdlr", u32(0), u32(0), Buffer.from(type, "latin1"), Buffer.alloc(13));
-  const mediaHeader = (clock: number, duration: number): Buffer =>
-    box("mdhd", u32(0), u32(0), u32(0), u32(clock), u32(duration), u32(0));
-  const stts = (runs: readonly (readonly [number, number])[]): Buffer =>
-    box(
+  }
+  function handler(type: string): Buffer {
+    return box(
+      "hdlr",
+      u32(0),
+      u32(0),
+      Buffer.from(type, "latin1"),
+      Buffer.alloc(13),
+    );
+  }
+  function mediaHeader(clock: number, duration: number): Buffer {
+    return box(
+      "mdhd",
+      u32(0),
+      u32(0),
+      u32(0),
+      u32(clock),
+      u32(duration),
+      u32(0),
+    );
+  }
+  function stts(runs: readonly (readonly [number, number])[]): Buffer {
+    return box(
       "stts",
       u32(0),
       u32(runs.length),
       ...runs.map(([count, delta]) => Buffer.concat([u32(count), u32(delta)])),
     );
-  const trackHeader = (
+  }
+  function trackHeader(
     duration: number,
     matrix: readonly number[],
     width: number,
     height: number,
-  ): Buffer =>
-    box(
+  ): Buffer {
+    return box(
       "tkhd",
       u32(0),
       u32(0),
@@ -117,6 +135,7 @@ export function writeDeliveryMp4Header(props: {
       u32(width * 65_536),
       u32(height * 65_536),
     );
+  }
   const unity: number[] = [65_536, 0, 0, 0, 65_536, 0, 0, 0, 1_073_741_824];
 
   const video = props.video;

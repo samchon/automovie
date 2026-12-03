@@ -1,6 +1,7 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanGraspUseLegacyRegion } from "./IAutoMovieMotionHumanGraspUseLegacyRegion";
+import type { IAutoMovieMotionHumanGraspUsePlace } from "./IAutoMovieMotionHumanGraspUsePlace";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
 /**
@@ -11,10 +12,20 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * A handle can be wrapped from any side, and the side a hanging arm reaches
  * most easily leaves a blade or a barrel where the wrist cannot later aim it.
  * So a grasp taken for a use must also hold in one more key pose of the grasp's
- * choice (`HumanGrasp.reachable`): the tool presented ahead of the shoulder on
+ * choice: the tool presented ahead of the shoulder on
  * the line of its use.
  */
 export namespace IAutoMovieMotionHumanGraspUse {
+  /**
+   * A place as authored: tagged, the bare words `ahead` or `mouth`, or an
+   * untagged region record.
+   */
+  export type PlaceInput =
+    | IAutoMovieMotionHumanGraspUsePlace
+    | "ahead"
+    | "mouth"
+    | IAutoMovieMotionHumanGraspUseLegacyRegion;
+
   /** The use a tool is taken up for. */
   export interface IUse {
     /**
@@ -32,9 +43,9 @@ export namespace IAutoMovieMotionHumanGraspUse {
      * the place; `along` lays the tool along the surface of its place with the
      * working point's own face on it, as a razor lies on the jaw or a comb on
      * the scalp, its way along the surface the hand's own (a place on the body
-     * only); `worn` puts the thing on that place as it is worn
-     * (`HumanWorn.frame`), the whole frame of its `wear` socket on the region,
-     * as a hat goes on the crown or spectacles on the nose (a region only).
+     * only); `worn` puts the thing on that place as it is worn, the whole frame
+     * of its `wear` socket on the region, as a hat goes on the crown or
+     * spectacles on the nose (a region only).
      */
     line: "forearm" | "oblique" | "square" | "across" | "along" | "worn";
 
@@ -57,13 +68,7 @@ export namespace IAutoMovieMotionHumanGraspUse {
      * a spoon's `forearm` line points at the lips), and `square` stays
      * upright.
      */
-    at?:
-      | "ahead"
-      | "mouth"
-      | {
-          /** Body region toward which the held tool's active end is presented. */
-          region: AutoMovieHumanoidRegion;
-        };
+    at?: PlaceInput;
   }
 
   /**
@@ -76,14 +81,14 @@ export namespace IAutoMovieMotionHumanGraspUse {
    * of the body's other parts, metres, negative inside (every roll alike when
    * absent).
    */
-  export type IPresentedProps = {
+  export interface IPresentedProps {
     /**
      * Borrowed action body, entry, prop resolver and performance start used to
      * solve presentation.
      */
     context: Pick<
       IAutoMovieMotionHumanActionContext,
-      "body" | "entry" | "prop" | "start"
+      "body" | "entry" | "prop" | "offset"
     >;
     /** Scene subject id of the held prop. */
     prop: string;
@@ -105,5 +110,5 @@ export namespace IAutoMovieMotionHumanGraspUse {
      * containing props record. Exceptions propagate.
      */
     clear?: (wrist: IAutoMovieMotionHumanHand.IWrist) => number;
-  };
+  }
 }

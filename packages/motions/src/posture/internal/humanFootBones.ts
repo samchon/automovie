@@ -1,10 +1,12 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { HumanFoot } from "./HumanFoot";
+import { HumanFootOutline } from "./HumanFootOutline";
+import { HUMAN_FOOT_SOCKETS } from "./HUMAN_FOOT_SOCKETS";
 
 /*
  * Collect the actual bones used by displayed foot sockets and sole outlines.
@@ -17,15 +19,26 @@ import { HumanFoot } from "./HumanFoot";
 export function humanFootBones(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[] = ["left", "right"],
-): ReadonlySet<AutoMovieHumanoidBone> {
-  const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
-  for (const side of sides) {
-    for (const socket of HumanFoot.SOCKETS)
-      bones.add(
-        body.surfaces.sockets[`${socket}${side === "left" ? "Left" : "Right"}`]
-          .bone,
-      );
-    for (const frame of HumanFoot.outline(body, side)) bones.add(frame.bone);
+): readonly AutoMovieHumanoidBone[] {
+  const seen: boolean[] = [];
+  const out: AutoMovieHumanoidBone[] = [];
+  for (const bone of sides.flatMap(
+    (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
+      ...HUMAN_FOOT_SOCKETS.map(
+        (socket): AutoMovieHumanoidBone =>
+          body.surfaces.sockets[
+            `${socket}${side === "left" ? "Left" : "Right"}`
+          ].bone,
+      ),
+      ...HumanFootOutline(body, side).map(
+        (frame): AutoMovieHumanoidBone => frame.bone,
+      ),
+    ],
+  )) {
+    const at: number = AutoMovieEngineBoneIndex[bone];
+    if (seen[at] === true) continue;
+    seen[at] = true;
+    out.push(bone);
   }
-  return bones;
+  return out;
 }

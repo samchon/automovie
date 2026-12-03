@@ -1,17 +1,48 @@
+import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeMaterialData } from "./internal/AutoMovieArchetypeMaterialData";
 
 /**
- * Physical materials and their cited contact measurements, independent of the
- * flat optical colours a producer draws.
+ * Resolves physical material names, measured friction and authored restitution.
  *
- * Friction belongs to a material pair. Restitution references also retain their
- * specimen and speed: a material name alone does not establish a coefficient
- * for every collision. An explicit authored coefficient is admitted as such;
- * without an explicit coefficient, it remains absent.
+ * Friction is a property of an admitted pair. Normal restitution defaults to
+ * unknown. An author can supply a finite ratio for the intended contact. Use
+ * the separate restitution catalogue to inspect specimen measurements.
  */
 export namespace AutoMovieArchetypeMaterial {
-  /** A body's physical contact material or an explicitly mixed construction. */
+  /**
+   * The physical material a model or surface declares. It selects the friction
+   * pairs in `FRICTION` and the struck sound in `ACOUSTIC`.
+   *
+   * - `rubber`: natural or synthetic rubber, such as a tyre or a mat.
+   * - `wood`: timber, plywood and other wood products.
+   * - `steel`: steel and other ferrous structural metal.
+   * - `leather`: tanned hide, such as a strap, a saddle or a glove.
+   * - `teflon`: PTFE, the low-friction polymer.
+   * - `sole`: the underside of a shoe.
+   * - `hoof`: an animal's hoof or its horseshoe.
+   * - `ice`: frozen water.
+   * - `concrete`: cast concrete, mortar and grout.
+   * - `asphalt`: road paving.
+   * - `stone`: natural stone, such as granite or cobbles.
+   * - `brick`: fired clay brick.
+   * - `glass`: glass.
+   * - `ceramic`: fired ceramic, such as porcelain or tile.
+   * - `plastic`: moulded polymer other than PTFE.
+   * - `paper`: paper and card.
+   * - `fabric`: woven or knitted cloth.
+   * - `foam`: soft cellular padding.
+   * - `skin`: the skin of a living body, such as a quadruped's coat.
+   * - `wax`: wax, such as a candle.
+   * - `food`: edible matter.
+   * - `aluminium`: aluminium and its alloys.
+   * - `lead`: lead.
+   * - `iron`: cast or wrought iron.
+   * - `composite`: an actually mixed construction, whose producer declares how it
+   *   sounds.
+   * - `felt`: pressed fibre felt, such as a tennis ball's cover.
+   */
   export type Kind =
     | "rubber"
     | "wood"
@@ -40,9 +71,9 @@ export namespace AutoMovieArchetypeMaterial {
     | "composite"
     | "felt";
 
-  /** One measured pair's static and kinetic friction. */
+  /** The dimensionless coefficients and source conditions for one pair. */
   export interface IFriction {
-    /** Dimensionless static coefficient or observed minimum and maximum. */
+    /** Static coefficient or range. The source describes any estimate. */
     readonly static: number | readonly [number, number];
 
     /** Dimensionless kinetic coefficient or range; null when unmeasured. */
@@ -52,7 +83,7 @@ export namespace AutoMovieArchetypeMaterial {
     readonly source: string;
   }
 
-  /** Cited friction pairs, keyed by alphabetically ordered material names. */
+  /** Immutable cited friction pairs keyed by their sorted material names. */
   export const FRICTION: Readonly<Record<string, IFriction>> = {
     "concrete/felt": {
       static: 0.65,
@@ -175,51 +206,88 @@ export namespace AutoMovieArchetypeMaterial {
     },
   };
 
-  // Freeze nested ranges and rows as well as the catalogue itself: these
-  // measured constants are borrowed by every producer and part query.
-  for (const row of Object.values(FRICTION)) {
-    // Freezing a bare number is a no-op, so only ranges are changed.
-    Object.freeze(row.static);
-    if (row.kinetic !== null) Object.freeze(row.kinetic);
-    Object.freeze(row);
-  }
-
-  Object.freeze(FRICTION);
-
   /**
-   * Admit the material explicitly named by a producer.
+   * Requires a recognized physical material name.
    *
    * @param material The producer's physical reference material.
    * @param archetype The producer named by a refusal.
    * @returns The admitted physical material.
-   * @throws {AutoMovieArchetypeRefusal} When no known material was declared.
+   * @throws {AutoMovieArchetypeRefusal} When the name is absent or
+   *   unrecognized.
    */
   export function admit(material: Kind | undefined, archetype: string): Kind {
-    if (material !== undefined && AutoMovieArchetypeMaterialData.KINDS.includes(material)) return material;
+    if (
+      material !== undefined &&
+      AutoMovieArchetypeMaterialData.KINDS.includes(material)
+    )
+      return material;
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
       axis: "material",
       value: material,
-      feasible: { kind: "alternatives", values: [...AutoMovieArchetypeMaterialData.KINDS] },
+      feasible: {
+        kind: "alternatives",
+        values: [...AutoMovieArchetypeMaterialData.KINDS],
+      },
       reason: "a body needs an explicitly declared physical material",
       fix: "declare the body's physical material; use composite for an actually mixed construction",
     });
   }
 
   /**
-   * Admit an explicitly authored or calibrated normal restitution.
+   * The acoustic class each homogeneous physical material sounds as when
+   * struck, or null for `composite`, whose class its producer declares.
    *
-   * Published specimen measurements remain in AutoMovieArchetypeRestitution
-   * with their material pair, speed and geometry. None becomes a body-wide
-   * coefficient merely because the producer names the same material.
+   * Metals ring as `metal` and masonry, ceramic and paving as `stone`. Ice and
+   * glass are stiff, brittle and lightly damped, so ice rings as `glass`.
+   * Teflon, hoof keratin and moulded polymers share the polymer's low wave
+   * speed and moderate damping of `plastic`. Every pliant or fibrous material
+   * damps its own waves within a period and sounds as `soft`.
+   */
+  export const ACOUSTIC: Readonly<
+    Record<Kind, AutoMovieAcousticMaterial | null>
+  > = {
+    rubber: "soft",
+    wood: "wood",
+    steel: "metal",
+    leather: "soft",
+    teflon: "plastic",
+    sole: "soft",
+    hoof: "plastic",
+    ice: "glass",
+    concrete: "stone",
+    asphalt: "stone",
+    stone: "stone",
+    brick: "stone",
+    glass: "glass",
+    ceramic: "stone",
+    plastic: "plastic",
+    paper: "soft",
+    fabric: "soft",
+    foam: "soft",
+    skin: "soft",
+    wax: "soft",
+    food: "soft",
+    aluminium: "metal",
+    lead: "metal",
+    iron: "metal",
+    composite: null,
+    felt: "soft",
+  };
+
+  /**
+   * Accepts a finite normal restitution ratio or returns null for omission.
+   *
+   * The caller chooses the applicable ratio. The material name identifies a
+   * refusal and leaves the ratio unknown when the caller omits it.
    *
    * @param material The admitted physical material, named in a refusal.
    * @param explicit An authored normal speed ratio; absence means unknown.
    * @param archetype The producer named by invalid-coefficient refusals.
    * @returns The declared ratio from zero through one, or null when absent.
-   * @throws {AutoMovieArchetypeRefusal} When an explicit ratio is not finite or
-   *   lies outside zero through one.
+   * @throws {AutoMovieArchetypeRefusal} When an explicit ratio lies outside
+   *   zero through one.
    */
   export function restitution(
     material: Kind,
@@ -234,20 +302,19 @@ export namespace AutoMovieArchetypeMaterial {
       axis: "restitution",
       value: explicit,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: `normal restitution for ${material} must be a finite ratio from zero through one`,
+      reason: `normal restitution for ${material} must be a ratio from zero through one`,
       fix: "give a measured or explicitly authored normal restitution in that interval",
     });
   }
 
   /**
-   * Read the friction of two physical surfaces in either order.
+   * Finds the catalogued friction for two surfaces in either order.
    *
    * @param a One physical surface.
    * @param b The other physical surface.
    * @param archetype The producer named by an unsupported-pair refusal.
-   * @returns The borrowed immutable measured pair.
-   * @throws {AutoMovieArchetypeRefusal} When no source in this catalogue
-   *   measured the pair.
+   * @returns The borrowed immutable coefficients and their source conditions.
+   * @throws {AutoMovieArchetypeRefusal} When the catalogue lacks that pair.
    */
   export function friction(a: Kind, b: Kind, archetype: string): IFriction {
     const key: string = a < b ? `${a}/${b}` : `${b}/${a}`;
@@ -263,4 +330,15 @@ export namespace AutoMovieArchetypeMaterial {
       fix: "declare surfaces whose pair a source measured, or read a source for this pair and add its row",
     });
   }
+
+  // Freeze nested ranges and rows as well as the catalogue itself: these
+  // measured constants are borrowed by every producer and part query.
+  for (const row of Object.values(FRICTION)) {
+    // Freezing a bare number is a no-op, so only ranges are changed.
+    Object.freeze(row.static);
+    if (row.kinetic !== null) Object.freeze(row.kinetic);
+    Object.freeze(row);
+  }
+
+  Object.freeze(FRICTION);
 }

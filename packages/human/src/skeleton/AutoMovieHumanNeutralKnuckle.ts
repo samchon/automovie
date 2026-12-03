@@ -6,8 +6,8 @@ import type {
   IAutoMovieHumanNeutralKnuckle,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNeutralTurn as Turn } from "./AutoMovieHumanNeutralTurn";
-import { AutoMovieHumanSkeletonMath as Math3D } from "./AutoMovieHumanSkeletonMath";
+import { AutoMovieHumanNeutralTurn } from "./AutoMovieHumanNeutralTurn";
+import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
 
 /**
  * A finger's metacarpophalangeal neutral: the proximal phalanx extended along
@@ -69,15 +69,15 @@ export namespace AutoMovieHumanNeutralKnuckle {
       fingers as IAutoMovieHumanNeutralKnuckle.IFinger[];
 
     // The palm's across direction, radial positive, square to the hand's axis at the bind.
-    const axis: AutoMovieVector3Tuple = Math3D.unit(
+    const axis: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
       body.between(`${side}Hand`, `${side}MiddleProximal`),
     );
-    const span: AutoMovieVector3Tuple = Math3D.sub(
+    const span: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.sub(
       read4[0]!.knuckle,
       read4[3]!.knuckle,
     );
-    const across: AutoMovieVector3Tuple = Math3D.unit(
-      Turn.perpendicular(span, axis),
+    const across: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
+      AutoMovieHumanNeutralTurn.perpendicular(span, axis),
     );
 
     // The least parting of each neighbouring pair, radians.
@@ -86,7 +86,7 @@ export namespace AutoMovieHumanNeutralKnuckle {
       b: IAutoMovieHumanNeutralKnuckle.IFinger,
     ): number {
       const gap: number = Math.abs(
-        Turn.dot(Math3D.sub(a.knuckle, b.knuckle), across),
+        AutoMovieHumanNeutralTurn.dot(AutoMovieHumanSkeletonMath.sub(a.knuckle, b.knuckle), across),
       );
       let most: number = 0;
       a.depths.forEach((depth: number, k: number): void => {
@@ -106,17 +106,17 @@ export namespace AutoMovieHumanNeutralKnuckle {
 
     // Each line in the palm's plane at neutral: the hand's across direction
     // carried by its turn, taken square to the arm's line.
-    const side3: AutoMovieVector3Tuple = Math3D.unit(
-      Turn.perpendicular(Math3D.rotate(hand, across), down),
+    const side3: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
+      AutoMovieHumanNeutralTurn.perpendicular(AutoMovieHumanSkeletonMath.rotate(hand, across), down),
     );
     FINGERS.forEach((f: string, i: number): void => {
       const a: number = angles[i]!;
       out.set(
         f,
-        Math3D.unit(
-          Math3D.add(
-            Math3D.times(down, Math.cos(a)),
-            Math3D.times(side3, Math.sin(a)),
+        AutoMovieHumanSkeletonMath.unit(
+          AutoMovieHumanSkeletonMath.add(
+            AutoMovieHumanSkeletonMath.times(down, Math.cos(a)),
+            AutoMovieHumanSkeletonMath.times(side3, Math.sin(a)),
           ),
         ),
       );
@@ -141,7 +141,7 @@ export namespace AutoMovieHumanNeutralKnuckle {
     hand: AutoMovieQuaternionTuple,
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return Turn.straighten(body, `${side}${finger}Proximal`, hand, line);
+    return AutoMovieHumanNeutralTurn.straighten(body, `${side}${finger}Proximal`, hand, line);
   }
 
   /*
@@ -181,50 +181,49 @@ export namespace AutoMovieHumanNeutralKnuckle {
 
     // Each ring's centroid and its largest radius about it.
     const n: number = chain.phases;
-    const rows: { centre: AutoMovieVector3Tuple; radius: number }[] =
-      chain.stations.map(
-        (
-          _: number,
-          k: number,
-        ): { centre: AutoMovieVector3Tuple; radius: number } => {
-          const points: AutoMovieVector3Tuple[] = Array.from(
-            { length: n },
-            (__: unknown, m: number): AutoMovieVector3Tuple => {
-              const i: number = 3 * (k * n + m);
-              return [
-                chain.points[i]!,
-                chain.points[i + 1]!,
-                chain.points[i + 2]!,
-              ];
-            },
-          );
-          const centre: AutoMovieVector3Tuple = Math3D.times(
-            points.reduce(
-              (
-                s: AutoMovieVector3Tuple,
-                p: AutoMovieVector3Tuple,
-              ): AutoMovieVector3Tuple => Math3D.add(s, p),
-              [0, 0, 0],
+    const rows: IReadRow[] = chain.stations.map(
+      (
+        _: number,
+        k: number,
+      ): { centre: AutoMovieVector3Tuple; radius: number } => {
+        const points: AutoMovieVector3Tuple[] = Array.from(
+          { length: n },
+          (__: unknown, m: number): AutoMovieVector3Tuple => {
+            const i: number = 3 * (k * n + m);
+            return [
+              chain.points[i]!,
+              chain.points[i + 1]!,
+              chain.points[i + 2]!,
+            ];
+          },
+        );
+        const centre: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.times(
+          points.reduce(
+            (
+              s: AutoMovieVector3Tuple,
+              p: AutoMovieVector3Tuple,
+            ): AutoMovieVector3Tuple => AutoMovieHumanSkeletonMath.add(s, p),
+            [0, 0, 0],
+          ),
+          1 / n,
+        );
+        return {
+          centre,
+          radius: Math.max(
+            ...points.map((p: AutoMovieVector3Tuple): number =>
+              AutoMovieHumanNeutralTurn.length(p, centre),
             ),
-            1 / n,
-          );
-          return {
-            centre,
-            radius: Math.max(
-              ...points.map((p: AutoMovieVector3Tuple): number =>
-                Turn.length(p, centre),
-              ),
-            ),
-          };
-        },
-      );
+          ),
+        };
+      },
+    );
 
     // The root ring is the one nearest the knuckle, where the finger leaves the
     // palm; the pulp's closing rings (the farthest two) are no section of the
     // shaft.
     const depths: number[] = rows.map(
       (r: { centre: AutoMovieVector3Tuple }): number =>
-        Turn.length(r.centre, joint),
+        AutoMovieHumanNeutralTurn.length(r.centre, joint),
     );
     const order: number[] = depths
       .map((_: number, k: number): number => k)
@@ -235,5 +234,10 @@ export namespace AutoMovieHumanNeutralKnuckle {
       depths: shaft.map((k: number): number => depths[k]!),
       radii: shaft.map((k: number): number => rows[k]!.radius),
     };
+  }
+
+  interface IReadRow {
+    centre: AutoMovieVector3Tuple;
+    radius: number;
   }
 }

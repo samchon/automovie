@@ -152,13 +152,7 @@ export default function MotionMovie(props: {
           Its parameters, their types and meanings are in the API reference,
           under{" "}
           <a className="am-text-link" href={`${SITE_BASE}${detail.api}`}>
-            <code>
-              {detail.namespace === null
-                ? detail.family.name === "actions"
-                  ? `AutoMovieMotionHumanChain.${detail.name}`
-                  : "HUMAN_LEXICON"
-                : `${detail.namespace}.${detail.name}`}
-            </code>
+            <code>{detail.namespace === null ? "IAutoMovieMotionHumanPlaying" : detail.expression}</code>
           </a>
           .
         </p>{" "}
@@ -167,18 +161,9 @@ export default function MotionMovie(props: {
   );
 }
 
-/**
- * How a chain appends the motion, its parameters left to the API reference. A
- * lexicon row is taken from its namespace and extends the chain first, and the
- * performance registers it in its `laws`, as the motions README shows.
- */
+/** Show the chain call for this motion. */
 function snippet(detail: MotionIndex.IDetail): string {
-  const args: string = "/* parameters */";
-  if (detail.family.name === "actions")
-    return `AutoMovieMotionHumanChain.subject("a")\n  .${detail.name}(${args})`;
-  const take: string =
-    detail.namespace === null
-      ? ""
-      : `const { ${detail.name} } = ${detail.namespace};\n`;
-  return `${take}const Chain = AutoMovieMotionHumanChain.extend({\n  ${detail.name},\n});\nChain.subject("a")\n  .${detail.name}(${args})`;
+  const template: string = detail.namespace === null ? "template" : detail.expression;
+  return `AutoMovieMotionHumanChain.subject("a")
+  .play({ name: ${JSON.stringify(detail.name)}, template: ${template}, params: { /* parameters */ } })`;
 }

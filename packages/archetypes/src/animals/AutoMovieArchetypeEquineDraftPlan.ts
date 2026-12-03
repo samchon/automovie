@@ -1,12 +1,10 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type {
-  AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-} from "../core";
-import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 
 /**
  * The authored stages, the visible trace states and the displayed samples of a
@@ -39,7 +37,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
    */
   export interface IParams {
     /** Where the horse starts and its heading, facing away from the cart. */
-    start: AutoMovieArchetypeCourse.ICourse["start"];
+    start: AutoMovieArchetypeTrajectory.ITrajectory["start"];
     /** The rein-back distance into the shafts, metres, positive. */
     approach: number;
     /** Seconds standing while the traces are hooked, positive. */
@@ -78,7 +76,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     tension: Tension;
     /** Whether the breeching holds the cart back. */
     breeching: boolean;
-    /** The horse. */
+    /** The horse at this second: its posed model and world placement. */
     horse: AutoMovieArchetypeRide.ISample<HorseId, HorseD>;
     /** The cart in its placement's model space. */
     cart: AutoMovieArchetype<CartId, CartD>;
@@ -96,22 +94,22 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
   /** One labelled film second of the horse's ride. */
   export interface IInstant {
     /** Film seconds. */
-    seconds: number;
+    time: number;
     /** The ride's label, such as `stop1`. */
     label: string;
   }
 
   /** The take's stage boundaries, film seconds. */
   export interface IEvents {
-    /** The hitch reaches the coupling. */
+    /** The film second the hitch reaches the coupling. */
     connect: number;
-    /** The horse leans into the collar. */
+    /** The film second the horse leans into the collar. */
     pull: number;
-    /** The braking begins. */
+    /** The film second the braking begins. */
     brake: number;
-    /** The cart stands; the traces come off. */
+    /** The film second the cart stands and the traces come off. */
     release: number;
-    /** The horse walks out of the shafts. */
+    /** The film second the horse walks out of the shafts. */
     depart: number;
   }
 
@@ -126,7 +124,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
     duration: number;
     /** The stage boundaries. */
     events: IEvents;
-    /** The horse's ride, its course and instants. */
+    /** The horse's ride, its trajectory and instants. */
     ride: AutoMovieArchetypeRide.IRide<HorseId, HorseD>;
     /** The take at a film second. */
     at: (seconds: number) => ISample<HorseId, HorseD, CartId, CartD>;

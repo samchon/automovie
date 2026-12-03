@@ -1,13 +1,14 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * The mid-point of a posture's two ankles, read from its seeded fit
@@ -21,31 +22,17 @@ export function diveAnkleMid(
   prepared: diveAnkleMid.IPrepared,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
 ) => IAutoMovieVector3 {
   const { readAnkles, body }: diveAnkleMid.IPrepared = prepared;
+  const resolve = prepareResolveHumanPosture(body, HUMAN_BONES_FEET);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
   ): IAutoMovieVector3 => {
-    const read: ReturnType<typeof prepareHumanPoseResolution> =
-      prepareHumanPoseResolution(resolution);
-    const bones: ReturnType<typeof poseBones> = readAnkles(
-      resolveHumanPosture.seeded(
-        body,
-        posture,
-        undefined,
-        undefined,
-        read,
-        HumanBoneGroups.FEET,
-        projection,
-      ).pose,
-      read(),
-    );
-    const l: IAutoMovieVector3 = bones.get("leftFoot")!.worldPosition;
-    const r: IAutoMovieVector3 = bones.get("rightFoot")!.worldPosition;
+    const bones: IAutoMovieResolvedBones = readAnkles(resolve(posture).pose);
+    const l: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
     return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
   };
 }
@@ -61,7 +48,7 @@ export namespace diveAnkleMid {
     /*
      * The `readAnkles` `dive.plan` prepared.
      */
-    readAnkles: ReturnType<typeof poseBones.prepare>;
+    readAnkles: IHumanPoseBones;
 
     /*
      * The `body` `dive.plan` prepared.

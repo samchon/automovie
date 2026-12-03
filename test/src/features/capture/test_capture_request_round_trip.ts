@@ -3,26 +3,29 @@ import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * A plan request written back as named values reads back as the same request, so the page can keep its address equal to what it draws and show the command that repeats it.
+ * A plan request written back as named values reads back as the same request,
+ * so the page can keep its address equal to what it draws and show the command
+ * that repeats it.
  *
  * Scenarios:
  *
  * 1. The request that asks for nothing writes as no values.
- * 2. Requests with explicit seconds, with an even range and events, with several views and passes, with a sweep and margin, with a budget, with a round compared at a tolerance, and with inspection keys each read back equal after writing.
+ * 2. Requests with explicit seconds, with an even range and events, with several
+ *    views and passes, with a sweep, margin and stages, with a budget, with a
+ *    round compared at a tolerance, and with inspection keys each read back
+ *    equal after writing.
  * 3. One pass is written through `shade` and several through `passes`, never both.
- * 4. A written request read through `URLSearchParams`, the page's own form, reads back equal too.
+ * 4. A written request read through `URLSearchParams`, the page's own form, reads
+ *    back equal too.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Formats parsed requests with the public writer and parses the result again; a writer that dropped a key, wrote a number that reads differently, or wrote both `passes` and `shade` fails.
  * @evidence contracts/development/testing.md#independent-expectations The expectation is the request the reader itself returned from hand-written text, the round-trip property the writer documents; the empty request and the pass encoding are written by hand from the documented rules.
- * @evidence contracts/development/testing.md#distinguishing-cases An empty request against requests touching every key family, one pass against several, and the address form against a plain map. Host equality is owned by `test_capture_request_host_parity`.
- * @evidence contracts/development/testing.md#execution-ownership A portable unit discovered as `test_capture_request_round_trip`; it starts no host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each naming the input and the behavior it pins.
+ * @evidence contracts/development/common.md#meaningful-documentation The writer round-trips every represented request family through a map and address, preserves an empty request and chooses the documented single- or multiple-pass field.
  */
 export function test_capture_request_round_trip(): void {
-  const read: (pairs: [string, string][]) => IAutoMovieCapturePlanRequest = (
-    pairs: [string, string][],
-  ): IAutoMovieCapturePlanRequest =>
-    AutoMovieRenderCapture.parsePlanRequest(new Map(pairs));
+  function read(pairs: [string, string][]): IAutoMovieCapturePlanRequest {
+    return AutoMovieRenderCapture.parsePlanRequest(new Map(pairs));
+  }
 
   // 1. Nothing asked writes nothing.
   TestValidator.equals(
@@ -50,6 +53,7 @@ export function test_capture_request_round_trip(): void {
     [
       ["sweep", "hero/*"],
       ["margin", "0.02"],
+      ["stages", "plain"],
       ["parts", "hero"],
     ],
     [
@@ -92,12 +96,11 @@ export function test_capture_request_round_trip(): void {
   }
 
   // 3. Passes and shade.
-  const keys: (pairs: [string, string][]) => string[] = (
-    pairs: [string, string][],
-  ): string[] =>
-    AutoMovieRenderCapture.formatPlanRequest(read(pairs)).map(
+  function keys(pairs: [string, string][]): string[] {
+    return AutoMovieRenderCapture.formatPlanRequest(read(pairs)).map(
       ([key]: [string, string]): string => key,
     );
+  }
   TestValidator.equals("one pass is the shade", keys([["passes", "clay"]]), [
     "shade",
   ]);

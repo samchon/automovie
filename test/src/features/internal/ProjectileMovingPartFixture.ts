@@ -1,6 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieProjectileFirstContact,
+  IAutoMovieProjectileFirstContactContinuousPose,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -52,15 +54,20 @@ export namespace ProjectileMovingPartFixture {
    */
   export function part(
     motion: IMotion = {},
-  ): IAutoMovieProjectileFirstContact.IContinuousPose {
-    const origin: IAutoMovieVector3 = motion.origin ?? ZERO;
-    const velocity: IAutoMovieVector3 = motion.velocity ?? ZERO;
+  ): IAutoMovieProjectileFirstContactContinuousPose {
+    const origin: IAutoMovieVector3 = { ...(motion.origin ?? ZERO) };
+    const velocity: IAutoMovieVector3 = { ...(motion.velocity ?? ZERO) };
     const axis: IAutoMovieVector3 = motion.axis ?? UP;
     const spin: number = motion.angularVelocity ?? 0;
     const bound: number = motion.angularBound ?? Math.abs(spin);
     const start: number = motion.start ?? 0;
     if (!(bound >= Math.abs(spin)))
       throw new RangeError("The angular bound must cover the actual spin.");
+    const spinDegrees: number = (spin * 180) / Math.PI;
+    const turn: (degrees: number) => IAutoMovieQuaternion =
+      spin === 0
+        ? AutoMovieEngineQuaternion.identity
+        : AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     return {
       at: (seconds: number): IAutoMovieRigidTransform => {
         const elapsed: number = seconds - start;
@@ -70,21 +77,15 @@ export namespace ProjectileMovingPartFixture {
             y: origin.y + velocity.y * elapsed,
             z: origin.z + velocity.z * elapsed,
           },
-          rotation:
-            spin === 0
-              ? AutoMovieEngineQuaternion.identity()
-              : AutoMovieEngineQuaternion.fromAxisAngle(
-                  axis,
-                  (spin * elapsed * 180) / Math.PI,
-                ),
+          rotation: turn(spinDegrees * elapsed),
         };
       },
       bound: (
-        _from: number,
-        to: number,
+        _start: number,
+        end: number,
       ): IAutoMovieProjectileFirstContact.IMotionBound => ({
-        to,
-        referenceVelocity: velocity,
+        end,
+        referenceVelocity: { ...velocity },
         velocityError: 0,
         angularSpeed: bound,
       }),
@@ -105,7 +106,7 @@ export namespace ProjectileMovingPartFixture {
   export function rising(
     speed: number,
     start: number = 0,
-  ): IAutoMovieProjectileFirstContact.IContinuousPose {
+  ): IAutoMovieProjectileFirstContactContinuousPose {
     return part({ velocity: { x: 0, y: speed, z: 0 }, start });
   }
 }

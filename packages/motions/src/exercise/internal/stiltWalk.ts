@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionKey,
@@ -8,7 +12,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
@@ -19,8 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DanceFootwork } from "./DanceFootwork";
 import { ExerciseKey } from "./ExerciseKey";
@@ -48,8 +51,8 @@ export namespace stiltWalk {
    * Cancel table: from the last step, into another stilt walk.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stiltWalk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [{ target: "stiltWalk", window: "fromRelax", blend: "smooth" }],
     });
 
   /*
@@ -117,7 +120,7 @@ export namespace stiltWalk {
     asked: number | undefined,
   ): IPacing {
     const step: number = STEP * hip;
-    const steps: number = HumanBound.whole(
+    const steps: number = AutoMovieMotionHumanRefusal.Bound.whole(
       "steps",
       asked ?? Math.max(2, Math.ceil(length / step) + 1),
     );
@@ -141,18 +144,17 @@ export namespace stiltWalk {
     const p: IAutoMovieMotionHumanStiltWalk.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const ankle: number = body.rest.get("leftFoot")!.y;
+    const ankle: number = body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
     const top: Record<AutoMovieHumanSide, number> = {
       left: platform(context, p.stilts.left, "left", ankle),
       right: platform(context, p.stilts.right, "right", ankle),
     };
 
     // The way: from the feet's middle to the stop, short steps.
-    const start: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const start: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       context.entry.feet.left.ankle,
       context.entry.feet.right.ankle,
-      0.5,
-    );
+    )(0.5);
     const way: IAutoMovieVector3 = {
       x: p.to.x - start.x,
       y: 0,
@@ -163,7 +165,9 @@ export namespace stiltWalk {
       length > 1e-6
         ? AutoMovieEngineVector3.normalize(way)
         : AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw),
+            AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+              entry.yaw,
+            ),
             {
               x: 0,
               y: 0,
@@ -175,7 +179,9 @@ export namespace stiltWalk {
       body.measure.hipHeight,
       p.steps,
     );
-    const keys: Record<
+    // Each side's keys as asked: a key leaves its place `SWING` of a step
+    // before the next one lands.
+    const asked: Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanDanceFootKey[]
     > = {
@@ -185,39 +191,53 @@ export namespace stiltWalk {
     const instants: IAutoMovieMotionClockInstant[] = [];
     // Footfall k: the right foot first, each foot passing the other by a
     // stride, the last one closing beside it.
-    const advanced: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
     for (let k: number = 1; k <= steps; k++) {
       const side: AutoMovieHumanSide = k % 2 === 1 ? "right" : "left";
       const reach: number = Math.min(length, k * stride);
-      advanced[side] = reach;
       const at: number = (k - 1) * PERIOD + SWING * PERIOD;
-      const list: IAutoMovieMotionHumanDanceFootKey[] = keys[side];
-      const last: IAutoMovieMotionHumanDanceFootKey = list[list.length - 1]!;
-      last.leave = Math.max(last.at, at - SWING * PERIOD);
-      const from: IAutoMovieMotionHumanFoot.IPlacement = keys[side][0]!.place;
-      list.push({
-        at,
+      const from: IAutoMovieMotionHumanFoot.IPlacement = asked[side][0]!.place;
+      asked[side].push({
+        time: at,
         leave: Infinity,
         place: {
-          ankle: AutoMovieEngineVector3.add(from.ankle, AutoMovieEngineVector3.scale(along, reach)),
+          ankle: AutoMovieEngineVector3.add(
+            from.ankle,
+            AutoMovieEngineVector3.scale(along, reach),
+          ),
           rotation: from.rotation,
         },
         bears: true,
         clearance: LIFT,
       });
-      instants.push({ name: `step${k}`, seconds: at });
+      instants.push({ name: `step${k}`, time: at });
     }
-    for (const side of ["left", "right"] as const)
-      keys[side][keys[side].length - 1]!.leave = duration;
-    instants.push({ name: "relax", seconds: duration - PERIOD / 2 });
+    function sealed(
+      list: readonly IAutoMovieMotionHumanDanceFootKey[],
+    ): IAutoMovieMotionHumanDanceFootKey[] {
+      return list.map(
+        (
+          key: IAutoMovieMotionHumanDanceFootKey,
+          i: number,
+        ): IAutoMovieMotionHumanDanceFootKey => ({
+          ...key,
+          leave:
+            i + 1 < list.length
+              ? Math.max(key.time, list[i + 1]!.time - SWING * PERIOD)
+              : duration,
+        }),
+      );
+    }
+    const keys: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanDanceFootKey[]
+    > = { left: sealed(asked.left), right: sealed(asked.right) };
+    instants.push({ name: "relax", time: duration - PERIOD / 2 });
 
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
-      {},
-      { shoulder: 15, raise: 35, elbow: 30 },
-    ).joints;
-    const course: IAutoMovieMotionHumanDanceCourse = {
-      duration,
+    )({}, { shoulder: 15, raise: 35, elbow: 30 }).joints;
+    const trajectory: IAutoMovieMotionHumanDanceTrajectory = {
+      end: duration,
       left: keys.left,
       right: keys.right,
       hips: (): IAutoMovieVector3 => entry.root,
@@ -227,17 +247,26 @@ export namespace stiltWalk {
     };
     // The feet bear at the platforms' height; each stilt is strapped on its
     // foot, riding it from the start as a worn prop.
+    const support = {
+      kind: "ground",
+      height: (top.left + top.right) / 2,
+    } as const;
+    const feet = DanceFootwork.prepareFeet(body, trajectory, support);
     const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
       body,
       entry,
-      { ...course, hips: DanceFootwork.over(body, context.entry, course, 0) },
-      { kind: "ground", height: (top.left + top.right) / 2 },
+      {
+        ...trajectory,
+        hips: DanceFootwork.over(body, context.entry, trajectory.yaw, feet, 0),
+      },
+      support,
+      feet,
     );
     const wears: IAutoMovieMotionPropWear[] = (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionPropWear => ({
         prop: p.stilts[side],
         bone: side === "left" ? "leftFoot" : "rightFoot",
-        from: 0,
+        start: 0,
       }),
     );
     return { ...plan, wears };
@@ -251,7 +280,7 @@ export namespace stiltWalk {
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanDanceFootKey {
     return {
-      at: 0,
+      time: 0,
       leave: Infinity,
       place: {
         ankle: context.entry.feet[side].ankle,
@@ -272,10 +301,8 @@ export namespace stiltWalk {
     ankle: number,
   ): number {
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-    const placed: IAutoMovieRigidTransform = read.frame(context.start);
-    const find: (id: string) => IAutoMovieVector3 = (
-      id: string,
-    ): IAutoMovieVector3 => {
+    const placed: IAutoMovieRigidTransform = read.frame(context.offset);
+    function find(id: string): IAutoMovieVector3 {
       const found: IAutoMovieAffordance | undefined = (
         read.prop.affordances ?? []
       ).find((a: IAutoMovieAffordance): boolean => a.id === id);
@@ -289,9 +316,12 @@ export namespace stiltWalk {
         });
       return AutoMovieEngineVector3.add(
         placed.position,
-        AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          placed.rotation,
+          found.frame.translation,
+        ),
       );
-    };
+    }
     const foot: IAutoMovieVector3 = find("foot");
     find("tip");
     const at: IAutoMovieVector3 = context.entry.feet[side].ankle;

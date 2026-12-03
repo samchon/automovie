@@ -15,4 +15,11 @@ export namespace BowViolinData {
    * Raised clearance before and after the stroke in metres, provisional.
    */
   export const CLEARANCE: number = 0.035;
+
+  /*
+   * The bowing elbow's height wander through the stroke at novice and elite
+   * path skill, metres, provisional.
+   */
+  export const WANDER_NOVICE: number = 0.025;
+  export const WANDER_ELITE: number = 0.003;
 }

@@ -7,7 +7,7 @@ export interface ILineWalkFall {
   /*
    * Seconds since the walk's start; 0 for the entry's stance.
    */
-  at: number;
+  time: number;
 
   /*
    * The foot's placement on landing.

@@ -1,7 +1,10 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanBikeGuideStance } from "./HumanBikeGuideStance";
+import { prepareHumanBikeGuideStance } from "./HumanBikeGuideStance";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 
 /*
@@ -10,42 +13,65 @@ import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
  * lift-off (Perry's forefoot rocker); between prints the foot swings from that
  * lifted pose to the next print with a clearance pulse.
  */
-export function HumanBikeGuidePlace(
+export function prepareHumanBikeGuidePlace(
   prints: readonly IHumanBikeGuidePrint[],
-  t: number,
   ball: IAutoMovieVector3,
-): IHumanBikeGuidePrint {
-  for (let i: number = 0; i < prints.length; ++i) {
-    const now: IHumanBikeGuidePrint = prints[i]!;
-    const next: IHumanBikeGuidePrint | undefined = prints[i + 1];
-    if (next === undefined || t <= now.lift)
-      return HumanBikeGuideStance(now, t, ball);
-    if (t < next.land) {
-      const from: IHumanBikeGuidePrint = HumanBikeGuideStance(
-        now,
-        now.lift,
-        ball,
-      );
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (t - now.lift) / (next.land - now.lift),
-      );
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        from.ankle,
-        next.ankle,
-        share,
-      );
+): (t: number) => IHumanBikeGuidePrint {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  // Each print with its stance, and, where a print follows it, the swing it
+  // leaves by from its pose at its own lift-off to that print.
+  const stands: readonly IStand[] = prints.map(
+    (print: IHumanBikeGuidePrint, i: number): IStand => {
+      const stance: (t: number) => IHumanBikeGuidePrint =
+        prepareHumanBikeGuideStance(print, ball);
+      const next: IHumanBikeGuidePrint | undefined = prints[i + 1];
+      if (next === undefined) return { print, stance };
+      const lifted: IHumanBikeGuidePrint = stance(print.lift);
       return {
-        land: Infinity,
-        lift: -Infinity,
-        ankle: {
-          ...ankle,
-          y: ankle.y + CLEARANCE * Math.sin(Math.PI * share) ** 2,
-        },
-        rotation: AutoMovieEngineQuaternion.slerp(from.rotation, next.rotation, share),
+        print,
+        stance,
+        next,
+        ankle: AutoMovieEngineVector3.prepareLerp(lifted.ankle, next.ankle),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          lifted.rotation,
+          next.rotation,
+        ),
       };
+    },
+  );
+  return (t: number): IHumanBikeGuidePrint => {
+    for (const { print, stance, next, ankle, rotation } of stands) {
+      if (next === undefined || t < print.lift) return stance(t);
+      if (t < next.land) {
+        const u: number = share((t - print.lift) / (next.land - print.lift));
+        const swung: IAutoMovieVector3 = ankle!(u);
+        return {
+          land: Infinity,
+          lift: -Infinity,
+          ankle: {
+            ...swung,
+            y: swung.y + CLEARANCE * Math.sin(Math.PI * u) ** 2,
+          },
+          rotation: rotation!(u),
+        };
+      }
     }
-  }
-  return HumanBikeGuideStance(prints.at(-1)!, t, ball);
+    return stands[stands.length - 1]!.stance(t);
+  };
+}
+
+/*
+ * A print with its stance and the swing it leaves by.
+ */
+interface IStand {
+  print: IHumanBikeGuidePrint;
+  stance: (t: number) => IHumanBikeGuidePrint;
+
+  /* The print after it, absent for the last. */
+  next?: IHumanBikeGuidePrint;
+  ankle?: (u: number) => IAutoMovieVector3;
+  rotation?: (u: number) => IAutoMovieQuaternion;
 }
 
 /*

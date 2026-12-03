@@ -1,6 +1,13 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieFormationLayout } from "../production/IAutoMovieFormationLayout";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
+import type { IAutoMovieMotionHumanFormationFixed } from "./IAutoMovieMotionHumanFormationFixed";
+import type { IAutoMovieMotionHumanFormationGuide } from "./IAutoMovieMotionHumanFormationGuide";
+import type { IAutoMovieMotionHumanFormationHeading } from "./IAutoMovieMotionHumanFormationHeading";
+import type { IAutoMovieMotionHumanFormationLegacySpeedMarks } from "./IAutoMovieMotionHumanFormationLegacySpeedMarks";
+import type { IAutoMovieMotionHumanFormationPath } from "./IAutoMovieMotionHumanFormationPath";
+import type { IAutoMovieMotionHumanFormationSpeed } from "./IAutoMovieMotionHumanFormationSpeed";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
 
 /**
  * A formation as data: blocks of the interface's layout union, in member order,
@@ -24,7 +31,7 @@ export interface IAutoMovieMotionHumanFormation {
   blocks: readonly IAutoMovieMotionHumanFormation.IBlock[];
 
   /** Where the formation's origin is and which way it faces, at any film second. */
-  frame: IAutoMovieMotionHumanFormation.Frame;
+  frame: IAutoMovieMotionHumanFormation.IFrame;
 }
 
 /**
@@ -55,10 +62,10 @@ export namespace IAutoMovieMotionHumanFormation {
     slot: number;
 
     /** The film second the station ends; the frame's own end when absent. */
-    until?: number;
+    end?: number;
 
     /**
-     * The member's slow deviation from its slot (`HumanEnsemble.station`): its
+     * The member's slow deviation from its slot: its
      * bound, metres, and the stream seed its lateral and depth deviations are
      * drawn from; none when absent.
      */
@@ -66,12 +73,12 @@ export namespace IAutoMovieMotionHumanFormation {
   }
 
   /** The dress object of {@link IStation}. */
-  export type IStationDress = {
+  export interface IStationDress {
     /** Maximum station drift in metres. */
     bound: number;
     /** Stable seed for deterministic station drift. */
     seed: string;
-  };
+  }
 
   /** One block of members. */
   export interface IBlock {
@@ -101,127 +108,54 @@ export namespace IAutoMovieMotionHumanFormation {
   }
 
   /** The offset object of {@link IBlock}. */
-  export type IBlockOffset = {
+  export interface IBlockOffset {
     /** Formation-local lateral offset, metres. */
     lateral: number;
     /** Formation-local front-to-rear offset, metres. */
     depth: number;
-  };
+  }
 
   /** Where the formation stands and faces. */
-  export type Frame =
-    | IAutoMovieMotionHumanFormation.IFixed
-    | IAutoMovieMotionHumanFormation.IGuide
-    | IAutoMovieMotionHumanFormation.IPath
-    | IAutoMovieMotionHumanFormation.ICourse;
+  export type IFrame =
+    | IAutoMovieMotionHumanFormationFixed
+    | IAutoMovieMotionHumanFormationGuide
+    | IAutoMovieMotionHumanFormationPath
+    | IAutoMovieMotionHumanFormationTrajectory;
 
-  /** A frame that stands still. */
-  export interface IFixed {
-    /** The discriminator. */
-    kind: "fixed";
+  /**
+   * A path frame's speed as authored: tagged, a bare cruising speed, or
+   * untagged speed marks as saved before the tag.
+   */
+  export type SpeedInput =
+    | IAutoMovieMotionHumanFormationSpeed
+    | number
+    | IAutoMovieMotionHumanFormationLegacySpeedMarks;
 
-    /** Its origin, world metres. */
-    at: IAutoMovieVector3;
-
-    /** Its heading, degrees. */
-    heading: number;
-  }
-
-  /** A frame carried by a performer: their placed root and heading. */
-  export interface IGuide {
-    /** The discriminator. */
-    kind: "guide";
-
-    /** The guide performer, composed before the members who read it. */
-    subject: string;
-  }
-
-  /** A frame that travels a path at authored speeds. */
-  export interface IPath {
-    /** The discriminator. */
-    kind: "path";
-
-    /**
-     * The path's corners on the floor, world metres, at least two; `y` is not
-     * read.
-     */
-    via: readonly IAutoMovieVector3[];
-
-    /**
-     * Its heading: along the path, or a fixed heading in degrees; along when
-     * absent.
-     */
-    heading?: "along" | number;
-
-    /** The film second it starts moving; 0 when absent. */
-    start?: number;
-
-    /**
-     * Its cruising speed, metres per second, stopping at the path's end
-     * ({@link IAutoMovieMotionHumanGait} gives a walking crowd's: 1.5 m/s, a run
-     * 3.4 m/s); or speed marks, each the speed it changes to from a film second
-     * on, the last held until it brakes to a stop at the end.
-     */
-    speed:
-      | number
-      | {
-          /**
-           * Ordered speed-change marks: each supplies metres per second from
-           * its film second onward; the last speed is held until final
-           * braking.
-           */
-          marks: readonly IAutoMovieMotionHumanFormation.IMark[];
-        };
-
-    /**
-     * Its acceleration and braking, metres per second squared;
-     * `HumanFormation.ACCELERATION` when absent (2.68, a pedestrian's 1.34 m/s
-     * over 0.5 s, Helbing and Molnar 1995), so a walk's speed is reached in
-     * half a second.
-     */
-    acceleration?: number;
-
-    /**
-     * Metres of path over which its heading turns at each corner, half before
-     * and half after; `HumanFormation.TURN` when absent (1.5 m, about two
-     * marching steps, provisional).
-     */
-    turn?: number;
-  }
+  /**
+   * A path frame's heading as authored: tagged, `"along"`, or a bare fixed
+   * heading in degrees.
+   */
+  export type HeadingInput =
+    | IAutoMovieMotionHumanFormationHeading
+    | "along"
+    | number;
 
   /** One speed mark of a path frame. */
   export interface IMark {
     /** The film second the speed starts changing. */
-    at: number;
+    time: number;
 
     /** The speed it changes to, metres per second, at least 0. */
     speed: number;
   }
 
   /**
-   * A frame that travels a planned course: samples of its origin at film
-   * seconds (a steered course, `HumanCrowd.steer`, or a wheel,
-   * `manoeuvreWheel`), read between them linearly, its heading the samples' own
-   * when they carry one, else the direction it moves in, kept while it stands.
-   */
-  export interface ICourse {
-    /** The discriminator. */
-    kind: "course";
-
-    /**
-     * The origin at film seconds, at least two, in time order; held at the
-     * ends.
-     */
-    samples: readonly IAutoMovieMotionHumanFormation.ISample[];
-  }
-
-  /**
    * A sample of a slot's way: a floor point at a film second, the record a
-   * timed course reads.
+   * timed trajectory reads.
    */
   export interface ISample {
     /** The film second. */
-    seconds: number;
+    time: number;
 
     /** World metres, x. */
     x: number;
@@ -233,7 +167,7 @@ export namespace IAutoMovieMotionHumanFormation {
     z: number;
 
     /**
-     * A course frame's heading here, degrees, unwrapped along the course, when
+     * A trajectory frame's heading here, degrees, unwrapped along the trajectory, when
      * it turns otherwise than it moves (a wheel about its pivot,
      * `manoeuvreWheel`); the way it moves when absent. Not read on a slot's
      * way.
@@ -286,7 +220,7 @@ export namespace IAutoMovieMotionHumanFormation {
    */
   export type Reader = (
     subject: string,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanActionContext.IRoot;
 
   /**
@@ -294,34 +228,34 @@ export namespace IAutoMovieMotionHumanFormation {
    * returned by HumanFormation.frame. The origin, world metres, and the
    * heading, degrees.
    */
-  export type IFrameResult = {
+  export interface IFrameResult {
     /** Formation origin in world metres. */
     at: IAutoMovieVector3;
     /** Formation yaw in degrees about world +Y, zero toward +Z. */
     heading: number;
-  };
+  }
 
   /**
    * A place in the formation's own frame moved into the world by a frame's
    * origin and heading: lateral to the frame's right, depth to its rear. Input
    * origin of HumanFormation.place. The frame at a second.
    */
-  export type IPlaceOrigin = {
+  export interface IPlaceOrigin {
     /** Formation origin in world metres. */
     at: IAutoMovieVector3;
     /** Formation yaw in degrees about world +Y, zero toward +Z. */
     heading: number;
-  };
+  }
 
   /**
    * A place in the formation's own frame moved into the world by a frame's
    * origin and heading: lateral to the frame's right, depth to its rear. Input
    * place of HumanFormation.place. The lateral and depth offsets, metres.
    */
-  export type IPlacePlace = {
+  export interface IPlacePlace {
     /** Slot's lateral offset in the formation frame, metres. */
     lateral: number;
     /** Slot's front-to-rear offset in the formation frame, metres. */
     depth: number;
-  };
+  }
 }

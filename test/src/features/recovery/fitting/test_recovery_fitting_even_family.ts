@@ -6,7 +6,7 @@ import { FamilyConicSection } from "../../../reference-conics/FamilyConicSection
 import { nclose } from "../../internal/nclose";
 
 /**
- * A family that crosses its own plane of symmetry along its course (the face's
+ * A family that crosses its own plane of symmetry along its path (the face's
  * lips, from one mouth corner to the other) is fitted on the stations of one
  * half, from the median on, and stored whole by reflection
  * (`FamilyConicFit.fit` with `even`, read by `FamilyConicFit.mirror`). The

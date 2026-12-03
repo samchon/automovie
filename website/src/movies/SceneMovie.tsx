@@ -89,10 +89,10 @@ export default function SceneMovie(props: {
   // so choosing a panel records that in the same render.
   const [opened, setOpened]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
-  const choose: (next: Panel) => void = (next: Panel): void => {
+  function choose(next: Panel): void {
     setPanel(next);
     if (next === "takes") setOpened(true);
-  };
+  }
 
   // An address ending in #timeline or #takes opens on that panel.
   useEffect((): void => {
@@ -179,14 +179,14 @@ export default function SceneMovie(props: {
   const roles: Record<string, string> = Object.fromEntries(
     scene.cast.map((c: IScene.ICast): [string, string] => [c.subject, c.role]),
   );
-  const copy: () => Promise<void> = async (): Promise<void> => {
+  async function copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setNotice("The page's address was copied.");
     } catch {
       setNotice("Copy the address from the address bar.");
     }
-  };
+  }
 
   return (
     <main className="am-app am-scene-page" data-pagefind-body>

@@ -17,7 +17,7 @@ import * as THREE from "three";
 export function createSurfaceGraphicQuad(
   faceWidth: number,
   faceDepth: number,
-  box: { x: number; y: number; width: number; height: number },
+  box: ICreateSurfaceGraphicQuadBox,
   uv: { u0: number; v0: number; u1: number; v1: number } = {
     u0: 0,
     v0: 0,
@@ -55,4 +55,11 @@ export function createSurfaceGraphicQuad(
   // (bottom-left - top-left) × (bottom-right - top-left) points along +Y.
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
   return geometry;
+}
+
+interface ICreateSurfaceGraphicQuadBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }

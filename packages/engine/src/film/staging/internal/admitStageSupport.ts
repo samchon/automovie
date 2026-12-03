@@ -3,12 +3,10 @@ import type {
   IAutoMovieSpace,
   IAutoMovieStageActor,
   IAutoMovieStageSupportWindow,
-  IAutoMovieStagedSet,
+  IAutoMovieStagedSetSuccess,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
-
-import { prepareSurface } from "../../../space/internal/prepareSurface";
-import { preparedSurfaceContains } from "../../../space/internal/preparedSurfaceContains";
+import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
 
 /*
  * Admit actors' optional support windows against the prepared walkable set.
@@ -19,11 +17,8 @@ export function admitStageSupport(
   actors: readonly IAutoMovieStageActor[],
   space: IAutoMovieSpace | undefined,
   out: IAutoMovieViolationCollector,
-): NonNullable<IAutoMovieStagedSet.ISuccess["supports"]> {
-  const admitted: Array<{
-    node: string;
-    windows: readonly IAutoMovieStageSupportWindow[];
-  }> = [];
+): NonNullable<IAutoMovieStagedSetSuccess["supports"]> {
+  const admitted: Array<IAdmitStageSupportAdmittedItem> = [];
   if (
     !actors.some(
       (actor: IAutoMovieStageActor): boolean => actor.support !== undefined,
@@ -31,15 +26,17 @@ export function admitStageSupport(
   )
     return admitted;
 
-  const walkable: Set<string> = new Set(space?.walkable);
-  const surfaces: Map<string, IAutoMoviePreparedSurface> = new Map(
-    space?.surfaces
-      .filter((surface): boolean => walkable.has(surface.id))
-      .map((surface): [string, IAutoMoviePreparedSurface] => [
-        surface.id,
-        prepareSurface(surface),
-      ]),
-  );
+  const walkable: string[] = [...(space?.walkable ?? [])];
+  const surfaces: IAutoMoviePreparedSurface[] = (space?.surfaces ?? [])
+    .filter((surface): boolean => walkable.includes(surface.id))
+    .map(
+      (surface): IAutoMoviePreparedSurface =>
+        AutoMovieEngineSpace.prepareSurface(surface),
+    );
+  const surfaceAt = (id: string): number =>
+    surfaces.findIndex(
+      (entry: IAutoMoviePreparedSurface): boolean => entry.surface.id === id,
+    );
   actors.forEach((actor: IAutoMovieStageActor, i: number): void => {
     const windows: readonly IAutoMovieStageSupportWindow[] | undefined =
       actor.support;
@@ -69,17 +66,18 @@ export function admitStageSupport(
         );
       else previous = from;
 
-      const seen: Set<string> = new Set();
+      const seen: string[] = [];
       for (const [k, surface] of window.surfaces.entries()) {
         const field: string = `${entry}.surfaces[${k}]`;
-        if (!surfaces.has(surface))
+        const place: number = surfaceAt(surface);
+        if (place < 0)
           out.push(
             "type",
             field,
             "support must name a walkable surface in the stage space",
             surface,
           );
-        else if (seen.has(surface))
+        else if (seen.includes(surface))
           out.push(
             "type",
             field,
@@ -87,14 +85,14 @@ export function admitStageSupport(
             surface,
           );
         else {
-          seen.add(surface);
+          seen.push(surface);
           const available: number | undefined =
-            surfaces.get(surface)!.surface.availableFrom;
+            surfaces[place]!.surface.availableStart;
           if (available !== undefined && available < 0)
             out.push(
               "range",
               field,
-              "a scoped surface's availableFrom must be finite and nonnegative",
+              "a scoped surface's availableFrom must be nonnegative",
               available,
             );
         }
@@ -105,10 +103,13 @@ export function admitStageSupport(
     if (
       opening.length !== 0 &&
       !opening.some((id: string): boolean => {
-        const entry: IAutoMoviePreparedSurface = surfaces.get(id)!;
+        const entry: IAutoMoviePreparedSurface = surfaces[surfaceAt(id)]!;
         return (
-          (entry.surface.availableFrom ?? 0) === 0 &&
-          preparedSurfaceContains(entry, actor.position.x, actor.position.z)
+          (entry.surface.availableStart ?? 0) === 0 &&
+          AutoMovieEngineSpace.prepareFootprintContains(entry.footprint)(
+            actor.position.x,
+            actor.position.z,
+          )
         );
       })
     ) {
@@ -123,4 +124,9 @@ export function admitStageSupport(
     admitted.push({ node: actor.node, windows });
   });
   return admitted;
+}
+
+interface IAdmitStageSupportAdmittedItem {
+  node: string;
+  windows: readonly IAutoMovieStageSupportWindow[];
 }

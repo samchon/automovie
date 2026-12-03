@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
@@ -138,7 +141,7 @@ export namespace AutoMovieHumanHeadVault {
       if (!sourceResult.success)
         throw new Error(`Neck posterior origin: ${sourceResult.detail}`);
       const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
-      const valueResult = AutoMovieEngineViewOutline.value(
+      const valueResult = AutoMovieEngineViewOutlineRead.value(
         source,
         neck.band[1],
       );
@@ -210,7 +213,7 @@ export namespace AutoMovieHumanHeadVault {
   /**
    * Bounded exponent of the horizontal super-ellipse proxy for a tape.
    * Bisection stays in [1.6,6]; an unattainable target approaches an end.
-   * This does not close the actual conic or the anatomical oblique course.
+   * This does not close the actual conic or the anatomical oblique path.
    */
   export function vaultPower(
     length: number,

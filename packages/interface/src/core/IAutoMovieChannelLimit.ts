@@ -13,9 +13,9 @@ import type { IAutoMovieChannel } from "./IAutoMovieChannel";
  *
  * ResolveFrame clamps only sampled or channel-driven values; unsampled rest
  * values are not checked. World-space drivers run after clamping. Non-null
- * bounds past the supplied value width, nonfinite values/bounds and reversed
- * intervals throw. Quaternion components are boxed independently without
- * subsequent normalization, so this is not an angular or anatomical limit.
+ * bounds past the supplied value width and reversed intervals throw. Quaternion
+ * components are boxed independently without subsequent normalization, so this
+ * is not an angular or anatomical limit.
  *
  * Humanoid clinical ROM keeps its separate IAutoMovieJointConstraint
  * representation. This generic box limit addresses scalar, vector,

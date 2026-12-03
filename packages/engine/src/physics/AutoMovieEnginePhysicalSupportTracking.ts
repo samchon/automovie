@@ -3,54 +3,83 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalTracking as Tracking } from "./AutoMovieEnginePhysicalTracking";
-import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import {
+  AutoMovieEnginePhysicalTracking,
+} from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
-import { physicalSupportPoint } from "./internal/physicalSupportPoint";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import {
+  physicalShapeBoundsImplementation,
+} from "./internal/physicalShapeBoundsImplementation";
+import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
 /**
- * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one body and one substep.
- * Each optional member widens the default: without a recovery bone every limb
- * may get force, without an actuation map forces act on the carriers, without
- * constrained limbs no stance yields and without a dynamic set every bone may
- * get an endpoint force.
+ * The input {@link AutoMovieEnginePhysicalSupportTracking.track} reads for one
+ * body and one substep. Each optional member widens the default: without a
+ * recovery bone every limb may get force, without an actuation map forces act
+ * on the carriers, without constrained limbs no stance yields and without a
+ * dynamic set every bone may get an endpoint force.
  */
 export namespace AutoMovieEnginePhysicalSupportTracking {
   /**
-   * Pull each enabled support endpoint toward its interpolated world goal with a
-   * bounded force, leaving the rest of the body's motion to the solver.
+   * Prepare a body's support tracking, which pulls each enabled support endpoint
+   * toward its interpolated world goal with a bounded force, leaving the rest of
+   * the body's motion to the solver.
    *
    * A limb's strength is the target's strength times its declared support
-   * strength; a limb with none, the limb an active recovery swing owns, or a limb
-   * on an authored segment gets no force. The force is the stable finite-step PD
-   * law of `AutoMovieEnginePhysicalTracking.force` on the endpoint's world error and
-   * its velocity error against the goal point's velocity (`v + w x r`), with the
-   * carrier's mass and the policy's stiffness, damping and maximum force scaled
-   * by the strength, in newtons. Under internal actuation the force becomes joint
-   * torques through `accumulatePhysicalMotorTorques`, and a stationary goal on a
-   * patch that a real floor constraint already holds yields to that constraint
-   * while its goal geometry stays floor-compatible (within the contact tolerance
-   * above the floor and no deeper than the material compresses); otherwise it
-   * acts on the carrier at the endpoint. An endpoint whose world position is not
-   * finite throws instead of reaching the solver.
+   * strength; a limb with none, the limb an active recovery swing owns, or a
+   * limb on an authored segment gets no force. The force is the stable
+   * finite-step PD law of `AutoMovieEnginePhysicalTracking.prepareForce` on the
+   * endpoint's world error and its velocity error against the goal point's
+   * velocity (`v + w x r`), with the carrier's mass and the policy's stiffness,
+   * damping and maximum force scaled by the strength, in newtons. Under
+   * internal actuation the force becomes joint torques through
+   * `accumulatePhysicalMotorTorques`, and a stationary goal on a patch that a
+   * real floor constraint already holds yields to that constraint while its
+   * goal geometry stays floor-compatible (within the contact tolerance above
+   * the floor and no deeper than the material compresses); otherwise it acts on
+   * the carrier at the endpoint. An endpoint whose world position overflows
+   * throws instead of reaching the solver.
    *
-   * @param input The body, target, goals, segment bodies, substep and actuation
-   *   context.
+   * @param prepared The body, its segment bodies, the substep and the floor.
+   * @returns The tracking by a substep's target, goals and actuation context.
    */
-  export function track(
-    input: AutoMovieEnginePhysicalSupportTracking.IInput,
-  ): void {
+  export function prepareTrack(
+    prepared: AutoMovieEnginePhysicalSupportTracking.IPrepareInput,
+  ): (input: AutoMovieEnginePhysicalSupportTracking.IInput) => void {
+    const { body, segments, floor, tolerance } = prepared;
     const policy: IAutoMoviePhysicalSimulationInput.IBody["supportTracking"] =
-      input.body.supportTracking;
-    if (!policy) return;
-    for (const limb of policy.pattern.limbs) {
+      body.supportTracking;
+    if (!policy) return (): void => {};
+    const forceOf: ReturnType<
+      typeof AutoMovieEnginePhysicalTracking.prepareForce
+    > = AutoMovieEnginePhysicalTracking.prepareForce(prepared.dt);
+    const ceiling: number = floor + tolerance;
+    const limbs: readonly ITrackLimb[] = policy.pattern.limbs.map(
+      (limb: ILimb): ITrackLimb => ({
+        limb,
+        index: physicalSegmentIndex(body.profile, limb.bone),
+        localPoint: limb.localPoint,
+        matchesFloor: prepareMatchesFloor(limb),
+        point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
+        accumulate: AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques({
+          profile: body.profile,
+          chain: limb.chain,
+          carrier: limb.bone,
+        }),
+      }),
+    );
+    return (
+      input: AutoMovieEnginePhysicalSupportTracking.IInput,
+    ): void => {
+    for (const { limb, index, localPoint, matchesFloor, point, accumulate } of limbs) {
       const strength: number =
         input.target.strength *
         (input.target.supportStrength &&
@@ -60,24 +89,23 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       if (
         strength === 0 ||
         (input.recoveryBones?.includes(limb.bone) ?? false) ||
-        (input.dynamic && !input.dynamic.has(limb.bone))
+        (input.dynamic && !input.dynamic.includes(limb.bone))
       )
         continue;
-      const rigid: AutoMovieEngineXpbdBody = input.segments.get(limb.bone)!;
-      const actual: IAutoMovieVector3 = physicalSupportPoint(
-        { position: rigid.translation(), rotation: rigid.rotation() },
-        limb.localPoint,
-      );
+      const rigid: AutoMovieEngineXpbdBody =
+        segments[index]!;
+      const actual: IAutoMovieVector3 = point({ position: rigid.translation(), rotation: rigid.rotation() });
       const goal: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[limb.bone]!;
-      const desired: IAutoMovieVector3 = physicalSupportPoint(
-        goal.pose,
-        limb.localPoint,
-      );
+      const { pose } = goal;
+      const position: IAutoMovieVector3 = pose.position;
       const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        goal.pose.rotation,
-        limb.localPoint ?? { x: 0, y: 0, z: 0 },
+        pose.rotation,
+        localPoint ?? ZERO,
       );
+      const desired: IAutoMovieVector3 = localPoint
+        ? AutoMovieEngineVector3.add(position, offset)
+        : { ...position };
       const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         goal.velocity,
         AutoMovieEngineVector3.cross(goal.angularVelocity, offset),
@@ -89,95 +117,121 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       // joints return a lifted one; only a moving or off-floor goal is tracked.
       if (
         input.actuation &&
-        (input.constrained?.has(limb.bone) || !!input.body.balance) &&
+        (input.constrained?.includes(limb.bone) || !!body.balance) &&
         !input.target.unavailableSupports?.includes(limb.bone) &&
         AutoMovieEngineVector3.length(velocity) <=
-          64 * Number.EPSILON * Math.max(1, AutoMovieEngineVector3.length(desired) / input.dt) &&
-        matchesFloor(limb)
+          64 *
+            Number.EPSILON *
+            Math.max(1, AutoMovieEngineVector3.length(desired) / prepared.dt) &&
+        matchesFloor(input.goals)
       )
         continue;
 
       // The same stable finite-step force law as recovery is evaluated at the
       // actual endpoint. Its effective isolated mass keeps small carriers stable;
       // the articulation propagates the bounded force through the complete body.
-      const force: IAutoMovieVector3 = Tracking.force(
+      const force: IAutoMovieVector3 = forceOf(
         AutoMovieEngineVector3.subtract(desired, actual),
-        AutoMovieEngineVector3.subtract(rigid.velocityAtPoint(actual), velocity),
+        AutoMovieEngineVector3.subtract(
+          rigid.velocityAtPoint(actual),
+          velocity,
+        ),
         rigid.mass(),
         policy.stiffness * strength,
         policy.damping * strength,
         policy.maximumForce * strength,
-        input.dt,
       );
-      if (input.actuation)
-        AutoMovieEnginePhysics.accumulatePhysicalMotorTorques({
-          profile: input.body.profile,
-          segments: input.segments,
-          chain: limb.chain,
-          carrier: limb.bone,
+      if (input.actuation) {
+        const torques = accumulate({
+          segments,
           point: actual,
           force,
           torque: { x: 0, y: 0, z: 0 },
           reverse: false,
           torques: input.actuation,
         });
-      else rigid.addForceAtPoint(force, actual);
+        for (const [index, torque] of torques.entries())
+          if (input.actuation[index] !== torque) input.actuation[index] = torque;
+      } else rigid.addForceAtPoint(force, actual);
     }
+    };
 
     /*
-     * A stationary task may yield to stance only while its declared surface
-     * geometry remains floor-compatible. Explicit witnesses all share the plane;
-     * otherwise the declared patch's lowest convex point owns contact.
+     * Prepare a limb's declared surface geometry, read at the goals: a
+     * stationary task may yield to stance only while it remains
+     * floor-compatible. Explicit witnesses all share the plane; otherwise the
+     * declared patch's lowest convex point owns contact.
      */
-    function matchesFloor(limb: ILimb): boolean {
-      const parts: IAutoMoviePhysicalSegment[] =
-        input.body.profile.segments.filter(
-          (segment: IAutoMoviePhysicalSegment): boolean =>
-            (limb.contacts ?? [limb.bone]).includes(segment.bone),
-        );
-      if (limb.floorPoints?.length)
-        return limb.floorPoints.every(
-          (point: NonNullable<ILimb["floorPoints"]>[number]): boolean => {
-            const segment: IAutoMoviePhysicalSegment = parts.find(
-              (segment: IAutoMoviePhysicalSegment): boolean =>
-                segment.bone === point.bone,
-            )!;
-            const compression: number = Math.max(
+    function prepareMatchesFloor(
+      limb: ILimb,
+    ): (
+      goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+    ) => boolean {
+      const carriers: readonly string[] = limb.contacts ?? [limb.bone];
+      const parts: IAutoMoviePhysicalSegment[] = body.profile.segments.filter(
+        (segment: IAutoMoviePhysicalSegment): boolean =>
+          carriers.includes(segment.bone),
+      );
+      if (limb.floorPoints?.length) {
+        const points: readonly IFloorPoint[] = limb.floorPoints.map(
+          (
+            point: NonNullable<ILimb["floorPoints"]>[number],
+          ): IFloorPoint => ({
+            bone: point.bone,
+            point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(point.localPoint),
+            minimum: -Math.max(
               0,
-              ...segment.shapes.map((shape: IAutoMoviePhysicalShape): number =>
-                compressionOf(shape),
-              ),
-            );
-            const clearance: number =
-              physicalSupportPoint(
-                input.goals[point.bone]!.pose,
-                point.localPoint,
-              ).y - input.floor;
-            return (
-              clearance <= input.tolerance &&
-              clearance >= -compression - input.tolerance
-            );
-          },
+              ...(
+                parts.find(
+                  (segment: IAutoMoviePhysicalSegment): boolean =>
+                    segment.bone === point.bone,
+                )?.shapes ?? []
+              ).map(compressionOf),
+            ) - tolerance,
+          }),
         );
-      const lowest: ILowest = parts
-        .flatMap((segment: IAutoMoviePhysicalSegment): ILowest[] =>
+        return (
+          goals: Readonly<
+            Record<string, IAutoMovieSamplePhysicalTarget.IResult>
+          >,
+        ): boolean =>
+          points.every(({ bone, point, minimum }: IFloorPoint): boolean => {
+            const clearance: number = point(goals[bone]!.pose).y - floor;
+            return (
+              clearance <= tolerance && clearance >= minimum
+            );
+          });
+      }
+      const shapes: readonly IFloorShape[] = parts.flatMap(
+        (segment: IAutoMoviePhysicalSegment): IFloorShape[] =>
           segment.shapes.map(
-            (shape: IAutoMoviePhysicalShape): ILowest => ({
-              height: Bounds.physicalShapeBounds(input.goals[segment.bone]!.pose, shape)
-                .min.y,
+            (shape: IAutoMoviePhysicalShape): IFloorShape => ({
+              bone: segment.bone,
+              lowest: physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(shape),
               compression: compressionOf(shape),
             }),
           ),
-        )
-        .reduce(
-          (minimum: ILowest, candidate: ILowest): ILowest =>
-            candidate.height < minimum.height ? candidate : minimum,
-          { height: Infinity, compression: 0 },
-        );
-      return (
-        lowest.height <= input.floor + input.tolerance &&
-        lowest.height >= input.floor - lowest.compression - input.tolerance
       );
+      return (
+        goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+      ): boolean => {
+        const lowest: ILowest = shapes
+          .map(
+            ({ bone, lowest, compression }: IFloorShape): ILowest => ({
+              height: lowest(goals[bone]!.pose),
+              compression,
+            }),
+          )
+          .reduce(
+            (minimum: ILowest, candidate: ILowest): ILowest =>
+              candidate.height < minimum.height ? candidate : minimum,
+            { height: Infinity, compression: 0 },
+          );
+        return (
+          lowest.height <= ceiling &&
+          lowest.height >= floor - lowest.compression - tolerance
+        );
+      };
     }
 
     /*
@@ -186,7 +240,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
      */
     function compressionOf(shape: IAutoMoviePhysicalShape): number {
       return (
-        input.body.profile.materials.find(
+        body.profile.materials.find(
           (material: IAutoMoviePhysicalMaterial): boolean =>
             material.id === shape.material,
         )!.maximumCompression ?? 0
@@ -194,11 +248,26 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
     }
   }
 
-  /** What one support-tracking substep needs. */
-  export interface IInput {
+  /** What every support-tracking substep of a body shares. */
+  export interface IPrepareInput {
     /** The body: its profile and support-tracking policy. */
     body: IAutoMoviePhysicalSimulationInput.IBody;
 
+    /** The body's segment bodies, in profile segment order. */
+    segments: readonly AutoMovieEngineXpbdBody[];
+
+    /** The solver substep, seconds. */
+    dt: number;
+
+    /** Declared horizontal floor height, metres. */
+    floor: number;
+
+    /** Admitted contact tolerance, metres. */
+    tolerance: number;
+  }
+
+  /** What one support-tracking substep needs. */
+  export interface IInput {
     /**
      * The current admitted target: strength, support strengths and unavailable
      * supports.
@@ -207,12 +276,6 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
 
     /** Interpolated world goals by bone, including accepted recovery offsets. */
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>;
-
-    /** The body's segment bodies by bone. */
-    segments: ReadonlyMap<string, AutoMovieEngineXpbdBody>;
-
-    /** The solver substep, seconds. */
-    dt: number;
 
     /**
      * The limbs an active recovery swing drives itself, a diagonal pair's both;
@@ -224,23 +287,50 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
      * Joint torques by joint, N m, that internal actuation accumulates into;
      * absent, forces act on the carriers directly.
      */
-    actuation?: Map<string, IAutoMovieVector3>;
+    actuation?: (IAutoMovieVector3 | undefined)[];
 
     /** Limbs a real floor constraint holds this substep. */
-    constrained?: ReadonlySet<string>;
+    constrained?: readonly string[];
 
     /**
      * Bones the solver owns; an authored segment gets no endpoint force.
      * Absent, every bone may.
      */
-    dynamic?: ReadonlySet<string>;
-
-    /** Declared horizontal floor height, metres. */
-    floor: number;
-
-    /** Admitted contact tolerance, metres. */
-    tolerance: number;
+    dynamic?: readonly string[];
   }
+}
+
+/*
+ * One limb of the pattern, its endpoint's place in the profile and whether its
+ * surface at the goals is floor-compatible.
+ */
+interface ITrackLimb {
+  limb: ILimb;
+  index: number;
+  localPoint: IAutoMovieVector3 | undefined;
+  point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  accumulate: ReturnType<typeof AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques>;
+  matchesFloor: (
+    goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+  ) => boolean;
+}
+
+/*
+ * One declared floor witness and its minimum permitted clearance, metres.
+ */
+interface IFloorPoint {
+  bone: string;
+  point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  minimum: number;
+}
+
+/*
+ * One shape of a limb's patch, its segment and how deep it may compress, metres.
+ */
+interface IFloorShape {
+  bone: string;
+  lowest: (pose: IAutoMovieRigidTransform) => number;
+  compression: number;
 }
 
 /*
@@ -265,3 +355,5 @@ interface ILowest {
    */
   compression: number;
 }
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -43,13 +43,13 @@ export namespace IAutoMovieMotionHumanExercise {
    */
   export interface ITempo {
     /** Time lowering into the eccentric position. */
-    readonly eccentricSeconds: number;
+    readonly eccentricDuration: number;
 
     /** Pause at the bottom position. */
-    readonly bottomPauseSeconds: number;
+    readonly bottomPauseDuration: number;
 
     /** Time rising from the eccentric position. */
-    readonly concentricSeconds: number;
+    readonly concentricDuration: number;
   }
 
   /** Parameters. */

@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCostumeGauntlet as createCostumeGauntletImplementation } from "./internal/createCostumeGauntlet";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourLimb } from "./internal/ArmourLimb";
 
 /** Public operations for Auto Movie Archetype Costume Gauntlet. */
 export namespace AutoMovieArchetypeCostumeGauntlet {
@@ -10,21 +11,28 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
    * A segmented costume piece registered to the chosen hand through its wear
    * frame.
    *
-   * @param params The scene id and optional measurements and model choice of this
-   *   costume.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene id and optional measurements and model choice of
+   *   this costume.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeCostumeGauntlet.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeGauntlet.Affordance,
-  AutoMovieArchetypeCostumeGauntlet.Dimension
-> {
-    return createCostumeGauntletImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeCostumeGauntlet.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCostumeGauntlet.Affordance,
+    AutoMovieArchetypeCostumeGauntlet.Dimension
+  > {
+    return CostumeConstruction("gauntlet", params, seed, ArmourLimb);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued gauntlets, each the Metropolitan Museum object of that id:
+   * `met23255`, `met23256` and `met23199`.
+   */
   export type Model = "met23255" | "met23256" | "met23199";
 
   /**
@@ -34,8 +42,9 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
   export type Dimension = "depth" | "height" | "mass" | "thickness" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the hand the gauntlet covers, an
+   * unrotated socket at the model's origin with `+Y` along the hand, where the
+   * piece rides the chosen hand's bone.
    */
   export type Affordance = "wear";
 
@@ -46,4 +55,5 @@ export namespace AutoMovieArchetypeCostumeGauntlet {
   > {
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

@@ -1,0 +1,311 @@
+import {
+  type AutoMovieEngineMotionKeyCurve,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanTurnHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
+import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import {
+  type IHumanKeyedSupportContact,
+  prepareHumanKeyedSupportContact,
+} from "./prepareHumanKeyedSupportContact";
+
+/**
+ * Fit the active contacts at authored keys and stance boundaries.
+ *
+ * Stance windows follow TOWR `d6c6787`, `nodes_variables_phase_based.h`
+ * lines 38–49. The existing whole-body solve owns its support equations
+ * (Bouyarmane and Kheddar 2010, §§ III–IV). Between keys the shared curve
+ * owner interpolates the fitted poses.
+ */
+export function prepareHumanKeyedSupport<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.ISupport<Instant>,
+): IAutoMovieMotionHumanPreparedPart {
+  const end: number = props.phases.end;
+  if (!(end > 0 && Number.isFinite(end)))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "contacts",
+      value: end,
+      reason: "a supported action needs a positive finite duration",
+      fix: "give the support at least one moving or holding phase",
+    });
+  let prior: number = -Infinity;
+  const keys: readonly IPreferred[] = (props.keys ?? []).map(
+    (key: IAutoMovieMotionHumanBase.ISupportKey<Instant>, i: number): IPreferred => {
+      const time: number = props.phases.time(key.time);
+      if (!(time >= 0 && time <= end && time > prior))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter", axis: `keys[${i}].time`, value: time,
+          reason: "the posture keys must increase inside the action",
+          fix: "give each posture a later instant inside the action",
+        });
+      prior = time;
+      return { ...key, time, name: key.time };
+    },
+  );
+  const contacts: readonly IHumanKeyedSupportContact[] = props.contacts.map(
+    (contact: IAutoMovieMotionHumanBase.ISupportContact<Instant>, index: number): IHumanKeyedSupportContact =>
+      prepareHumanKeyedSupportContact(context, props.phases, contact, index),
+  );
+  const boundaries: Set<number> = new Set([0, end]);
+  for (const contact of contacts) {
+    boundaries.add(contact.start);
+    boundaries.add(contact.end);
+  }
+  const phases: readonly number[] = [...boundaries].sort(
+    (a: number, b: number): number => a - b,
+  );
+  for (let i: number = 1; i < phases.length; ++i) {
+    const start: number = phases[i - 1]!;
+    if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start <= start && start < contact.end))
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter", axis: "contacts", value: start,
+        reason: `no support bears from ${start} s`,
+        fix: "keep a support open throughout each transfer",
+      });
+  }
+  const swings: readonly ISwing[] = prepareSwings(contacts);
+  const held: boolean =
+    keys.length === 0 &&
+    phases.length === 2 &&
+    contacts.every((contact: IHumanKeyedSupportContact): boolean => contact.fixed);
+  const times: readonly number[] = held
+    ? [0]
+    : [...new Set([
+        ...phases,
+        ...keys.map((key: IPreferred): number => key.time),
+        ...swings.map((swing: ISwing): number => swing.time),
+      ])].sort((a: number, b: number): number => a - b);
+
+  const { body, entry }: IAutoMovieMotionHumanActionContext = context;
+  const joints: IAutoMovieMotionHumanPosture["joints"] = { ...entry.posture.joints };
+  for (const joint of entry.pose.joints)
+    joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+  const preferred: IAutoMovieMotionHumanPosture = { ...entry.posture, limbs: {}, joints };
+  const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit({ body });
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const frames: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(body.massModel);
+  const feet: ReturnType<typeof prepareReadHumanFoot> = prepareReadHumanFoot(body);
+  const hull: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+  let key: number = 0;
+  let stated: IPreferred | undefined;
+  const posed: readonly IKey[] = times.map((time: number): IKey => {
+    while (key < keys.length && keys[key]!.time <= time) stated = keys[key++];
+    const active: readonly IHumanKeyedSupportContact[] = contacts.filter(({ start, end }: IHumanKeyedSupportContact): boolean => start <= time && time <= end);
+    const settled: readonly IGoal[] = active.map((contact: IHumanKeyedSupportContact): IGoal => ({ contact, frame: contact.at(time) }));
+    const lifted: readonly IGoal[] = swings.filter((swing: ISwing): boolean => swing.time === time);
+    const goals: readonly IGoal[] = [...settled, ...lifted];
+    const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => ({
+      bone: contact.frame.bone,
+      point: contact.frame.point,
+      goal: ZERO,
+      frame,
+      ...(i < settled.length ? { normal: { local: contact.frame.normal, world: INWARD } } : {}),
+    }));
+    for (const { contact, frame } of settled)
+      if (contact.friction !== undefined && (
+        props.balance === "free" || !contact.fixed ||
+        AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12
+      ))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "base", axis: `contacts[${contact.index}].friction`, value: contact.friction,
+          reason: "only static horizontal supports admit a friction coefficient here",
+          fix: "omit the coefficient or use a stationary horizontal support",
+        });
+    const seed: IAutoMovieMotionHumanPosture = stated === undefined ? preferred : postureAt(preferred, stated.posture, body.measure.stature);
+    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({ posture: seed, targets });
+    let failed: number = -1;
+    let violation: number = 1;
+    for (const [i, residual] of result.residuals.entries()) {
+      const error: number = Math.max(
+        residual.point / SITE_MM,
+        residual.turn / AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+      );
+      if (error <= violation) continue;
+      failed = i;
+      violation = error;
+    }
+    if (failed !== -1) {
+      const residual: IAutoMovieMotionHumanBodyFitTypes.IResidual =
+        result.residuals[failed]!;
+      const goal: IGoal = goals[failed]!;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach", axis: `contacts[${goal.contact.index}].target`, value: residual.point / 1000,
+        reason: `the contact misses by ${residual.point.toFixed(1)} mm and turns ${residual.turn.toFixed(1)} degrees at ${time} s`,
+        fix: "bring the supports within reach of the same posture and align their normals",
+      });
+    }
+    if (props.balance !== "free") {
+      const bones: IAutoMovieResolvedBones = frames(resolve(result.posture).pose);
+      const sides: AutoMovieHumanSide[] = [];
+      const points: IAutoMovieVector3[] = [];
+      for (const { contact, frame } of settled) {
+        if (contact.window.kind === "grip") continue;
+        if (contact.wholeFoot)
+          sides.push(contact.window.part === "leftFoot" ? "left" : "right");
+        else points.push(frame.position);
+      }
+      points.push(...feet(bones).base(sides));
+      const outside: number = AutoMovieEngineMath.preparePointHullDistance(hull(points))(centre(bones));
+      if (outside > AutoMovieEngineFilmTolerance.REFINEMENT)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "base", axis: "balance", value: outside,
+          reason: `the centre of mass lies ${outside.toFixed(3)} m outside the support polygon at ${time} s`,
+          fix: "widen the supports, adjust the posture, or use free balance",
+        });
+    }
+    if (!result.feasible)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach", axis: `contacts[${active[0]!.index}].target`, value: time,
+        reason: "no fitted posture retains these contacts within its joint and body-clearance limits",
+        fix: "adjust the posture or bring its supported parts nearer",
+      });
+    return {
+      time,
+      type: boundaries.has(time) || (stated?.time === time && stated.stop)
+        ? "stop"
+        : "pass",
+      posture: result.posture,
+    };
+  });
+  const events: IAutoMovieMotionEvent[] = [
+    ...keys.map(({ name, time }: IPreferred): IAutoMovieMotionEvent => ({ name, time })),
+    ...contacts.flatMap(({ index, start, end }: IHumanKeyedSupportContact): IAutoMovieMotionEvent[] => [
+      { name: `support${index + 1}.start`, time: start },
+      { name: `support${index + 1}.end`, time: end },
+    ]),
+  ];
+  return prepareHumanPart({
+    tracks: tracks(posed, end),
+    contacts: contacts.map(({ window }: IHumanKeyedSupportContact) => window),
+    events,
+    ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
+  });
+}
+
+/** A static support between two key poses moves through one cleared swing key. */
+function prepareSwings(contacts: readonly IHumanKeyedSupportContact[]): ISwing[] {
+  const ordered: readonly IHumanKeyedSupportContact[] = [...contacts].sort((a, b): number => a.start - b.start);
+  const previous: Partial<Record<IHumanKeyedSupportContact["window"]["part"], IHumanKeyedSupportContact>> = {};
+  const swings: ISwing[] = [];
+  for (const contact of ordered) {
+    const part: IHumanKeyedSupportContact["window"]["part"] = contact.window.part;
+    const before: IHumanKeyedSupportContact | undefined = previous[part];
+    previous[part] = contact;
+    if (before === undefined || before.end >= contact.start || before.frame !== contact.frame) continue;
+    const from: IAutoMovieRigidTransform = before.at(before.end);
+    const to: IAutoMovieRigidTransform = contact.at(contact.start);
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(from.position, to.position)(0.5);
+    swings.push({
+      contact,
+      time: before.end + (contact.start - before.end) / 2,
+      frame: {
+        position: { ...middle, y: Math.max(from.position.y, to.position.y) + contact.lift },
+        rotation: from.rotation,
+      },
+    });
+  }
+  return swings;
+}
+
+function postureAt(
+  preferred: IAutoMovieMotionHumanPosture,
+  key: IPreferred["posture"],
+  stature: number,
+): IAutoMovieMotionHumanPosture {
+  const { rotation: _rotation, ...entry }: IAutoMovieMotionHumanPosture = preferred;
+  return {
+    ...entry,
+    root: { ...entry.root, y: entry.root.y + key.lift * stature },
+    yaw: entry.yaw + key.yaw,
+    pitch: key.pitch,
+    roll: key.roll,
+    joints: { ...entry.joints, ...key.joints },
+  };
+}
+
+function tracks(keys: readonly IKey[], end: number): IAutoMovieMotionHumanPreparedTrack[] {
+  const roots: readonly IAutoMovieMotionHumanTurnHumanPosture.ITurned[] =
+    keys.map(({ posture }: IKey) => turnHumanPosture(posture));
+  const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
+  for (const { posture } of keys)
+    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) bones.add(bone);
+  return [
+    prepareHumanRootTrack({
+      start: 0, end,
+      position: keys.map(
+        ({ time, type }: IKey, index: number): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+          ({ time, type, value: roots[index]!.position }),
+      ),
+      rotation: keys.map(
+        ({ time, type }: IKey, index: number): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+          ({ time, type, value: roots[index]!.rotation }),
+      ),
+    }),
+    ...[...bones].map((bone: AutoMovieHumanoidBone) =>
+      prepareHumanJointTrack({
+        bone, start: 0, end, blend: "replace",
+        angles: keys.map(({ time, type, posture }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
+          return { time, type, value: { x, y, z } };
+        }),
+      }),
+    ),
+  ];
+}
+
+interface IGoal {
+  contact: IHumanKeyedSupportContact;
+  frame: IAutoMovieRigidTransform;
+}
+
+interface ISwing extends IGoal {
+  time: number;
+}
+
+interface IPreferred {
+  name: string;
+  time: number;
+  posture: IAutoMovieMotionHumanBase.ISupportKey["posture"];
+  stop?: boolean;
+}
+
+interface IKey {
+  time: number;
+  type: "stop" | "pass";
+  posture: IAutoMovieMotionHumanPosture;
+}
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const INWARD: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+const SITE_MM: number = 1000 * AutoMovieEngineFilmTolerance.SITE;

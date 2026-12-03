@@ -22,12 +22,13 @@ export function bowViolinGrip(
   frog: IAutoMovieVector3,
   hair: IAutoMovieVector3,
 ): (share: number, lift: number) => IAutoMovieVector3 {
+  const start: IAutoMovieVector3 =
+    AutoMovieEngineQuaternion.rotateVector(rotation, frog);
+  const run: IAutoMovieVector3 =
+    AutoMovieEngineQuaternion.rotateVector(rotation, hair);
   return (share: number, lift: number): IAutoMovieVector3 =>
     AutoMovieEngineVector3.subtract(
       AutoMovieEngineVector3.add(contact, AutoMovieEngineVector3.scale(outward, lift)),
-      AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        AutoMovieEngineVector3.add(frog, AutoMovieEngineVector3.scale(hair, share)),
-      ),
+      AutoMovieEngineVector3.add(start, AutoMovieEngineVector3.scale(run, share)),
     );
 }

@@ -4,7 +4,7 @@
  */
 export namespace IAutoMovieCheckExposureContinuity {
   /** The film's cuts in playing order, and the allowed jump. */
-  export type IProps = {
+  export interface IProps {
     /** Cuts in the order the film plays them. */
     cuts: readonly ICut[];
 
@@ -14,10 +14,10 @@ export namespace IAutoMovieCheckExposureContinuity {
      * third of a stop.
      */
     tolerance?: number;
-  };
+  }
 
   /** One cut and the exposure it was drawn at. */
-  export type ICut = {
+  export interface ICut {
     /** The cut's sequence entry index; a safe integer, unique within `cuts`. */
     index: number;
 
@@ -37,10 +37,10 @@ export namespace IAutoMovieCheckExposureContinuity {
      * compare with it.
      */
     change?: boolean;
-  };
+  }
 
   /** An exposure jump between two consecutive cuts of one group. */
-  export type IFinding = {
+  export interface IFinding {
     /** The group both cuts belong to. */
     group: string;
 
@@ -55,5 +55,5 @@ export namespace IAutoMovieCheckExposureContinuity {
 
     /** The later cut's EV100. */
     ev100: number;
-  };
+  }
 }

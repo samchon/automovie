@@ -1,149 +1,93 @@
 /**
- * Close a private rectangle split under laminar opposed interface intervals.
- * Bounds are global unit-square [u0,u1,v0,v1] coordinates; axes 0 and 1 vary u
- * and v. An exact endpoint sweep first establishes one covering layer over
- * every positive-area cell. Every subsequent strict split preserves that
- * partition without moving an endpoint. Proper overlaps propagate an existing
- * smaller end into the opposite leaf; identical, contained and disjoint
- * interfaces need no additional split. Stable geometric and name ordering makes
- * input permutations equivalent. Failure is atomic: invalid coverage, exhausted
- * leaf budgets, unrepresentable levels or colliding child names throw without
- * changing input. Low and high children append .0 and .1 to the parent ID,
- * increment its level and retain its root. This operation establishes rectangle
- * coverage and laminar interfaces only; C0 control relations, field
- * prolongation, approximation improvement and normal or source correspondence
- * remain consumer obligations.
+ * Callable application of one rectangular leaf split and its required interface
+ * closure.
  */
 
 export namespace IAutoMovieRecoveryChartRefinementClosure {
   /**
-   * Close a private rectangle split under laminar opposed interface intervals.
-   * Bounds are global unit-square [u0,u1,v0,v1] coordinates; axes 0 and 1 vary
-   * u and v. An exact endpoint sweep first establishes one covering layer over
-   * every positive-area cell. Every subsequent strict split preserves that
-   * partition without moving an endpoint. Proper overlaps propagate an existing
-   * smaller end into the opposite leaf; identical, contained and disjoint
-   * interfaces need no additional split. Stable geometric and name ordering
-   * makes input permutations equivalent. Failure is atomic: invalid coverage,
-   * exhausted leaf budgets, unrepresentable levels or colliding child names
-   * throw without changing input. Low and high children append .0 and .1 to the
-   * parent ID, increment its level and retain its root. This operation
-   * establishes rectangle coverage and laminar interfaces only; C0 control
-   * relations, field prolongation, approximation improvement and normal or
-   * source correspondence remain consumer obligations.
+   * Input `input` of the operation: Split the named leaf on the requested
+   * normalized axis and propagate any corresponding closure splits needed by
+   * neighboring leaf intervals.
    */
+  export interface IInput {
+    /** Current complete rectangular leaf cover in the normalized chart. */
+    leaves: readonly IInputLeave[];
 
-  export type Operation = (input: {
-    /**
-     * Current normalized chart leaves with stable identities and disjoint
-     * interiors covering the declared domain.
-     */
-    leaves: readonly {
-      /**
-       * Stable identity within the owning chart, boundary or occurrence
-       * registry; equal coordinates do not create identity.
-       */
-      id: string;
+    /** Initial requested split before interface closure. */
+    request: IInputRequest;
 
-      /**
-       * Identity of the original unrefined partition cell from which this leaf
-       * descends.
-       */
-      root: string;
-
-      /** Nonnegative subdivision depth below the original partition cell. */
-      level: number;
-
-      /**
-       * Global normalized chart rectangle [u0,v0,u1,v1] with strictly
-       * increasing extents.
-       */
-      bounds: readonly [number, number, number, number];
-    }[];
-
-    /**
-     * Caller-requested leaf split before required interface-closure
-     * propagation.
-     */
-    request: {
-      /**
-       * Stable identity of the chart leaf addressed by this split or collar
-       * record.
-       */
-      leaf: string;
-      /** Normalized chart axis: 0 selects u and 1 selects v. */
-      axis: 0 | 1;
-      /**
-       * Global normalized coordinate of the requested split on the selected
-       * axis.
-       */
-      parameter: number;
-    };
-
-    /**
-     * Positive safe ceiling on the complete refined leaf population, including
-     * interface-closure splits.
-     */
+    /** Positive safe ceiling on the complete refined leaf population. */
     maxLeaves: number;
-  }) => {
-    /**
-     * Current normalized chart leaves with stable identities and disjoint
-     * interiors covering the declared domain.
-     */
-    leaves: {
-      /**
-       * Stable identity within the owning chart, boundary or occurrence
-       * registry; equal coordinates do not create identity.
-       */
-      id: string;
+  }
 
-      /**
-       * Identity of the original unrefined partition cell from which this leaf
-       * descends.
-       */
-      root: string;
+  /**
+   * Result of the operation: Split the named leaf on the requested normalized
+   * axis and propagate any corresponding closure splits needed by neighboring
+   * leaf intervals.
+   */
+  export interface IResult {
+    /** Complete ordered leaf set after requested and propagated splits. */
+    leaves: IResultLeave[];
 
-      /** Nonnegative subdivision depth below the original partition cell. */
-      level: number;
+    /** Applied requested and propagated splits in execution order. */
+    splits: IResultSplit[];
 
-      /**
-       * Global normalized chart rectangle [u0,v0,u1,v1] with strictly
-       * increasing extents.
-       */
-      bounds: [number, number, number, number];
-    }[];
-
-    /**
-     * Actual requested and interface-closure splits, in the order applied to
-     * the leaf population.
-     */
-    splits: {
-      /**
-       * Stable identity of the chart leaf addressed by this split or collar
-       * record.
-       */
-      leaf: string;
-
-      /** Normalized chart axis: 0 selects u and 1 selects v. */
-      axis: 0 | 1;
-
-      /**
-       * Global normalized coordinate of the requested split on the selected
-       * axis.
-       */
-      parameter: number;
-
-      /**
-       * Actual termination or qualification reason; null, where allowed, means
-       * no local failure was recorded.
-       */
-      reason: "requested" | "interface-closure";
-    }[];
-
-    /**
-     * Observed admission failures and qualification limits in production order;
-     * an empty array adds no extra certificate.
-     */
+    /** Observed closure and partition findings retained in order. */
     diagnostics: string[];
-  };
+  }
+
+  /** One element of `leaves` of `IInput`. */
+  export interface IInputLeave {
+    /** Stable ID of this current chart leaf. */
+    id: string;
+
+    /** Original root leaf from which this leaf descends. */
+    root: string;
+
+    /** Subdivision depth below the original partition. */
+    level: number;
+
+    /** Global normalized bounds [uMin, uMax, vMin, vMax]. */
+    bounds: readonly [number, number, number, number];
+  }
+
+  /** The `request` of `IInput`. */
+  export interface IInputRequest {
+    /** Existing leaf ID addressed by the split. */
+    leaf: string;
+    /** Normalized chart split axis, 0 for U or 1 for V. */
+    axis: 0 | 1;
+    /** Global normalized split coordinate inside the leaf. */
+    parameter: number;
+  }
+
+  /** One element of `leaves` of `IResult`. */
+  export interface IResultLeave {
+    /** Stable retained or newly created leaf ID. */
+    id: string;
+
+    /** Original root partition cell of this leaf. */
+    root: string;
+
+    /** Subdivision depth of the retained leaf. */
+    level: number;
+
+    /** Retained normalized leaf bounds [uMin, uMax, vMin, vMax]. */
+    bounds: [number, number, number, number];
+  }
+
+  /** One element of `splits` of `IResult`. */
+  export interface IResultSplit {
+    /** Leaf ID split at this step. */
+    leaf: string;
+
+    /** Normalized axis of the applied split. */
+    axis: 0 | 1;
+
+    /** Global normalized coordinate used by that split. */
+    parameter: number;
+
+    /** Whether the step was requested or required by interface closure. */
+    reason: "requested" | "interface-closure";
+  }
 }

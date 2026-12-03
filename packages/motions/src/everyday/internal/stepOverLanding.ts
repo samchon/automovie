@@ -1,13 +1,14 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanCrossing,
-  IAutoMovieMotionHumanStepOver,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * Where a step over's feet land: on the floor the step leaves at the stride's
@@ -25,8 +26,10 @@ import { crossingSurface } from "../../terrain/internal/crossingSurface";
  * path, or a landing foot cannot lie on it.
  */
 export function stepOverLanding(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStepOver.IParams>,
-  framed: HumanFrame.IPrepared,
+  context: IAutoMovieMotionHumanActionContext<
+    IAutoMovieMotionHumanActionParams["stepOver"]
+  >,
+  framed: IHumanFramePrepared,
   rest: Record<AutoMovieHumanSide, number>,
   nearest: number,
   stride: number,
@@ -34,23 +37,26 @@ export function stepOverLanding(
   const onto: IAutoMovieMotionHumanCrossing.ISurface | undefined =
     context.params.onto;
   if (onto === undefined) return { height: 0, z: stride };
-  const extent: crossingSurface.IExtent = crossingSurface.read(
+  const extent: crossingSurface.IExtent = crossingSurface.prepareRead(
     context,
     framed,
-    onto,
-  );
-  const reach: number = Math.max(
-    HumanFoot.offset(context.body, "left", "toe").z,
-    HumanFoot.offset(context.body, "right", "toe").z,
-  );
+  )(onto);
+  const toes: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: prepareHumanFootOffset(context.body, "left", "toe")(),
+    right: prepareHumanFootOffset(context.body, "right", "toe")(),
+  };
+  const heels: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: prepareHumanFootOffset(context.body, "left", "heel")(),
+    right: prepareHumanFootOffset(context.body, "right", "heel")(),
+  };
+  const reach: number = Math.max(toes.left.z, toes.right.z);
   const landing: number = Math.max(
     nearest,
     Math.min(stride, extent.far - reach),
   );
   for (const side of ["left", "right"] as const) {
-    const heel: number =
-      landing + HumanFoot.offset(context.body, side, "heel").z;
-    const toe: number = landing + HumanFoot.offset(context.body, side, "toe").z;
+    const heel: number = landing + heels[side].z;
+    const toe: number = landing + toes[side].z;
     if (
       heel < extent.near ||
       toe > extent.far ||

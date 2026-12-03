@@ -3,14 +3,14 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConvexCell } from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
 /*
  * A part's conservative physical bound for the footing's pole query
  * (`AutoMovieArchetypeQuadrupedFooting`): a box, sphere or capsule as itself,
  * any other round bar, such as a cylinder or cone, by the capsule of its radius
  * and height, which contains it.
- * Parameter part: The part with its world transform.
+ * Parameter part: The part whose geometry is placed by the live pose.
  * Parameter cells: The producer's convex solids, if supplied.
  * Returns: The physical shape.
  * For a plane or a non-primitive part.
@@ -23,15 +23,21 @@ export function QuadrupedObstacleShape(
     id: part.id,
     material: "footing",
     transform: {
-      position: part.transform!.translation,
-      rotation: part.transform!.rotation,
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
   if (part.geometry.type !== "primitive") {
-    const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells?.get(part.id);
+    const cell: AutoMovieArchetypeConvexCell.ICell | undefined = cells?.get(
+      part.id,
+    );
     if (cell === undefined || cell.geometry !== part.geometry)
       throw new RangeError("A pole query requires matching convex material");
-    return { ...base, kind: "hull", points: cell.points.map((point) => ({ ...point })) };
+    return {
+      ...base,
+      kind: "hull",
+      points: cell.points.map((point) => ({ ...point })),
+    };
   }
   const shape = part.geometry.shape;
   if (shape.type === "plane")

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeConvexCell } from "../../core";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ArmourCell } from "./ArmourCell";
 import type { ArmourProfile } from "./ArmourProfile";
 
@@ -21,7 +21,7 @@ export function ArmourLimb(
   profile: ArmourProfile.IProfile,
 ): readonly ArmourProfile.ICell[] {
   const cells: ArmourProfile.ICell[] = [];
-  const prepared: Map<number, ArmourProfile.ICell> = new Map();
+  const prepared: (ArmourProfile.ICell | undefined)[] = [];
   const rx: number = profile.outer.x / 2;
   const rz: number = profile.outer.z / 2;
   const half: number = profile.outer.y / 2;
@@ -33,7 +33,7 @@ export function ArmourLimb(
   const end: number = profile.kind === "gauntlet" ? -half / 3 : half;
   const prefix: string = profile.kind === "gauntlet" ? "cuff" : "guard";
   const centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const lattice: Map<number, readonly IAutoMovieVector3[]> = new Map();
+  const lattice: (readonly IAutoMovieVector3[])[] = [];
   for (
     let canonical: number = 0;
     canonical < (profile.fitted ? 1 : count / 2);
@@ -41,39 +41,41 @@ export function ArmourLimb(
   ) {
     const a: number = (2 * Math.PI * canonical) / count;
     const b: number = (2 * Math.PI * (canonical + 1)) / count;
-    lattice.set(canonical, [
+    lattice[canonical] = [
       point(a, -half),
       point(a, end),
       point(b, end),
       point(b, -half),
-    ]);
+    ];
   }
   const minimum: number | undefined = profile.fitted
     ? undefined
-    : ArmourCell.minimumDistance(lattice.values(), centre);
+    : ArmourCell.minimumDistance(lattice, centre);
   for (let index: number = 0; index < count; index++) {
     const canonical: number = profile.fitted ? 0 : index % (count / 2);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      (-360 * (index - canonical)) / count,
-    );
-    if (!prepared.has(canonical)) {
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(
+        { x: 0, y: 1, z: 0 },
+)(
+        (-360 * (index - canonical)) / count,
+      );
+    if (prepared[canonical] === undefined) {
       const cell: ArmourProfile.ICell = ArmourCell.radial(
         prefix,
-        lattice.get(canonical)!,
+        lattice[canonical]!,
         centre,
         t,
         cavity,
         "axis",
         minimum,
       );
-      prepared.set(canonical, {
+      prepared[canonical] = {
         ...cell,
         prepared: AutoMovieArchetypeConvexCell.of(cell.points),
-      });
+      };
     }
     cells.push({
-      ...prepared.get(canonical)!,
+      ...prepared[canonical]!,
       id: `${prefix}-${index}`,
       rotation,
     });

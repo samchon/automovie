@@ -1,4 +1,8 @@
-import { AutoMovieEngineSubject, AutoMovieEngineSubjectGroup, AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
+import {
+  AutoMovieEngineBuiltEnvironmentWorkflow,
+  AutoMovieEngineSubject,
+  AutoMovieEngineSubjectGroup,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
@@ -19,31 +23,29 @@ const context: IAutoMovieShotBuildContext = {} as IAutoMovieShotBuildContext;
 
 const STOREY_HEIGHT: number = 3.2;
 
-const identity: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function identity(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
-const slabTransform: (y: number) => IAutoMovieTransform = (
-  y: number,
-): IAutoMovieTransform => ({
-  ...identity(0, y, 0),
-  scale: { x: 8, y: 0.2, z: 6 },
-});
+function slabTransform(y: number): IAutoMovieTransform {
+  return {
+    ...identity(0, y, 0),
+    scale: { x: 8, y: 0.2, z: 6 },
+  };
+}
 
-const storeySpace: (index: number) => IAutoMovieBuiltSpace = (
-  index: number,
-): IAutoMovieBuiltSpace => ({
-  id: `storey-${index}`,
-  kind: "storey",
-  parent: "whole",
-  cells: [],
-});
+function storeySpace(index: number): IAutoMovieBuiltSpace {
+  return {
+    id: `storey-${index}`,
+    kind: "storey",
+    parent: "whole",
+    cells: [],
+  };
+}
 
 /**
  * The one building this file repeats, written once as a loop over its storeys.
@@ -169,7 +171,9 @@ class LoopedWing extends AutoMovieEngineSubject<IAutoMovieBuiltEnvironment> {
   public render(
     _context: IAutoMovieShotBuildContext,
   ): IAutoMovieSubjectContribution {
-    return AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(this.design());
+    return AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+      this.design(),
+    );
   }
 }
 
@@ -218,10 +222,9 @@ class Campus extends AutoMovieEngineSubjectGroup<null, Wings> {
 }
 
 /** Order field names lexically so the contributed key list is compared stably. */
-const alphabetical: (left: string, right: string) => number = (
-  left: string,
-  right: string,
-): number => (left < right ? -1 : left > right ? 1 : 0);
+function alphabetical(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
 /**
  * Render existing subject groups and compare their ordered merged contributions
@@ -242,9 +245,7 @@ const alphabetical: (left: string, right: string) => number = (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieEngineSubjectGroup.render through Wings/Campus and lowerBuiltEnvironment through LoopedWing.render, observing merged id order, complete nested-versus-flat plain data, ownership-prefix counts and the leaf's contribution keys. Omitted members, changed merge order or extra contribution domains change these observations; render here returns CPU records and invokes no image renderer.
  * @evidence contracts/development/testing.md#independent-expectations Literal north/south/east storey counts 2/3/1 determine the explicit model/node/space lists. Nested and flat results must match through sameProductData with numeric tolerance zero, so this relational check proves grouping equivalence for these leaves while both sides share the same lowerer. The separately rendered three-storey leaf fixes the four-key expectation; duplicate ids, empty contributions and arbitrary context-dependent subjects are not exercised.
- * @evidence contracts/development/testing.md#distinguishing-cases Flat and nested groups, ownership prefixes and the exact contribution-key set expose reordering or extra domains; the fixture render ignores its supplied context, so this does not prove context independence for arbitrary subjects.
- * @evidence contracts/development/testing.md#execution-ownership Portable CPU unit test_architecture_built_environment_composition imports the actual engine/archetype operations and owns its locally enumerated cases; no dynamic registration, consumer installation, native artifact build, process, browser or GPU host is required.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The group's CPU contribution preserves the authored building/model/node/space id order for its distinct leaves.).
+ * @evidence contracts/development/common.md#meaningful-documentation Nested building groups match the flat contribution and preserve visible node bindings to semantic spaces. The population-free leaf pins the single-building merge input.
  */
 export function test_architecture_built_environment_composition(): void {
   const looped: LoopedWing = new LoopedWing("north", 3);

@@ -10,8 +10,14 @@ export interface IAutoMovieDialogueExpressionLayers {
   authored: IAutoMovieExpression | null;
 
   /** The mouth at the sampled frame. */
-  mouth: {
+  mouth: IAutoMovieDialogueExpressionLayers.IMouth;
+}
+
+/** Named shapes of `IAutoMovieDialogueExpressionLayers`. */
+export namespace IAutoMovieDialogueExpressionLayers {
+  /** The `mouth` of `IAutoMovieDialogueExpressionLayers`. */
+  export interface IMouth {
     /** Coarticulated MPEG-4 viseme weights, each in [0, 1] and summing to 1. */
     visemes: IAutoMovieHumanVisemeWeights;
-  };
+  }
 }

@@ -1,12 +1,17 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanForceSite,
+  IAutoMovieHumanForceSite,
   IAutoMovieImpact,
   IAutoMovieImpactBodyState,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanSustainedForce,
+  IAutoMovieMotionHumanSustainedForceValue,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,6 +28,28 @@ import type {
  * the body the same way.
  */
 export namespace HumanForce {
+  /*
+   * A force with its site and sustained value under their tags.
+   */
+  export function prepare(
+    input: IAutoMovieMotionHumanForce.IInput,
+  ): IAutoMovieMotionHumanForce {
+    const at: IAutoMovieHumanForceSite = prepareSite(input.at);
+    if (input.kind === "impulse") return { ...input, at };
+    return { ...input, at, force: prepareValue(input) };
+  }
+
+  /*
+   * The tagged site of a force. A region name is the region shorthand and an
+   * untagged bone point predates the tag.
+   */
+  export function prepareSite(
+    input: IAutoMovieHumanForceSite.Input,
+  ): IAutoMovieHumanForceSite {
+    if (typeof input === "string") return { type: "region", region: input };
+    if (input.type !== undefined) return input;
+    return { type: "bone", bone: input.bone, point: input.point };
+  }
   /*
    * The impulse a hit delivers to the struck person, the only conversion of a
    * hit record into a force (P1).
@@ -44,22 +71,31 @@ export namespace HumanForce {
     receiver: IAutoMovieMotionHumanForce.IReceiver,
   ): IAutoMovieMotionHumanImpulse | null {
     if (hit.target === null) return null;
-    const at: AutoMovieHumanForceSite = hit.region ?? {
-      bone: hit.bone ?? "hips",
-      point: { x: 0, y: 0, z: 0 },
-    };
-    const of = (impulse: IAutoMovieVector3): IAutoMovieMotionHumanImpulse => ({
-      kind: "impulse",
-      subject: hit.target!,
-      at,
-      seconds: hit.time,
-      impulse,
-    });
+    const at: IAutoMovieHumanForceSite =
+      hit.region === undefined
+        ? {
+            type: "bone",
+            bone: hit.bone ?? "hips",
+            point: { x: 0, y: 0, z: 0 },
+          }
+        : { type: "region", region: hit.region };
+    function of(impulse: IAutoMovieVector3): IAutoMovieMotionHumanImpulse {
+      return {
+        kind: "impulse",
+        subject: hit.target!,
+        at,
+        time: hit.time,
+        impulse,
+      };
+    }
     if (hit.impulse !== undefined) return of(hit.impulse);
     if (hit.velocity === undefined || hit.mass === undefined) return null;
     if (hit.exit !== undefined)
       return of(
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(hit.velocity, hit.exit), hit.mass),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(hit.velocity, hit.exit),
+          hit.mass,
+        ),
       );
     if (hit.normal === undefined) return null;
     const still: Pick<IAutoMovieImpactBodyState, OfHitStill> = {
@@ -83,40 +119,66 @@ export namespace HumanForce {
    * sustained forces that overlap it.
    * Parameter forces: Every force of the performance.
    * Parameter subject: The person.
-   * Parameter from: Film seconds, start.
-   * Parameter to: Film seconds, end.
-   * Returns: The forces, in the order given.
+   * Returns: The reader on a span, its start and end in film seconds, of the
+   * forces, in the order given. The span holds its start and not its end: an
+   * impulse at its start is in it, one at its end belongs to the span that
+   * starts there. Equal endpoints read the sustained forces active at that
+   * second, including one that starts there.
    */
-  export function within(
+  export function prepareWithin(
     forces: readonly IAutoMovieMotionHumanForce[],
     subject: string,
-    from: number,
-    to: number,
-  ): IAutoMovieMotionHumanForce[] {
-    return forces.filter(
-      (f: IAutoMovieMotionHumanForce): boolean =>
-        f.subject === subject &&
-        (f.kind === "impulse"
-          ? f.seconds >= from && f.seconds <= to
-          : f.to >= from && f.from <= to),
+  ): (start: number, end: number) => IAutoMovieMotionHumanForce[] {
+    const own: readonly IAutoMovieMotionHumanForce[] = forces.filter(
+      (f: IAutoMovieMotionHumanForce): boolean => f.subject === subject,
     );
+    return (start: number, end: number): IAutoMovieMotionHumanForce[] => {
+      if (start === end)
+        return own.filter(
+          (f: IAutoMovieMotionHumanForce): boolean =>
+            f.kind === "sustained" && f.start <= start && start < f.end,
+        );
+      return own.filter((f: IAutoMovieMotionHumanForce): boolean =>
+        f.kind === "impulse"
+          ? start <= f.time && f.time < end
+          : start < f.end && f.start < end,
+      );
+    };
   }
 
   /*
-   * A sustained force's value at a second.
+   * A sustained force's value at a film second.
    * Parameter force: The force.
-   * Parameter seconds: Film seconds.
-   * Returns: World newtons; zero outside its span.
+   * Returns: The reader of world newtons; zero outside its span.
    */
-  export function at(
+  export function prepareAt(
     force: IAutoMovieMotionHumanSustainedForce,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    if (seconds < force.from || seconds > force.to) return { x: 0, y: 0, z: 0 };
-    return typeof force.force === "function"
-      ? force.force(seconds)
-      : force.force;
+  ): (t: number) => IAutoMovieVector3 {
+    const { start: start, end: end }: IAutoMovieMotionHumanSustainedForce = force;
+    const value: IAutoMovieMotionHumanSustainedForceValue = force.force;
+    const read: (t: number) => IAutoMovieVector3 =
+      value.type === "rule"
+        ? (t: number): IAutoMovieVector3 => value.read(t)
+        : (): IAutoMovieVector3 => value.value;
+    return (t: number): IAutoMovieVector3 =>
+      start <= t && t < end ? read(t) : { x: 0, y: 0, z: 0 };
   }
+}
+
+/*
+ * The tagged value of a sustained force. A bare rule of film time and a bare
+ * vector are the shorthands; a vector declares no tag.
+ */
+function prepareValue(
+  input: IAutoMovieMotionHumanForceSustainedInput,
+): IAutoMovieMotionHumanSustainedForceValue {
+  const value: IAutoMovieMotionHumanSustainedForce.IValueInput = input.force;
+  if (typeof value === "function")
+    return {
+      type: "rule",
+      read: (t: number): IAutoMovieVector3 => value.call(input, t),
+    };
+  return "type" in value ? value : { type: "constant", value };
 }
 
 /*

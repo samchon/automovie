@@ -1,135 +1,118 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPresentHand,
-  IAutoMovieVector3,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { presentHandPlace } from "./presentHandPlace";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Present a hand to a partner. The palm goes, palm down and fingers forward, to
- * the place the arm reaches with the upper arm hanging and the forearm level
- * ahead (`presentHandPlace`): inward of the shoulder's half width, the upper
- * arm's length below it, the forearm and half the hand ahead of it, all from
- * the body's own measure; it stays the authored seconds and returns. The arm is
- * laid as one course (`courseArmGoal`). Events: `ready` once presented, `relax`
- * as it starts back.
+ * Present a hand to a partner, as a hand is offered for a ring or a glove: the
+ * palm goes, palm down and fingers forward, to where the arm reaches with the
+ * upper arm hanging and the forearm level ahead, `INWARD` of the shoulder's
+ * half width out from the midline, the upper arm's length below the shoulder,
+ * the forearm and half the hand ahead, all from the body's own measure; it
+ * stays the authored seconds and returns (`AutoMovieMotionHumanReach.arm`, the
+ * elbow hanging). The approach and the return are free-space movements timed
+ * over the hand's travel. Events: `ready` once presented, `relax` as it starts
+ * back.
  */
-export const presentHand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPresentHand> =
-  {
-    name: "presentHand",
-    interrupts: {},
-    plan: planPresentHand,
-  };
+/*
+ * How far out from the midline the presented hand comes, as a share of the
+ * shoulder's half width (provisional, missing: where a person offering a hand
+ * for a ring holds it across the body; 0.3 brings the hand before the body's
+ * middle, where either of a partner's hands takes it).
+ */
+const INWARD: number = 0.3;
 
 /*
- * Present a hand to a partner. The palm goes, palm down and fingers forward, to
- * the place the arm reaches with the upper arm hanging and the forearm level
- * ahead (`presentHandPlace`): inward of the shoulder's half width, the upper
- * arm's length below it, the forearm and half the hand ahead of it, all from
- * the body's own measure; it stays the authored seconds and returns. The arm is
- * laid as one course (`courseArmGoal`). Events: `ready` once presented, `relax`
- * as it starts back.
+ * The presented palm's turn in the performer's floor frame: half a turn about
+ * the forward axis, so the palm's outward normal points down and its fingers
+ * stay forward.
  */
-function planPresentHand(
+const PALM_DOWN: IAutoMovieQuaternion = {
+  x: 0,
+  y: 0,
+  z: 1,
+  w: 0,
+};
+
+/*
+ * The hand's reach to the presented place, its hold and its return.
+ */
+export function presentHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
-): IAutoMovieMotionHumanActionPlan {
-  const p: IAutoMovieMotionHumanPresentHand = context.params;
-  HumanBound.above("hold", p.hold, 0, "s");
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const side: AutoMovieHumanSide = p.side ?? "left";
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  // The upper arm hanging and the forearm level ahead: the palm's place.
-  const place: IAutoMovieVector3 = presentHandPlace(body.measure, side, {
-    origin: entry.root,
-    yaw: entry.yaw,
-  });
-  const bones: ReturnType<typeof poseBones> = poseBones(
-    body,
-    context.entry.pose,
-    undefined,
-    HumanHand.frameBones(body, side, "palm"),
-  );
-  const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-    AutoMovieMotionHumanArmTarget.origin(
-      body,
-      bones,
-      { origin: entry.root, yaw: entry.yaw },
-      side,
-      "palm",
-    );
-  const target: IAutoMovieMotionHumanArmTarget.ITarget =
-    AutoMovieMotionHumanArmTarget.prepareTarget(
-      body,
-      side,
-      "palm",
-      "flat",
-    )({
-      point: place,
-      rotation: HumanHand.facing(side, entry.yaw, {
-        fingers: "forward",
-        palm: "down",
-      }),
-      bend: AutoMovieMotionHumanBend.hang(body, entry, side),
-    });
-  const travel: number = motionHumanTiming.transport(
-    Math.hypot(
-      place.x - AutoMovieMotionHumanArmTarget.point(entry, origin).x,
-      place.y - AutoMovieMotionHumanArmTarget.point(entry, origin).y,
-      place.z - AutoMovieMotionHumanArmTarget.point(entry, origin).z,
-    ),
-  );
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
-    prepare: travel,
-    attack: 0,
-    hold: p.hold,
-    retract: travel,
-  });
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
-      clock,
-      primitives: [
-        {
-          ...AutoMovieMotionHumanArmPhrase.visit({
-            body,
-            clock,
-            side,
-            origin,
-            target: (): IAutoMovieMotionHumanArmTarget.ITarget => target,
-          }),
-          reads: ["root", `${side}Arm`, `${side}Hand`],
+): IAutoMovieMotionHumanPrepared {
+  const params: IAutoMovieMotionHumanPresentHand = context.params;
+  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
+  const side: AutoMovieHumanSide = params.side ?? "left";
+  const measure: IAutoMovieMotionHumanBody["measure"] = context.body.measure;
+  // In the entry's root frame: +X the performer's left, +Y up, +Z ahead; the
+  // root stands at the pelvis, so the place's height is taken from it.
+  const presented: IAutoMovieMotionHumanEffectorGoal = {
+    effector: { type: "hand", side, surface: "palm" },
+    target: {
+      type: "offset",
+      of: { type: "root" },
+      transform: {
+        position: {
+          x: (side === "left" ? 1 : -1) * INWARD * measure.shoulderHalfWidth,
+          y:
+            measure.shoulderHeight -
+            measure.upperArm -
+            context.entry.posture.root.y,
+          z: measure.forearm + measure.hand / 2,
         },
-      ],
-      contact: "stroke",
-    });
-  return courseArmGoal({
-    context,
-    plan,
-    side,
-    span: {
-      start: 0,
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.duration,
+        rotation: PALM_DOWN,
+      },
     },
+    align: "frame",
+    track: "frozen",
+  };
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+    limb: side === "left" ? "leftArm" : "rightArm",
+    side,
+    target: presented.target,
+    effector: presented.effector,
+  })(0).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "approach",
+          length: { type: "transport", reach },
+          event: false,
+        },
+        { name: "ready", length: params.hold, fixed: true },
+        { name: "relax", length: { type: "transport", reach } },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "presentHand",
+    interrupts: {},
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side,
+        stages: [
+          { type: "goal", goal: presented, start: "ready", end: "relax" },
+        ],
+        back: "end",
+        elbow: { type: "preset", preset: "hang" },
+        recourse: [],
+      }),
+    ],
+    decisive: "ready",
   });
 }

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -17,13 +17,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmObservation } from "../../compose/internal/AutoMovieMotionHumanArmObservation";
-import { AutoMovieMotionHumanArmPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { AutoMovieMotionHumanArmPlayed } from "../../compose/internal/AutoMovieMotionHumanArmPlayed";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
+import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { prepareHumanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
+import { prepareAimHumanHand } from "../../posture/internal/HumanHandShape";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -80,22 +81,24 @@ export namespace gestureHands {
     const turn: IAutoMovieQuaternion | undefined =
       p.turn === undefined
         ? undefined
-        : AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: -1, z: 0 },
+        : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: -1, z: 0 })(
             (side === "left" ? -1 : 1) * p.turn,
           );
-    const relaxed: ReturnType<typeof HumanHand.shape> = HumanHand.shape(
+    // The aimed digit's turn onto the world's up or down, when one is aimed.
+    const aimed: ReturnType<typeof prepareAimHumanHand> | undefined =
+      digit === undefined || p.aim === undefined
+        ? undefined
+        : prepareAimHumanHand(digit, p.aim.toward);
+    const relaxed: ReturnType<typeof HumanHandShape> = HumanHandShape(
       side,
       "relaxed",
     );
-    const emblem: ReturnType<typeof HumanHand.shape> | undefined =
-      p.shape === undefined ? undefined : HumanHandShape.emblem(side, p.shape);
+    const emblem: ReturnType<typeof HumanHandShape> | undefined =
+      p.shape === undefined ? undefined : humanHandEmblem(side, p.shape);
     // The finger table of a goal's shape: the emblem's when one is given.
-    const table = (
-      shape: IAutoMovieMotionHumanHand.Shape,
-    ): readonly IFinger[] => {
-      const angles: ReturnType<typeof HumanHand.shape> =
-        emblem ?? HumanHand.shape(side, shape);
+    function table(shape: IAutoMovieMotionHumanHand.Shape): readonly IFinger[] {
+      const angles: ReturnType<typeof HumanHandShape> =
+        emblem ?? HumanHandShape(side, shape);
       return (Object.keys(angles) as AutoMovieHumanoidBone[]).map(
         (bone: AutoMovieHumanoidBone): IFinger => ({
           bone,
@@ -104,27 +107,24 @@ export namespace gestureHands {
           curls: !bone.includes("Thumb") && emblem === undefined,
         }),
       );
-    };
-    // The stroke's own shape and surface, fixed by its kind, prepared here;
-    // any other goal is read as it comes.
+    }
+    // The stroke's own shape and surface, fixed by its kind, so every goal of
+    // the stroke is read with the finger table and the request reader prepared
+    // here, once.
     const strokeFingers: readonly IFinger[] = table(stroke.shape);
-    const target: IPrepareTarget = {
-      surface: stroke.surface,
-      shape: stroke.shape,
-      emit: AutoMovieMotionHumanArmTarget.prepareSidedTarget(
+    const emit: ReturnType<typeof prepareHumanArmTargetSidedTarget> =
+      prepareHumanArmTargetSidedTarget(
         body,
         side,
         stroke.surface,
         stroke.shape,
-      ),
-    };
+      );
     const fingers: IPrepared["fingers"] = (
       goal: Pick<IAutoMovieMotionHumanGestureStroke.IHand, PrepareFingersGoal>,
       envelope: number,
       output?: IAutoMovieMotionHumanPosture["joints"],
     ): IAutoMovieMotionHumanPosture["joints"] => {
-      const entries: readonly IFinger[] =
-        goal.shape === stroke.shape ? strokeFingers : table(goal.shape);
+      const entries: readonly IFinger[] = strokeFingers;
       const joints: IAutoMovieMotionHumanPosture["joints"] = output ?? {};
       const askedCurl: number = emblem === undefined ? (goal.curl ?? 0) : 0;
 
@@ -160,37 +160,22 @@ export namespace gestureHands {
           turn === undefined
             ? goal.rotation
             : AutoMovieEngineQuaternion.multiply(goal.rotation, turn);
-        const surface: IAutoMovieMotionHumanHand.Surface = goal.surface;
-        const shape: IAutoMovieMotionHumanHand.Shape = goal.shape;
         const point: IAutoMovieVector3 = goal.point;
         const rotation: IAutoMovieQuaternion =
-          digit === undefined || p.aim === undefined
-            ? turned
-            : HumanHandShape.aim(turned, digit, p.aim.toward);
+          aimed === undefined ? turned : aimed(turned);
         const bend: IAutoMovieVector3 =
           goal.elbow === undefined
-            ? AutoMovieMotionHumanBend.hang(
+            ? AutoMovieMotionHumanBend.prepareHang(
                 body,
-                posture,
                 side,
                 goal.out + elbow,
-              )
-            : AutoMovieMotionHumanBend.arm(
+              )(posture)
+            : AutoMovieMotionHumanBend.prepareArm(
                 body,
-                posture,
                 side,
                 goal.elbow,
                 goal.out + elbow,
-              );
-        const emit: IPrepareTarget["emit"] =
-          target.surface === surface && target.shape === shape
-            ? target.emit
-            : AutoMovieMotionHumanArmTarget.prepareSidedTarget(
-                body,
-                side,
-                surface,
-                shape,
-              );
+              )(posture);
         return {
           request: emit({ point, rotation, bend }),
           fingers: fingers(goal, envelope, output),
@@ -247,42 +232,39 @@ export namespace gestureHands {
   /*
    * The shortest transport that keeps one moving arm within the audit's travel
    * bound between an arm and the hand on a stroke goal
-   * (`AutoMovieMotionHumanArmObservation.reachingGoal`), which the gesture's
+   * (`humanArmObservationReachingGoal`), which the gesture's
    * preparation and retraction last at least: a time read off the hand's
    * straight distance alone asks an arm whose fingertips sweep a longer arc to
    * pass the bound on any path.
    * Parameter body: The body.
-   * Parameter posture: The posture before the arms the arm moves in.
    * Parameter side: The moving hand.
    * Parameter from: The arm at the transport's other end: the entry's or the
    * rest's.
    * Parameter hand: The hand's prepared geometry.
-   * Parameter goal: The stroke's goal at the transport's stroke end.
    * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
    * second.
-   * Returns: Seconds.
+   * Returns: For the posture before the arms the arm moves in and the stroke's
+   * goal at the transport's stroke end, seconds.
    */
-  export function reaching(
+  export function prepareReaching(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
     from: IAutoMovieMotionHumanArmAngles.IAngles,
     hand: IPrepared,
-    goal: IAutoMovieMotionHumanGestureStroke.IHand,
     maximumSpeed?: number,
-  ): number {
-    return AutoMovieMotionHumanArmObservation.reachingGoal(
-      body,
-      posture,
-      side,
-      from,
-      AutoMovieMotionHumanArm.goal(
-        body,
-        side,
-        hand.hand(posture, goal, 1).request,
-      ),
-      maximumSpeed,
-    );
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    goal: IAutoMovieMotionHumanGestureStroke.IHand,
+  ) => number {
+    const reaching: ReturnType<typeof prepareHumanArmObservationReachingGoal> =
+      prepareHumanArmObservationReachingGoal(body, side, maximumSpeed);
+    const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, side);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      goal: IAutoMovieMotionHumanGestureStroke.IHand,
+    ): number =>
+      reaching(posture, from, goalOf(hand.hand(posture, goal, 1).request));
   }
 
   /*
@@ -292,94 +274,109 @@ export namespace gestureHands {
    * Parameter body: The body.
    * Parameter span: The gesture's preparation start, stroke start, retraction start
    * and end.
-   * Parameter sides: The moving hands.
-   * Parameter begin: Each arm at the entry.
-   * Parameter rest: Each arm at rest.
+   * Parameter moving: Each moving hand with its arm at the entry and at rest.
    * Parameter prior: The gesture before its arms at a second, borrowing the
    * planner's FK workspace and ROM projector for that call.
    * Parameter envelope: The same transport share `prior` returns, read without
    * building its geometry.
    * Parameter plan: The arms' handover and span flag
-   * (`AutoMovieMotionHumanArmPlanned.planned`'s `plan`); absent, nothing is
+   * (`humanArmPlannedPlanned`'s `plan`); absent, nothing is
    * handed on and the span is not taken to stretch.
    * Returns: Each arm's trajectory.
    */
   export function planned(
     body: IAutoMovieMotionHumanBody,
     span: IAutoMovieMotionHumanArmPlanned.ISpan,
-    sides: readonly AutoMovieHumanSide[],
-    begin: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >,
-    rest: Partial<
-      Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
-    >,
+    moving: readonly IMovingArm[],
     prior: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ) => IPrior,
-    envelope: (seconds: number) => number,
-    plan?: Parameters<typeof AutoMovieMotionHumanArmPlanned.planned>[4],
-  ): Map<AutoMovieHumanSide, IAutoMovieMotionHumanArmTrajectory.Played> {
-    return AutoMovieMotionHumanArmPlanned.planned(
+    envelope: (t: number) => number,
+    plan?: Parameters<typeof humanArmPlannedPlanned>[4],
+  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+    return humanArmPlannedPlanned(
       body,
       span,
-      sides.map(
+      moving.map(
         (
-          side: AutoMovieHumanSide,
-        ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
-          side,
-          rest: begin[side]!,
-          back: rest[side]!,
-          goal: (
-            _posture: IAutoMovieMotionHumanPosture,
-            at: number,
-          ): IAutoMovieHumanLimbGoal => {
-            const before: IPrior = prior(at);
-            const request: IAutoMovieMotionHumanArmTarget.ISided =
-              before.requests.find(
-                (hand: IAutoMovieMotionHumanArmTarget.ISided): boolean =>
-                  hand.side === side,
-              )!;
-            return AutoMovieMotionHumanArm.goal(body, side, request);
-          },
-          weight: envelope,
-        }),
+          { side, begin, rest }: IMovingArm,
+          k: number,
+        ): IAutoMovieMotionHumanArmPlanned.IPlanned => {
+          const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+            prepareHumanArmTargetGoal(body, side);
+          return {
+            side,
+            rest: begin,
+            back: rest,
+            goal: (
+              _posture: IAutoMovieMotionHumanPosture,
+              t: number,
+            ): IAutoMovieHumanLimbGoal =>
+              // One request per moving hand, in the hands' order.
+              goalOf(prior(t).requests[k]!),
+            weight: envelope,
+          };
+        },
       ),
-      (
-        at: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture =>
-        prior(at, undefined, resolution, projection).posture,
+      (...args): IAutoMovieMotionHumanPosture => prior(...args).posture,
       plan,
     );
   }
 
   /*
    * A posture with the planned arms written as joints at a second.
-   * Parameter posture: The posture before the arms.
-   * Parameter arms: Each arm's trajectory.
-   * Parameter seconds: The second.
-   * Returns: The posture.
+   * Parameter sides: The moving hands.
+   * Parameter arms: Each arm's trajectory, in the hands' order.
+   * Returns: For the posture before the arms and the second, the posture.
    */
-  export function written(
+  export function prepareWritten(
+    sides: readonly AutoMovieHumanSide[],
+    arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[],
+  ): (
     posture: IAutoMovieMotionHumanPosture,
-    arms: ReadonlyMap<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanArmTrajectory.Played
-    >,
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture {
-    // Each planned arm, its hand's fingers as the plan plays them
-    // (`AutoMovieMotionHumanArmPlayed.written`).
-    let out: IAutoMovieMotionHumanPosture = posture;
-    for (const [side, trajectory] of arms) {
-      const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed =
-        trajectory(seconds);
-      out = AutoMovieMotionHumanArmPlayed.written(out, side, arm, arm.digits);
-    }
-    return out;
+    t: number,
+  ) => IAutoMovieMotionHumanPosture {
+    // Each hand with its arm's trajectory.
+    const played: {
+      write: ReturnType<typeof prepareHumanArmPlayedWritten>;
+      arm: IAutoMovieMotionHumanArmTrajectory.Played;
+    }[] = sides.map((side: AutoMovieHumanSide, k: number) => ({
+      write: prepareHumanArmPlayedWritten(side),
+      arm: arms[k]!,
+    }));
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieMotionHumanPosture => {
+      // Each planned arm, its hand's fingers as the plan plays them
+      // (`humanArmPlayedWritten`).
+      let out: IAutoMovieMotionHumanPosture = posture;
+      for (const { write, arm } of played) {
+        const at: IAutoMovieMotionHumanArmTrajectory.IPlayed = arm(t);
+        out = write(out, at, at.digits);
+      }
+      return out;
+    };
+  }
+
+  /*
+   * One moving hand with its arm at the entry and its arm at rest.
+   */
+  export interface IMovingArm {
+    /*
+     * The hand.
+     */
+    side: AutoMovieHumanSide;
+
+    /*
+     * The arm at the entry.
+     */
+    begin: IAutoMovieMotionHumanArmAngles.IAngles;
+
+    /*
+     * The arm at rest.
+     */
+    rest: IAutoMovieMotionHumanArmAngles.IAngles;
   }
 
   /*
@@ -418,15 +415,6 @@ type FingersGoal = "shape" | "curl";
  * The alternatives of `PrepareFingersGoal`'s site.
  */
 type PrepareFingersGoal = "shape" | "curl";
-
-/*
- * The record of `IPrepareTarget`'s site.
- */
-type IPrepareTarget = {
-  surface: IAutoMovieMotionHumanHand.Surface;
-  shape: IAutoMovieMotionHumanHand.Shape;
-  emit: ReturnType<typeof AutoMovieMotionHumanArmTarget.prepareSidedTarget>;
-};
 
 /*
  * The stroke fields a gesture hand is prepared on.

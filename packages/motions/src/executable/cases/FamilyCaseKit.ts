@@ -1,23 +1,26 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
   IAutoMovieJointPose,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
-  IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
  * The shared steps of the step 2 to 5 family capture cases: a polygon man of
@@ -61,6 +64,7 @@ export namespace FamilyCaseKit {
       body: AutoMovieMotionHumanBody.create(
         man.body.skeleton,
         man.body.profile,
+        man.body.anthropometry,
       ),
     };
   }
@@ -78,7 +82,7 @@ export namespace FamilyCaseKit {
     performers: readonly IPerformPerformersItem[],
     composition: IAutoMovieComposition,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance {
+  ): IAutoMovieMotionHumanPerformance.IView {
     return new AutoMovieMotionHumanPerformance({
       seed,
       performers: performers.map((p) => ({
@@ -86,7 +90,7 @@ export namespace FamilyCaseKit {
         body: p.body,
         at: p.at ?? { x: 0, y: 0, z: 0 },
         yaw: p.yaw ?? 0,
-        proficiency: { level: "trained" as const },
+        proficiency: { type: "level", level: "trained" as const },
       })),
       props: [...props],
       composition,
@@ -101,14 +105,14 @@ export namespace FamilyCaseKit {
    * Returns: The figure.
    */
   export function figure(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     man: Pick<humanPolygonMan.IPolygonMan, "body">,
     id: string = "a",
   ): IMotionCaptureCase.IPerformer {
     return {
       id,
       body: man.body,
-      pose: (seconds: number): IAutoMoviePose => performance.pose(id, seconds),
+      pose: performance.pose(id),
     };
   }
 
@@ -126,9 +130,11 @@ export namespace FamilyCaseKit {
     subject: string = "a",
   ): number {
     for (const segment of performance.segments(subject)) {
-      const found = segment.plan.events.find((e) => e.name === name);
+      const found = segment.motion.events.find(
+        (e: IAutoMovieMotionEvent): boolean => e.name === name,
+      );
       if (found !== undefined)
-        return segment.start + found.share * segment.plan.duration;
+        return segment.offset + found.time;
     }
     throw new Error(`${subject} has no event ${name}`);
   }
@@ -141,41 +147,41 @@ export namespace FamilyCaseKit {
    * Returns: The instants.
    */
   export function times(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "duration">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "end">,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
-    const out: IMotionCaptureCase.ITime[] = named.map(([seconds, label]) => ({
-      seconds,
+    const out: IMotionCaptureCase.ITime[] = named.map(([time, label]) => ({
+      time,
       label,
     }));
-    const count: number = Math.ceil(performance.duration / step - 1e-9);
+    const count: number = Math.ceil(performance.end / step - 1e-9);
     for (let i: number = 0; i <= count; i++) {
-      const seconds: number = Math.min(performance.duration, i * step);
-      if (out.every((t) => Math.abs(t.seconds - seconds) > step / 4))
-        out.push({ seconds, label: `${seconds.toFixed(2)} s` });
+      const time: number = Math.min(performance.end, i * step);
+      if (out.every((item) => Math.abs(item.time - time) > step / 4))
+        out.push({ time, label: `${time.toFixed(2)} s` });
     }
-    return out.sort((a, b) => a.seconds - b.seconds);
+    return out.sort((a, b) => a.time - b.time);
   }
 
   /*
    * A joint's displayed clinical angle.
    * Parameter performance: The performance.
    * Parameter subject: The subject.
-   * Parameter seconds: Film seconds.
+   * Parameter t: Film seconds.
    * Parameter bone: The joint.
    * Parameter axis: 0 flexion, 1 abduction, 2 twist.
    * Returns: Degrees; 0 for a joint the pose leaves neutral.
    */
   export function angle(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "pose">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
-    seconds: number,
+    t: number,
     bone: string,
     axis: AngleAxis = 0,
   ): number {
     const joint: IAutoMovieJointPose | undefined = performance
-      .pose(subject, seconds)
+      .pose(subject)(t)
       .joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone);
     if (joint === undefined) return 0;
     return (
@@ -198,7 +204,7 @@ export namespace FamilyCaseKit {
   export function refused(name: string, error: unknown): IMotionCaptureCase {
     return {
       name,
-      times: [{ seconds: 0, label: "refused" }],
+      times: [{ time: 0, label: "refused" }],
       performers: [],
       verdicts: [
         {
@@ -238,21 +244,22 @@ export namespace FamilyCaseKit {
    * Parameter performance: The performance.
    * Parameter body: The body.
    * Parameter subject: The subject.
-   * Parameter seconds: Film seconds.
    * Parameter of: Which bones.
-   * Returns: World height, metres; `Infinity` when no bone is selected.
+   * Returns: The reader of the height at a film second: world metres;
+   * `Infinity` when no bone is selected.
    */
-  export function lowest(
-    performance: IAutoMovieMotionHumanPerformance,
+  export function prepareLowest(
+    performance: IAutoMovieMotionHumanPerformance.IView,
     body: IAutoMovieMotionHumanBody,
     subject: string,
-    seconds: number,
     of: (bone: string) => boolean,
-  ): number {
+  ): (t: number) => number {
     // The collider floor minimum's one owner, over the selected bones.
-    return HumanColliders.prepareMinima(body, [
-      new Set([...HumanColliders.bones(body)].filter(of)),
-    ])(performance.bones(subject, seconds))[0]!;
+    const minima: ReturnType<typeof prepareHumanColliderMinima> =
+      prepareHumanColliderMinima(body, [[...body.colliders.bones].filter(of)]);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    return (t: number): number => minima(bonesOf(t))[0]!;
   }
 
   /*
@@ -260,30 +267,27 @@ export namespace FamilyCaseKit {
    * Parameter performance: The performance.
    * Parameter subject: The subject.
    * Parameter body: The body.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds.
    * Returns: The least margin, metres, and its second.
    */
   export function stability(
-    performance: IAutoMovieMotionHumanPerformance,
+    performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
-    from: number,
-    to: number,
-  ): IStabilityResult {
-    let worst: IStabilityWorst = { value: Infinity, at: from };
-    for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const at: number = Math.min(
-        performance.duration - 1 / 120,
+    start: number,
+    end: number,
+  ): IStabilityWorst {
+    let worst: IStabilityWorst = { value: Infinity, time: start };
+    const margin: ReturnType<typeof everydayVerdicts.prepareStability> =
+      everydayVerdicts.prepareStability(performance, subject, body);
+    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
+      const clamped: number = Math.min(
+        performance.end - 1 / 120,
         Math.max(1 / 120, t),
       );
-      const value: number = everydayVerdicts.stability(
-        performance,
-        subject,
-        body,
-        at,
-      );
-      if (value < worst.value) worst = { value, at };
+      const value: number = margin(clamped);
+      if (value < worst.value) worst = { value, time: clamped };
     }
     return worst;
   }
@@ -304,12 +308,13 @@ export namespace FamilyCaseKit {
     hi: number,
     unit: BandUnit,
   ): IMotionCaptureCase.IVerdict {
-    const show = (v: number): string =>
-      unit === "mm"
+    function show(v: number): string {
+      return unit === "mm"
         ? `${(v * 1000).toFixed(1)} mm`
         : unit === "deg"
           ? `${v.toFixed(2)} deg`
           : `${v.toFixed(3)} s`;
+    }
     return {
       name,
       passed: value >= lo && value <= hi,
@@ -324,25 +329,31 @@ export namespace FamilyCaseKit {
    * Parameter subject: The subject.
    * Parameter bone: The bone.
    * Parameter point: The world point at a film second.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds.
    * Returns: Metres.
    */
   export function drift(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "bones">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "bones">,
     subject: string,
     bone: AutoMovieHumanoidBone,
-    point: (seconds: number) => IAutoMovieVector3,
-    from: number,
-    to: number,
+    point: (t: number) => IAutoMovieVector3,
+    start: number,
+    end: number,
   ): number {
     let worst: number = 0;
-    for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const at: IAutoMovieVector3 = performance
-        .bones(subject, t)
-        .get(bone)!.worldPosition;
+    const bones: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const index: number = AutoMovieEngineBoneIndex[bone];
+    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
+      const joint: IAutoMovieVector3 = bones(t)[index]!.worldPosition;
       const goal: IAutoMovieVector3 = point(t);
-      worst = Math.max(worst, AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at, goal)));
+      worst = Math.max(
+        worst,
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(joint, goal),
+        ),
+      );
     }
     return worst;
   }
@@ -358,14 +369,14 @@ interface IEventSegment {
   name: IAutoMovieMotionHumanSegment["name"];
 
   /*
-   * Film seconds it starts.
+   * Film second of the motion's time zero.
    */
-  start: IAutoMovieMotionHumanSegment["start"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 /*
  * A performance's segments, all an event reader reads.
@@ -385,12 +396,7 @@ type BandUnit = "mm" | "deg" | "s";
 /*
  * The record of `IStabilityWorst`'s site.
  */
-type IStabilityWorst = { value: number; at: number };
-
-/*
- * The record of `IStabilityResult`'s site.
- */
-type IStabilityResult = { value: number; at: number };
+type IStabilityWorst = { value: number; time: number };
 
 /*
  * The alternatives of `AngleAxis`'s site.

@@ -153,7 +153,7 @@ export function test_human_capture_catalog_endpoints(): void {
 }
 
 /**
- * A regular constant section on a linear Y course; all derivatives are supplied
+ * A regular constant section on a linear Y path; all derivatives are supplied
  * as geometry input.
  */
 function tube(lo: number, hi: number): IAutoMovieLoftChain {

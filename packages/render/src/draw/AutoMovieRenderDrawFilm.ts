@@ -1,33 +1,33 @@
 import type {
   AutoMovieInspectionShade,
   IAutoMovieFilmOptics,
-  IAutoMoviePlaybackLayer,
   IAutoMoviePlanFilmSamples,
+  IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../scene/IAutoMovieRenderModeHandle";
-import { applyRenderMode } from "../scene/internal/applyRenderMode";
 import type { AutoMovieRenderFilmAlpha } from "../scene/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/IAutoMovieRenderFilmResponseRenderer";
-import type { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
-import { accumulateFilmSamples as accumulateFilmSamplesImplementation } from "./internal/accumulateFilmSamples";
+import type { IAutoMovieRenderModeHandle } from "../scene/IAutoMovieRenderModeHandle";
+import { applyRenderMode } from "../scene/internal/applyRenderMode";
+import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
-import { placeDrawLayer } from "./internal/placeDrawLayer";
-import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
+import type { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
+import { accumulateFilmSamples } from "./internal/accumulateFilmSamples";
 
 /**
  * One draw call's picture of a subject: which shot it shows, and for a film
  * picture its transition's layers and its shutter and lens samples.
  *
- * The constructor plans the drawn second by `AutoMovieRenderDraw.planPicture`: the
- * shown layer is the shot the picture shows most of, or outside every
- * transition the entry live at the second. The host's `AutoMovieRenderDrawPlacement`
- * places that shot last, so every record of the frame, from marks and trails to
- * diagnostics, mouths, the camera and every structural pass, follows the shot
- * on screen; `byShot` says whether it is a transition's outgoing shot, placed
- * by `seekShot`. A refused plan throws from the constructor.
+ * The constructor plans the drawn second by `AutoMovieRenderDraw.planPicture`:
+ * the shown layer is the shot the picture shows most of, or outside every
+ * transition the entry live at the second. The host's
+ * `AutoMovieRenderDrawPlacement` places that shot last, so every record of the
+ * frame, from marks and trails to diagnostics, mouths, the camera and every
+ * structural pass, follows the shot on screen; `byShot` says whether it is a
+ * transition's outgoing shot, placed by `seekShot`. A refused plan throws from
+ * the constructor.
  *
  * A film picture is a `beauty` picture or a `graphics` plate drawn as the
  * delivered film. Inside a transition it composites the planned layers by their
@@ -66,9 +66,9 @@ export class AutoMovieRenderDrawFilm<
   public readonly byShot: boolean;
 
   /*
-   * The planned shown layer, or null outside every transition.
+   * The drawable layers of this transition.
    */
-  private readonly shown_: IAutoMoviePlaybackLayer | null;
+  private readonly composition_: AutoMovieRenderDraw.ILayerComposition | null;
 
   /*
    * The shown layer's entry and shot, or null without a cut.
@@ -78,11 +78,6 @@ export class AutoMovieRenderDrawFilm<
     "entry" | "shot"
   > | null;
 
-  /*
-   * The optics the shown layer's samples were accumulated with.
-   */
-  private sampled_: IAutoMovieFilmOptics | undefined = undefined;
-
   /** Plan the picture at the drawn second; a refused plan throws. */
   public constructor(
     private readonly props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
@@ -90,7 +85,10 @@ export class AutoMovieRenderDrawFilm<
     const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
       AutoMovieRenderDraw.planPicture(props.name, props.scene, props.seconds);
     this.layers = props.film ? plan.layers : null;
-    this.shown_ = plan.shown;
+    this.composition_ = AutoMovieRenderDraw.composeLayers(
+      this.layers,
+      plan.shown,
+    );
     this.placed_ = plan.placed;
     this.byShot = plan.shown !== null && !plan.shown.live;
   }
@@ -102,7 +100,7 @@ export class AutoMovieRenderDrawFilm<
   public static accumulateSamples(
     props: IAutoMovieRenderAccumulateFilmSamplesProps,
   ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
-    return accumulateFilmSamplesImplementation(props);
+    return accumulateFilmSamples(props);
   }
   /** Whether the picture composites a transition's layers. */
   public get composites(): boolean {
@@ -113,80 +111,63 @@ export class AutoMovieRenderDrawFilm<
    * Place, draw and hold every layer of positive weight but the shown one, then
    * accumulate the shown layer's samples, before the host places the shown
    * layer.
+   *
+   * @returns The draw operation for the placed layer and its held samples.
    */
-  public async prepare(): Promise<void> {
-    for (const layer of this.drawn())
-      if (layer !== this.shown_) await this.hold(layer);
+  public async prepare(): Promise<(camera: THREE.Camera) => void> {
+    for (const drawing of this.composition_?.beforeShown ?? [])
+      await this.hold(drawing);
+    let sampled: IAutoMovieFilmOptics | undefined;
     if (
-      this.drawsShown() &&
+      (this.composition_ === null || this.composition_.shown !== null) &&
       this.props.film &&
       this.props.shade === "beauty" &&
       this.props.scene.optics !== undefined
     ) {
       this.props.restore();
-      this.props.prepare();
-      this.sampled_ = await this.sample(this.placed_);
+      this.props.configureRaster();
+      sampled = await this.sample(this.placed_);
     }
+    return (camera: THREE.Camera): void => this.draw(camera, sampled);
   }
 
   /**
    * Draw the placed shown layer through `camera` and, for a transition, hold it
    * and composite the held layers onto the canvas.
    */
-  public draw(camera: THREE.Camera): void {
-    if (this.layers === null) {
-      this.render(camera, this.sampled_);
+  private draw(
+    camera: THREE.Camera,
+    sampled: IAutoMovieFilmOptics | undefined,
+  ): void {
+    const composition: AutoMovieRenderDraw.ILayerComposition | null =
+      this.composition_;
+    if (composition === null) {
+      this.render(camera, sampled);
       return;
     }
-    if (this.drawsShown()) {
-      this.render(camera, this.sampled_);
-      this.props.beauty.hold(slotOf(this.shown_!));
+    if (composition.shown !== null) {
+      this.render(camera, sampled);
+      this.props.beauty.hold(composition.shown.slot);
     }
-
-    // A fade's midpoint draws no shot: black, or alpha 0 when transparent.
-    const drawn: IAutoMoviePlaybackLayer[] = this.drawn();
-    if (drawn.length === 0) {
+    if (composition.layers.length === 0) {
       this.props.renderer.setRenderTarget(null);
       this.props.renderer.clear();
       return;
     }
-    this.props.beauty.composite(
-      drawn.map(
-        (layer: IAutoMoviePlaybackLayer): { weight: number; slot: number } => ({
-          weight: layer.weight,
-          slot: slotOf(layer),
-        }),
-      ),
-      this.props.transparent,
-    );
-  }
-
-  /*
-   * The planned layers of positive weight, outgoing first.
-   */
-  private drawn(): IAutoMoviePlaybackLayer[] {
-    return (this.layers ?? []).filter(
-      (layer: IAutoMoviePlaybackLayer): boolean => layer.weight > 0,
-    );
-  }
-
-  /*
-   * Whether the shown layer is drawn: always for one placement, and inside a
-   * transition when its weight is positive.
-   */
-  private drawsShown(): boolean {
-    return this.layers === null || this.shown_!.weight > 0;
+    this.props.beauty.composite(composition.layers, this.props.transparent);
   }
 
   /*
    * Place, draw and hold one layer drawn before the shown one.
    */
-  private async hold(layer: IAutoMoviePlaybackLayer): Promise<void> {
+  private async hold(
+    drawing: AutoMovieRenderDraw.ICompositeLayer,
+  ): Promise<void> {
     const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
     props.restore();
-    props.prepare();
+    props.configureRaster();
     if (props.shade === "graphics") {
-      await this.place(layer)(props.seconds);
+      await this.place(drawing.layer)(props.seconds);
 
       // The plate's holdouts apply after the layer's feeds were drawn.
       const mode: IAutoMovieRenderModeHandle = applyRenderMode(
@@ -199,12 +180,13 @@ export class AutoMovieRenderDrawFilm<
         mode.restore();
       }
     } else {
-      const sampled: IAutoMovieFilmOptics | undefined =
-        await this.sample(layer);
-      props.prepare();
+      const sampled: IAutoMovieFilmOptics | undefined = await this.sample(
+        drawing.layer,
+      );
+      props.configureRaster();
       this.render(props.camera(props.seconds), sampled);
     }
-    props.beauty.hold(slotOf(layer));
+    props.beauty.hold(drawing.slot);
   }
 
   /*
@@ -235,7 +217,7 @@ export class AutoMovieRenderDrawFilm<
   ): (seconds: number) => Promise<void> {
     const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
     return async (at: number): Promise<void> => {
-      await placeDrawLayer(props.name, props.scene, layer, at);
+      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(props.name, props.scene, layer, at);
       props.scene.beforeDraw?.(props.renderer, at);
     };
   }
@@ -330,16 +312,9 @@ export namespace AutoMovieRenderDrawFilm {
     camera: (seconds: number) => THREE.Camera;
 
     /** Size the canvas to the drawn raster and set its clear alpha. */
-    prepare: () => void;
+    configureRaster: () => void;
 
     /** End the current inspection before the picture places the subject. */
     restore: () => void;
   }
-}
-
-/*
- * The slot a transition layer is held in: the outgoing 0, the live 1.
- */
-function slotOf(layer: IAutoMoviePlaybackLayer): number {
-  return layer.live ? 1 : 0;
 }

@@ -1,6 +1,6 @@
 import {
-  AutoMovieEnginePhysicalGeometry as Geometry,
   AutoMovieEngineQuaternion,
+  AutoMovieEnginePhysicalGeometry as Geometry,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShape,
@@ -34,25 +34,28 @@ const NATIVE_DISTANCE: number = 1e-7;
  *    an explicit sufficient prediction.
  * 4. Query inputs remain unchanged, and a negative prediction is refused rather
  *    than measured.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies exact convex tangency, explicit separated-pair prediction, native witnesses and invalid prediction refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries direct and transformed sphere, capsule and box placements at zero distance and a representable gap, and submits a negative prediction.
+ * @evidence contracts/development/testing.md#independent-expectations True tangency has native distance zero. Positive gap is absent by default and admitted only with sufficient explicit prediction, keeping its positive distance and geometric impulse null.
  */
 export async function test_engine_physics_prepare_physical_geometry_boundary(): Promise<void> {
-  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await Geometry.prepare();
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await Geometry.prepare();
   const sphere: IAutoMoviePhysicalShape =
     PhysicalFixtures.sphere().segments[0]!.shapes[0]!;
-  const make: (
-    shape: IAutoMoviePhysicalShape,
-    x: number,
-    rotation?: IAutoMovieRigidTransform["rotation"],
-  ) => IAutoMoviePreparePhysicalGeometry.ICollider = (
+  function make(
     shape: IAutoMoviePhysicalShape,
     x: number,
     rotation: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.identity(),
-  ): IAutoMoviePreparePhysicalGeometry.ICollider => ({
-    body: x === 0 ? "first" : "second",
-    bone: "root",
-    shape,
-    pose: { position: { x, y: 0, z: 0 }, rotation },
-  });
+  ): IAutoMoviePreparePhysicalGeometry.ICollider {
+    return {
+      body: x === 0 ? "first" : "second",
+      bone: "root",
+      shape,
+      pose: { position: { x, y: 0, z: 0 }, rotation },
+    };
+  }
   for (const prediction of [0, 1e-9]) {
     const contact: ReturnType<
       IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
@@ -75,13 +78,17 @@ export async function test_engine_physics_prepare_physical_geometry_boundary(): 
       ...original,
       transform: {
         position: { x: 0, y: 0.3, z: 0.1 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 17),
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+          x: 1,
+          y: 0,
+          z: 0,
+        })(17),
       },
     };
     const first: IAutoMoviePreparePhysicalGeometry.ICollider = make(
       shape,
       0,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
     );
     const second: IAutoMoviePreparePhysicalGeometry.ICollider = make(
       shape,

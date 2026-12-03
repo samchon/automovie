@@ -7,13 +7,12 @@ import type { IAutoMovieResolvedCamera } from "./IAutoMovieResolvedCamera";
  * The production film-grammar pass fills it from `resolveCameraAt` at the
  * placement's first and last shown frame, with the staged camera's field of
  * view and the delivery aspect. `readFilmGrammar` throws when `fovY` is not in
- * `(0, 180)`, `aspect` is not finite and positive, or the position or a
- * rotation component is not finite.
+ * `(0, 180)` or `aspect` is not positive.
  */
 export interface IAutoMovieGrammarCameraObservation extends IAutoMovieResolvedCamera {
   /** Vertical field of view in degrees, in `(0, 180)`. */
   fovY: number;
 
-  /** Raster width divided by height; finite and positive. */
+  /** Raster width divided by height; positive. */
   aspect: number;
 }

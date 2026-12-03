@@ -4,12 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
-import { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCar } from "../AutoMovieArchetypeCar";
+import { CarRecipe } from "./CarRecipe";
 
 /*
  * A car's body: the layout every part is placed from, and the shell, bonnet and
@@ -164,52 +163,48 @@ export namespace CarBody {
     // A model whose front overhang was read stands on it; any other takes the measured sedan's share of its overhangs.
     const front: number =
       d.frontOverhang === undefined
-        ? wheelbase / 2 +
-          (d.length! - wheelbase) * AutoMovieArchetypeCar.OVERHANG
+        ? wheelbase / 2 + (d.length! - wheelbase) * CarRecipe.OVERHANG
         : wheelbase / 2 + d.frontOverhang;
     const rear: number = front - d.length!;
-    const floor: number =
-      kind === "van" ? d.sideStep! : AutoMovieArchetypeCar.FLOOR;
+    const floor: number = kind === "van" ? d.sideStep! : CarRecipe.FLOOR;
 
     // The front doors from the front axle, the middle pillar their span behind, and the seating reference point just ahead of the pillar, as the measured sedans have them; a pickup takes the same cabin. A van's middle pillar is its bulkhead, which its sheet places by the load length ahead of the rear doors' inner face, their 0.04 m panel inside the rear: a van's cab partition is its B-pillar line, and no source read gives the Transit's front-door or B-pillar station (three searches recorded), so the station is derived from the bulkhead rather than borrowed from the sedans, whose door chain would put the pillar 75.6 mm behind the read bulkhead.
-    const door: number = wheelbase / 2 - AutoMovieArchetypeCar.DOOR_AXLE;
+    const door: number = wheelbase / 2 - CarRecipe.DOOR_AXLE;
     // A van's rear doors' inner face, their 0.04 m panel inside the rear.
     const inside: number = rear + 0.04;
     const pillar: number =
-      kind === "van"
-        ? inside + d.loadLength!
-        : door - AutoMovieArchetypeCar.DOOR_SPAN;
-    const sz: number = pillar + AutoMovieArchetypeCar.PILLAR_SGRP;
+      kind === "van" ? inside + d.loadLength! : door - CarRecipe.DOOR_SPAN;
+    const sz: number = pillar + CarRecipe.PILLAR_SGRP;
     const sy: number = floor + d.seatHeight!;
-    const sx: number = side * AutoMovieArchetypeCar.OCCUPANT;
+    const sx: number = side * CarRecipe.OCCUPANT;
 
     // SAE J1516: the ball of foot lies its tool reference distance ahead of the seating reference point, and the heel point 203 mm back down the pedal plane from it.
-    const pedal: number = AutoMovieArchetypeCar.pedalPlane(d.seatHeight!);
+    const pedal: number = CarRecipe.pedalPlane(d.seatHeight!);
     const slope: number = pedal * AutoMovieArchetypeUnits.DEGREE;
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sx,
-      floor + AutoMovieArchetypeCar.BALL * Math.sin(slope),
-      sz + AutoMovieArchetypeCar.seatAft(d.seatHeight!),
+      floor + CarRecipe.BALL * Math.sin(slope),
+      sz + CarRecipe.seatAft(d.seatHeight!),
     );
     const heel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sx,
       floor,
-      ball.z - AutoMovieArchetypeCar.BALL * Math.cos(slope),
+      ball.z - CarRecipe.BALL * Math.cos(slope),
     );
 
     // The steering wheel from the ball of foot and the heel point; the firewall ahead of the front doors.
     const wheel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sx,
-      heel.y + AutoMovieArchetypeCar.WHEEL_HEIGHT,
-      ball.z - AutoMovieArchetypeCar.WHEEL_AFT,
+      heel.y + CarRecipe.WHEEL_HEIGHT,
+      ball.z - CarRecipe.WHEEL_AFT,
     );
-    const firewall: number = door + AutoMovieArchetypeCar.DOOR_LEAD;
+    const firewall: number = door + CarRecipe.DOOR_LEAD;
 
     // The belt line from the rocker's lower edge and the windows' top above it, as the measured sedan has them; a pickup's belt is its bed's rail.
     const belt: number =
       kind === "pickup"
         ? d.bedFloor! + d.bedDepth!
-        : AutoMovieArchetypeCar.ROCKER + AutoMovieArchetypeCar.BELT;
+        : CarRecipe.ROCKER + CarRecipe.BELT;
     return {
       kind,
       side,
@@ -219,7 +214,7 @@ export namespace CarBody {
       rear,
       floor,
       belt,
-      window: belt + AutoMovieArchetypeCar.WINDOW,
+      window: belt + CarRecipe.WINDOW,
       top: d.height!,
       firewall,
       pillar,
@@ -228,14 +223,14 @@ export namespace CarBody {
           ? inside
           : kind === "pickup"
             ? rear + d.bedLength!
-            : door - AutoMovieArchetypeCar.REAR_DOOR,
+            : door - CarRecipe.REAR_DOOR,
       reference: AutoMovieEngineVector3.create(sx, sy, sz),
       heel,
       ball,
       pedal,
       wheel,
       door,
-      surface: sy - AutoMovieArchetypeCar.HIP,
+      surface: sy - CarRecipe.HIP,
     };
   }
 
@@ -253,12 +248,11 @@ export namespace CarBody {
     >,
     l: ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const width: number = l.d.width!;
     builder.box(
       "floor",
-      v(width, 0.12, l.front - l.rear),
-      v(0, l.floor - 0.06, (l.front + l.rear) / 2),
+      AutoMovieEngineVector3.create(width, 0.12, l.front - l.rear),
+      AutoMovieEngineVector3.create(0, l.floor - 0.06, (l.front + l.rear) / 2),
       { color: BODY },
     );
     // The front in profile: the bumper's face up to `BUMPER`, the bonnet's
@@ -266,28 +260,29 @@ export namespace CarBody {
     // its belt, and the bonnet rising from it to the belt at the
     // windscreen's foot.
     const lead: number =
-      l.belt -
-      (AutoMovieArchetypeCar.ROCKER +
-        AutoMovieArchetypeCar.BELT -
-        CarBody.LEADING);
+      l.belt - (CarRecipe.ROCKER + CarRecipe.BELT - CarBody.LEADING);
     const x: number = width / 2;
     builder.box(
       "bumper",
-      v(width, CarBody.BUMPER - l.floor, 0.12),
-      v(0, (CarBody.BUMPER + l.floor) / 2, l.front - 0.06),
+      AutoMovieEngineVector3.create(width, CarBody.BUMPER - l.floor, 0.12),
+      AutoMovieEngineVector3.create(
+        0,
+        (CarBody.BUMPER + l.floor) / 2,
+        l.front - 0.06,
+      ),
       { color: BODY },
     );
     builder.convex(
       "bonnet",
       [
-        v(-x, l.floor, l.front - 0.12),
-        v(x, l.floor, l.front - 0.12),
-        v(-x, lead, l.front),
-        v(x, lead, l.front),
-        v(-x, l.floor, l.firewall),
-        v(x, l.floor, l.firewall),
-        v(-x, l.belt, l.firewall),
-        v(x, l.belt, l.firewall),
+        AutoMovieEngineVector3.create(-x, l.floor, l.front - 0.12),
+        AutoMovieEngineVector3.create(x, l.floor, l.front - 0.12),
+        AutoMovieEngineVector3.create(-x, lead, l.front),
+        AutoMovieEngineVector3.create(x, lead, l.front),
+        AutoMovieEngineVector3.create(-x, l.floor, l.firewall),
+        AutoMovieEngineVector3.create(x, l.floor, l.firewall),
+        AutoMovieEngineVector3.create(-x, l.belt, l.firewall),
+        AutoMovieEngineVector3.create(x, l.belt, l.firewall),
       ],
       undefined,
       { color: BODY },
@@ -295,7 +290,7 @@ export namespace CarBody {
     // The lid's vertices about its own centre, so its frame is its middle
     // and the hinge turns it about its rear edge.
     const lid: number = 0.03;
-    const middle: IAutoMovieVector3 = v(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       0,
       (lead + l.belt + lid) / 2,
       (l.front + l.firewall) / 2,
@@ -303,14 +298,14 @@ export namespace CarBody {
     builder.convex(
       "bonnet-lid",
       [
-        v(-x + 0.02, lead, l.front),
-        v(x - 0.02, lead, l.front),
-        v(-x + 0.02, lead + lid, l.front),
-        v(x - 0.02, lead + lid, l.front),
-        v(-x + 0.02, l.belt, l.firewall),
-        v(x - 0.02, l.belt, l.firewall),
-        v(-x + 0.02, l.belt + lid, l.firewall),
-        v(x - 0.02, l.belt + lid, l.firewall),
+        AutoMovieEngineVector3.create(-x + 0.02, lead, l.front),
+        AutoMovieEngineVector3.create(x - 0.02, lead, l.front),
+        AutoMovieEngineVector3.create(-x + 0.02, lead + lid, l.front),
+        AutoMovieEngineVector3.create(x - 0.02, lead + lid, l.front),
+        AutoMovieEngineVector3.create(-x + 0.02, l.belt, l.firewall),
+        AutoMovieEngineVector3.create(x - 0.02, l.belt, l.firewall),
+        AutoMovieEngineVector3.create(-x + 0.02, l.belt + lid, l.firewall),
+        AutoMovieEngineVector3.create(x - 0.02, l.belt + lid, l.firewall),
       ].map(
         (point: IAutoMovieVector3): IAutoMovieVector3 =>
           AutoMovieEngineVector3.subtract(point, middle),
@@ -322,9 +317,9 @@ export namespace CarBody {
       id: "bonnet",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, l.belt + 0.03, l.firewall),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, l.belt + 0.03, l.firewall),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: l.d.bonnetSwing!,
@@ -332,8 +327,12 @@ export namespace CarBody {
     });
     builder.box(
       "roof",
-      v(width, 0.04, l.firewall - 0.35 - l.back),
-      v(0, l.top - 0.02, (l.firewall - 0.35 + l.back) / 2),
+      AutoMovieEngineVector3.create(width, 0.04, l.firewall - 0.35 - l.back),
+      AutoMovieEngineVector3.create(
+        0,
+        l.top - 0.02,
+        (l.firewall - 0.35 + l.back) / 2,
+      ),
       { color: BODY },
     );
     for (const [name, x, z0, z1] of [
@@ -342,9 +341,15 @@ export namespace CarBody {
       ["pillar-rear-left", l.half - 0.03, l.back, l.back],
       ["pillar-rear-right", -l.half + 0.03, l.back, l.back],
     ] as const)
-      builder.rod(name, 0.03, v(x, l.belt, z0), v(x, l.top - 0.04, z1), {
-        color: BODY,
-      });
+      builder.rod(
+        name,
+        0.03,
+        AutoMovieEngineVector3.create(x, l.belt, z0),
+        AutoMovieEngineVector3.create(x, l.top - 0.04, z1),
+        {
+          color: BODY,
+        },
+      );
   }
 
   /*
@@ -361,7 +366,6 @@ export namespace CarBody {
     >,
     l: ILayout,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const wheelbase: number = l.d.wheelbase!;
     const radius: number = l.d.wheelDiameter! / 2;
     const ratio: number = l.d.steeringRatio!;
@@ -373,18 +377,22 @@ export namespace CarBody {
       ["rear-left", 1, -wheelbase / 2],
       ["rear-right", -1, -wheelbase / 2],
     ] as const) {
-      const centre: IAutoMovieVector3 = v((x * track) / 2, radius, z);
+      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        (x * track) / 2,
+        radius,
+        z,
+      );
       builder.rod(
         `wheel-${name}`,
         radius,
-        v(x * (l.half - 0.18), radius, z),
-        v(x * (l.half + 0.02), radius, z),
+        AutoMovieEngineVector3.create(x * (l.half - 0.18), radius, z),
+        AutoMovieEngineVector3.create(x * (l.half + 0.02), radius, z),
         { color: TYRE, surface: "rubber" },
       );
       builder.box(
         `hub-${name}`,
-        v(0.01, radius * 1.6, 0.05),
-        v(x * (l.half + 0.025), radius, z),
+        AutoMovieEngineVector3.create(0.01, radius * 1.6, 0.05),
+        AutoMovieEngineVector3.create(x * (l.half + 0.025), radius, z),
         { color: METAL },
       );
       const steer: "frontLeftWheel" | "frontRightWheel" | null =
@@ -394,28 +402,28 @@ export namespace CarBody {
             ? "frontRightWheel"
             : null;
       if (steer !== null) {
-        const angle = (steering: number): number =>
-          AutoMovieArchetypeCar.ackermann(
+        function angle(steering: number): number {
+          return CarRecipe.ackermann(
             steering / ratio,
             wheelbase,
             (x * track) / 2,
           );
+        }
 
         // Rows each side of straight, so straight ahead is a row and gives straight wheels exactly.
-        const rows: number = Math.ceil(
-          lock / ratio / AutoMovieArchetypeCar.STEER_STEP,
-        );
+        const rows: number = Math.ceil(lock / ratio / CarRecipe.STEER_STEP);
         builder.affordance({
           id: steer,
           kind: "wheel",
-          frame: AutoMovieArchetypeFrame.facing(centre, v(0, 1, 0), v(0, 0, 1)),
-          extent: null,
-          travel: AutoMovieArchetypeCar.ackermann(
-            lock / ratio,
-            wheelbase,
-            track / 2,
+          frame: AutoMovieArchetypeFrame.facing(
+            centre,
+            AutoMovieEngineVector3.create(0, 1, 0),
+            AutoMovieEngineVector3.create(0, 0, 1),
           ),
+          extent: null,
+          travel: CarRecipe.ackermann(lock / ratio, wheelbase, track / 2),
           follows: {
+            type: "table",
             id: "wheel",
             table: Array.from(
               { length: 2 * rows + 1 },
@@ -435,7 +443,11 @@ export namespace CarBody {
       builder.affordance({
         id: SPIN[name],
         kind: "knob",
-        frame: AutoMovieArchetypeFrame.facing(centre, v(1, 0, 0), v(0, 1, 0)),
+        frame: AutoMovieArchetypeFrame.facing(
+          centre,
+          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieEngineVector3.create(0, 1, 0),
+        ),
         extent: null,
         travel: 360,
         parts: [`wheel-${name}`, `hub-${name}`],

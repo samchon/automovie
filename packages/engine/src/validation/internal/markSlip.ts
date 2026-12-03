@@ -14,8 +14,7 @@ import type { IAutoMovieMark, IAutoMovieMarkSlip } from "@automovie/interface";
  * moved horizontally draws nothing. The mark is in world metres and
  * unanchored.
  *
- * It throws for a point that is not finite or a limit that is negative or not
- * finite.
+ * It throws for a limit that is negative.
  * Parameter entries: Contacts with their planted and current points and their
  * limits.
  * Returns: One mark per moved contact, in the entries' order.
@@ -33,9 +32,9 @@ export function markSlip(
       entry.at.y,
       entry.at.z,
     ];
-    if (!(entry.limit >= 0))
+    if (entry.limit < 0)
       throw new Error(
-        `markAutoMovieSlip: contact ${entry.path} has the limit ${entry.limit}, not a finite distance of zero or more`,
+        `markAutoMovieSlip: contact ${entry.path} has the limit ${entry.limit}, not a distance of zero or more`,
       );
     const distance: number = Math.hypot(
       entry.at.x - entry.planted.x,

@@ -1,5 +1,5 @@
 /**
- * Six named head measurement courses, each expressed as a millimetre arc
+ * Six named head measurement paths, each expressed as a millimetre arc
  * length.
  *
  * The interface package owns these declarations; AutoMovieHumanHeadArcs in

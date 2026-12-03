@@ -54,7 +54,7 @@ export namespace IAutoMovieHumanGlutealParent {
    * construction view, borrowed together when preparing the trunk/leg parent
    * source.
    */
-  export type ICreateLeg = {
+  export interface ICreateLeg {
     /**
      * Geometric part with its original axis and section laws; its declared
      * source frame and units apply.
@@ -65,7 +65,7 @@ export namespace IAutoMovieHumanGlutealParent {
      * lengths in metres.
      */
     view: IAutoMovieConstructionView;
-  };
+  }
 
   /** One element of `sources` of `IParent`. */
   export interface IParentSource {

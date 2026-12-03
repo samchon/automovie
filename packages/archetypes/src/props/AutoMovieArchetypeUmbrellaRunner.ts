@@ -1,7 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordanceCoupling, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeBuilder, AutoMovieArchetypeFrame } from "../core";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 
 /**
  * A stick umbrella's opening mechanism: the runner sliding up the shaft and the
@@ -40,10 +44,23 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
   /** The opening table's step, degrees. */
   export const STEP: number = 15;
 
-  /** A rib's hinge id. */
+  /**
+   * A rib's hinge id, `rib0` to `rib7`, rib `i` at `i` eighths of a turn from
+   * `+Z` toward `+X`.
+   */
   export type Rib = `rib${number}`;
 
-  /** The runner and the rib hinges. */
+  /**
+   * The affordance ids this mechanism adds to an umbrella:
+   *
+   * - `runner`: the runner on the shaft at its furled place, a slider whose
+   *   travel pushes it up the shaft (along the frame's `+X`) to open the
+   *   umbrella; the hand pushes it up or draws it down.
+   * - `rib0` to `rib7`: each rib's hinge at the top notch, its axis along the
+   *   tangent there, opening up to `OPEN` degrees from hanging. Each follows
+   *   the runner's travel through the stretcher's triangle, tabled every `STEP`
+   *   degrees, so every rib opens together as the runner rises.
+   */
   export type Affordance = "runner" | Rib;
 
   /**
@@ -58,14 +75,13 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
     length: number,
     canopy: number,
   ): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const rib: number = canopy / 2 / Math.sin((OPEN * Math.PI) / 180);
-    const below: (phi: number) => number = (phi: number): number => {
+    function below(phi: number): number {
       const a: number = STRETCHER_AT * rib;
       const k: number = STRETCHER * rib;
       const s: number = a * Math.sin((phi * Math.PI) / 180);
       return a * Math.cos((phi * Math.PI) / 180) + Math.sqrt(k * k - s * s);
-    };
+    }
     const furled: number = below(0);
     const angles: number[] = [];
     for (let phi: number = 0; phi < OPEN; phi += STEP) angles.push(phi);
@@ -81,17 +97,17 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
     builder.rod(
       "runner",
       0.012,
-      v(0, notch - furled - 0.015, 0),
-      v(0, notch - furled + 0.015, 0),
+      AutoMovieEngineVector3.create(0, notch - furled - 0.015, 0),
+      AutoMovieEngineVector3.create(0, notch - furled + 0.015, 0),
       { color: "#2c2f33" },
     );
     builder.affordance({
       id: "runner",
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, notch - furled, 0),
-        v(0, 0, -1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(0, notch - furled, 0),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       travel,
@@ -99,13 +115,21 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
     });
     for (let i: number = 0; i < RIBS; ++i) {
       const theta: number = (2 * Math.PI * i) / RIBS;
-      const out: IAutoMovieVector3 = v(Math.sin(theta), 0, Math.cos(theta));
-      const pivot: IAutoMovieVector3 = v(0.012 * out.x, 0, 0.012 * out.z);
+      const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        Math.sin(theta),
+        0,
+        Math.cos(theta),
+      );
+      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+        0.012 * out.x,
+        0,
+        0.012 * out.z,
+      );
       const id: Rib = `rib${i}`;
       builder.box(
         id,
-        v(0.004, rib, 0.004),
-        v(pivot.x, notch - rib / 2, pivot.z),
+        AutoMovieEngineVector3.create(0.004, rib, 0.004),
+        AutoMovieEngineVector3.create(pivot.x, notch - rib / 2, pivot.z),
         { color: "#1f2a44" },
       );
       builder.affordance({
@@ -116,11 +140,11 @@ export namespace AutoMovieArchetypeUmbrellaRunner {
         parts: [id],
         // The rib swings out about the tangent at the notch.
         frame: AutoMovieArchetypeFrame.facing(
-          v(pivot.x, notch, pivot.z),
-          v(-Math.cos(theta), 0, Math.sin(theta)),
+          AutoMovieEngineVector3.create(pivot.x, notch, pivot.z),
+          AutoMovieEngineVector3.create(-Math.cos(theta), 0, Math.sin(theta)),
           out,
         ),
-        follows: { id: "runner", table },
+        follows: { type: "table", id: "runner", table },
       });
     }
   }

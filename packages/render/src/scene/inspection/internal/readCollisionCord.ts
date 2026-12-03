@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
@@ -17,18 +17,21 @@ import { readDisplayedBox } from "./readDisplayedBox";
  * Parameter mesh: The drawn tube.
  * Parameter identity: The cord's path; segments append `/segment/<i>`.
  * Parameter cord: The particles and radius recorded with the tube.
- * Parameter budget: Posed vertices the frame may still spend; charged when the tube
- * is read.
+ * Parameter budget: Parts and posed vertices the frame may still spend.
  * Parameter add: Receives each segment part and its share of the tube surface.
+ * Returns: Whether the part allowance prevented reading a cord part.
  */
 export function readCollisionCord(
   mesh: THREE.Mesh,
   identity: string,
   cord: AutoMovieRenderCollisionSource.ICord,
-  budget: { posedVertices: number; parts?: number },
+  budget: IReadCollisionCordBudget,
   add: readCollisionMesh.IAdd,
-): void {
-  const group: Collision.IGroup = { id: identity, kind: "deformable-body" };
+): boolean {
+  const group: IAutoMovieSceneCollision.IGroup = {
+    id: identity,
+    kind: "deformable-body",
+  };
   const e: number[] = mesh.matrixWorld.elements;
   // The largest singular value of the linear part, bounded by its Frobenius norm.
   const stretch: number = Math.hypot(
@@ -44,45 +47,57 @@ export function readCollisionCord(
   );
   // The tube's Float32 ring vertices lie on the radius; keep them inside.
   const radius: number = cord.radius * stretch * (1 + 2 ** -16) + 2 ** -20;
-  const points: THREE.Vector3[] = [];
-  for (let i: number = 0; i + 2 < cord.points.length; i += 3)
-    points.push(
-      new THREE.Vector3(
-        cord.points[i],
-        cord.points[i + 1],
-        cord.points[i + 2],
-      ).applyMatrix4(mesh.matrixWorld),
-    );
-  if (!(radius > 0) || points.length < 2) {
+  if (radius <= 0 || cord.points.length < 6) {
+    if (budget.parts !== undefined && budget.parts <= 0) return true;
     add({ id: identity, geometry: null }, undefined, "no-displayed-geometry");
-    return;
+    return false;
   }
-  const topology: readCollisionTopology.ITopology | null =
-    readCollisionTopology(mesh.geometry);
-  const surface: AutoMovieRenderInspectionGeometry.IPartSurface["read"] | null =
-    topology !== null &&
-    readDisplayedBox.supportsStockMaterial(mesh) &&
-    mesh.constructor === THREE.Mesh
-      ? readCollisionTopology.lazySurface(
-          budget,
-          topology,
-          (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-            target
-              .fromBufferAttribute(topology.positions, vertex)
-              .applyMatrix4(mesh.matrixWorld),
-        )
-      : null;
-  for (let i: number = 0; i + 1 < points.length; ++i) {
-    if (budget.parts !== undefined && budget.parts <= 0) return;
-    const part: Collision.IPart | null = capsule(
-      `${identity}/segment/${i}`,
+  function placedPoint(offset: number): THREE.Vector3 {
+    return new THREE.Vector3(
+      cord.points[offset],
+      cord.points[offset + 1],
+      cord.points[offset + 2],
+    ).applyMatrix4(mesh.matrixWorld);
+  }
+  let surface:
+    | AutoMovieRenderInspectionGeometry.IPartSurface["read"]
+    | null
+    | undefined;
+  const axis: THREE.Vector3 = new THREE.Vector3();
+  let end: THREE.Vector3 = placedPoint(0);
+  for (let offset: number = 3; offset + 2 < cord.points.length; offset += 3) {
+    const start: THREE.Vector3 = end;
+    end = placedPoint(offset);
+    const length: number = axis.subVectors(end, start).length();
+    if (length <= 0) continue;
+    if (budget.parts !== undefined && budget.parts <= 0) return true;
+    const segment: THREE.Line3 = new THREE.Line3(start, end);
+    const part: IAutoMovieSceneCollision.IPart = capsule(
+      `${identity}/segment/${offset / 3 - 1}`,
       group,
-      points[i]!,
-      points[i + 1]!,
+      segment,
+      axis,
+      length,
       radius,
     );
-    if (part === null) continue;
-    const segment: THREE.Line3 = new THREE.Line3(points[i]!, points[i + 1]!);
+    if (surface === undefined) {
+      const topology: readCollisionTopology.ITopology | null =
+        readDisplayedBox.supportsStockMaterial(mesh) &&
+        mesh.constructor === THREE.Mesh
+          ? readCollisionTopology(mesh.geometry)
+          : null;
+      surface =
+        topology === null
+          ? null
+          : readCollisionTopology.lazySurface(
+              budget,
+              topology,
+              (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
+                target
+                  .fromBufferAttribute(topology.positions, vertex)
+                  .applyMatrix4(mesh.matrixWorld),
+            );
+    }
     const closest: THREE.Vector3 = new THREE.Vector3();
     add(
       part,
@@ -97,15 +112,13 @@ export function readCollisionCord(
           },
     );
   }
+  return false;
 }
 
 /*
  * Identity pose of a shape placed directly by its collider pose.
  */
-const IDENTITY: {
-  position: { x: number; y: number; z: number };
-  rotation: { x: number; y: number; z: number; w: number };
-} = {
+const IDENTITY: IIdentity = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
@@ -116,26 +129,21 @@ const IDENTITY: {
 const UP: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
 
 /*
- * One enclosing capsule along a world segment, or null for a degenerate
- * segment.
+ * One enclosing capsule along a nondegenerate world segment.
  */
 function capsule(
   id: string,
-  group: Collision.IGroup,
-  a: THREE.Vector3,
-  b: THREE.Vector3,
+  group: IAutoMovieSceneCollision.IGroup,
+  segment: THREE.Line3,
+  axis: THREE.Vector3,
+  length: number,
   radius: number,
-): Collision.IPart | null {
-  const axis: THREE.Vector3 = new THREE.Vector3().subVectors(b, a);
-  const length: number = axis.length();
-  if (!(length > 0)) return null;
+): IAutoMovieSceneCollision.IPart {
   const rotation: THREE.Quaternion = new THREE.Quaternion().setFromUnitVectors(
     UP,
     axis.divideScalar(length),
   );
-  const center: THREE.Vector3 = new THREE.Vector3()
-    .addVectors(a, b)
-    .multiplyScalar(0.5);
+  const center: THREE.Vector3 = segment.getCenter(new THREE.Vector3());
   return {
     id,
     group,
@@ -165,4 +173,27 @@ function capsule(
       },
     },
   };
+}
+
+interface IReadCollisionCordBudget {
+  posedVertices: number;
+  parts?: number;
+}
+
+interface IIdentityPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface IIdentityRotation {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+}
+
+interface IIdentity {
+  position: IIdentityPosition;
+  rotation: IIdentityRotation;
 }

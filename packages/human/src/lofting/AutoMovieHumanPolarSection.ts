@@ -72,6 +72,6 @@ export namespace AutoMovieHumanPolarSection {
         return [r * Math.cos(t), r * Math.sin(t)];
       },
     );
-    return AutoMovieEnginePlanarHull.perimeter(points, 0, 1);
+    return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
 }

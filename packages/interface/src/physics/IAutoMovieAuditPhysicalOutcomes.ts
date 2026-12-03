@@ -10,17 +10,18 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
    *
    * The finite nonnegative film second and tolerance define an inclusive timing
    * window; shape lists are nonempty and names are nonblank.
-   * AutoMovieEnginePhysicalSimulation.auditOutcomes borrows this promise and requires matching body,
-   * shape and observation-source identities. AutoMovieEnginePhysicalSimulation.admitOutcomes checks the
-   * promise; a solver promise additionally needs a positive measured impulse at
-   * contact, so a geometric overlap alone cannot satisfy it.
+   * AutoMovieEnginePhysicalSimulation.auditOutcomes borrows this promise and
+   * requires matching body, shape and observation-source identities.
+   * AutoMovieEnginePhysicalSimulation.admitOutcomes checks the promise; a
+   * solver promise additionally needs a positive measured impulse at contact,
+   * so a geometric overlap alone cannot satisfy it.
    */
   export interface IAction {
     /** Screenplay action id. */
     id: string;
 
     /** Planned contact/miss second. */
-    seconds: number;
+    time: number;
 
     /** Allowed absolute timing error, seconds. */
     tolerance: number;
@@ -49,11 +50,11 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
    * episode.
    *
    * Kind selects the failure meaning; seconds uses the film clock and
-   * missDistance uses metres or null for a fall. AutoMovieEnginePhysicalSimulation.auditOutcomes
-   * allocates mutable findings for its caller; actionId links a promise or the
-   * unexpected receipt. A finding reports evidence rather than changing the
-   * performance; an empty findings array means only the supplied promises and
-   * receipts passed.
+   * missDistance uses metres or null for a fall.
+   * AutoMovieEnginePhysicalSimulation.auditOutcomes allocates mutable findings
+   * for its caller; actionId links a promise or the unexpected receipt. A
+   * finding reports evidence rather than changing the performance; an empty
+   * findings array means only the supplied promises and receipts passed.
    */
   export interface IFinding {
     /** Owning action or unexpected receipt id. */
@@ -67,7 +68,7 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
       | "wrong-fall";
 
     /** Planned or observed film second. */
-    seconds: number;
+    time: number;
 
     /** Actual geometric surface gap, metres; null for a fall. */
     missDistance: number | null;
@@ -84,9 +85,10 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
    * observedFalls entry means that body has no observed fall. The audit borrows
    * arrays and calls missDistance only for a missing contact and allowUnplanned
    * only for unused receipts; callback errors propagate and callbacks are not
-   * retained. AutoMovieEnginePhysicalSimulation.admitOutcomes validates windows, identities and receipt
-   * authority; missDistance must return a finite value. Empty populations are
-   * allowed and do not prove an unobserved performance.
+   * retained. AutoMovieEnginePhysicalSimulation.admitOutcomes validates
+   * windows, identities and receipt authority; missDistance must return a
+   * finite value. Empty populations are allowed and do not prove an unobserved
+   * performance.
    */
   export interface IInput {
     /** Screenplay contact/miss requirements. */
@@ -96,25 +98,7 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
     contacts: IAutoMovieContactReceipt[];
 
     /** Required falls. */
-    falls: {
-      /** Nonblank authored fall identity copied to a wrong-fall finding. */
-      id: string;
-
-      /** Nonblank scene body key looked up in observedFalls. */
-      body: string;
-
-      /**
-       * Expected first fall on the shared film clock, finite nonnegative
-       * seconds.
-       */
-      seconds: number;
-
-      /**
-       * Finite nonnegative permitted absolute timing difference, seconds;
-       * equality passes.
-       */
-      tolerance: number;
-    }[];
+    falls: IInputFall[];
 
     /** First observed fall per scene body. */
     observedFalls: Record<string, number>;
@@ -132,5 +116,23 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
      * propagate and the callback is not retained.
      */
     allowUnplanned: (receipt: IAutoMovieContactReceipt) => boolean;
+  }
+
+  /** One element of `falls` of `IInput`. */
+  export interface IInputFall {
+    /** Nonblank authored fall identity copied to a wrong-fall finding. */
+    id: string;
+
+    /** Nonblank scene body key looked up in observedFalls. */
+    body: string;
+
+    /** Expected first fall on the shared film clock, finite nonnegative seconds. */
+    time: number;
+
+    /**
+     * Finite nonnegative permitted absolute timing difference, seconds;
+     * equality passes.
+     */
+    tolerance: number;
   }
 }

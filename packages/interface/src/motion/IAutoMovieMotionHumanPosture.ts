@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanDigit } from "./AutoMovieHumanDigit";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
@@ -16,13 +17,13 @@ import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRot
  * lowers the whole body 0.1; `yaw` turns the body about +Y in degrees (0 faces
  * +Z, 90 faces +X), then `pitch` tips it forward and `roll` toward its right,
  * both in degrees about the turned axes. `joints` holds clinical degrees
- * `[flexion, abduction, twist]` read through `AutoMovieEngineHumanoidRestFrame`; a bone a
- * limb goal solves takes the goal's result instead. A limb goal places its end
- * joint (the wrist or the ankle) on `point`, bends its middle joint toward
- * `bend` and, when `rotation` is given, turns the hand or foot to that world
- * rotation from the rest. A planted limb (`planted: true`) is re-solved onto
- * its goal after transitions, so a foot on the floor or a hand on a grip never
- * slides.
+ * `[flexion, abduction, twist]` read through
+ * `AutoMovieEngineHumanoidRestFrame`; a bone a limb goal solves takes the
+ * goal's result instead. A limb goal places its end joint (the wrist or the
+ * ankle) on `point`, bends its middle joint toward `bend` and, when `rotation`
+ * is given, turns the hand or foot to that world rotation from the rest. A
+ * planted limb (`planted: true`) is re-solved onto its goal after transitions,
+ * so a foot on the floor or a hand on a grip never slides.
  *
  * A resolver-issued preparation may privately associate its exact translated
  * raw object with the source's actual cold solution. This adds no public
@@ -48,7 +49,7 @@ export interface IAutoMovieMotionHumanPosture {
   >;
 
   /** Limb goals solved by inverse kinematics. */
-  limbs: Partial<Record<AutoMovieHumanLimb, IAutoMovieHumanLimbGoal>>;
+  limbs: IAutoMovieMotionHumanPosture.LimbGoals;
 
   /**
    * A rigid turn of the whole posture about a world point, applied after the
@@ -65,10 +66,52 @@ export interface IAutoMovieMotionHumanPosture {
 
   /**
    * Digit goals, each solved by the digit's own inverse kinematics after every
-   * limb, so the arm places the hand first and the digit reaches from there
-   * (`HumanDigitFit`): a fingertip on a key, a thumb pad on a phone's screen. A
-   * digit with a goal takes the fit's angles instead of `joints`. None when
-   * absent.
+   * limb, so the arm places the hand first and the digit reaches from there: a
+   * fingertip on a key, a thumb pad on a phone's screen. A digit with a goal
+   * takes the fit's angles instead of `joints`. None when absent.
    */
   digits?: Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>>;
+
+  /**
+   * The chest wall's compression, metres along the chest region's inward
+   * normal (its −Y), as a chest yields under CPR compressions while the spine,
+   * the shoulders and the head stay still (AHA 2025). It belongs to the
+   * `trunk` channel and blends linearly; 0 when absent. It moves no joint:
+   * render draws it as the chest's deformation.
+   */
+  compression?: number;
+}
+
+export namespace IAutoMovieMotionHumanPosture {
+  /** Inverse-kinematics goals by limb; a limb without one is left free. */
+  export type LimbGoals = Partial<
+    Record<AutoMovieHumanLimb, IAutoMovieHumanLimbGoal>
+  >;
+
+  /**
+   * A same-body range-of-motion projector: returns the pose with every direct
+   * joint clamped into the body's ranges.
+   */
+  export type Projection = (pose: IAutoMoviePose) => IAutoMoviePose;
+
+  /**
+   * A callback that receives a posture's direct assembly during one evaluation,
+   * before any limb fit.
+   */
+  export type ReceiveAssembly = (direct: IAssembled) => void;
+
+  /** A posture's direct assembly: its clamped pose and turned limb goals. */
+  export interface IAssembled {
+    /** The posture as authored. */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /** The root and every rig bone's clamped direct joint, before any fit. */
+    pose: IAutoMoviePose;
+
+    /** The posture's own limb goals, turned by its whole-body rotation. */
+    limbs: LimbGoals;
+
+    /** The pose whose joints stood in for unset bones, if any. */
+    base?: IAutoMoviePose;
+  }
 }

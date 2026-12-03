@@ -1,28 +1,46 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import {
-  WalkTurn
-} from "../../../../../packages/motions/src/actions/internal/WalkTurn";
-import {
-  walkHeading
-} from "../../../../../packages/motions/src/actions/internal/walkHeading";
-import type {
-  walkStation
-} from "../../../../../packages/motions/src/gait/internal/walkStation";
-import {
-  walkTempo
-} from "../../../../../packages/motions/src/actions/internal/walkTempo";
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { WalkTurn } from "../../../../../packages/motions/src/compose/locomotion/WalkTurn";
+import {
+  prepareWalkHeadingAbout,
+  prepareWalkHeadingAround,
+  prepareWalkHeadingLeaned,
+  prepareWalkHeadingOpening,
+  prepareWalkHeadingSeparated,
+  prepareWalkHeadingUncrossed,
+  type IWalkHeadingSeparated,
+} from "../../../../../packages/motions/src/compose/locomotion/walkHeading";
+import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
+import {
+  walkTempo,
+  walkTempoEntrainment,
+  walkTempoStrikes,
+  type IWalkTempoClock,
+} from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -48,14 +66,14 @@ namespace part_walk_turn {
    *    2 s span ending at rest, the heading is `0.84375 * 90 + 0.140625 * 2 *
    *    90 + 0.15625 * 270 = 143.4375`.
    * 3. Before the first knot and after the last the end headings hold, and two
-   *    knots at one second step the heading there: the earlier at the second,
-   *    the later after it.
+   *    knots at one second step the heading there: the earlier just before
+   *    the second, the later at and after it.
    */
   export function verify(): void {
     const held: WalkTurn = new WalkTurn([
-      { seconds: 0, yaw: 0 },
-      { seconds: 1, yaw: 90 },
-      { seconds: 2, yaw: 90 },
+      { time: 0, yaw: 0 },
+      { time: 1, yaw: 90 },
+      { time: 2, yaw: 90 },
     ]);
     TestValidator.predicate(
       "a resting knot",
@@ -64,24 +82,30 @@ namespace part_walk_turn {
         nclose(held.at(1.5), 90, ROUNDING),
     );
     const onward: WalkTurn = new WalkTurn([
-      { seconds: 0, yaw: 0 },
-      { seconds: 1, yaw: 90 },
-      { seconds: 3, yaw: 270 },
+      { time: 0, yaw: 0 },
+      { time: 1, yaw: 90 },
+      { time: 3, yaw: 270 },
     ]);
     TestValidator.predicate(
       "a passing knot",
       nclose(onward.at(1.5), 143.4375, ROUNDING),
     );
     const stepped: WalkTurn = new WalkTurn([
-      { seconds: 0, yaw: 0 },
-      { seconds: 1, yaw: 0 },
-      { seconds: 1, yaw: 30 },
-      { seconds: 2, yaw: 30 },
+      { time: 0, yaw: 0 },
+      { time: 1, yaw: 0 },
+      { time: 1, yaw: 30 },
+      { time: 2, yaw: 30 },
     ]);
     TestValidator.equals(
       "the ends",
-      [onward.at(-1), onward.at(5), stepped.at(1), stepped.at(1.5)],
-      [0, 270, 0, 30],
+      [
+        onward.at(-1),
+        onward.at(5),
+        stepped.at(1 - ROUNDING),
+        stepped.at(1),
+        stepped.at(1.5),
+      ],
+      [0, 270, 0, 30, 30],
     );
   }
 }
@@ -115,17 +139,16 @@ namespace part_walk_tempo {
    *    and a plan with one strike is returned as it is.
    */
   export function verify(): void {
-    const event: (name: string, share: number) => IAutoMovieMotionEvent = (
-      name: string,
-      share: number,
-    ): IAutoMovieMotionEvent => ({ name, share });
-    const plan: walkStation.IPlan = {
-      duration: 4,
+    function event(name: string, time: number): IAutoMovieMotionEvent {
+      return { name, time };
+    }
+    const plan: IWalkStationPlan = {
+      end: 4,
       events: [
-        event("leftHeelStrike1", 0.25),
-        event("ready", 0.3),
-        event("rightHeelStrike1", 0.5),
-        event("leftHeelStrike2", 0.75),
+        event("leftHeelStrike1", 1),
+        event("ready", 1.2),
+        event("rightHeelStrike1", 2),
+        event("leftHeelStrike2", 3),
       ],
       contacts: [],
       posture: (seconds: number): IAutoMovieMotionHumanPosture => ({
@@ -137,24 +160,23 @@ namespace part_walk_tempo {
         limbs: {},
       }),
     };
-    TestValidator.equals("the strikes", walkTempo.strikes(plan), [
-      { seconds: 1, side: "left" },
-      { seconds: 2, side: "right" },
-      { seconds: 3, side: "left" },
+    TestValidator.equals("the strikes", walkTempoStrikes(plan), [
+      { time: 1, side: "left" },
+      { time: 2, side: "right" },
+      { time: 3, side: "left" },
     ]);
-    const strike: (p: walkStation.IPlan, name: string) => number = (
-      p: walkStation.IPlan,
-      name: string,
-    ): number =>
-      p.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
-        .share * p.duration;
-    const uneven: walkStation.IPlan = walkTempo(
-      plan,
-      (index: number): number => (index === 0 ? 0.1 : -0.1),
+    function strike(p: IWalkStationPlan, name: string): number {
+      return (
+        p.events.find((e: IAutoMovieMotionEvent): boolean => e.name === name)!
+          .time
+      );
+    }
+    const uneven: IWalkStationPlan = walkTempo(plan, (index: number): number =>
+      index === 0 ? 0.1 : -0.1,
     );
     TestValidator.predicate(
       "an uneven step",
-      nclose(uneven.duration, 4, ROUNDING) &&
+      nclose(uneven.end, 4, ROUNDING) &&
         nclose(strike(uneven, "rightHeelStrike1"), 2.1, ROUNDING) &&
         nclose(strike(uneven, "leftHeelStrike2"), 3, ROUNDING) &&
         nclose(uneven.posture(1.55).root.x, 1.5, ROUNDING) &&
@@ -183,8 +205,8 @@ namespace part_walk_tempo {
         ROUNDING,
       ),
     );
-    const clock: walkTempo.IClock = walkTempo.entrainment(
-      walkTempo.strikes(plan),
+    const clock: IWalkTempoClock = walkTempoEntrainment(
+      walkTempoStrikes(plan),
       [1, 2.2, 3.1],
     )!;
     TestValidator.predicate(
@@ -193,16 +215,16 @@ namespace part_walk_tempo {
         nclose(clock.toPlan(3.1), 3, ROUNDING),
     );
     TestValidator.error("a step past twice its time", (): void => {
-      walkTempo.entrainment(walkTempo.strikes(plan), [1, 3.5]);
+      walkTempoEntrainment(walkTempoStrikes(plan), [1, 3.5]);
     });
-    const single: walkStation.IPlan = {
+    const single: IWalkStationPlan = {
       ...plan,
-      events: [event("leftHeelStrike1", 0.5)],
+      events: [event("leftHeelStrike1", 2)],
     };
     TestValidator.predicate(
       "one strike",
       walkTempo(single, (): number => 0.1) === single &&
-        walkTempo.entrainment(walkTempo.strikes(single), [2]) === undefined,
+        walkTempoEntrainment(walkTempoStrikes(single), [2]) === undefined,
     );
   }
 }
@@ -246,22 +268,21 @@ namespace part_walk_heading_footfalls {
     TestValidator.equals(
       "the opening",
       [
-        walkHeading.opening(90, "right", still, 0, 10),
-        walkHeading.opening(30, "right", still, 0, 10),
-        walkHeading.opening(30, "right", still, 0, 10, true),
+        prepareWalkHeadingOpening(10)(90, "right", still, 0),
+        prepareWalkHeadingOpening(10)(30, "right", still, 0),
+        prepareWalkHeadingOpening(10)(30, "right", still, 0, true),
       ],
       [4, 0, 2],
     );
     TestValidator.predicate(
       "the footfalls",
-      walkHeading
-        .about([30, 60, 90, 90], "left", still, 0, 2)
-        .every((y: number, i: number): boolean =>
+      prepareWalkHeadingAbout(2)([30, 60, 90, 90], "left", still, 0).every(
+        (y: number, i: number): boolean =>
           nclose(y, [30, 60, 90, 90][i]!, ROUNDING),
-        ) &&
-        walkHeading
-          .about([90, 90], "left", still, 0, 0)
-          .every((y: number): boolean => nclose(y, STEP, ROUNDING)),
+      ) &&
+        prepareWalkHeadingAbout(0)([90, 90], "left", still, 0).every(
+          (y: number): boolean => nclose(y, STEP, ROUNDING),
+        ),
     );
     const ankles: Record<
       "left" | "right",
@@ -270,48 +291,52 @@ namespace part_walk_heading_footfalls {
     TestValidator.equals(
       "the lead",
       [
-        walkHeading.uncrossed(
+        prepareWalkHeadingUncrossed(0.1)(
           "left",
           ankles,
           still,
           { x: 0, y: 0, z: 0.3 },
           0,
-          0.1,
         ),
-        walkHeading.uncrossed(
+        prepareWalkHeadingUncrossed(0.1)(
           "left",
           ankles,
           still,
           { x: -0.3, y: 0, z: 0 },
           -90,
-          0.1,
         ),
       ],
       ["left", "right"],
     );
-    const other: walkHeading.ISeparated = {
+    const other: IWalkHeadingSeparated = {
       point: { x: 0, y: 0, z: 1 },
       lateral: 0.1,
     };
     TestValidator.predicate(
       "separated",
       vclose(
-        walkHeading.separated({ x: 0.05, y: 0, z: 1 }, other, 0, "left", 0.1),
+        prepareWalkHeadingSeparated("left", 0.1)(
+          { x: 0.05, y: 0, z: 1 },
+          other,
+          0,
+        ),
         { x: 0.2, y: 0, z: 1 },
         ROUNDING,
       ) &&
         vclose(
-          walkHeading.separated({ x: 0.3, y: 0, z: 1 }, other, 0, "left", 0.1),
+          prepareWalkHeadingSeparated("left", 0.1)(
+            { x: 0.3, y: 0, z: 1 },
+            other,
+            0,
+          ),
           { x: 0.3, y: 0, z: 1 },
           ROUNDING,
         ) &&
         vclose(
-          walkHeading.separated(
+          prepareWalkHeadingSeparated("left", 0.1)(
             { x: 0.05, y: 0, z: 1 },
             undefined,
             0,
-            "left",
-            0.1,
           ),
           { x: 0.05, y: 0, z: 1 },
           ROUNDING,
@@ -320,7 +345,7 @@ namespace part_walk_heading_footfalls {
     TestValidator.predicate(
       "around",
       vclose(
-        walkHeading.around(other, 90, "right", 0.1, 0.08),
+        prepareWalkHeadingAround("right", 0.1)(other, 90, 0.08),
         { x: 0, y: 0.08, z: 1.2 },
         ROUNDING,
       ),
@@ -328,21 +353,19 @@ namespace part_walk_heading_footfalls {
     TestValidator.predicate(
       "leaned",
       nclose(
-        walkHeading.leaned(
+        prepareWalkHeadingLeaned(0.1)(
           0,
           { x: 0, y: 0, z: 0 },
           { x: 0.5, y: 0.9, z: 0 },
-          0.1,
           false,
         ),
         90 - (Math.asin(0.2) * 180) / Math.PI,
         ROUNDING,
       ) &&
-        walkHeading.leaned(
+        prepareWalkHeadingLeaned(0.1)(
           0,
           { x: 0, y: 0, z: 0 },
           { x: 0.05, y: 0.9, z: 0 },
-          0.1,
           false,
         ) === 0,
     );
@@ -356,70 +379,202 @@ namespace part_walk_heading_footfalls {
  *
  * 1. A 90° arrival after passing a via point keeps ankle errors below 2 mm
  *    immediately before toe-offs and heel strikes.
- * 2. The pelvis finishes at the requested destination and faces +X.
+ * 2. The pelvis finishes over the requested floor destination with its rig
+ *    offset turned to face +X.
  */
-async function arrivalTurn(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+function arrivalTurn(body: IAutoMovieMotionHumanBody): void {
   const to: IAutoMovieVector3 = { x: 1.5, y: 0, z: 4 };
-  const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-    seed: "walk",
-    performers: [
-      {
-        subject: "w0",
-        body,
-        at: { x: 0, y: 0, z: 0 },
-        yaw: 0,
-        proficiency: { level: "trained" },
-      },
-    ],
-    composition: AutoMovieMotionHumanChain.subject("w0").walk({
-      to,
-      via: [{ x: 1.5, y: 0, z: 1.5 }],
-      face: 90,
-      stride: 0.9,
-      armSwing: 1.5,
-      elbows: 10,
-    }).node,
-  });
+  const performance: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "walk",
+      performers: [
+        {
+          subject: "w0",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("w0").play({
+        name: "walk",
+        template: AutoMovieMotionHumanGait.walk,
+        params: {
+          to,
+          via: [{ x: 1.5, y: 0, z: 1.5 }],
+          face: 90,
+          stride: 0.9,
+          armSwing: 1.5,
+          elbows: 10,
+        },
+      }).node,
+    });
   const segment: IAutoMovieMotionHumanSegment = performance.segments("w0")[0]!;
-  for (const e of segment.plan.events) {
-    if (!/HeelStrike|ToeOff/.test(e.name)) continue;
-    const seconds: number =
-      segment.start + e.share * segment.plan.duration - 0.002;
-    if (seconds < segment.entryTime) continue;
-    const posture: IAutoMovieMotionHumanPosture = performance.posture(
-      "w0",
-      seconds,
+  const readBones: ReturnType<typeof performance.bones> = performance.bones("w0");
+  const ankles: Record<"left" | "right", (t: number) => IAutoMovieVector3> = {
+    left: ankle("leftLeg"),
+    right: ankle("rightLeg"),
+  };
+  function ankle(
+    limb: IAutoMovieMotionHumanPreparedLimb["limb"],
+  ): (t: number) => IAutoMovieVector3 {
+    const track: IAutoMovieMotionHumanPreparedLimb | undefined =
+      segment.motion.tracks.find(
+        (track: IAutoMovieMotionHumanPreparedTrack): track is IAutoMovieMotionHumanPreparedLimb =>
+          track.type === "limb" && track.limb === limb,
+      );
+    TestValidator.predicate(
+      `the walk publishes the ${limb} ankle target`,
+      track !== undefined,
     );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("w0", seconds);
+    return prepareReadPreparedVector(track!.position);
+  }
+  for (const kind of ["ToeOff", "HeelStrike"] as const)
+    TestValidator.predicate(
+      `the walk publishes ${kind} boundaries`,
+      segment.motion.events.some((event: IAutoMovieMotionEvent): boolean =>
+        event.name.includes(kind),
+      ),
+    );
+  for (const e of segment.motion.events) {
+    if (!/HeelStrike|ToeOff/.test(e.name)) continue;
+    const local: number = e.time - 0.002;
+    const seconds: number = segment.offset + local;
+    if (seconds < segment.entryTime) continue;
+    const bones = readBones(seconds);
     for (const side of ["left", "right"] as const) {
-      const goal: IAutoMovieVector3 = posture.limbs[`${side}Leg`]!.point;
-      const shown: IAutoMovieVector3 = bones.get(`${side}Foot`)!.worldPosition;
+      const goal: IAutoMovieVector3 = ankles[side](local);
+      const shown: IAutoMovieVector3 =
+        bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition;
       const miss: number = AutoMovieEngineVector3.distance(goal, shown);
+      const hip = bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+      const knee = bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+      const length: number =
+        AutoMovieEngineVector3.distance(hip, knee) +
+        AutoMovieEngineVector3.distance(knee, shown);
+      const joint = miss > 0.002
+        ? performance.pose("w0")(seconds).joints.find(({ bone }) => bone === `${side}UpperLeg`)
+        : undefined;
       TestValidator.predicate(
-        `${e.name} keeps the ${side} ankle within 2 mm (miss ${miss} m)`,
+        `${e.name} keeps the ${side} ankle within 2 mm (miss ${miss} m at local ${local} s, target ${JSON.stringify(goal)}, shown ${JSON.stringify(shown)}, hip reach ${AutoMovieEngineVector3.distance(hip, goal)} of ${length} m, upper leg ${JSON.stringify(joint)})`,
         miss <= 0.002,
       );
     }
   }
-  const hips: IAutoMovieResolvedBone = performance
-    .bones("w0", performance.duration)
-    .get("hips")!;
+  const hips: IAutoMovieResolvedBone = readBones(performance.end)[
+    AutoMovieEngineBoneIndex.hips
+  ]!;
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     hips.worldRotation,
     { x: 0, y: 0, z: 1 },
   );
+  // The destination places the rig origin. At the requested +90° yaw, a
+  // pelvis rest offset of (x, y, z) becomes (z, y, -x).
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const miss: number = Math.hypot(
+    hips.worldPosition.x - (to.x + rest.z),
+    hips.worldPosition.z - (to.z - rest.x),
+  );
+  const angle: number = Math.atan2(Math.abs(forward.z), forward.x);
   TestValidator.predicate(
-    "the pelvis stands within 2 cm of its goal and faces +X within 3°",
-    Math.hypot(hips.worldPosition.x - to.x, hips.worldPosition.z - to.z) <=
-      0.02 && Math.atan2(Math.abs(forward.z), forward.x) <= Math.PI / 60,
+    `the pelvis stands within 2 cm of its goal and faces +X within 3° (miss ${miss} m, heading error ${(angle * 180) / Math.PI}°)`,
+    miss <= 0.02 && angle <= Math.PI / 60,
+  );
+}
+
+/**
+ * A short walk cut in from standing holds the material point of each rocker.
+ *
+ * Scenarios:
+ *
+ * 1. During the opening push, the displayed toe stays on its floor point
+ *    as the heel lifts.
+ * 2. During loading, the newly landed heel stays on its strike point.
+ */
+function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
+  const take: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "walk-contact",
+      performers: [
+        {
+          subject: "walker",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: AutoMovieMotionHumanChain.subject("walker")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 1 },
+        })
+        .until({ type: "share", ratio: 0.5 })
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to: { x: 0, y: 0, z: 0.5 } },
+        }).node,
+    });
+  const walk: IAutoMovieMotionHumanSegment = take.segments("walker")[1]!;
+  const bones: ReturnType<typeof take.bones> = take.bones("walker");
+  const contacts: readonly IAutoMovieMotionHumanPreparedContact[] =
+    walk.motion.contacts;
+  const toe: IAutoMovieMotionHumanPreparedContact | undefined = contacts.find(
+    (c: IAutoMovieMotionHumanPreparedContact): boolean => c.socket === "toe",
+  );
+  const strike: IAutoMovieMotionEvent = walk.motion.events.find(
+    (e: IAutoMovieMotionEvent): boolean => e.name.endsWith("HeelStrike1"),
+  )!;
+  const heel: IAutoMovieMotionHumanPreparedContact | undefined = contacts.find(
+    (c: IAutoMovieMotionHumanPreparedContact): boolean =>
+      c.socket === "heel" &&
+      nclose(c.start * walk.motion.end, strike.time, 1e-9),
+  );
+  TestValidator.predicate(
+    "both rockers declare their actual sole socket",
+    toe !== undefined && heel !== undefined,
+  );
+  if (toe === undefined || heel === undefined) return;
+  function socket(
+    contact: IAutoMovieMotionHumanPreparedContact,
+    kind: "toe" | "heel",
+    u: number,
+  ): IAutoMovieVector3 {
+    const side: "Left" | "Right" = contact.part === "leftFoot" ? "Left" : "Right";
+    const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["toeLeft"] =
+      body.surfaces.sockets[`${kind}${side}`];
+    const time: number = walk.offset +
+      walk.motion.end * (contact.start + u * (contact.end - contact.start));
+    const bone: IAutoMovieResolvedBone =
+      bones(time)[AutoMovieEngineBoneIndex[frame.bone]]!;
+    return AutoMovieEngineVector3.add(
+      bone.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
+    );
+  }
+  for (const [kind, contact] of [["toe", toe], ["heel", heel]] as const) {
+    const anchor: IAutoMovieVector3 = socket(contact, kind, 0);
+    for (const u of [0.25, 0.5, 0.75, 0.99]) {
+      const point: IAutoMovieVector3 = socket(contact, kind, u);
+      TestValidator.predicate(
+        `the displayed ${kind} keeps its floor point at stance share ${u}`,
+        Math.abs(point.y) <= AutoMovieEngineFilmTolerance.SLIP &&
+          vclose(point, anchor, AutoMovieEngineFilmTolerance.SLIP),
+      );
+    }
+  }
+  TestValidator.predicate(
+    "rocking from the planted toe visibly lifts the heel",
+    socket(toe, "heel", 0.75).y - socket(toe, "heel", 0).y >
+      AutoMovieEngineFilmTolerance.SITE,
   );
 }
 
 /**
  * `walk`'s unit contract: its turns, tempo, path, footfalls and lowered stance
- * course.
+ * trajectory.
  *
  * Its parts, each documented with its own scenarios:
  *
@@ -428,10 +583,17 @@ async function arrivalTurn(): Promise<void> {
  * - `walk_tempo`: `walkTempo` takes a stepping plan's steps unevenly in time:
  * - `walk_heading_footfalls`: `walkHeading`'s footfall rules:
  * - `arrivalTurn`: Displayed foot and pelvis placement through an arrival turn.
+ * - `shortWalkRockers`: Displayed toe and heel contacts through a short walk.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Walk turns, step timing, footfalls and the displayed arrival turn follow their prepared controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls heading and tempo helpers on fixed knots and steps, then evaluates the stock walk through an arrival turn and a short walk cut in from standing.
+ * @evidence contracts/development/testing.md#independent-expectations Known knot derivatives, strike order and uneven intervals check each helper. The displayed arrival compares the pelvis with the destination plus the rig's rest offset at the requested yaw, within 2 cm and 3 degrees. Each rocker must hold its displayed world-space socket at the floor, and the forefoot rocker must lift the heel.
  */
 export async function test_motions_actions_walk(): Promise<void> {
   part_walk_turn.verify();
   part_walk_tempo.verify();
   part_walk_heading_footfalls.verify();
-  await arrivalTurn();
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  arrivalTurn(body);
+  shortWalkRockers(body);
 }

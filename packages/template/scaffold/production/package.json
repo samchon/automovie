@@ -2,8 +2,6 @@
   "name": "{{name}}",
   "private": true,
   "type": "module",
-  "version": "0.4.3",
-  "license": "MIT",
   "description": "An AutoMovie coding-agent production repository.",
   "engines": {
     "node": ">=22.23.2"
@@ -12,16 +10,17 @@
     "lint": "ttsc --cache-dir node_modules/.cache/ttsc --noEmit -p tsconfig.json",
     "format": "ttsc format --cache-dir node_modules/.cache/ttsc -p tsconfig.json",
     "evidence": "evidence",
-    "test": "ttsx --cache-dir node_modules/.cache/ttsc -P test/tsconfig.json test/index.ts",
+    "test": "automovie test",
     "dev": "vite",
-    "build": "vite build",
+    "build": "automovie build",
     "render": "automovie render --module src/subjects.ts",
     "capture": "automovie capture --module src/subjects.ts",
     "check": "automovie check",
     "review": "automovie review",
     "review:setup": "playwright-core install ffmpeg chromium-headless-shell",
-    "physics": "ttsx --cache-dir node_modules/.cache/ttsc -P tsconfig.json src/executable/physics.ts",
-    "motion:take": "ttsx --cache-dir node_modules/.cache/ttsc -P tsconfig.json src/executable/motionTake.ts"
+    "physics": "automovie physics",
+    "motion:take": "automovie motion-take",
+    "candidate": "automovie candidate"
   },
   "dependencies": {
     "@automovie/archetypes": "catalog:automovie",
@@ -33,25 +32,24 @@
     "@automovie/recovery": "catalog:automovie",
     "@automovie/render": "catalog:automovie",
     "@automovie/viewer": "catalog:automovie",
-    "three": "catalog:three",
-    "react": "catalog:react",
-    "react-dom": "catalog:react",
-    "playwright-core": "catalog:media"
+    "three": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "playwright-core": "catalog:"
   },
   "devDependencies": {
     "automovie": "catalog:automovie",
-    "playwright": "catalog:media",
-    "@nestia/e2e": "catalog:samchon",
+    "@nestia/e2e": "catalog:",
     "@automovie/evidence": "catalog:automovie",
-    "@ttsc/lint": "catalog:samchon",
-    "@types/node": "catalog:utils",
-    "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript",
-    "@wrtnlabs/evidence": "catalog:samchon",
-    "@types/three": "catalog:three",
-    "@types/react": "catalog:react",
-    "esbuild": "catalog:vite",
-    "vite": "catalog:vite",
-    "ffmpeg-static": "catalog:media"
+    "@ttsc/lint": "catalog:",
+    "@types/node": "catalog:",
+    "ttsc": "catalog:",
+    "typescript": "catalog:",
+    "@wrtnlabs/evidence": "catalog:",
+    "@types/three": "catalog:",
+    "@types/react": "catalog:",
+    "esbuild": "catalog:",
+    "vite": "catalog:",
+    "ffmpeg-static": "catalog:"
   }
 }

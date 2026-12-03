@@ -12,12 +12,12 @@ import { AutoMovieHumanF1Placement } from "../AutoMovieHumanF1Placement";
  * the bottom of the concha; here each ring is four conics and a station instead of a loop of vertices, so the back, the rim's roll, the hollows
  * and the bowl are one wall with no merge, cut or fairing between them, and the head is joined along the first ring alone (`EAR_PORT`).
  *
- * The course stands on the concha's middle, square to the auricle's plane, and is 11.6 of its 12 mm long: a station is a ring, not a depth.
- * Each ring's phase is its angle about that course. `auricle.radius` carries the rings' radii beyond their conics `auricle.height` how far
- * each point of a ring stands out along the course, and `auricle.pole` the same beside the pole. All vanish at the pole, where the cap's law
+ * The path stands on the concha's middle, square to the auricle's plane, and is 11.6 of its 12 mm long: a station is a ring, not a depth.
+ * Each ring's phase is its angle about that path. `auricle.radius` carries the rings' radii beyond their conics `auricle.height` how far
+ * each point of a ring stands out along the path, and `auricle.pole` the same beside the pole. All vanish at the pole, where the cap's law
  * closes the loft.
  *
- * Source: the f1 reference's auricle and the head's skin round it, cut by 180 half planes through the course. Each cut is one curve from the
+ * Source: the f1 reference's auricle and the head's skin round it, cut by 180 half planes through the path. Each cut is one curve from the
  * concha's middle to the first ring, at 24 mm in front and 11 mm behind; along it the pole, the rim's outermost point, the sulcus and
  * the first ring stand at the same stations in every half plane behind (80 to 286 degrees), and at fixed shares of the curve in front, where the
  * auricle has no rim of its own. Under the lobule's front end (268 to 295 degrees) the pocket behind it is filled toward its mouth, where it

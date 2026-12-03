@@ -35,6 +35,10 @@ import { nclose } from "../../internal/nclose";
  *    notification receives the actual Euclidean chart increment and matching
  *    original robust costs once per selected update, including the curved SOC
  *    case.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the constrained minima, explicit caps and expected KKT outcomes.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs baseline and accelerated refinement on independently authored scalar, planar and disk-constrained cases, plus abnormal and exhausted cases.
+ * @evidence contracts/development/testing.md#independent-expectations Constraint boundaries give x=2, the planar optimum (0,1), and the authored disk optimum. A singleton with abnormal zero duals cannot claim normal convergence.
  */
 export function test_recovery_internal_refine_feasible_state_feasible_nonlinear(): void {
   const specifications: IRecoveryFeasibleSpecification[] = [
@@ -83,9 +87,7 @@ export function test_recovery_internal_refine_feasible_state_feasible_nonlinear(
   const observed: IRecoveryFeasibleObservation[] = [];
   const notifications: number[] = new Array<number>(6).fill(0);
   const notificationChecks: boolean[] = [];
-  const notify: (
-    at: number,
-  ) => NonNullable<IAutoMovieRecoveryFeasibleProblem<number[]>["accepted"]> =
+  const notify =
     (
       at: number,
     ): NonNullable<IAutoMovieRecoveryFeasibleProblem<number[]>["accepted"]> =>
@@ -96,16 +98,15 @@ export function test_recovery_internal_refine_feasible_state_feasible_nonlinear(
       newCost: number,
     ): void => {
       notifications[at]!++;
-      const objective: (q: readonly number[]) => number = (
-        q: readonly number[],
-      ): number =>
-        specifications[at % 3]!.residuals(q).reduce(
+      function objective(q: readonly number[]): number {
+        return specifications[at % 3]!.residuals(q).reduce(
           (sum: number, row: number[]): number => {
             const norm: number = Math.hypot(...row);
             return sum + norm * (norm / (Math.hypot(1, norm) + 1));
           },
           0,
         );
+      }
       notificationChecks.push(
         increment.length === base.length &&
           nclose(oldCost, objective(base), 1e-12) &&

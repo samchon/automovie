@@ -1,4 +1,11 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieTerrainRecipeAnchorPoint } from "./IAutoMovieTerrainRecipeAnchorPoint";
+import type { IAutoMovieTerrainRecipeLocalHeight } from "./IAutoMovieTerrainRecipeLocalHeight";
+import type { IAutoMovieTerrainRecipeLocalPoint } from "./IAutoMovieTerrainRecipeLocalPoint";
+import type { IAutoMovieTerrainRecipeReliefLevel } from "./IAutoMovieTerrainRecipeReliefLevel";
+import type { IAutoMovieTerrainRecipeReliefNoise } from "./IAutoMovieTerrainRecipeReliefNoise";
+import type { IAutoMovieTerrainRecipeReliefPlane } from "./IAutoMovieTerrainRecipeReliefPlane";
+import type { IAutoMovieTerrainRecipeReliefRolling } from "./IAutoMovieTerrainRecipeReliefRolling";
 
 /** One world-aligned terrain parcel with shared grading, support and appearance. */
 export interface IAutoMovieTerrainRecipe {
@@ -9,7 +16,7 @@ export interface IAutoMovieTerrainRecipe {
   size: IAutoMovieTerrainRecipe.ISize;
 
   /** Base relief, defaulting to level at the module origin's height. */
-  relief?: IAutoMovieTerrainRecipe.Relief;
+  relief?: IAutoMovieTerrainRecipe.IRelief;
 
   /** Opaque linear ground color, defaulting to an earth-colored swatch. */
   color?: IAutoMovieColor;
@@ -53,7 +60,7 @@ export interface IAutoMovieTerrainRecipe {
   /**
    * Named woods planted over an outline, keyed by stable identifiers. Unlike a
    * tree disk, a wood removes only the trees whose trunks would reach a pad,
-   * path, hole or water, so a trail may cross it.
+   * path, hole or water. A trail may cross it.
    */
   woods?: Readonly<Record<string, IAutoMovieTerrainRecipe.IWoods>>;
 
@@ -64,10 +71,12 @@ export interface IAutoMovieTerrainRecipe {
   amenities?: Readonly<Record<string, IAutoMovieTerrainRecipe.IXzPoint>>;
 }
 
+/**
+ * Dimensions, heights, relief and features of a terrain recipe, in
+ * terrain-local metres.
+ */
 export namespace IAutoMovieTerrainRecipe {
-  /**
-   * Positive parcel dimensions along world X and Z, in metres.
-   */
+  /** Positive parcel dimensions along world X and Z, in metres. */
   export interface ISize {
     /** Width along positive X. */
     readonly width: number;
@@ -83,7 +92,10 @@ export namespace IAutoMovieTerrainRecipe {
     readonly risePerZ: number;
   }
 
-  /** Local X and Z in metres before the terrain's translation to world coordinates. */
+  /**
+   * Local X and Z in metres before the terrain's translation to world
+   * coordinates.
+   */
   export interface IXzPoint {
     /** Local coordinate along positive X. */
     readonly x: number;
@@ -91,76 +103,26 @@ export namespace IAutoMovieTerrainRecipe {
     readonly z: number;
   }
 
-  /** A reference to a named environment frame. */
-  export interface IAnchorPoint {
-    /** Environment-relative frame name. */
-    readonly anchor: string;
-  }
+  /**
+   * A level as a terrain-local offset in metres, either bare or tagged, or as a
+   * named frame's world Y.
+   */
+  export type Height =
+    | number
+    | IAutoMovieTerrainRecipeLocalHeight
+    | IAutoMovieTerrainRecipeAnchorPoint;
+
+  /** A path vertex as a terrain-local plan point or a named frame's position. */
+  export type IPathPoint =
+    | IAutoMovieTerrainRecipeLocalPoint
+    | IAutoMovieTerrainRecipeAnchorPoint;
 
   /** The base height function before localized grade constraints. */
-  export type Relief =
-    | {
-        /** Level base. */
-        kind: "level";
-        /**
-         * Vertical offset in metres from the module origin. The default is
-         * zero.
-         */
-        height?: number;
-      }
-    | {
-        /** Constant grade on the two plan axes. */
-        kind: "plane";
-        /** Vertical offset in metres at the module origin. The default is zero. */
-        height?: number;
-        /** Rise per metre in positive X and Z, respectively. */
-        slope: ISlope;
-      }
-    | {
-        /** Bounded seeded waves around a mean height. */
-        kind: "rolling";
-        /** Mean offset in metres from the module origin. The default is zero. */
-        height?: number;
-        /**
-         * Maximum vertical deviation from the mean in metres, strictly
-         * positive.
-         */
-        amplitude: number;
-        /** Distance in metres over which a wave repeats, strictly positive. */
-        wavelength: number;
-      }
-    | {
-        /**
-         * Seeded fractal gradient noise around a mean height, which does not
-         * repeat. The terrain module samples the engine's two-dimensional
-         * fractal noise at local plan coordinates divided by `wavelength`,
-         * seeded from the environment seed and the id `"terrain"`.
-         */
-        kind: "noise";
-        /** Mean offset in metres from the module origin. The default is zero. */
-        height?: number;
-        /**
-         * Greatest vertical deviation from the mean in metres, strictly
-         * positive. The ground stays within the mean plus or minus this.
-         */
-        amplitude: number;
-        /**
-         * Wavelength of the first, coarsest octave in metres, strictly
-         * positive.
-         */
-        wavelength: number;
-        /**
-         * Number of octaves, an integer from 1 to 8; each halves the previous
-         * wavelength. The default is 4. More octaves add finer detail and need
-         * a finer height lattice.
-         */
-        octaves?: number;
-        /**
-         * Amplitude ratio between successive octaves, strictly between 0 and 1.
-         * The default is 0.5.
-         */
-        roughness?: number;
-      };
+  export type IRelief =
+    | IAutoMovieTerrainRecipeReliefLevel
+    | IAutoMovieTerrainRecipeReliefPlane
+    | IAutoMovieTerrainRecipeReliefRolling
+    | IAutoMovieTerrainRecipeReliefNoise;
 
   /** A hard level area with a graded exterior shoulder. */
   export interface IPad {
@@ -175,7 +137,7 @@ export namespace IAutoMovieTerrainRecipe {
      * Plateau level as a terrain-local metre offset or an anchor's world Y.
      * Defaults to the placement frame's Y.
      */
-    height?: number | IAnchorPoint;
+    height?: Height;
     /** Grading shoulder width in metres. Defaults to one metre. */
     shoulder?: number;
     /**
@@ -191,7 +153,7 @@ export namespace IAutoMovieTerrainRecipe {
      * At least two successive distinct local plan points or
      * environment-relative named anchors.
      */
-    points: readonly (IXzPoint | IAnchorPoint)[];
+    points: readonly IPathPoint[];
     /**
      * Full supported corridor width in metres, strictly positive. A terminal
      * cross-section may meet an adjacent landing.
@@ -244,12 +206,12 @@ export namespace IAutoMovieTerrainRecipe {
   /**
    * A terrain-following wood planted over an outline by jittered grid sampling.
    *
-   * The terrain module lays cells of side `1.5 * spacing` over the outline and
+   * The terrain module lays cells of side `1.5 * spacing` over the outline. It
    * jitters one site in each inside a centred square of side `0.5 * spacing`,
-   * so no two trunks stand closer than `spacing`. It keeps a site only when the
-   * site lies inside `outline`, its trunk disk lies on parcel land, and the
-   * disk reaches no pad, path, hole or water. Jitter, species and order are
-   * drawn from the environment seed and the wood's name.
+   * so no two trunks stand closer than `spacing`. It keeps a site inside
+   * `outline` whose trunk disk lies on parcel land. The disk must reach no pad,
+   * path, hole or water. Jitter, species and order are drawn from the
+   * environment seed and the wood's name.
    */
   export interface IWoods {
     /**

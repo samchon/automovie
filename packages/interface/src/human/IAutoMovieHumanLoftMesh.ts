@@ -20,17 +20,17 @@ export namespace IAutoMovieHumanLoftMesh {
     groups: IGroup[];
   }
 
-  export type IGroup = {
+  /** A named triangle range of the mesh. */
+  export interface IGroup {
     /** Chain identity used to address this mesh interval. */
     name: string;
     /**
-     * Offset into the flat triangle index buffer at group creation, measured
-     * in index entries (not vertices or triangle count). split reads from
-     * this offset to the next group offset, or indices.length for the last
-     * group.
+     * Offset into the flat triangle index buffer, in index entries rather than
+     * vertices or triangles. The group runs to the next group's offset, or to
+     * `indices.length` for the last group.
      */
     start: number;
-  };
+  }
 
   /** One named piece of a split mesh, with its own compact vertex buffers. */
   export interface IPiece {
@@ -61,12 +61,13 @@ export namespace IAutoMovieHumanLoftMesh {
    */
   export type FansCaps = readonly (IFanCap | undefined)[];
 
-  export type IFanCap = {
+  /** A triangle fan closing one end of a chain at its apex. */
+  export interface IFanCap {
     /** Which end of the chain receives this fan cap. */
     end: "bottom" | "top";
     /** Cap apex in the source's registered frame, millimetres. */
     point: [number, number, number];
-  };
+  }
 
   /**
    * Borrowed world-space [x, y, z] points in millimetres. The mesh writer

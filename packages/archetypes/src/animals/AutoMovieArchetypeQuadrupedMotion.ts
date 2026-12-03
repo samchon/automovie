@@ -1,73 +1,81 @@
 import {
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineMotionStride,
 } from "@automovie/engine";
 
-import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
-/**
- * How a quadruped's swinging foot and its head move through a stride: the foot
- * brought to its next landing by the minimum-jerk path, and the head's nod
- * timed to the footfalls as its species' gait states.
- *
- * Public only so the package's specs can reach it: it is not part of the
- * authoring surface, and it moves to an internal subpath when one exists.
- */
+/** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {
   /**
-   * A swinging foot's progress at a share of its swing: along, from where it
-   * lifted to where it lands next, and up, from the ground to the swing's
-   * clearance and back.
+   * Prepare a foot's normalized progress between lift-off and landing.
    *
-   * @param u The swing's share done, 0 to 1.
-   * @returns The share of the way along and the share of the clearance up.
-   * @throws {RangeError} When the share lies outside the swing interval.
+   * @returns The reader of the elapsed share `u` of the swing, in [0, 1]:
+   *   minimum-jerk forward progress and a clearance share that reaches one at
+   *   mid-swing and returns to zero at landing. It throws a `RangeError` if
+   *   `u` falls outside the closed interval.
    */
-  export function swing(u: number): { along: number; rise: number } {
-    if (!(u >= 0 && u <= 1))
-      throw new RangeError("A quadruped swing share must be within [0, 1]");
-    return {
-      along: progress(u),
-      rise: progress(2 * Math.min(u, 1 - u)),
+  export function prepareSwing(): (u: number) => ISwingResult {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    // Sample the existing quintic by its first-half value and exact time symmetry.
+    function progress(u: number): number {
+      return u <= 0.5 ? share(u) : 1 - share(1 - u);
+    }
+    return (u: number): ISwingResult => {
+      if (u < 0 || u > 1)
+        throw new RangeError("A quadruped swing share must be within [0, 1]");
+      return {
+        along: progress(u),
+        rise: progress(2 * Math.min(u, 1 - u)),
+      };
     };
   }
 
   /**
-   * The head's pitch at a phase of a stride, degrees, positive nose-down, by
-   * half the gait's pitch range either side, timed as the gait's `nod.timing`
-   * states.
+   * Evaluates head pitch in degrees, positive nose-down, around neutral.
    *
-   * @param species The species.
-   * @param stride The stride's gait and lead.
-   * @param phase The stride's phase, from the left fore's landing.
-   * @param duty The duty factor at the speed, the share of the stride a foot is
-   *   planted.
-   * @returns The pitch.
+   * Support timing peaks nose-up at lift-off. Bob timing peaks nose-up at left
+   * fore landing. Lead timing peaks nose-down at the selected fore's landing.
+   * Each travels within half of the gait's stated pitch range.
+   *
+   * @param species Gait table supplying pitch range and timing mode.
+   * @param stride Gait and lead for the stride being evaluated.
+   * @param duty Planted share of the stride for support timing.
+   * @returns The reader of the normalized phase from the left forefoot's
+   *   landing: the signed pitch at that phase.
+   * @throws {AutoMovieArchetypeRefusal} If the species has no such gait.
    */
-  export function nod(
+  export function prepareNod(
     species: AutoMovieArchetypeQuadruped.ISpecies,
     stride: AutoMovieArchetypeQuadrupedGait.IStride,
-    phase: number,
     duty: number,
-  ): number {
+  ): (phase: number) => number {
     const head: AutoMovieArchetypeQuadrupedGait.IGait["nod"] =
       AutoMovieArchetypeQuadrupedGait.of(species, stride.gait).nod;
     const half: number = head.range / 2;
-    if (head.timing === "support")
-      return -half * Math.cos(4 * Math.PI * (phase - duty));
-    if (head.timing === "bob") return -half * Math.cos(4 * Math.PI * phase);
-    const leading: number = AutoMovieArchetypeQuadrupedGait.phase(
-      species,
-      stride,
-      stride.lead === "left" ? "leftFore" : "rightFore",
+    const reference: number =
+      head.timing === "support" || head.timing === "bob"
+        ? duty
+        : AutoMovieArchetypeQuadrupedGait.phase(
+            species,
+            stride,
+            stride.lead === "left" ? "leftFore" : "rightFore",
+          );
+    return AutoMovieEngineMotionStride.prepareHeadPitch(
+      head.timing,
+      half,
+      reference,
     );
-    return half * Math.cos(2 * Math.PI * (phase - leading));
   }
-}
 
-/*
- * Sample the existing quintic by its first-half value and exact time symmetry.
- */
-function progress(u: number): number {
-  return u <= 0.5 ? AutoMovieEngineMotionSampling.minimumJerk(u).s : 1 - AutoMovieEngineMotionSampling.minimumJerk(1 - u).s;
+  /** The result of `swing`. */
+  export interface ISwingResult {
+    /** Minimum-jerk forward progress, from zero at lift-off to one. */
+    along: number;
+
+    /** Clearance share, one at mid-swing and zero at lift-off and landing. */
+    rise: number;
+  }
 }

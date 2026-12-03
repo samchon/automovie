@@ -1,0 +1,111 @@
+import type {
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSharedCarry,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
+import { prepareSelectHumanCustody } from "./selectHumanCustody";
+import { HumanPerformanceHold } from "./HumanPerformanceHold";
+import { HumanPropFlight } from "./HumanPropFlight";
+
+import type { IHumanHoldSeat } from "./IHumanHoldSeat";
+import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
+import { findHumanProp } from "./findHumanProp";
+import { displaceHumanHold } from "./moveHumanHold";
+
+/*
+ * The offset a span keeps its prop at from its carrier.
+ *
+ * A prop set exactly on its socket keeps the offset its action set it at
+ * (`IAutoMovieMotionPropMount.offset`), as a parented node does. A window
+ * opening on a hand that already holds the prop (a put down after a pick up)
+ * keeps that grip's offset: the hand never re-seats what it holds, so no
+ * action boundary moves the prop in the hand. Any other span seats the prop
+ * where the previous carrier displayed it at closure, including the end of a
+ * flight or shared carry.
+ */
+export function solveHumanHoldSeat(
+  input: IHumanHoldSeat,
+): IAutoMovieRigidTransform {
+  const { state: self, prop: subject, grips, grip: w }: IHumanHoldSeat = input;
+  if (w.offset !== undefined) return w.offset;
+  // A hand that takes the prop over from another carrier (a socket it rode,
+  // a bone it was worn on: a blade the scabbard's slide guided out) holds it
+  // where it actually closed on it, read from the displayed frames at
+  // closure, never by an earlier grasp's offset, so the prop does not step at
+  // the handover.
+  const handed: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
+    prepareSelectHumanCustody(
+      grips.filter(
+        (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+          g.start < w.start,
+      ),
+    )(w.start, false).active;
+  const taken: boolean =
+    handed !== undefined &&
+    handed !== w &&
+    (handed.mount !== undefined || handed.bone !== undefined);
+  const episodes:
+    | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
+    | undefined = findHumanProp(self, subject)?.sharedCarry;
+  let earlier: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
+  if (
+    w.bone === undefined &&
+    w.mount === undefined &&
+    w.caught === undefined &&
+    !taken
+  )
+    for (let i: number = grips.length - 1; i >= 0; --i) {
+      const g: IAutoMovieMotionHumanPerformanceState.IGrip = grips[i]!;
+      if (
+        g.bone === undefined &&
+        g.mount === undefined &&
+        g.subject === w.subject &&
+        g.side === w.side &&
+        g.start < w.start &&
+        g.end >= w.start &&
+        !episodes?.some(
+          (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
+            episode.end <= w.start && episode.start <= g.start && g.start < episode.end,
+        )
+      ) {
+        earlier = g;
+        break;
+      }
+    }
+  if (earlier !== undefined) {
+    const seat: IAutoMovieRigidTransform = solveHumanHoldSeat({ ...input, grip: earlier });
+    return earlier.inHand === undefined
+      ? seat
+      : displaceHumanHold(earlier, seat, w.start, earlier.hand?.(w.start));
+  }
+
+  // A catch ends its flight, whose last second is read at the catch itself.
+  const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
+    w.caught === undefined
+      ? undefined
+      : HumanPropFlight.prepareFlights(self, subject)(w.start).find(
+          (
+            flown: IAutoMovieMotionHumanPropFlight.IFlight,
+            i: number,
+            all: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
+          ): boolean =>
+            flown.launch <= w.start &&
+            flown.supersededAt === w.start &&
+            !((all[i + 1]?.launch ?? Infinity) <= w.start),
+        );
+  const before: IAutoMovieRigidTransform =
+    flight?.frame(w.start) ??
+    HumanPerformanceHold.prepareProp(
+      self,
+      subject,
+    )(w.start);
+  const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
+    w.start,
+    undefined,
+    [...input.path, { subject, time: input.time }],
+  );
+  return AutoMovieMotionHumanObject.prepareClosure(hand)(before);
+}

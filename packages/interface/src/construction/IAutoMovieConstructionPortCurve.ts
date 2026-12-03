@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionPortField } from "./IAutoMovieConstructionPo
 
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace IAutoMovieConstructionPortCurve {
+  /** The column points and inward directions of a curve, without its clock. */
   export type IChart = Pick<ICurve, "addresses" | "inward">;
 
   /**
@@ -64,17 +65,27 @@ export namespace IAutoMovieConstructionPortCurve {
     inside: (u: number, v: number) => boolean;
   }
 
-  /** The result of `at` of `ICurve`. */
+  /** A host chart point of the curve with its clock derivatives. */
   export interface ICurveAtResult {
+    /** Chart point, `[station mm, phase radians]`. */
     point: [number, number];
+
+    /** First derivative per port clock radian. */
     first: [number, number];
+
+    /** Second derivative per port clock radian squared. */
     second: [number, number];
   }
 
-  /** The result of `direction` of `ICurve`. */
+  /** The base ellipse's inward chart direction with its clock derivatives. */
   export interface ICurveDirectionResult {
+    /** Inward direction, unscaled, in chart station and phase units. */
     d: [number, number];
+
+    /** First derivative per port clock radian. */
     first: [number, number];
+
+    /** Second derivative per port clock radian squared. */
     second: [number, number];
   }
 }

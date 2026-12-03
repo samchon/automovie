@@ -1,10 +1,17 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanRopeSkipPresentation, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanRopeSkipPresentation, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionEvent } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Drive a visible rope on the clock of a placed two-foot skip.
@@ -25,9 +32,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  */
 export function prepareRopeSkip(
   input: IAutoMovieMotionHumanRopeSkipPresentation,
-): (
-  seconds: number,
-) => IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined {
+): (t: number) => IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined {
   const {
     performance,
     performer,
@@ -47,8 +52,7 @@ export function prepareRopeSkip(
       kind: "parameter",
       axis: "rope",
       value: { subject, length, radius, handleLength, handleDiameter },
-      reason:
-        "a skipping rope needs positive finite dimensions",
+      reason: "a skipping rope needs positive dimensions",
       fix: "supply the measured cord and handle dimensions in metres",
     });
 
@@ -58,20 +62,25 @@ export function prepareRopeSkip(
     (part: IAutoMovieMotionHumanSegment): boolean =>
       part.id === action && part.name === "ropeSkip",
   );
-  const segment: IAutoMovieMotionHumanSegment | undefined =
+  const anchored: IAutoMovieMotionHumanSegment | undefined =
     matches.length === 1 ? matches[0] : undefined;
-  const phases: ReadonlyMap<string, number> = new Map(
-    segment?.plan.events.map((event): [string, number] => [
-      event.name,
-      event.share,
-    ]),
-  );
-  const lift: number = phases.get("takeoff") ?? NaN;
-  const pass: number = phases.get("ropeUnder") ?? NaN;
-  const land: number = phases.get("landed") ?? NaN;
+  function timeOf(name: string): number | undefined {
+    return anchored?.motion.events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === name,
+    )?.time;
+  }
+  const lift: number | undefined = timeOf("takeoff");
+  const pass: number | undefined = timeOf("ropeUnder");
+  const land: number | undefined = timeOf("landed");
   if (
-    segment === undefined ||
-    !(0 <= lift && lift < pass && pass < land && land <= 1)
+    anchored === undefined ||
+    lift === undefined ||
+    pass === undefined ||
+    land === undefined ||
+    lift < 0 ||
+    lift >= pass ||
+    pass >= land ||
+    land > anchored.motion.end
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -80,26 +89,32 @@ export function prepareRopeSkip(
       reason: "the rope needs one anchored skip with an airborne underpass",
       fix: "place and anchor a ropeSkip action for this performer",
     });
+  // Bound after narrowing: the hoisted `sample` below reads it.
+  const segment: IAutoMovieMotionHumanSegment = anchored;
 
   const { body, entry } = segment.context;
   const yaw: number = entry.posture.yaw;
-  const forward: IAutoMovieVector3 = HumanFrame.forward(yaw);
-  const left: IAutoMovieVector3 = HumanFrame.forward(yaw + 90);
+  const forward: IAutoMovieVector3 = humanFrameForward(yaw);
+  const left: IAutoMovieVector3 = humanFrameForward(yaw + 90);
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-  const outlines = sides.map((side) => ({
-    side,
-    frames: HumanFoot.outline(body, side),
-  }));
-  const opened: ReturnType<typeof performance.bones> = performance.bones(
-    performer,
+  const outlines = sides.map((side) => {
+    const frames: readonly IAutoMovieHumanoidSurfaces.IFrame[] =
+      HumanFootOutline(body, side);
+    return { side, frames, sole: prepareSolePoints(frames) };
+  });
+  const bonesAt: ReturnType<typeof performance.bones> =
+    performance.bones(performer);
+  const opened: ReturnType<ReturnType<typeof performance.bones>> = bonesAt(
     segment.entryTime,
   );
-  const soles: IAutoMovieVector3[] = outlines.flatMap(({ frames }) =>
-    solePoints(frames, opened),
+  const soles: IAutoMovieVector3[] = outlines.flatMap(({ sole }) =>
+    sole(opened),
   );
   const floor: number = Math.min(
     ...sides.flatMap((side) =>
-      HumanFoot.sockets(body, opened, side).map((socket) => socket.point.y),
+      prepareHumanFootSockets(body, side)(opened).map(
+        (socket) => socket.point.y,
+      ),
     ),
   );
   const outlineDrop: number = Math.max(
@@ -111,8 +126,9 @@ export function prepareRopeSkip(
     1 / soles.length,
   );
   const orbit: number = body.measure.stature / 2;
-  const under: number = segment.start + pass * segment.plan.duration;
-  const finish: number = segment.start + segment.plan.duration;
+  const duration: number = segment.motion.end;
+  const under: number = segment.offset + pass;
+  const finish: number = segment.offset + duration;
   const handoff: number = segments.reduce(
     (next: number, part: IAutoMovieMotionHumanSegment): number =>
       part.entry > segment.entry && part.entryTime >= segment.entryTime
@@ -127,51 +143,54 @@ export function prepareRopeSkip(
   const depth: number =
     Math.max(
       ...soles.map((point) =>
-        Math.abs(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, footStation), forward)),
+        Math.abs(
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(point, footStation),
+            forward,
+          ),
+        ),
       ),
     ) + radius;
-  const sagitta: number = orbit - Math.sqrt(orbit ** 2 - depth ** 2);
-  const flight: number = (land - lift) * segment.plan.duration;
-  const g: number = AutoMovieEngineGravity.STANDARD;
-  const safeHalfWindow: number = Math.sqrt(
-    (flight / 2) ** 2 - (2 * (4 * radius + sagitta + outlineDrop)) / g,
-  );
-  if (!(depth < orbit && safeHalfWindow > 0))
+  // A span no wider than the soles' depth, or a hop too short to rise over
+  // its sagitta, leaves no window for the cable to pass.
+  if (depth >= orbit)
     refuse(subject, under, "the hop cannot clear the cable across the soles");
+  const gripOf: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanHand.prepareFrame>
+  > = {
+    left: HumanHand.prepareFrame(body, "left", "grip"),
+    right: HumanHand.prepareFrame(body, "right", "grip"),
+  };
+  const sagitta: number = orbit - Math.sqrt(orbit ** 2 - depth ** 2);
+  const flight: number = land - lift;
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  const windowSquared: number =
+    (flight / 2) ** 2 - (2 * (4 * radius + sagitta + outlineDrop)) / g;
+  if (windowSquared <= 0)
+    refuse(subject, under, "the hop cannot clear the cable across the soles");
+  const safeHalfWindow: number = Math.sqrt(windowSquared);
   const maximumHalfTurn: number =
     (Math.PI * safeHalfWindow) / Math.asin(depth / orbit);
-  const frontHalf: number = Math.min(under - segment.start, maximumHalfTurn);
+  const frontHalf: number = Math.min(under - segment.offset, maximumHalfTurn);
   const rearHalf: number = Math.min(finish - under, maximumHalfTurn);
   const halfHandle: number = handleLength / 2;
   const gripOffset: number = handleDiameter / 2 - REFERENCE_GRIP_RADIUS;
-  const frontWaits: boolean = frontHalf < under - segment.start;
+  const frontWaits: boolean = frontHalf < under - segment.offset;
   const rearWaits: boolean = rearHalf < finish - under;
 
-  const sample = (
-    seconds: number,
-  ): IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined => {
+  function sample(
+    t: number,
+  ): IAutoMovieMotionHumanRopeSkipPresentation.IFrame | undefined {
     if (
-      seconds + SEAM_SECONDS < segment.entryTime ||
-      seconds > segment.end ||
-      handoff <= seconds + SEAM_SECONDS
+      t + SEAM_SECONDS < segment.entryTime ||
+      t > segment.end ||
+      handoff <= t + SEAM_SECONDS
     )
       return undefined;
-    const bones: ReturnType<typeof performance.bones> = performance.bones(
-      performer,
-      seconds,
-    );
-    const leftGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
-      body,
-      bones,
-      "left",
-      "grip",
-    );
-    const rightGrip: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
-      body,
-      bones,
-      "right",
-      "grip",
-    );
+    const bones: ReturnType<ReturnType<typeof performance.bones>> = bonesAt(t);
+    const leftGrip: IAutoMovieMotionHumanHand.IFrame = gripOf.left(bones);
+    const rightGrip: IAutoMovieMotionHumanHand.IFrame = gripOf.right(bones);
     const leftHandle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       leftGrip.point,
       AutoMovieEngineVector3.scale(leftGrip.normal, gripOffset),
@@ -190,14 +209,24 @@ export function prepareRopeSkip(
     );
     const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(l, r);
     const span: number = AutoMovieEngineVector3.length(chord);
-    if (!(span > 0 && length > span && AutoMovieEngineVector3.dot(chord, left) > 0))
-      refuse(subject, seconds, "the cable cannot span the two handle tips");
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(chord, 1 / span);
-    const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(l, r, 0.5);
-    const before: boolean = seconds <= under;
+    if (
+      span <= 0 ||
+      length <= span ||
+      AutoMovieEngineVector3.dot(chord, left) <= 0
+    )
+      refuse(subject, t, "the cable cannot span the two handle tips");
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      chord,
+      1 / span,
+    );
+    const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      l,
+      r,
+    )(0.5);
+    const before: boolean = t < under;
     const u: number = Math.max(
       0,
-      1 - Math.abs(seconds - under) / (before ? frontHalf : rearHalf),
+      1 - Math.abs(t - under) / (before ? frontHalf : rearHalf),
     );
     // For a held overhead phase, match zero speed at u=0 and the linear
     // speed at u=1. The cubic u²(2-u) delays passage toward the soles.
@@ -209,24 +238,37 @@ export function prepareRopeSkip(
       { ...footStation, y: floor + 2 * radius + orbit * (1 + Math.cos(angle)) },
       AutoMovieEngineVector3.scale(forward, orbit * Math.sin(angle)),
     );
-    const fromMid: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(center, mid);
+    const fromMid: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      center,
+      mid,
+    );
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       fromMid,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(fromMid, axis)),
+      AutoMovieEngineVector3.scale(
+        axis,
+        AutoMovieEngineVector3.dot(fromMid, axis),
+      ),
     );
     const crossbar: IAutoMovieVector3 = AutoMovieEngineVector3.add(mid, offset);
 
     // L = w + sqrt((w - d)^2 + 4 r^2), where d joins the handle tips
     // and r is the perpendicular offset. The cable can bend at a tip.
     const width: number =
-      (length + span) / 2 - (2 * AutoMovieEngineVector3.dot(offset, offset)) / (length - span);
-    if (!(width > 0))
-      refuse(subject, seconds, "the cable is too short for the visible orbit");
-    const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, width / 2);
+      (length + span) / 2 -
+      (2 * AutoMovieEngineVector3.dot(offset, offset)) / (length - span);
+    if (width <= 0)
+      refuse(subject, t, "the cable is too short for the visible orbit");
+    const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      axis,
+      width / 2,
+    );
     const a: IAutoMovieVector3 = AutoMovieEngineVector3.add(crossbar, half);
-    const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(crossbar, half);
+    const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      crossbar,
+      half,
+    );
     if (Math.min(l.y, a.y, b.y, r.y) < floor + radius)
-      refuse(subject, seconds, "the cord would penetrate the floor");
+      refuse(subject, t, "the cord would penetrate the floor");
 
     // A projected sole box conservatively bounds every outline corner. Check
     // the height only on each cord segment's overlap with that footprint.
@@ -236,12 +278,14 @@ export function prepareRopeSkip(
       const bX: number = AutoMovieEngineVector3.dot(b, left);
       const aZ: number = AutoMovieEngineVector3.dot(a, forward);
       const bZ: number = AutoMovieEngineVector3.dot(b, forward);
-      for (const { side, frames } of outlines) {
-        const foot: IAutoMovieVector3[] = solePoints(frames, bones);
+      for (const { side, sole } of outlines) {
+        const foot: IAutoMovieVector3[] = sole(bones);
         const along: number[] = foot.map((point) =>
           AutoMovieEngineVector3.dot(point, forward),
         );
-        const across: number[] = foot.map((point) => AutoMovieEngineVector3.dot(point, left));
+        const across: number[] = foot.map((point) =>
+          AutoMovieEngineVector3.dot(point, left),
+        );
         const low: number = Math.min(...foot.map((point) => point.y));
         const minZ: number = Math.min(...along) - radius;
         const maxZ: number = Math.max(...along) + radius;
@@ -255,7 +299,7 @@ export function prepareRopeSkip(
         );
         const spanning: boolean = bX <= minX && aX >= maxX;
         if (
-          Math.abs(seconds - under) <= SEAM_SECONDS &&
+          Math.abs(t - under) <= SEAM_SECONDS &&
           (crossing === null ||
             !spanning ||
             bX + (aX - bX) * crossing[0] > maxX ||
@@ -263,13 +307,13 @@ export function prepareRopeSkip(
         )
           refuse(
             subject,
-            seconds,
+            t,
             `the central cord misses the ${side} underpass`,
           );
         if (clip(aZ, bZ, minZ, maxZ) !== null && !spanning)
           refuse(
             subject,
-            seconds,
+            t,
             `the central cord does not span the ${side} sole`,
           );
         for (let i: number = 1; i < path.length; i++) {
@@ -301,7 +345,7 @@ export function prepareRopeSkip(
           )
             refuse(
               subject,
-              seconds,
+              t,
               `the cord cannot pass below the ${side} sole`,
             );
         }
@@ -331,7 +375,7 @@ export function prepareRopeSkip(
         },
       },
     };
-  };
+  }
 
   // Validate the decisive sample even when the host's frame grid skips it.
   // A trimmed turn that never enters the underpass has no such obligation.
@@ -357,15 +401,22 @@ const DEFAULT_HANDLE_DIAMETER: number = (7 / 8) * 0.0254;
 /*
  * Project the sole's cited perimeter frames with the actual foot and toe bones.
  */
-function solePoints(
+function prepareSolePoints(
   outline: readonly IAutoMovieHumanoidSurfaces.IFrame[],
-  bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-): IAutoMovieVector3[] {
-  return outline.map(
-    (frame) =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(frame, bones.get(frame.bone)!)
-        .point,
+): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3[] {
+  const indices: number[] = outline.map(
+    (frame: IAutoMovieHumanoidSurfaces.IFrame): number =>
+      AutoMovieEngineBoneIndex[frame.bone],
   );
+  const places: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  >[] = outline.map((frame: IAutoMovieHumanoidSurfaces.IFrame) =>
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      frame,
+    ),
+  );
+  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] =>
+    places.map((place, k: number) => place(bones[indices[k]!]!).point);
 }
 
 /*
@@ -397,18 +448,23 @@ function handle(
     rotation:
       exit.x === 0 && exit.y === 0 && exit.z < 0
         ? { x: 1, y: 0, z: 0, w: 0 }
-        : AutoMovieEngineQuaternion.normalize({ x: -exit.y, y: exit.x, z: 0, w: 1 + exit.z }),
+        : AutoMovieEngineQuaternion.normalize({
+            x: -exit.y,
+            y: exit.x,
+            z: 0,
+            w: 1 + exit.z,
+          }),
   };
 }
 
 /*
  * Report an infeasible emitted cable or a missed underpass on the film clock.
  */
-function refuse(subject: string, seconds: number, reason: string): never {
+function refuse(subject: string, t: number, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({
     kind: "reach",
     axis: "rope",
-    value: { subject, seconds },
+    value: { subject, seconds: t },
     reason,
     fix: "fit the cable to the performer and give both soles clearance",
   });

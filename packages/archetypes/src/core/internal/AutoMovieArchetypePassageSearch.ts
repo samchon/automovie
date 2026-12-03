@@ -1,12 +1,17 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieCrowdAgent,
+  IAutoMovieProfilePoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "../AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "../AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypePassage } from "../AutoMovieArchetypePassage";
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
+import { offsetPlanarMiter } from "./offsetPlanarMiter";
 
 /*
  * Admission, footprint distances and interval search for passage conflicts.
@@ -110,7 +115,7 @@ export namespace AutoMovieArchetypePassageSearch {
     to: number,
     step: number,
   ): void {
-    if (!(to > from))
+    if (to <= from)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -118,9 +123,9 @@ export namespace AutoMovieArchetypePassageSearch {
         value: to,
         feasible: { kind: "range", minimum: from, maximum: null, unit: "s" },
         reason: `the window from ${from} s to ${to} s does not run forward`,
-        fix: "give finite seconds with the last after the first",
+        fix: "give seconds with the last after the first",
       });
-    if (!(step > 0))
+    if (step <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -141,39 +146,35 @@ export namespace AutoMovieArchetypePassageSearch {
     body: AutoMovieArchetypePassage.IObstacle,
     names: Set<string>,
   ): IHull {
-    const refuse: (field: string, value: unknown, reason: string) => never = (
-      field: string,
-      value: unknown,
-      reason: string,
-    ): never => {
+    function refuse(field: string, value: unknown, reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
         axis: `${axis}.${field}`,
         value,
         reason,
-        fix: "give each body a unique name, a finite margin and radius of at least 0 and at least one finite outline point",
+        fix: "give each body a unique name, a margin and radius of at least 0 and at least one outline point",
       });
-    };
+    }
     if (body.id.length === 0 || names.has(body.id))
       refuse("id", body.id, `the name "${body.id}" is empty or already taken`);
     names.add(body.id);
-    if (!(body.margin >= 0))
-      refuse("margin", body.margin, "a margin is finite and at least 0");
-    if (!(body.footprint.radius >= 0))
+    if (body.margin < 0)
+      refuse("margin", body.margin, "a margin is at least 0");
+    if (body.footprint.radius < 0)
       refuse(
         "footprint.radius",
         body.footprint.radius,
-        "a radius is finite and at least 0",
+        "a radius is at least 0",
       );
     if (body.footprint.outline.length === 0)
       refuse(
         "footprint.outline",
         body.footprint.outline,
-        "an outline has at least one finite point",
+        "an outline has at least one point",
       );
     return {
-      points: AutoMovieEngineMath.convexHull2D(
+      points: AutoMovieEngineMath.prepareConvexHull2D()(
         body.footprint.outline.map(
           (point: IAutoMovieVector3): IAutoMovieVector3 => ({
             x: point.x,
@@ -191,11 +192,11 @@ export namespace AutoMovieArchetypePassageSearch {
    * A hull carried by a plan's placement at a second, projected onto the floor.
    */
   export function place(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     points: readonly IAutoMovieVector3[],
     seconds: number,
   ): IAutoMovieVector3[] {
-    const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
+    const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
     const origin: IAutoMovieVector3 = state.placement.translation;
     return points.map((point: IAutoMovieVector3): IAutoMovieVector3 => {
       const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -267,8 +268,9 @@ export namespace AutoMovieArchetypePassageSearch {
     const slack: number[] = times.map(
       (_: number, k: number): number => pair.sampled(k) - pair.required,
     );
-    const below: (seconds: number) => boolean = (seconds: number): boolean =>
-      pair.at(seconds) - pair.required < 0;
+    function below(seconds: number): boolean {
+      return pair.at(seconds) - pair.required < 0;
+    }
     const found: AutoMovieArchetypePassage.IConflict[] = [];
     const last: number = times.length - 1;
     let k: number = 0;
@@ -314,7 +316,7 @@ export namespace AutoMovieArchetypePassageSearch {
         seconds: times[k]!,
         clearance: slack[k]! + pair.required,
       });
-      if (!(refined.clearance < pair.required)) {
+      if (refined.clearance >= pair.required) {
         ++k;
         continue;
       }
@@ -420,19 +422,17 @@ export namespace AutoMovieArchetypePassageSearch {
       const length: number = Math.hypot(b.x - a.x, b.z - a.z);
       const ux: number = length > 0 ? (b.x - a.x) / length : 1;
       const uz: number = length > 0 ? (b.z - a.z) / length : 0;
-      const corner: (
+      function corner(
         from: IAutoMovieVector3,
         along: number,
         across: number,
-      ) => IAutoMovieVector3 = (
-        from: IAutoMovieVector3,
-        along: number,
-        across: number,
-      ): IAutoMovieVector3 => ({
-        x: from.x + distance * (along * ux - across * uz),
-        y: 0,
-        z: from.z + distance * (along * uz + across * ux),
-      });
+      ): IAutoMovieVector3 {
+        return {
+          x: from.x + distance * (along * ux - across * uz),
+          y: 0,
+          z: from.z + distance * (along * uz + across * ux),
+        };
+      }
       return [
         corner(a, -1, -1),
         corner(b, 1, -1),
@@ -441,30 +441,24 @@ export namespace AutoMovieArchetypePassageSearch {
       ];
     }
     // Each edge's outward normal is its direction turned clockwise, the side away from a counter-clockwise interior.
-    const normal: (k: number) => IAutoMovieVector3 = (
-      k: number,
-    ): IAutoMovieVector3 => {
+    function normal(k: number): IAutoMovieProfilePoint {
       const from: IAutoMovieVector3 = hull[k]!;
       const to: IAutoMovieVector3 = hull[(k + 1) % hull.length]!;
       const length: number = Math.hypot(to.x - from.x, to.z - from.z);
       return {
         x: (to.z - from.z) / length,
-        y: 0,
-        z: -(to.x - from.x) / length,
+        y: -(to.x - from.x) / length,
       };
-    };
+    }
     return hull.map(
       (vertex: IAutoMovieVector3, k: number): IAutoMovieVector3 => {
-        const a: IAutoMovieVector3 = normal(
-          (k + hull.length - 1) % hull.length,
+        const corner: IAutoMovieProfilePoint = offsetPlanarMiter(
+          { x: vertex.x, y: vertex.z },
+          normal((k + hull.length - 1) % hull.length),
+          normal(k),
+          distance,
         );
-        const b: IAutoMovieVector3 = normal(k);
-        const scale: number = distance / (1 + a.x * b.x + a.z * b.z);
-        return {
-          x: vertex.x + (a.x + b.x) * scale,
-          y: 0,
-          z: vertex.z + (a.z + b.z) * scale,
-        };
+        return { x: corner.x, y: 0, z: corner.y };
       },
     );
   }

@@ -1,5 +1,5 @@
-import path from "node:path";
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import nodePath from "node:path";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
   AutoMovieHumanF1,
@@ -10,7 +10,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
  * How far the reference ear's outer face lies under the ear family's closed end: the depth a relief over that end would have to carry.
  *
  * The ear is lofted straight to the side and closes in a dome, so the helix, the antihelix and the concha, which face the side, are all under
- * that dome. From points of the dome, by station and phase, a ray is cast along the course toward the head, and the distance to the first
+ * that dome. From points of the dome, by station and phase, a ray is cast along the path toward the head, and the distance to the first
  * triangle of the reference head it meets is the depth there; a negative depth is skin outside the dome.
  *
  * Usage: `FamilyConicEar.ts [fromStationMm]`: prints the depths, one row per station from there to the tip and one column per 15 degrees.
@@ -20,7 +20,7 @@ namespace FamilyConicEar {
 
   /** Print the depth map. */
   export async function main(): Promise<void> {
-    const source: R.ISource = await R.load(path.resolve(process.cwd(), ".."));
+    const source: R.ISource = await R.load(nodePath.resolve(process.cwd(), ".."));
     const family = AutoMovieHumanF1.BODY.ear;
     const tip: number = family.tips![1]!.tip;
     const from: number = Number(process.argv[2] ?? family.knots[0]);
@@ -78,14 +78,16 @@ namespace FamilyConicEar {
     }
     process.stdout.write("triangles " + triangles.length + ", tip " + tip + "\nstation " + Array.from({ length: 24 }, (_: unknown, j: number): string => String(j * 15).padStart(5)).join("") + "\n");
     for (let s: number = from; s < tip - 0.05; s += s < family.tips![1]!.from ? 2 : 0.5) {
-      const cells: string[] = [];
-      for (let j: number = 0; j < 24; ++j) {
-        const p: V3 = AutoMovieEngineLoftChain.point(chain, s, (j * Math.PI) / 12) as V3;
+      const point: (phase: number) => V3 = AutoMovieEngineLoftPoint.sampler(chain, s);
+      const points: V3[] = Array.from(
+        { length: 24 },
+        (_: unknown, j: number): V3 => point((j * Math.PI) / 12),
+      );
+      const cells: string[] = points.map((p: V3): string => {
         const d: number | null = depth(p);
-        cells.push((d === null ? "." : d.toFixed(1)).padStart(5));
-      }
-      const q: V3 = AutoMovieEngineLoftChain.point(chain, s, 0) as V3;
-      process.stdout.write(s.toFixed(1).padStart(6) + "  " + cells.join("") + "   z " + q[2].toFixed(1) + "\n");
+        return (d === null ? "." : d.toFixed(1)).padStart(5);
+      });
+      process.stdout.write(s.toFixed(1).padStart(6) + "  " + cells.join("") + "   z " + points[0]![2].toFixed(1) + "\n");
     }
   }
 }

@@ -1,15 +1,19 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -17,6 +21,11 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanBaseball.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the baseball positions from quiet standing.
@@ -38,21 +47,32 @@ export function baseballCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
+  const kinds = [
+    "catcherCrouch",
+    "groundBall",
+    "battingStance",
+  ] as const satisfies readonly IAutoMovieMotionHumanBaseball.Kind[];
   for (const id of bodies) {
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    if (TEMPLATE === undefined) {
+      for (const kind of kinds)
+        out.push(
+          FamilyCaseKit.refused(
+            `baseball-${kind}${suffix}`,
+            "baseball has no prepared template",
+          ),
+        );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
     const m = body.measure;
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const kind of [
-      "catcherCrouch",
-      "groundBall",
-      "battingStance",
-    ] as IAutoMovieMotionHumanBaseball.Kind[]) {
+    for (const kind of kinds) {
       const name: string = `baseball-${kind}${suffix}`;
-      let performance: IAutoMovieMotionHumanPerformance;
+      let performance: IAutoMovieMotionHumanPerformance.IView;
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
@@ -64,10 +84,14 @@ export function baseballCases(
               body,
               at: { x: 0, y: 0, z: 0 },
               yaw: 0,
-              proficiency: { level: "trained" as const },
+              proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("baseball", { kind }).node,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "baseball",
+            template: TEMPLATE,
+            params: { kind },
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -76,10 +100,13 @@ export function baseballCases(
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
       const mid: number = (ready + relax) / 2;
-      const bones = performance.bones("a", mid);
-      const at = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-        bones.get(bone)!.worldPosition;
+      const bones = performance.bones("a")(mid);
+      function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+        return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      }
       const palm = { surface: "palm", shape: "flat" } as const;
+      const gloveAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+        prepareHumanTouchEffectorPoint(body, "left", palm);
       const off = everydayVerdicts.grounded(performance, "a", body);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -95,8 +122,7 @@ export function baseballCases(
       ];
       switch (kind) {
         case "catcherCrouch": {
-          const glove: IAutoMovieVector3 =
-            AutoMovieMotionHumanTouchEffector.point(body, bones, "left", palm);
+          const glove: IAutoMovieVector3 = gloveAt(bones);
           const ahead: number = glove.z - at("chest").z;
           verdicts.push({
             name: "glove half an arm ahead of the chest",
@@ -106,8 +132,7 @@ export function baseballCases(
           break;
         }
         case "groundBall": {
-          const glove: IAutoMovieVector3 =
-            AutoMovieMotionHumanTouchEffector.point(body, bones, "left", palm);
+          const glove: IAutoMovieVector3 = gloveAt(bones);
           // Above the floor and within 100 mm of it: a palm under the floor
           // is not near it.
           verdicts.push({
@@ -121,7 +146,12 @@ export function baseballCases(
           verdicts.push(
             everydayVerdicts.within(
               "fists apart on the handle",
-              AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(at("leftHand"), at("rightHand"))),
+              AutoMovieEngineVector3.length(
+                AutoMovieEngineVector3.subtract(
+                  at("leftHand"),
+                  at("rightHand"),
+                ),
+              ),
               m.hand,
               "mm",
             ),
@@ -143,7 +173,7 @@ export function baseballCases(
       }
       out.push({
         name,
-        times: TouchVerdicts.times(performance.duration, 0.1, [
+        times: TouchVerdicts.times(performance.end, 0.1, [
           [ready, "ready"],
           [relax, "relax"],
         ]),

@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieMotionHumanTouchEffectorAxis } from "./AutoMovieMotionHumanTouchEffectorAxis";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanTouchEffectorDirectionChoice } from "./IAutoMovieMotionHumanTouchEffectorDirectionChoice";
+import type { IAutoMovieMotionHumanTouchEffectorWeights } from "./IAutoMovieMotionHumanTouchEffectorWeights";
 
 /**
  * What touches in a touch: a hand surface, or the tip of a tool the hand holds,
@@ -39,7 +42,7 @@ export namespace IAutoMovieMotionHumanTouchEffector {
 
     /**
      * Extra flexion of the fingers over the shape, degrees, as the touch's kind
-     * curls them (`AutoMovieMotionHumanTouchForm.curled`); none when absent.
+     * curls them; none when absent.
      */
     curl?: number;
   }
@@ -53,26 +56,9 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    * and a right hand state the same direction.
    */
   export type Direction =
-    | IAutoMovieMotionHumanTouchEffector.Axis
-    | Partial<Record<"fingers" | "palm" | "thumb", number>>;
-
-  /**
-   * A hand axis at rest: the fingers' direction, the palm's facing, the
-   * thumb's, or the axis of a cylinder the fist holds (`grasp`), or their
-   * opposites. A held cylinder lies obliquely across the palm, from the heel on
-   * the little finger's side to the index finger's knuckle (Napier 1956), so
-   * its axis is the thumb's leaned toward the fingers.
-   */
-  export type Axis = (readonly [
-    "fingers",
-    "palm",
-    "thumb",
-    "grasp",
-    "-fingers",
-    "-palm",
-    "-thumb",
-    "-grasp",
-  ])[number];
+    | IAutoMovieMotionHumanTouchEffectorDirectionChoice
+    | AutoMovieMotionHumanTouchEffectorAxis
+    | IAutoMovieMotionHumanTouchEffectorWeights;
 
   /**
    * The effector's point relative to the wrist joint and its facing and along
@@ -80,12 +66,12 @@ export namespace IAutoMovieMotionHumanTouchEffector {
    * AutoMovieMotionHumanTouchEffector.local. The point, metres, and two unit
    * directions.
    */
-  export type ILocalResult = {
+  export interface ILocalResult {
     /** Effector point in its bone-local frame, metres. */
     point: IAutoMovieVector3;
     /** Effector surface normal in its bone-local frame. */
     normal: IAutoMovieVector3;
     /** Effector forward tangent in its bone-local frame. */
     forward: IAutoMovieVector3;
-  };
+  }
 }

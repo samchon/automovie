@@ -1,6 +1,9 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createStageGrenadeProp as createStageGrenadePropImplementation } from "./internal/createStageGrenadeProp";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import { StageTokenConstruction } from "./internal/StageTokenConstruction";
+import { ProjectileRecipe } from "./internal/ProjectileRecipe";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { stageTokenSphere } from "./internal/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
@@ -12,16 +15,35 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    *
    * @param params The scene id and this digital form's catalogue or sizing
    *   options.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeStageGrenadeProp.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeStageGrenadeProp.Affordance,
-  AutoMovieArchetypeStageGrenadeProp.Dimension
-> {
-    return createStageGrenadePropImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeStageGrenadeProp.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageGrenadeProp.Affordance,
+    AutoMovieArchetypeStageGrenadeProp.Dimension
+  > {
+    return StageTokenConstruction(
+      "grenade",
+      params,
+      seed,
+      (builder, d, model) => {
+        const top: number = d.length!;
+        builder.rod(
+          "fuze",
+          d.diameter! * ProjectileRecipe.FUZE,
+          AutoMovieEngineVector3.create(0, d.diameter!, 0),
+          AutoMovieEngineVector3.create(0, top, 0),
+          { color: "#3f4a3a" },
+        );
+        return stageTokenSphere(builder, d, "grenade", model);
+      },
+    );
   }
 
   /**
@@ -31,13 +53,15 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
   export type Dimension = "diameter" | "length" | "mass";
 
   /**
-   * The createProjectile contact set its shared construction types. This
-   * producer builds body.
+   * The projectiles' shared affordance ids, documented on
+   * `AutoMovieArchetypeProjectile.Affordance`. This producer builds only the
+   * `body`.
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
-  /** The model identity, dimensions. */
+  /** The model's scene id and overrides of the diameter, length and mass. */
   export type IParams = Pick<
     AutoMovieArchetypeProjectile.IParams,
     "id" | "diameter" | "length" | "mass"
-  >;}
+  >;
+}

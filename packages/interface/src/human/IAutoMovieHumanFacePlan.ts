@@ -1,20 +1,22 @@
 import type { AutoMovieHumanSexPair } from "./AutoMovieHumanSexPair";
 
-/**
- * Type contracts exchanged by AutoMovieHumanFacePlan; runtime evaluation
- * remains in Human.
- */
+/** Reference facial breadths and depths that plan a face. */
 export namespace IAutoMovieHumanFacePlan {
   /**
-   * 3D Facial Norms' means, women and men, mm: cranial base width, middle
-   * facial depth, maximum facial width.
+   * 3D Facial Norms means, women then men, in mm: cranial base width, middle
+   * facial depth and maximum facial width.
    */
-  export type Norms = AutoMovieHumanSexPair<{
-    /** Reference bitragion straight-line breadth, millimetres. */
+  export type Norms = AutoMovieHumanSexPair<INorm>;
+
+  /** One sex's facial norm means, millimetres. */
+  export interface INorm {
+    /** Bitragion straight-line breadth. */
     readonly tt: number;
-    /** Reference tragion-to-subnasale distance, millimetres. */
+
+    /** Tragion-to-subnasale distance. */
     readonly tsn: number;
-    /** Reference bizygomatic face breadth, millimetres. */
+
+    /** Bizygomatic face breadth. */
     readonly zy: number;
-  }>;
+  }
 }

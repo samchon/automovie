@@ -1,4 +1,7 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineEditorial,
+  AutoMovieEnginePlayback,
+} from "@automovie/engine";
 import type {
   IAutoMoviePlaybackLayer,
   IAutoMoviePlaybackSample,
@@ -93,15 +96,17 @@ function layered(
  *    exactly 1.
  * 7. Every layer's shot and time equal `playbackCursor`'s sample in a 50 Hz sweep,
  *    the live layer the sample's shot and the outgoing layer its blend.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the plain layer, fade quarter and midpoint, dissolve weights and agreement with the playback cursor.
+ * @evidence contracts/development/testing.md#behavioral-verification The test reads playbackLayersAt through the declared transitions, then compares layer names and times with independently traversed cursor samples at 50 Hz.
+ * @evidence contracts/development/testing.md#independent-expectations The authored one-second fade reaches black halfway and uses a single layer on each half. The dissolve's quarter has complementary 0.75 and 0.25 weights and its midpoint has two weights of 0.5. The cursor comparison separately checks placement across the full sweep.
  */
 export function test_engine_film_playback_layers(): void {
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineFilm.sequenceTimeline(
-    SEQUENCE,
-    SHOTS,
-  );
-  const at: (seconds: number) => IAutoMoviePlaybackLayer[] = (
-    seconds: number,
-  ): IAutoMoviePlaybackLayer[] => AutoMovieEngineFilm.playbackLayersAt(SEQUENCE, timeline, seconds);
+  const timeline: IAutoMoviePlaybackTimeline =
+    AutoMovieEngineEditorial.sequenceTimeline(SEQUENCE, SHOTS);
+  function at(seconds: number): IAutoMoviePlaybackLayer[] {
+    return AutoMovieEnginePlayback.playbackLayersAt(SEQUENCE, timeline, seconds);
+  }
 
   // 1. Direct.
   TestValidator.predicate(
@@ -155,10 +160,8 @@ export function test_engine_film_playback_layers(): void {
   );
 
   // 7. The layers sit on the cursor's samples.
-  const cursor: (seconds: number) => IAutoMoviePlaybackSample = AutoMovieEngineFilm.playbackCursor(
-    SEQUENCE,
-    timeline,
-  );
+  const cursor: (seconds: number) => IAutoMoviePlaybackSample =
+    AutoMovieEnginePlayback.playbackCursor(SEQUENCE, timeline);
   let agreed: boolean = true;
   for (let frame: number = 0; frame < 400; ++frame) {
     const seconds: number = frame / 50;

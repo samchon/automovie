@@ -10,11 +10,13 @@ const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
  * @param z World metres.
  * @returns The target.
  */
-const shop = (x: number, z: number): SceneBuild.PointTarget => ({
-  kind: "point",
-  frame: "world",
-  at: { x, y: 1.6, z },
-});
+function shop(x: number, z: number): SceneBuild.PointTarget {
+  return {
+    kind: "point",
+    frame: "world",
+    at: { x, y: 1.6, z },
+  };
+}
 
 /** The street scenes composed from the lexicon's gaits and pursuits of #3392. */
 export const SCENES_STREET: readonly IScene[] = [

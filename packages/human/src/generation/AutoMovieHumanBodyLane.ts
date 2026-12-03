@@ -167,8 +167,15 @@ export namespace AutoMovieHumanBodyLane {
           diagnostics,
         ),
       );
-    sources.push(...trunk.sources);
     diagnostics.push(...trunk.diagnostics);
+    sources.push(...trunk.sources);
+    for (const [name, raw] of input.preparedSources ?? []) {
+      const source: IAutoMovieHumanNamedSource | undefined =
+        trunk.sources.filter((entry) => entry.name === name).at(-1);
+      if (source === undefined || raw === source.result) continue;
+      sources.push({ name, result: raw });
+      diagnostics.push(...raw.diagnostics.slice(source.result.diagnostics.length));
+    }
     let root: IAutoMovieConstructionNode | null = trunk.trunk;
 
     // Both originals already own the same whole regular boundary and jets.

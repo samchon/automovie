@@ -58,23 +58,13 @@ export namespace IAutoMovieHumanHandAttachment {
      * Parent-derived positive base law, followed by the unchanged measured
      * shaft and joints.
      */
-    proximal: IAutoMovieHumanDigitWalk.ISiteLaw & {
-      /** Four effective source-quarter owners, in the child's engine chart. */
-      shoulders: Quarters;
-      /**
-       * Authored pullback jets only when all original physical/frame jets are
-       * available.
-       */
-      shoulderJets?: IAutoMovieViewPart.IQuarters<
-        IAutoMovieViewPart.IKnot["jet"]
-      >;
-    };
+    proximal: IProximalLaw;
     /** Original measured first-shaft law before the parent contact is attached. */
     measuredShaft: IAutoMovieHumanDigitWalk.ISiteLaw;
   }
 
   /** The parameterMap object of {@link IConnection}. */
-  export type IConnectionParameterMap = {
+  export interface IConnectionParameterMap {
     /** Parent's physical station at the attachment centre, millimetres. */
     parentStation: number;
     /**
@@ -91,10 +81,10 @@ export namespace IAutoMovieHumanHandAttachment {
     first: 0;
     /** Zero second derivative at the stationary native shoulder boundary. */
     second: 0;
-  };
+  }
 
   /** The childFrame object of {@link IConnection}. */
-  export type IConnectionChildFrame = {
+  export interface IConnectionChildFrame {
     /** Unit dorsal axis of the child's section chart in the registered frame. */
     u: AutoMovieVector3Tuple;
     /** Unit cross axis obtained from the dorsal axis and centre-line tangent. */
@@ -104,15 +94,15 @@ export namespace IAutoMovieHumanHandAttachment {
      * toward its distal joint.
      */
     tangent: AutoMovieVector3Tuple;
-  };
+  }
 
   /** The dorsalChord object of {@link IConnection}. */
-  export type IConnectionDorsalChord = {
+  export interface IConnectionDorsalChord {
     /** Parent-surface boundary intersected by the negative dorsal ray. */
     lower: IEdge;
     /** Parent-surface boundary intersected by the positive dorsal ray. */
     upper: IEdge;
-  };
+  }
 
   /** A qualified local original section and the point in its chart. */
   export interface ISection {
@@ -164,5 +154,19 @@ export namespace IAutoMovieHumanHandAttachment {
   export interface IAttached extends IAutoMovieHumanDigitWalk.IInput {
     /** Original parent, location, material map, fullness and jets. */
     attachment: IConnection;
+  }
+
+  /** A site law whose four shoulder quarters come from the parent. */
+  export interface IProximalLaw extends IAutoMovieHumanDigitWalk.ISiteLaw {
+    /** Four effective source-quarter owners, in the child's chart. */
+    shoulders: Quarters;
+
+    /**
+     * Pullback jets of the shoulders; present only when every physical and
+     * frame jet is available.
+     */
+    shoulderJets?: IAutoMovieViewPart.IQuarters<
+      IAutoMovieViewPart.IKnot["jet"]
+    >;
   }
 }

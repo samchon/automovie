@@ -4,12 +4,9 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { productionFrameBoundaryToGridTick } from "../../film/internal/productionFrameBoundaryToGridTick";
-import { resolveProductionFrameRate } from "../../film/internal/resolveProductionFrameRate";
-import { AutoMovieEngineRandom } from "../../random/index";
-
-
+import { AutoMovieEngineRandom } from "../../random";
 import { AUTOMOVIE_ROOM_TONE } from "../constants/AUTOMOVIE_ROOM_TONE";
+import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 
 /*
  * Generate every room-tone bed of a plan and add it, equally to both channels,
@@ -39,7 +36,7 @@ import { AUTOMOVIE_ROOM_TONE } from "../constants/AUTOMOVIE_ROOM_TONE";
  * nearest-tick rule.
  *
  * It refuses, naming the bed, an interval outside the film or not increasing,
- * beds that overlap, a non-finite level or tilt, a seed that is not a safe
+ * beds that overlap, a seed that is not a safe
  * integer and a repeated id.
  * Parameter pcm: Interleaved stereo mix, changed in place.
  * Parameter plan: The plan whose `roomTone` beds are mixed.
@@ -65,20 +62,21 @@ export function mixProductionRoomTone(
       (previous !== undefined && bed.startFrame < previous.endFrame)
     )
       throw new Error(
-        `Room tone "${bed.id}" must be a uniquely named, nonoverlapping interval of whole frames inside the ${plan.totalFrames}-frame film with a finite level and tilt and a safe-integer seed, but spans frames ${bed.startFrame} to ${bed.endFrame} at ${bed.levelDbfs} dBFS, ${bed.tiltDbPerOctave} dB per octave and seed ${bed.seed}.`,
+        `Room tone "${bed.id}" must be a uniquely named, nonoverlapping interval of whole frames inside the ${plan.totalFrames}-frame film with a level and tilt and a safe-integer seed, but spans frames ${bed.startFrame} to ${bed.endFrame} at ${bed.levelDbfs} dBFS, ${bed.tiltDbPerOctave} dB per octave and seed ${bed.seed}.`,
       );
     ids.add(bed.id);
   });
 
   const rate: number = plan.sampleRate;
   const frames: number = pcm.length / 2;
-  const tick: (frame: number) => number = (frame: number): number =>
-    productionFrameBoundaryToGridTick({
+  function tick(frame: number): number {
+    return AutoMovieEngineProduction.productionFrameBoundaryToGridTick({
       frame,
-      frameRate: resolveProductionFrameRate(plan),
+      frameRate: AutoMovieEngineProduction.resolveProductionFrameRate(plan),
       ticksPerSecond: rate,
       rounding: "nearest",
     });
+  }
   const crossfade: number = Math.max(
     1,
     Math.round(AUTOMOVIE_ROOM_TONE.crossfadeSeconds * rate),
@@ -178,10 +176,7 @@ interface IBand {
  * octave, `[f / √2, f √2)`, and moves each gain by its octave's departure from
  * the tilt, the mean departure removed because the level is set afterwards.
  */
-const createBank: (tilt: number, rate: number) => IBand[] = (
-  tilt: number,
-  rate: number,
-): IBand[] => {
+function createBank(tilt: number, rate: number): IBand[] {
   const bank: IBand[] = AUTOMOVIE_ROOM_TONE.bandsHz.map((hz: number): IBand => {
     const omega: number = (2 * Math.PI * hz) / rate;
     const alpha: number = Math.sin(omega) / (2 * Q);
@@ -210,7 +205,7 @@ const createBank: (tilt: number, rate: number) => IBand[] = (
     });
   }
   return bank;
-};
+}
 
 /*
  * Passes of the octave-energy fit: each pass corrects most of the leakage that
@@ -223,10 +218,7 @@ const FIT_PASSES: number = 8;
  * The bank's response energy over each band's octave, `[f / √2, f √2)`, on the
  * same midpoint grid bankPower uses, in the bank's order.
  */
-const octaveEnergies: (bank: readonly IBand[], rate: number) => number[] = (
-  bank: readonly IBand[],
-  rate: number,
-): number[] => {
+function octaveEnergies(bank: readonly IBand[], rate: number): number[] {
   const energies: number[] = bank.map((): number => 0);
   const points: number = 8192;
   for (let index: number = 0; index < points; ++index) {
@@ -241,15 +233,12 @@ const octaveEnergies: (bank: readonly IBand[], rate: number) => number[] = (
     energies[band]! += re * re + im * im;
   }
   return energies;
-};
+}
 
 /*
  * The bank's summed response at one angular frequency, as `[re, im]`.
  */
-const response: (bank: readonly IBand[], omega: number) => [number, number] = (
-  bank: readonly IBand[],
-  omega: number,
-): [number, number] => {
+function response(bank: readonly IBand[], omega: number): [number, number] {
   const c1: number = Math.cos(omega);
   const s1: number = Math.sin(omega);
   const c2: number = Math.cos(2 * omega);
@@ -270,7 +259,7 @@ const response: (bank: readonly IBand[], omega: number) => [number, number] = (
     im += band.gain * 2 * hr * hi;
   }
   return [re, im];
-};
+}
 
 /*
  * One-octave bandwidth of each section as its Q: 1 / (2 sinh(ln 2 / 2)).
@@ -280,10 +269,7 @@ const Q: number = 1 / (2 * Math.sinh(Math.LN2 / 2));
 /*
  * Run one sample through a band's two stages.
  */
-const filter: (band: IBand, x: number) => number = (
-  band: IBand,
-  x: number,
-): number => {
+function filter(band: IBand, x: number): number {
   const s: number[] = band.state;
   let input: number = x;
   for (let at: number = 0; at < 8; at += 4) {
@@ -299,16 +285,14 @@ const filter: (band: IBand, x: number) => number = (
     input = y;
   }
   return input;
-};
+}
 
 /*
  * The bank's power gain for white input: the mean over ω in (0, π) of |Σ g_k
  * H_k(e^jω)|², on a midpoint grid of 8192 frequencies, which equals the output
  * variance over the input variance.
  */
-const bankPower: (bank: readonly IBand[]) => number = (
-  bank: readonly IBand[],
-): number => {
+function bankPower(bank: readonly IBand[]): number {
   const points: number = 8192;
   let sum: number = 0;
   for (let index: number = 0; index < points; ++index) {
@@ -319,4 +303,4 @@ const bankPower: (bank: readonly IBand[]) => number = (
     sum += re * re + im * im;
   }
   return sum / points;
-};
+}

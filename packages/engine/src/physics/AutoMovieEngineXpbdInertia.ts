@@ -18,25 +18,24 @@ export namespace AutoMovieEngineXpbdInertia {
    *
    * @param orientation The body frame's world rotation.
    * @param inertiaRotation The principal frame's rotation in the body frame.
-   * @param v A world vector.
    * @param principal The diagonal map, on the vector in the principal frame.
-   * @returns The mapped vector, world frame.
+   * @returns The world-frame map for this pose.
    */
-  export function apply(
+  export function prepareApply(
     orientation: IAutoMovieQuaternion,
     inertiaRotation: IAutoMovieQuaternion,
-    v: IAutoMovieVector3,
     principal: (local: IAutoMovieVector3) => IAutoMovieVector3,
-  ): IAutoMovieVector3 {
+  ): (v: IAutoMovieVector3) => IAutoMovieVector3 {
     const r: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       orientation,
       inertiaRotation,
     );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(r),
-      v,
-    );
-    return AutoMovieEngineQuaternion.rotateVector(r, principal(local));
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(r);
+    return (v) =>
+      AutoMovieEngineQuaternion.rotateVector(
+        r,
+        principal(AutoMovieEngineQuaternion.rotateVector(inverse, v)),
+      );
   }
 
   /**

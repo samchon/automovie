@@ -1,7 +1,14 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineHingedArmSwivel, AutoMovieEngineMotionSampling, AutoMovieEngineSwingTwistRange, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineSwingTwistRange,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieJointRotationFrame,
@@ -11,13 +18,17 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanFreeCurveFit } from "./HumanFreeCurveFit";
-import { HumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
-import { HumanPosturePreparation } from "./HumanPosturePreparation";
-import { HumanPostureRaw } from "./HumanPostureRaw";
-import { prepareHumanKnotCourse } from "./prepareHumanKnotCourse";
-import { prepareHumanPoseResolution } from "./prepareHumanPoseResolution";
-import type { prepareHumanPostureProjection } from "./prepareHumanPostureProjection";
+import { prepareHumanFreeCurveFit } from "./HumanFreeCurveFit";
+import { prepareHumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
+import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
+import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
+import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
+import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKnot";
+import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /*
  * Prepare a free-leg curve: the legs' continuation knots solved once, in order,
@@ -30,10 +41,10 @@ import type { prepareHumanPostureProjection } from "./prepareHumanPostureProject
  * the original branch, swivel and rotation gates (`HumanFreeCurveFit`). The
  * legs' swivels at the knots are joined by the minimum-jerk path through them
  * in phase (Flash and Hogan 1985, J. Neurosci. 5(7):1688;
- * `prepareHumanKnotCourse` with the knots' phases as its fixed timing): the
+ * `prepareHumanKnotTrajectory` with the knots' phases as its fixed timing): the
  * curve's clock is the flight's ballistic one, so the knots are not retimed. A
  * read finds its knot interval by binary search, seeds the actual target's fit
- * with the course's swivel on the interval's branch, gates it against the knot
+ * with the trajectory's swivel on the interval's branch, gates it against the knot
  * nearer the origin, and falls back to the ordinary cold fit where the gates
  * fail or no knot reaches. No pose is replayed or interpolated and nothing is
  * stored on a read, so any phase in any order gives the same answer.
@@ -42,35 +53,34 @@ import type { prepareHumanPostureProjection } from "./prepareHumanPostureProject
  * direct-joint/free-world-leg goals only.
  * Parameter duration: The physical duration in seconds, used by the
  * velocity-continuation angular-resolution law.
- * Returns: The reader of a phase with an optional borrowed native FK source and
- * ROM projector; a foreign source keeps the ordinary cold fit.
+ * Returns: The reader of a phase with an optional borrowed FK source.
  */
 export function prepareHumanFreeCurve(
   body: IAutoMovieMotionHumanBody,
-  at: (share: number) => IAutoMovieMotionHumanPosture,
+  at: (ratio: number) => IAutoMovieMotionHumanPosture,
   duration: number,
-): prepareHumanFreeCurve.IReader {
+): IPrepareHumanFreeCurveReader {
+  // The resolution law falls as 1/duration: an unbounded flight reads 0, and
+  // a duration of zero or less takes the law's limit at zero, Infinity. Either
+  // leaves the knots unprepared, so every phase takes the ordinary cold fit.
   const tolerance: number =
-    duration > 0 && duration < Infinity
-      ? AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(1e-3, duration)
-      : NaN;
+    duration > 0
+      ? AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(
+          1e-3,
+          duration,
+        )
+      : Infinity;
   const radians: number = (AutoMovieEngineRomTolerance * Math.PI) / 180;
-  const legality: Map<
-    AutoMovieHumanoidBone,
-    (joint: IAutoMovieJointPose) => number
-  > = new Map();
+  const legality: (((joint: IAutoMovieJointPose) => number) | undefined)[] = [];
   for (const bone of body.skeleton.bones) {
-    const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-      bone.bone,
-      bone.constraint ?? null,
-    );
-    const frame: IAutoMovieJointRotationFrame | undefined = AutoMovieEngineSwingTwistRange.of(
-      bone.bone,
-      body.skeleton,
-    );
-    legality.set(
-      bone.bone,
-      AutoMovieEngineKinematics.prepareJointRomOvershoot(
+    const constraint: IAutoMovieJointConstraint | null =
+      AutoMovieEngineKinematics.getConstraint(
+        bone.bone,
+        bone.constraint ?? null,
+      );
+    const frame: IAutoMovieJointRotationFrame | undefined =
+      AutoMovieEngineSwingTwistRange.of(bone.bone, body.skeleton);
+    legality[AutoMovieEngineBoneIndex[bone.bone]] = AutoMovieEngineKinematics.prepareJointRomOvershoot(
         bone.bone,
         constraint,
         constraint === null ||
@@ -78,11 +88,14 @@ export function prepareHumanFreeCurve(
           constraint.swingTwist === null ||
           frame === undefined
           ? undefined
-          : AutoMovieEngineSwingTwistRange.prepare(bone.bone, frame, constraint),
-      ),
-    );
+          : AutoMovieEngineSwingTwistRange.prepare(
+              bone.bone,
+              frame,
+              constraint,
+            ),
+      );
   }
-  const { cold, observe, correct }: HumanFreeCurveFit.IFits = HumanFreeCurveFit(
+  const { cold, observe, correct }: IHumanFreeCurveFitFits = prepareHumanFreeCurveFit(
     { body, at, tolerance, radians, legality },
   );
   const prepared: IPrepared | undefined =
@@ -90,55 +103,33 @@ export function prepareHumanFreeCurve(
       ? prepareKnots(at, cold, observe, correct)
       : undefined;
 
-  return (
-    share: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): HumanPosturePreparation.IPrepared => {
+  if (prepared === undefined)
+    return (ratio: number): IHumanPosturePreparationPrepared => cold(ratio);
+  const { pivot, ratios }: IPrepared = prepared;
+  const start: number = ratios[0]!;
+  const end: number = ratios[ratios.length - 1]!;
+  const seed = prepareSeedAt(prepared);
+  return (ratio: number): IHumanPosturePreparationPrepared => {
     if (
-      prepared === undefined ||
-      !(share > 0 && share < 1) ||
-      share === prepared.pivot ||
-      share < prepared.shares[0]! ||
-      share > prepared.shares[prepared.shares.length - 1]!
+      ratio <= 0 ||
+      ratio >= 1 ||
+      ratio === pivot ||
+      ratio < start ||
+      ratio > end
     )
-      return cold(share, resolution, projection);
-    const corrected: HumanFreeCurveFit.ICorrection = correct(
-      share,
-      seedAt(prepared, share),
-      resolution,
-      projection,
+      return cold(ratio);
+    const corrected: IHumanFreeCurveFitCorrection = correct(
+      ratio,
+      seed(ratio),
     );
     return corrected.kind === "accepted"
       ? corrected.prepared
-      : cold(share, resolution, projection);
+      : cold(ratio);
   };
 }
 
 /*
- * The free-leg curve's reader.
- */
-export namespace prepareHumanFreeCurve {
-  /*
-   * Fit the authored goals at a normalized phase, with an optional same-read FK
-   * source and joint projection.
-   */
-  export interface IReader {
-    (
-      share: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): HumanPosturePreparation.IPrepared;
-  }
-}
-
-/*
- * A curve's numeric anchor (`HumanFreeCurveFit.IAnchor`).
- */
-type IAnchor = HumanFreeCurveFit.IAnchor;
-
-/*
- * A curve's prepared knots and the swivel course through them.
+ * A curve's prepared knots and the swivel trajectory through them.
  */
 interface IPrepared {
   /*
@@ -147,83 +138,76 @@ interface IPrepared {
   pivot: number;
 
   /*
-   * Each knot's phase, ascending, the origin among them.
+   * Each knot's ratio, ascending, the origin among them.
    */
-  shares: readonly number[];
+  ratios: readonly number[];
 
   /*
    * Each knot's anchor.
    */
-  anchors: readonly IAnchor[];
+  anchors: readonly IHumanFreeCurveFitAnchor[];
 
   /*
-   * The legs whose swivels are coursed, in the course's coordinate order.
+   * The legs whose swivels are traced, in the trajectory's coordinate order.
    */
   limbs: readonly AutoMovieHumanLimb[];
 
   /*
    * Each knot's unwrapped swivels less its own, degrees: the whole turns the
-   * course adds to each leg's swivel there.
+   * trajectory adds to each leg's swivel there.
    */
   turns: readonly (readonly number[])[];
 
   /*
-   * The minimum-jerk course of the unwrapped swivels in phase.
+   * The minimum-jerk trajectory of the unwrapped swivels in phase.
    */
-  course: prepareHumanKnotCourse.ICourse;
+  trajectory: IPrepareHumanKnotTrajectoryTrajectory;
 }
 
 /*
  * The origin and the knots toward each end, solved with the native FK source,
- * and the swivel course through them; none where no origin is observable.
+ * and the swivel trajectory through them; none where no origin is observable.
  */
 function prepareKnots(
-  at: (share: number) => IAutoMovieMotionHumanPosture,
-  cold: HumanFreeCurveFit.IFits["cold"],
-  observe: HumanFreeCurveFit.IFits["observe"],
-  correct: HumanFreeCurveFit.IFits["correct"],
+  at: (ratio: number) => IAutoMovieMotionHumanPosture,
+  cold: IHumanFreeCurveFitFits["cold"],
+  observe: IHumanFreeCurveFitFits["observe"],
+  correct: IHumanFreeCurveFitFits["correct"],
 ): IPrepared | undefined {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution();
   const initial: IAutoMovieMotionHumanPosture = at(0);
   if (
     initial.rotation !== undefined ||
-    !HumanPostureRaw.eligible(initial) ||
+    !humanPostureRawEligible(initial) ||
     Object.keys(initial.limbs).length === 0
   )
     return undefined;
   let pivot: number = 0;
-  let origin: IAnchor | undefined = observe(
-    cold(0, resolution, undefined, initial),
+  let origin: IHumanFreeCurveFitAnchor | undefined = observe(
+    cold(0, initial),
     initial,
-    resolution,
   );
   if (origin === undefined) {
     const raw: IAutoMovieMotionHumanPosture = at(0.5);
-    origin = observe(cold(0.5, resolution, undefined, raw), raw, resolution);
+    origin = observe(cold(0.5, raw), raw);
     pivot = 0.5;
   }
   if (origin === undefined) return undefined;
-  const chain: (to: number) => HumanFreeCurveIntervals.IKnot[] = (
-    to: number,
-  ): HumanFreeCurveIntervals.IKnot[] =>
-    HumanFreeCurveIntervals({
-      at,
-      correct,
-      from: pivot,
-      to,
+  const intervals = prepareHumanFreeCurveIntervals({ at, correct });
+  function chain(end: number): IHumanFreeCurveIntervalsKnot[] {
+    return intervals({
+      start: pivot,
+      end,
       origin: origin!,
-      resolution,
-      projection: undefined,
     });
-  const knots: HumanFreeCurveIntervals.IKnot[] = [
+  }
+  const knots: IHumanFreeCurveIntervalsKnot[] = [
     ...(pivot > 0 ? chain(0).reverse() : []),
-    { share: pivot, anchor: origin },
+    { ratio: pivot, anchor: origin },
     ...chain(1),
   ];
 
   // Every knot fits the origin's legs on the origin's branches (the gates
-  // require it), so each leg's swivel is one coordinate of the course,
+  // require it), so each leg's swivel is one coordinate of the trajectory,
   // unwrapped along the knots, each step its shortest turn.
   const limbs: AutoMovieHumanLimb[] = (
     Object.entries(origin.seeds) as [
@@ -243,34 +227,39 @@ function prepareKnots(
         IAutoMovieSwivelSeed | null | undefined,
       ]): AutoMovieHumanLimb => limb,
     );
-  const unwrapped: number[][] = [];
-  for (const knot of knots) {
-    const before: number[] | undefined = unwrapped.at(-1);
-    unwrapped.push(
-      limbs.map((limb: AutoMovieHumanLimb, c: number): number => {
-        const swivel: number = knot.anchor.seeds[limb]!.swivel;
-        if (before === undefined) return swivel;
-        const turn: number = swivel - before[c]!;
-        return before[c]! + turn - 360 * Math.round(turn / 360);
-      }),
-    );
-  }
+  const swivels: number[][] = knots.map((knot): number[] =>
+    limbs.map((limb): number => knot.anchor.seeds[limb]!.swivel),
+  );
+  const unwrapped: readonly number[][] = swivels.reduce(
+    (rows: readonly number[][], row: number[]): readonly number[][] => {
+      const before: number[] | undefined = rows.at(-1);
+      return [
+        ...rows,
+        row.map((swivel: number, c: number): number => {
+          if (before === undefined) return swivel;
+          const turn: number = swivel - before[c]!;
+          return before[c]! + turn - 360 * Math.round(turn / 360);
+        }),
+      ];
+    },
+    [],
+  );
   return {
     pivot,
-    shares: knots.map(
-      (knot: HumanFreeCurveIntervals.IKnot): number => knot.share,
+    ratios: knots.map(
+      (knot: IHumanFreeCurveIntervalsKnot): number => knot.ratio,
     ),
     anchors: knots.map(
-      (knot: HumanFreeCurveIntervals.IKnot): IAnchor => knot.anchor,
+      (knot: IHumanFreeCurveIntervalsKnot): IHumanFreeCurveFitAnchor =>
+        knot.anchor,
     ),
     limbs,
     turns: unwrapped.map((values: number[], k: number): number[] =>
       values.map(
-        (v: number, c: number): number =>
-          v - knots[k]!.anchor.seeds[limbs[c]!]!.swivel,
+        (v: number, c: number): number => v - swivels[k]![c]!,
       ),
     ),
-    course: prepareHumanKnotCourse(
+    trajectory: prepareHumanKnotTrajectory(
       unwrapped.map(
         (position: number[]): { position: number[]; dwell: number } => ({
           position,
@@ -280,7 +269,7 @@ function prepareKnots(
       {
         kind: "fixed",
         times: knots.map(
-          (knot: HumanFreeCurveIntervals.IKnot): number => knot.share,
+          (knot: IHumanFreeCurveIntervalsKnot): number => knot.ratio,
         ),
       },
     ),
@@ -289,29 +278,40 @@ function prepareKnots(
 
 /*
  * The prior a phase inside the knots is corrected from: the knot nearer the
- * origin of the phase's knot interval, its legs' swivels moved to the course's
+ * origin of the phase's knot interval, its legs' swivels moved to the trajectory's
  * at the phase, in that knot's own turn.
  */
-function seedAt(prepared: IPrepared, share: number): IAnchor {
-  const { shares, anchors, limbs, turns }: IPrepared = prepared;
-  let low: number = 0;
-  let high: number = shares.length - 1;
-  while (high - low > 1) {
-    const middle: number = (low + high) >> 1;
-    if (shares[middle]! <= share) low = middle;
-    else high = middle;
-  }
-  const k: number = share > prepared.pivot ? low : high;
-  const anchor: IAnchor = anchors[k]!;
-  const swivels: number[] = prepared.course.position(share);
-  const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
-    ...anchor.seeds,
-  };
-  limbs.forEach((limb: AutoMovieHumanLimb, c: number): void => {
-    seeds[limb] = {
-      ...anchor.seeds[limb]!,
-      swivel: swivels[c]! - turns[k]![c]!,
+function prepareSeedAt({
+  pivot,
+  ratios,
+  anchors,
+  limbs,
+  turns,
+  trajectory,
+}: IPrepared): (ratio: number) => IHumanFreeCurveFitAnchor {
+  const find = AutoMovieEngineKeyframeSearch.prepareSegment(
+    ratios.length,
+    (index: number): number => ratios[index]!,
+    "next",
+  );
+  const knots = anchors.map((anchor: IHumanFreeCurveFitAnchor, k: number) => ({
+    anchor,
+    legs: limbs.map((limb: AutoMovieHumanLimb, c: number) => ({
+      limb,
+      seed: anchor.seeds[limb]!,
+      turn: turns[k]![c]!,
+    })),
+  }));
+  return (ratio: number): IHumanFreeCurveFitAnchor => {
+    const low: number = find(ratio);
+    const { anchor, legs } = knots[ratio > pivot ? low : low + 1]!;
+    const swivels: number[] = trajectory.position(ratio);
+    const seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {
+      ...anchor.seeds,
     };
-  });
-  return { seeds, rotations: anchor.rotations };
+    legs.forEach(({ limb, seed, turn }, c: number): void => {
+      seeds[limb] = { ...seed, swivel: swivels[c]! - turn };
+    });
+    return { seeds, rotations: anchor.rotations };
+  };
 }

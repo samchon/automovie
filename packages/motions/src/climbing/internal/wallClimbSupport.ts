@@ -24,25 +24,24 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function wallClimbSupport(
   route: IAutoMovieMotionHumanWallClimb,
 ): IAutoMovieMotionHumanSupport.IParams {
-  const holds: Partial<
-    Record<
-      IAutoMovieMotionHumanClimbLadder.Limb,
-      IAutoMovieMotionHumanWallClimb.Hold
-    >
-  > = { ...route.start };
-  const stance = (
+  type Hold = IAutoMovieMotionHumanWallClimb.IHold;
+  // The holds by place in `LIMBS`.
+  function stance(
+    holds: readonly (Hold | undefined)[],
     move?: IAutoMovieMotionHumanWallClimb.IMove,
-  ): IAutoMovieMotionHumanSupport.IStance => {
+  ): IAutoMovieMotionHumanSupport.IStance {
     const contacts: IAutoMovieMotionHumanSupport.IContact[] = [];
-    const occupied: Map<string, IAutoMovieMotionHumanClimbLadder.Limb> =
-      new Map();
-    for (const limb of LIMBS) {
-      const target: IAutoMovieMotionHumanWallClimb.Hold | undefined =
-        holds[limb];
+    for (const [place, limb] of LIMBS.entries()) {
+      const target: Hold | undefined = holds[place];
       if (target === undefined) continue;
-      const id: string = holdIdentity(target);
       const other: IAutoMovieMotionHumanClimbLadder.Limb | undefined =
-        occupied.get(id);
+        LIMBS.slice(0, place).find(
+          (
+            _: IAutoMovieMotionHumanClimbLadder.Limb,
+            earlier: number,
+          ): boolean =>
+            holds[earlier] !== undefined && sameHold(holds[earlier]!, target),
+        );
       if (other !== undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -51,29 +50,29 @@ export function wallClimbSupport(
           reason: `${limb} and ${other} cannot occupy the same wall hold`,
           fix: "release the occupied hold before assigning it to another limb",
         });
-      occupied.set(id, limb);
       contacts.push({
         part: limb,
-        kind: limb.endsWith("Hand") ? "grip" : "bear",
+        kind: place < 2 ? "grip" : "bear",
         target,
       });
     }
     return {
       contacts,
-      ...(move?.seconds === undefined ? {} : { seconds: move.seconds }),
+      ...(move?.duration === undefined ? {} : { duration: move.duration }),
       ...(move?.event === undefined ? {} : { event: move.event }),
       ...(move?.turn === undefined ? {} : { turn: move.turn }),
     };
-  };
-  const stances: IAutoMovieMotionHumanSupport.IStance[] = [stance()];
+  }
+  let holds: (Hold | undefined)[] = LIMBS.map(
+    (limb: IAutoMovieMotionHumanClimbLadder.Limb): Hold | undefined =>
+      route.start[limb],
+  );
+  const stances: IAutoMovieMotionHumanSupport.IStance[] = [stance(holds)];
   for (const move of route.moves) {
+    // The authored limb is resolved to its place once, here.
+    const place: number = LIMBS.indexOf(move.limb);
     if (move.to === null) {
-      if (
-        LIMBS.some(
-          (limb: IAutoMovieMotionHumanClimbLadder.Limb): boolean =>
-            holds[limb] === undefined,
-        )
-      )
+      if (holds.some((held: Hold | undefined): boolean => held === undefined))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "moves",
@@ -82,9 +81,16 @@ export function wallClimbSupport(
           reason: "a wall-climb release must leave three contacts",
           fix: "acquire a hold with the free limb before releasing another",
         });
-      delete holds[move.limb];
-    } else holds[move.limb] = move.to;
-    stances.push(stance(move));
+      holds = holds.map((held: Hold | undefined, i: number) =>
+        i === place ? undefined : held,
+      );
+    } else {
+      const taken: Hold = move.to;
+      holds = holds.map((held: Hold | undefined, i: number) =>
+        i === place ? taken : held,
+      );
+    }
+    stances.push(stance(holds, move));
   }
   return { stances };
 }
@@ -100,12 +106,23 @@ const LIMBS: readonly IAutoMovieMotionHumanClimbLadder.Limb[] = [
 ];
 
 /*
- * Equality of one authored hold location before a scene resolves its frame.
- * Parameter target: The named prop point or explicit point in its authored frame.
- * Returns: The identity used to detect simultaneous claims to one location.
+ * Whether two authored hold locations are one, before a scene resolves its
+ * frame: the same named prop point, or the same explicit point in its frame.
+ * Parameter a: One location.
+ * Parameter b: The other.
+ * Returns: Whether two limbs would claim one location.
  */
-function holdIdentity(target: IAutoMovieMotionHumanWallClimb.Hold): string {
-  return target.kind === "prop"
-    ? JSON.stringify(["prop", target.subject, target.point])
-    : JSON.stringify([target.frame, target.at.x, target.at.y, target.at.z]);
+function sameHold(
+  a: IAutoMovieMotionHumanWallClimb.IHold,
+  b: IAutoMovieMotionHumanWallClimb.IHold,
+): boolean {
+  if (a.kind === "prop")
+    return b.kind === "prop" && a.subject === b.subject && a.point === b.point;
+  return (
+    b.kind !== "prop" &&
+    a.frame === b.frame &&
+    a.at.x === b.at.x &&
+    a.at.y === b.at.y &&
+    a.at.z === b.at.z
+  );
 }

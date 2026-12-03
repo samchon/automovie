@@ -4,7 +4,6 @@ import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "./IAutoMoviePoseResolution";
 import type { IAutoMovieRestFrame } from "./IAutoMovieRestFrame";
 import type { IAutoMovieSkeletonPoseResolution } from "./IAutoMovieSkeletonPoseResolution";
 import type { IAutoMovieSkeletonTopology } from "./IAutoMovieSkeletonTopology";
@@ -51,6 +50,19 @@ export namespace IAutoMovieFitDigitToTarget {
     normal?: IAutoMovieVector3;
 
     /**
+     * Whether the target names a face rather than a point: with `normal`, the
+     * effector is brought onto the plane through `target` square to `normal`
+     * and its normal turned onto `normal`, together the first task, while its
+     * place within the plane is drawn toward `target` only as the second task,
+     * after the plane and the normal. A finger has about three effective
+     * freedoms, and a pad pressed on a face needs exactly three conditions,
+     * where an exact point and a normal ask five. `residual` is then the
+     * effector's distance from the plane. Ignored without `normal`; the point
+     * is the first task when absent.
+     */
+    plane?: boolean;
+
+    /**
      * Dimensionless distal/middle flexion ratio for the second and third listed
      * bones, a secondary task after point placement. Omission or fewer than
      * three bones disables it; the caller supplies a finite value.
@@ -73,12 +85,6 @@ export namespace IAutoMovieFitDigitToTarget {
     topology?: IAutoMovieSkeletonTopology;
 
     /**
-     * Exact FK workspace borrowed only for this synchronous fit, or a local one
-     * when absent. It never enters the result.
-     */
-    prepared?: IAutoMoviePoseResolution;
-
-    /**
      * Explicit immutable snapshot of this exact skeleton, axes and clinical
      * frames. Borrowed only while those dependencies remain unchanged; without
      * it, raw FK retains live admission.
@@ -97,7 +103,7 @@ export namespace IAutoMovieFitDigitToTarget {
   }
 
   /** The effector object of {@link IInput}. */
-  export type IInputEffector = {
+  export interface IInputEffector {
     /**
      * Resolvable bone carrying the tip or pad; normally the last listed digit
      * bone.
@@ -113,7 +119,7 @@ export namespace IAutoMovieFitDigitToTarget {
      * space without normalization.
      */
     normal: IAutoMovieVector3;
-  };
+  }
 
   /**
    * Fresh fitted joint records and world measurements; input pose is not
@@ -131,8 +137,8 @@ export namespace IAutoMovieFitDigitToTarget {
     normal: IAutoMovieVector3;
 
     /**
-     * The distance from the effector to the target, metres; zero within
-     * rounding when the target is reached.
+     * The distance from the effector to the target, metres, or from the
+     * target's plane with `plane`; zero within rounding when it is reached.
      */
     residual: number;
   }

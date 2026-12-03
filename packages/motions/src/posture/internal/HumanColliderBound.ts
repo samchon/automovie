@@ -32,10 +32,7 @@ export function HumanColliderBound(
   throw new Error("Unknown physical shape kind");
 }
 
-/*
- * The record of `IHumanColliderBoundResult`'s site.
- */
-type IHumanColliderBoundResult = {
+interface IHumanColliderBoundResult {
   /*
    * Shape-local sphere centre, metres; borrowed for a hull and otherwise fresh.
    */
@@ -44,4 +41,4 @@ type IHumanColliderBoundResult = {
    * Containing radius, metres.
    */
   radius: number;
-};
+}

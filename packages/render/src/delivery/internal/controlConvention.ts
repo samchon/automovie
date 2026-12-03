@@ -20,7 +20,7 @@ import { AutoMovieRenderEdgeWidth } from "../../scene/AutoMovieRenderEdgeWidth";
 export function controlConvention(
   pass: Exclude<AutoMovieGuidePass, "beauty">,
   semanticMask: IAutoMovieSemanticMask | null,
-): IAutoMovieControlRecord.Convention {
+): IAutoMovieControlRecord.IConvention {
   switch (pass) {
     case "depth":
       return {

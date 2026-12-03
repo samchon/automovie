@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineXpbdBody,
+  AutoMovieEnginePhysicalRootTracking,
   AutoMovieEnginePhysicalStanceAllocation,
   AutoMovieEnginePhysicalStanceBalance,
   AutoMovieEnginePhysicalStanceHip,
-  AutoMovieEnginePhysicalRootTracking,
+  AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -44,10 +45,14 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    swinging hip's torque, the hip's whole (Yin, Loken and van de Panne 2007,
  *    Section 3.2): on one sole the offset is served on the centre of pressure
  *    within the sole's room and through the pivot beyond it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains capture-first pressure allocation, remaining trunk and convergence capacity, and bounded hip torque in stance.
+ * @evidence contracts/development/testing.md#behavioral-verification Allocates for authored capture points across the inset edge, varied trunk offsets and hip capacities, and a single support.
+ * @evidence contracts/development/testing.md#independent-expectations Closed-form pressure law and support edge give p = 0.38 and u = 0.33 for ξ = 0.29. Two hips retain 140 N·m after contact load, limiting offset to 140/600 m.
  */
 export function test_engine_physics_physical_stance_allocation(): void {
   const failures: string[] = [];
-  const near = (name: string, actual: number, expected: number): void => {
+  function near(name: string, actual: number, expected: number): void {
     if (
       !(
         Math.abs(actual - expected) <=
@@ -55,7 +60,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       )
     )
       failures.push(`${name}: ${actual} against ${expected}`);
-  };
+  }
   const k: number = AutoMovieEnginePhysicalStanceBalance.GAIN;
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -71,18 +76,22 @@ export function test_engine_physics_physical_stance_allocation(): void {
   // 1b. The allocation along one axis: a wide strip whose shrunken extent is
   // [-0.10, 0.38] and whose support reaches 0.40 forward, the reference at
   // the origin.
-  const strip = (back: number, front: number): IAutoMovieVector3[] => [
-    { x: -0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: front },
-    { x: -0.5, y: 0, z: front },
-  ];
-  const allocate = (
+  function strip(back: number, front: number): IAutoMovieVector3[] {
+    return [
+      { x: -0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: front },
+      { x: -0.5, y: 0, z: front },
+    ];
+  }
+  function allocate(
     xi: number,
     delta: number,
     hip?: number,
-  ): ReturnType<typeof AutoMovieEnginePhysicalStanceAllocation.allocate> =>
-    AutoMovieEnginePhysicalStanceAllocation.allocate({
+  ): ReturnType<
+    ReturnType<typeof AutoMovieEnginePhysicalStanceAllocation.prepareAllocate>
+  > {
+    return AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
       capture: { x: 0, y: 0, z: xi },
       reference: origin,
       command: { x: 0, y: 0, z: xi * (1 + k) },
@@ -91,6 +100,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       support: strip(-0.12, 0.4),
       ...(hip !== undefined ? { hip: (): number => hip } : {}),
     });
+  }
   const cases: [string, ReturnType<typeof allocate>, number, number][] = [
     // The trunk is served and the braking trimmed.
     ["trunk served", allocate(0.29, 0.05), 0.38, 0.33],
@@ -157,7 +167,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
       failures.push(`a trunk asking ${delta} m pulls the pivot inside xi`);
   // With the reference at the shrunken edge, u_law = 0.385 + k 0.005 lies
   // inside the support and the trunk's 0.03 is trimmed to the 0.011 left.
-  const trimmed = AutoMovieEnginePhysicalStanceAllocation.allocate({
+  const trimmed = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
     capture: { x: 0, y: 0, z: 0.385 },
     reference: { x: 0, y: 0, z: 0.38 },
     command: { x: 0, y: 0, z: 0.385 + k * 0.005 },
@@ -182,34 +192,45 @@ export function test_engine_physics_physical_stance_allocation(): void {
   // 30 = 70 N m of the 100 about x (tau = J^T f; Herzog et al. 2016, Section
   // 2.1). A trunk asking 0.5 m of pivot offset under 600 N gets 140 / 600 m.
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const body = (
+  function body(
     position: IAutoMovieVector3,
-  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> => ({
-    translation: (): IAutoMovieVector3 => position,
-    rotation: (): IAutoMovieQuaternion => identity,
-  });
-  const axis = (name: "x" | "z"): IAutoMoviePhysicalJointAxis => ({
-    axis: name,
-    minimum: -Math.PI,
-    maximum: Math.PI,
-    stiffness: 0,
-    damping: 0,
-    maximumTorque: 100,
-    reverseTorque: 100,
-    channel: name === "x" ? "flexion" : "abduction",
-  });
-  const hipJoint = (
+  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> {
+    return {
+      translation: (): IAutoMovieVector3 => position,
+      rotation: (): IAutoMovieQuaternion => identity,
+    };
+  }
+  function axis(name: "x" | "z"): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum: -Math.PI,
+      maximum: Math.PI,
+      stiffness: 0,
+      damping: 0,
+      maximumTorque: 100,
+      reverseTorque: 100,
+      channel: name === "x" ? "flexion" : "abduction",
+    };
+  }
+  function hipJoint(
     child: string,
     at: IAutoMovieVector3,
-  ): IAutoMoviePhysicalJoint => ({
-    id: child,
-    parent: "trunk",
-    child,
-    parentFrame: { position: at, rotation: identity },
-    childFrame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
-    axes: [axis("x"), axis("z")],
-  });
-  const quad: Pick<IAutoMoviePhysicalProfile, "joints"> = {
+  ): IAutoMoviePhysicalJoint {
+    return {
+      id: child,
+      parent: "trunk",
+      child,
+      parentFrame: { position: at, rotation: identity },
+      childFrame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      axes: [axis("x"), axis("z")],
+    };
+  }
+  const piece = PhysicalFixtures.sphere().segments[0]!;
+  const quad: Pick<IAutoMoviePhysicalProfile, "joints" | "segments"> = {
+    segments: ["trunk", "frontLeft", "backRight"].map((bone) => ({
+      ...piece,
+      bone,
+    })),
     joints: [
       hipJoint("frontLeft", { x: 0.35, y: 0, z: 0.3 }),
       hipJoint("backRight", { x: -0.35, y: 0, z: -0.3 }),
@@ -219,8 +240,8 @@ export function test_engine_physics_physical_stance_allocation(): void {
     string,
     Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
   > = new Map([["trunk", body({ x: 0, y: 0.5, z: 0 })]]);
-  const diagonal = (force: number) =>
-    (["frontLeft", "backRight"] as const).map((bone) => ({
+  function diagonal(force: number) {
+    return (["frontLeft", "backRight"] as const).map((bone) => ({
       limb: {
         bone,
         chain: [bone],
@@ -236,22 +257,27 @@ export function test_engine_physics_physical_stance_allocation(): void {
       },
       force,
     }));
+  }
   const pitch: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const raw: number = AutoMovieEnginePhysicalStanceHip.hipRoom({
+  const hipRoom = AutoMovieEnginePhysicalStanceHip.prepareHipRoom({
     profile: quad,
-    segments: trunk,
-    stance: diagonal(0),
-    axis: pitch,
+    stance: diagonal(0).map(({ limb }) => limb),
   });
-  const room: number = AutoMovieEnginePhysicalStanceHip.hipRoom({
-    profile: quad,
-    segments: trunk,
-    stance: diagonal(300),
-    axis: pitch,
-  });
+  function readRoom(force: number): number {
+    return hipRoom({
+      segments: [trunk.get("trunk")!],
+      stance: diagonal(force).map(({ point, force }, limb) => ({
+        limb,
+        point,
+        force,
+      })),
+    })(pitch);
+  }
+  const raw = readRoom(0);
+  const room = readRoom(300);
   near("unloaded hips' room", raw, 200);
   near("loaded hips' room", room, 140);
-  const weighed = AutoMovieEnginePhysicalStanceAllocation.allocate({
+  const weighed = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
     capture: { x: 0, y: 0, z: 0.1 },
     reference: origin,
     command: { x: 0, y: 0, z: 0.1 * (1 + k) },
@@ -275,21 +301,24 @@ export function test_engine_physics_physical_stance_allocation(): void {
   // centre of pressure's offset from the pivot, (M_z, -M_x) / F_y, kept on the
   // sole.
   const hip: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
-  const sole = (back: number, front: number, side: number) => [
-    { x: -side, y: 0, z: back },
-    { x: side, y: 0, z: back },
-    { x: side, y: 0, z: front },
-    { x: -side, y: 0, z: front },
-  ];
+  function sole(back: number, front: number, side: number) {
+    return [
+      { x: -side, y: 0, z: back },
+      { x: side, y: 0, z: back },
+      { x: side, y: 0, z: front },
+      { x: -side, y: 0, z: front },
+    ];
+  }
   const lift: number = 700;
-  const single = (trunk: IAutoMovieVector3) => {
-    const moment: IAutoMovieVector3 = AutoMovieEnginePhysicalRootTracking.moment({
-      trunk,
-      swings: [hip],
-    });
+  function single(trunk: IAutoMovieVector3) {
+    const moment: IAutoMovieVector3 =
+      AutoMovieEnginePhysicalRootTracking.moment({
+        trunk,
+        swings: [hip],
+      });
     return {
       moment,
-      allocated: AutoMovieEnginePhysicalStanceAllocation.allocate({
+      allocated: AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()({
         capture: { x: 0, y: 0, z: 0.05 },
         reference: { x: 0, y: 0, z: 0.05 },
         command: { x: 0, y: 0, z: 0.05 },
@@ -298,7 +327,7 @@ export function test_engine_physics_physical_stance_allocation(): void {
         support: sole(-0.05, 0.2, 0.05),
       }),
     };
-  };
+  }
   const held = single({ x: -7, y: 2, z: 14 });
   near("single moment x", held.moment.x, -7 + 3);
   near("single moment z", held.moment.z, 14);

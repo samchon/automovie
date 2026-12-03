@@ -1,4 +1,12 @@
-import { AutoMovieEnginePhysicalJointChart, AutoMovieEngineXpbdBody, AutoMovieEngineXpbdJoint, AutoMovieEngineXpbdWorld, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysicalJointChart,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+  AutoMovieEngineXpbdBody,
+  AutoMovieEngineXpbdJoint,
+  AutoMovieEngineXpbdWorld,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
@@ -24,6 +32,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    tenth at every reading.
  * 2. Every joint's anchor gap stays under a micron and no larger at the finer
  *    substep.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains substep convergence for a driven arm and light finger with the actual shoulder chart.
+ * @evidence contracts/development/testing.md#behavioral-verification Reconfigures and steps the arm and three phalanges at 32 and 64 substeps per frame, observing eight matched times.
+ * @evidence contracts/development/testing.md#independent-expectations Phalange speed readings agree within a tenth across resolutions. Every anchor gap stays below a micron and the finer solve does not increase it.
  */
 export function test_engine_physics_xpbd_light_chain(): void {
   const coarse: IReading = frame(32);
@@ -71,21 +83,23 @@ interface ILink {
 
 /** Step the chain one 1/120 s frame at a number of substeps. */
 function frame(substeps: number): IReading {
-  const axis = (
+  function axis(
     name: IAutoMoviePhysicalJointAxis["axis"],
     minimum: number,
     maximum: number,
     stiffness: number,
     damping: number,
-  ): IAutoMoviePhysicalJointAxis => ({
-    axis: name,
-    minimum,
-    maximum,
-    stiffness,
-    damping,
-    maximumTorque: stiffness,
-    channel: name,
-  });
+  ): IAutoMoviePhysicalJointAxis {
+    return {
+      axis: name,
+      minimum,
+      maximum,
+      stiffness,
+      damping,
+      maximumTorque: stiffness,
+      channel: name,
+    };
+  }
   const links: ILink[] = [
     {
       name: "upper",
@@ -171,15 +185,17 @@ function frame(substeps: number): IReading {
     { position: { x: 0, y: 0, z: 0 }, rotation: identity };
   let reach: number = 0;
   for (const link of links) {
-    const relative: IAutoMovieQuaternion = AutoMovieEnginePhysicalJointChart.compose(
-      link.order,
-      link.turn,
-    );
+    const relative: IAutoMovieQuaternion =
+      AutoMovieEnginePhysicalJointChart.prepareCompose(link.order)(link.turn);
     const pose: {
       position: IAutoMovieVector3;
       rotation: IAutoMovieQuaternion;
     } = {
-      position: AutoMovieEnginePhysics.physicalSupportPoint(parent, { x: reach, y: 0, z: 0 }),
+      position: AutoMovieEnginePhysics.preparePhysicalSupportPoint({
+        x: reach,
+        y: 0,
+        z: 0,
+      })(parent),
       rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, relative),
     };
     const body: AutoMovieEngineXpbdBody = world.createBody(true, pose);
@@ -207,18 +223,19 @@ function frame(substeps: number): IReading {
     parent = pose;
     reach = link.length;
   }
+  const step = world.prepareStep();
+  const configure = joints.map(({ joint }) =>
+    AutoMovieEnginePhysics.prepareConfigurePhysicalJointMotor({ world, joint }),
+  );
   const reading: IReading = { spin: [], gap: [] };
   for (let substep: number = 1; substep <= substeps; substep++) {
-    joints.forEach(({ joint, native, target }, index: number): void => {
+    joints.forEach(({ native, target }, index: number): void => {
       const above: AutoMovieEngineXpbdBody = bodies[index]!;
       const below: AutoMovieEngineXpbdBody = bodies[index + 1]!;
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         above.rotation(),
       );
-      AutoMovieEnginePhysics.configurePhysicalJointMotor({
-        world,
-        native,
-        joint,
+      const configured = configure[index]!({
         current: AutoMovieEngineQuaternion.multiply(inverse, below.rotation()),
         target,
         velocity: AutoMovieEngineQuaternion.rotateVector(
@@ -228,8 +245,10 @@ function frame(substeps: number): IReading {
         targetVelocity: { x: 0, y: 0, z: 0 },
         strength: 1,
       });
+      for (const [axis, motor] of configured.motors.entries())
+        native.motors[axis] = motor;
     });
-    world.step();
+    step();
     if (substep % (substeps / 8) !== 0) continue;
     reading.spin.push(
       Math.max(
@@ -245,20 +264,18 @@ function frame(substeps: number): IReading {
         ...joints.map(({ joint }, index: number): number =>
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                {
-                  position: bodies[index]!.translation(),
-                  rotation: bodies[index]!.rotation(),
-                },
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(
                 joint.parentFrame.position,
-              ),
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                {
-                  position: bodies[index + 1]!.translation(),
-                  rotation: bodies[index + 1]!.rotation(),
-                },
+              )({
+                position: bodies[index]!.translation(),
+                rotation: bodies[index]!.rotation(),
+              }),
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(
                 joint.childFrame.position,
-              ),
+              )({
+                position: bodies[index + 1]!.translation(),
+                rotation: bodies[index + 1]!.rotation(),
+              }),
             ),
           ),
         ),

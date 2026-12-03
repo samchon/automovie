@@ -31,7 +31,7 @@ export namespace IAutoMovieHumanHandBones {
 
     /**
      * Public palm-length crease locus on the middle proximal phalanx's
-     * measuring course.
+     * measuring path.
      */
     crease: AutoMovieVector3Tuple;
   }

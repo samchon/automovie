@@ -20,20 +20,20 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
       q: IAutoMovieQuaternion | null,
     ) => IAutoMovieIntegrateMotionTrajectory.IRate;
 
-    /** The vector state at `t0`. */
+    /** The vector state at `start`. */
     x0: readonly number[];
 
     /**
-     * The orientation at `t0`, a unit quaternion; absent for a state without
+     * The orientation at `start`, a unit quaternion; absent for a state without
      * one.
      */
     q0?: IAutoMovieQuaternion;
 
     /** The first second. */
-    t0: number;
+    start: number;
 
-    /** The last second, after `t0`. */
-    t1: number;
+    /** The last second, after `start`. */
+    end: number;
 
     /**
      * The step, seconds, positive; `STEP` when absent. Under a `tolerance`, the
@@ -61,7 +61,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * numeric records must not be mutated or retained for mutation.
      */
     rotationDefect?: (
-      seconds: number,
+      t: number,
       q: IAutoMovieQuaternion,
       w: IAutoMovieVector3,
     ) => number;
@@ -81,6 +81,32 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * whole operation. Ignored in fixed-step mode.
      */
     partition?: IAutoMovieMotionTrajectoryPartition.IPartition;
+
+    /**
+     * Optional events that end the trajectory where they occur, such as a
+     * sliding prop coming to rest or a body touching down. Each is a
+     * function `g(t, x)` of the state whose sign change marks the event; the
+     * first event reached ends the trajectory at its second, read on the
+     * steps' Hermite output between knots (SciPy `solve_ivp`'s events;
+     * Hairer, Nørsett and Wanner II.6). Fixed-step vector states only: an
+     * orientation block or a tolerance ignores them.
+     */
+    events?: readonly IEvent[];
+  }
+
+  /** An event that ends an integration where its function crosses zero. */
+  export interface IEvent {
+    /**
+     * The event's function of the second and the vector state, continuous in
+     * both.
+     */
+    g: (t: number, x: readonly number[]) => number;
+
+    /**
+     * Which crossings count: from negative to positive (`rising`), positive
+     * to negative (`falling`) or either; either when absent.
+     */
+    direction?: "rising" | "falling" | "either";
   }
 
   /**
@@ -133,10 +159,10 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
   /** An integrated trajectory. */
   export interface ITrajectory {
     /** The first second. */
-    t0: number;
+    start: number;
 
     /** The last second. */
-    t1: number;
+    end: number;
 
     /** The step; under a tolerance, the first step tried. */
     h: number;
@@ -145,7 +171,7 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
     knots: number;
 
     /**
-     * The knots' times, seconds, from `t0` to `t1`: a fixed grid, or the
+     * The knots' times, seconds, from `start` to `end`: a fixed grid, or the
      * accepted steps' ends under a tolerance.
      */
     times: readonly number[];
@@ -154,24 +180,30 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
      * Read adjacent actual fixed-step Hermite data; absent for adaptive
      * continuous extensions.
      *
-     * @param time Finite query second; outside the interval selects the nearest
+     * @param t Finite query second; outside the interval selects the nearest
      *   end interval.
      * @returns Fresh copies of actual states and derivatives with their
      *   adjacent knot times.
      */
-    interval?: (time: number) => IAutoMovieMotionTrajectoryInterval;
+    interval?: (t: number) => IAutoMovieMotionTrajectoryInterval;
 
     /**
-     * The state at a time, held at the ends outside `[t0, t1]`. Each call owns
+     * The state at a time, held at the ends outside `[start, end]`. Each call owns
      * its mutable vector and quaternion, including repeated reads.
      */
-    at: (time: number) => IAutoMovieIntegrateMotionTrajectory.IState;
+    at: (t: number) => IAutoMovieIntegrateMotionTrajectory.IState;
 
     /**
      * Optional orientation-only projection of the same solved curve. Each read
      * returns a fresh quaternion or null, without evaluating or copying the
      * vector block.
      */
-    orientation?: (time: number) => IAutoMovieQuaternion | null;
+    orientation?: (t: number) => IAutoMovieQuaternion | null;
+
+    /**
+     * The event that ended the trajectory at `end`, by its index in the
+     * props' `events`; absent when it ran to the asked end.
+     */
+    stopped?: number;
   }
 }

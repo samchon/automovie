@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootPrior,
   IAutoMovieHumanFootWebLine,
 } from "@automovie/interface";
 
@@ -28,16 +27,16 @@ export namespace AutoMovieHumanFootWebLine {
     input: IAutoMovieHumanFootWebLine.IInput,
   ): IAutoMovieHumanFootWebLine.IWebLine {
     const frame: IAutoMovieHumanFootFrame.IFrame = input.frame;
-    const prior: IAutoMovieHumanFootPrior.IPrior =
-      AutoMovieHumanFootPrior.PRIOR;
+    const across: (a: number) => number =
+      AutoMovieHumanFootCrestForefoot.prepareAcross();
 
     // Each cleft in the foot's own plan (along, across), mm, moved back by
     // half the forefoot's own height at the cleft: the web's margin radius.
-    const points: [number, number][] = prior.clefts.map(
+    const points: [number, number][] = AutoMovieHumanFootPrior.PRIOR.clefts.map(
       (c: readonly [number, number]): [number, number] => [
-        (c[1] - prior.ankle[1]) * frame.B,
-        (c[0] - prior.ankle[0]) * frame.L -
-          0.5 * height(input.depth(c[0]), c[0], c[1]) * frame.L,
+        (c[1] - AutoMovieHumanFootPrior.PRIOR.ankle[1]) * frame.B,
+        (c[0] - AutoMovieHumanFootPrior.PRIOR.ankle[0]) * frame.L -
+          0.5 * height(input.depth(c[0]), across(c[0]), c[1]) * frame.L,
       ],
     );
 
@@ -58,16 +57,13 @@ export namespace AutoMovieHumanFootWebLine {
     const slope: number = sxy / sxx;
 
     // The yaw axis stands PIVOT breadths beyond the lateral border, on that line.
-    const c: number = Math.cos(prior.yaw);
-    const s: number = Math.sin(prior.yaw);
+    const c: number = Math.cos(AutoMovieHumanFootPrior.PRIOR.yaw);
+    const s: number = Math.sin(AutoMovieHumanFootPrior.PRIOR.yaw);
     function plan(along: number, across: number): AutoMovieVector3Tuple {
-      return [
-      along * c - across * s,
-      0,
-      along * s + across * c,
-    ];
+      return [along * c - across * s, 0, along * s + across * c];
     }
-    const reach: number = (1 - prior.ankle[1] + PIVOT) * frame.B;
+    const reach: number =
+      (1 - AutoMovieHumanFootPrior.PRIOR.ankle[1] + PIVOT) * frame.B;
     const o: AutoMovieVector3Tuple = plan(my + slope * (reach - mx), reach);
     const yaw: number = Math.atan(-slope);
     const square: number = yaw * reach;
@@ -94,11 +90,10 @@ export namespace AutoMovieHumanFootWebLine {
  * `y = y_l + (y_c - y_l) sqrt(1 - x^2)`, `x = (u - u_c) / (1 - u_c)`; a cleft
  * on the crest's medial side reads the crest's own height.
  * Parameter crest: The crest's height at the cleft's place along the foot, foot lengths.
- * Parameter a: The cleft's place along the foot, foot lengths.
+ * Parameter uc: The crest's across place at the cleft, in foot breadths.
  * Parameter u: The cleft's across place, foot breadths.
  */
-function height(crest: number, a: number, u: number): number {
-  const uc: number = AutoMovieHumanFootCrestForefoot.across(a);
+function height(crest: number, uc: number, u: number): number {
   const yl: number = AutoMovieHumanFootLateralForefoot.ringHeight();
   const x: number = Math.min(1, Math.max(0, (u - uc) / (1 - uc)));
 

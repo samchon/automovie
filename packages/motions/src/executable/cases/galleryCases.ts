@@ -53,22 +53,23 @@ export function galleryCases(): IMotionCaptureCase[] {
     },
     { label: "T rest (no joints)", joints: {} },
   ];
-  const at = (index: number): IAutoMoviePose =>
-    index === poses.length - 1
+  function at(index: number): IAutoMoviePose {
+    return index === poses.length - 1
       ? { skeleton: body.skeleton.id, root: null, joints: [] }
       : galleryCaseZero(body, poses[index]!.joints);
+  }
   const hand = joint(body, at(1), "leftHand");
   const knee = joint(body, at(5), "rightLowerLeg");
   const gallery: IMotionCaptureCase = {
     name: "gallery",
     times: poses.map(
       (p: IGalleryCasesGalleryP, i: number): IMotionCaptureCase.ITime => ({
-        seconds: i,
+        time: i,
         label: p.label,
       }),
     ),
     performers: [
-      { id: "a", body, pose: (s: number): IAutoMoviePose => at(Math.round(s)) },
+      { id: "a", body, pose: (t: number): IAutoMoviePose => at(Math.round(t)) },
     ],
     verdicts: [
       {
@@ -85,7 +86,7 @@ export function galleryCases(): IMotionCaptureCase[] {
   };
   const bodies: IMotionCaptureCase = {
     name: "bodies",
-    times: [{ seconds: 0, label: "neutral" }],
+    times: [{ time: 0, label: "neutral" }],
     performers: (["f-small", "m-average", "m-tall"] as const).map(
       (id: string, i: number): IMotionCaptureCase.IPerformer => {
         const b: IAutoMovieHumanCanonicalBody.IBody =

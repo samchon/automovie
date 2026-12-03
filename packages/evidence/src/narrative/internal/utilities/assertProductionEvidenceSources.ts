@@ -1,8 +1,8 @@
 import { assertProductionContractLayout } from "../../../internal/assertProductionContractLayout";
 import { resolveSkillsDirectory } from "../../../internal/resolveSkillsDirectory";
-import type { AuthoredLayer } from "../../AuthoredLayer";
-import type { IProductionConfigProps } from "../../IProductionConfigProps";
 import { AUTHORED_LAYERS } from "../AUTHORED_LAYERS";
+import type { AuthoredLayer } from "../AuthoredLayer";
+import type { IProductionConfigProps } from "../IProductionConfigProps";
 import { constructionStage } from "../constructionStage";
 import { productionLayers } from "../productionLayers";
 

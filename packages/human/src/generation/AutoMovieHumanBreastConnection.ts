@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanGlutealParent,
   IAutoMovieHumanMassSource,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
 } from "@automovie/interface";
 
 import { AutoMovieHumanGlutealParent } from "./AutoMovieHumanGlutealParent";
@@ -149,6 +150,6 @@ interface IFootprintContact {
 /*
  * A refused breast connection with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

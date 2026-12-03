@@ -1,21 +1,23 @@
-import type { AutoMovieArchetype } from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { createLimber } from "./cart/createLimber";
+import { buildCartConstruction } from "./internal/buildCartConstruction";
+import { buildCartLimber } from "./internal/buildCartLimber";
 
 /** Canonical producer and authoring contract for Limber. */
 export namespace AutoMovieArchetypeLimber {
   /**
    * Two-wheeled towing limber.
    *
-   * The forward draw contact leads along +Z from the axle. The rear coupling and
-   * placed chest move with its frame.
+   * The forward draw contact leads along +Z from the axle. The rear coupling
+   * and placed chest move with its frame.
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
   export function create(
     params: AutoMovieArchetypeLimber.IParams = {},
@@ -24,7 +26,7 @@ export namespace AutoMovieArchetypeLimber {
     AutoMovieArchetypeLimber.Affordance,
     AutoMovieArchetypeLimber.Dimension
   > {
-    return createLimber(params, seed);
+    return buildCartConstruction("limber", params, seed, buildCartLimber);
   }
 
   /**
@@ -39,12 +41,16 @@ export namespace AutoMovieArchetypeLimber {
     | "wheelDiameter";
 
   /**
-   * The createCart contact set its shared construction types. This producer
-   * builds chest, coupling, leftSpin, pintle, rightSpin, seat.
+   * The carts' shared affordance ids, documented on
+   * `AutoMovieArchetypeCart.Affordance`. This producer builds `coupling`,
+   * `chest`, `seat`, `pintle`, `leftSpin` and `rightSpin`.
    */
   export type Affordance = AutoMovieArchetypeCart.Affordance;
 
-  /** The model identity, dimensions. */
+  /**
+   * The model's scene id and overrides of the wheel diameter, track, length,
+   * pole length and mass.
+   */
   export type IParams = Pick<
     AutoMovieArchetypeCart.IParams,
     "id" | "wheelDiameter" | "track" | "length" | "poleLength" | "mass"

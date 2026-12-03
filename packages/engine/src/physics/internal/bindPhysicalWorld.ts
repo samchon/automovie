@@ -12,15 +12,16 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "../IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysicalHullFaces } from "../AutoMovieEnginePhysicalHullFaces";
-import { physicalHullFacesErode } from "./physicalHullFacesErode";
-import { physicalShapeHull } from "./physicalShapeHull";
-import { samplePhysicalTarget } from "./samplePhysicalTarget";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "../IAutoMovieEnginePhysicalBinding";
+import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
+import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * Create the world's bodies, colliders and joints for every admitted body, or
@@ -34,8 +35,8 @@ export function bindPhysicalWorld(
   world: AutoMovieEngineXpbdWorld,
   input: IAutoMoviePhysicalSimulationInput.IInput,
   restored: boolean,
-): Bound {
-  const bound: Bound = {
+): IAutoMovieEnginePhysicalBinding {
+  const bound: IAutoMovieEnginePhysicalBinding = {
     profiles: Object.fromEntries(
       input.bodies.map(
         (
@@ -43,63 +44,68 @@ export function bindPhysicalWorld(
         ): [string, IAutoMoviePhysicalProfile] => [body.id, body.profile],
       ),
     ),
-    bodies: new Map(),
-    joints: new Map(),
-    colliders: new Map(),
-    surfaces: new Map(),
-    released: new Set(),
-    contactReleased: new Set(),
-    dynamic: new Map(),
-    handoffs: new Map(),
+    ids: input.bodies.map(
+      (body: IAutoMoviePhysicalSimulationInput.IBody): string => body.id,
+    ),
+    bones: input.bodies.map(
+      (body: IAutoMoviePhysicalSimulationInput.IBody): string[] =>
+        body.profile.segments.map(
+          (segment: IAutoMoviePhysicalSegment): string => segment.bone,
+        ),
+    ),
+    segments: [],
+    joints: [],
+    colliders: [],
+    owners: [],
+    surfaces: [],
+    released: input.bodies.map((): boolean => false),
+    contactReleased: input.bodies.map((): boolean => false),
+    contactReleaseOrder: [],
+    settled: input.bodies.map((): undefined => undefined),
+    still: input.bodies.map((): number => 0),
+    dynamic: [],
+    handoffs: input.bodies.map((): undefined => undefined),
     ownership: [],
     supportWrenches: [],
-    spans: new Map(),
-
-    planned: new Map(),
-    supportPlanned: new Map(),
-    contactTargets: new Map(),
-    authoredTargets: new Map(),
-    segments: new Map(),
-    gravityOrder: new Map(),
-    order: new Map(),
-    jointByChild: new Map(),
-    descendants: new Map(),
-    posture: new Map(),
-    supportCoordinates: new Map(),
+    spans: input.bodies.map((): undefined => undefined),
+    planned: input.bodies.map((): undefined => undefined),
+    supportPlanned: input.bodies.map((): undefined => undefined),
+    contactTargets: input.bodies.map((): undefined => undefined),
+    links: [],
+    carriers: [],
+    gravityOrder: [],
+    order: [],
+    descendants: [],
+    posture: [],
+    supportCoordinates: [],
   };
-  const bodies: AutoMovieEngineXpbdBody[] = [];
-  const colliders: AutoMovieEngineXpbdCollider[] = [];
-  const joints: AutoMovieEngineXpbdJoint[] = [];
-  if (restored) {
-    bodies.push(...world.bodies);
-    colliders.push(...world.colliders);
-    joints.push(...world.joints);
-  }
+  const { bodies, colliders, joints } = world;
+  const bonePlaces = bound.bones.map(
+    (bones) => new Map(bones.map((bone, index) => [bone, index] as const)),
+  );
+  const childrenByBody: number[][][] = [];
   let bi: number = 0;
   let ci: number = 0;
   let ji: number = 0;
-  for (const body of input.bodies) {
-    const local: Map<string, AutoMovieEngineXpbdBody> = new Map();
-    const dynamic: Set<string> = new Set();
-    bound.segments.set(body.id, local);
-    bound.dynamic.set(body.id, dynamic);
-    const parents: Map<string, IAutoMoviePhysicalJoint> = new Map(
-      body.profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): [string, IAutoMoviePhysicalJoint] => [
-          joint.child,
-          joint,
-        ],
-      ),
+  for (const [at, body] of input.bodies.entries()) {
+    const local: AutoMovieEngineXpbdBody[] = [];
+    const dynamic: string[] = [];
+    bound.segments.push(local);
+    bound.dynamic.push(dynamic);
+    const factor: number =
+      body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
+
+    const first: IAutoMoviePhysicalSimulationInput.ITarget = body.targets[0]!;
+    const selectedBones: Set<string> | undefined =
+      first.dynamicSegments === undefined ? undefined : new Set(first.dynamicSegments);
+    const materials = new Map(
+      body.profile.materials.map((material) => [material.id, material] as const),
     );
-    bound.jointByChild.set(body.id, parents);
     for (const segment of body.profile.segments) {
-      const target: IAutoMovieRigidTransform =
-        body.targets[0]!.segments[segment.bone]!;
-      const factor: number =
-        body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
+      const target: IAutoMovieRigidTransform = first.segments[segment.bone]!;
       const selected: boolean =
         body.mode.kind !== "kinematic" &&
-        (body.targets[0]!.dynamicSegments?.includes(segment.bone) ?? true);
+        (selectedBones?.has(segment.bone) ?? true);
       const rigid: AutoMovieEngineXpbdBody = restored
         ? bodies[bi++]!
         : world.createBody(selected, target, factor);
@@ -110,51 +116,50 @@ export function bindPhysicalWorld(
           segment.inertia,
           segment.inertiaRotation,
         );
-      if (rigid.isDynamic()) dynamic.add(segment.bone);
+      if (rigid.isDynamic()) dynamic.push(segment.bone);
       if (!restored) {
         bound.ownership.push({
           body: body.id,
           bone: segment.bone,
-          seconds: 0,
+          time: 0,
           kind: selected ? "dynamic" : "authored",
         });
-        if (!selected || body.targets[0]!.dynamicSegments !== undefined) {
+        if (!selected || selectedBones !== undefined) {
           const sampled: IAutoMovieSamplePhysicalTarget.IResult =
-            samplePhysicalTarget(
+            preparePhysicalTargetSampler(
               target,
               body.targets[1]!.segments[segment.bone]!,
-              0,
               input.rate,
-            );
+            )(0);
 
           rigid.setLinvel(
             AutoMovieEngineVector3.add(
               sampled.velocity,
               AutoMovieEngineVector3.cross(
                 sampled.angularVelocity,
-                AutoMovieEngineQuaternion.rotateVector(target.rotation, segment.centerOfMass),
+                AutoMovieEngineQuaternion.rotateVector(
+                  target.rotation,
+                  segment.centerOfMass,
+                ),
               ),
             ),
           );
           rigid.setAngvel(sampled.angularVelocity);
         }
       }
-      bound.bodies.set(`${body.id}/${segment.bone}`, rigid);
-      local.set(segment.bone, rigid);
+      local.push(rigid);
       // Simulation-only colliders collide with the segment's own shapes.
       for (const shape of [
         ...segment.shapes,
         ...(segment.contactShapes ?? []),
       ]) {
         const material: IAutoMoviePhysicalMaterial =
-          body.profile.materials.find(
-            (candidate: (typeof body.profile.materials)[number]): boolean =>
-              candidate.id === shape.material,
-          )!;
+          materials.get(shape.material)!;
         // A hull shape carries its hull from here on, built once.
-        const solid: IAutoMoviePhysicalShape =
-          shape.kind === "hull" && shape.hull === undefined
-            ? { ...shape, hull: AutoMovieEnginePhysicalHullFaces.build(shape.points) }
+        const solid: IAutoMoviePhysicalShape = restored
+          ? colliders[ci]!.shape
+          : shape.kind === "hull" && shape.hull === undefined
+            ? { ...shape, hull: AutoMovieEnginePhysics.physicalShapeHull(shape) }
             : shape;
         const collider: AutoMovieEngineXpbdCollider = restored
           ? colliders[ci++]!
@@ -165,13 +170,14 @@ export function bindPhysicalWorld(
               material.restitution,
               material.compliance > 0,
             );
-        bound.colliders.set(collider.handle, {
+        bound.colliders[collider.handle] = {
           body: body.id,
           bone: segment.bone,
           shape: shape.id,
           material: shape.material,
-        });
-        bound.surfaces.set(collider.handle, {
+        };
+        bound.owners[collider.handle] = bound.segments.length - 1;
+        bound.surfaces[collider.handle] = {
           body: body.id,
           compliance:
             material.compliance *
@@ -179,160 +185,107 @@ export function bindPhysicalWorld(
           damping: material.damping,
           friction: material.friction,
           gain: body.mode.kind === "exaggerated" ? body.mode.impulse : 1,
-        });
+        };
         if (material.compliance > 0) {
-          const depth: number = material.maximumCompression!;
-          let coreShape: IAutoMoviePhysicalShape;
-          if (shape.kind === "box")
-            coreShape = {
-              ...shape,
-              halfExtents: {
-                x: shape.halfExtents.x - depth,
-                y: shape.halfExtents.y - depth,
-                z: shape.halfExtents.z - depth,
-              },
-            };
-          else if (shape.kind === "sphere" || shape.kind === "capsule")
-            coreShape = { ...shape, radius: shape.radius - depth };
-          else if (shape.kind === "hull") {
-            const eroded: IAutoMovieVector3[] = physicalHullFacesErode(
-              physicalShapeHull(shape),
-              depth,
-            );
-            coreShape = {
-              ...shape,
-              points: eroded,
-              hull: AutoMovieEnginePhysicalHullFaces.build(eroded),
-            };
-          } else {
-            shape satisfies never;
-            throw new Error("Unknown physical shape kind");
-          }
           const inner: AutoMovieEngineXpbdCollider = restored
             ? colliders[ci++]!
             : world.createCollider(
                 rigid,
-                coreShape,
+                rigidCore(solid, material.maximumCompression!),
                 material.friction,
                 material.restitution,
                 false,
               );
-          bound.colliders.set(inner.handle, {
+          bound.owners[inner.handle] = bound.segments.length - 1;
+          bound.colliders[inner.handle] = {
             body: body.id,
             bone: segment.bone,
             shape: shape.id,
             material: shape.material,
-          });
+          };
         }
       }
     }
-    for (const joint of body.profile.joints)
-      bound.joints.set(
-        `${body.id}/${joint.id}`,
+    const bones = bound.bones[at]!;
+    const places = bonePlaces[at]!;
+    const links: IAutoMovieEnginePhysicalBinding.ILink[] =
+      body.profile.joints.map((joint: IAutoMoviePhysicalJoint) => ({
+        parent: places.get(joint.parent)!,
+        child: places.get(joint.child)!,
+      }));
+    const carriers: number[] = bones.map((): number => -1);
+    const children: number[][] = bones.map((): number[] => []);
+    for (const [index, { parent, child }] of links.entries()) {
+      carriers[child] = index;
+      children[parent]!.push(child);
+    }
+    childrenByBody.push(children);
+    bound.links.push(links);
+    bound.carriers.push(carriers);
+    const solved: AutoMovieEngineXpbdJoint[] = [];
+    for (const [index, joint] of body.profile.joints.entries())
+      solved.push(
         restored
           ? joints[ji++]!
           : world.createJoint(
               joint,
-              bound.bodies.get(`${body.id}/${joint.parent}`)!,
-              bound.bodies.get(`${body.id}/${joint.child}`)!,
+              local[links[index]!.parent]!,
+              local[links[index]!.child]!,
             ),
       );
-    const order: IAutoMoviePhysicalJoint[] = [];
-    const pending: Set<IAutoMoviePhysicalJoint> = new Set(body.profile.joints);
-    while (pending.size > 0)
-      for (const joint of pending)
-        if (
-          ![...pending].some(
-            (next: IAutoMoviePhysicalJoint): boolean =>
-              next.parent === joint.child,
-          )
-        ) {
-          order.push(joint);
-          pending.delete(joint);
-        }
-    bound.gravityOrder.set(body.id, order);
-    bound.order.set(body.id, [
-      body.profile.segments.find(
-        (segment: IAutoMoviePhysicalSegment): boolean =>
-          !body.profile.joints.some(
-            (joint: IAutoMoviePhysicalJoint): boolean =>
-              joint.child === segment.bone,
-          ),
-      )!,
+    bound.joints.push(solved);
+    const order: number[] = gravityOrder(links, carriers, children);
+    bound.gravityOrder.push(order);
+    bound.order.push([
+      carriers.indexOf(-1),
       ...[...order]
         .reverse()
-        .map(
-          (joint: IAutoMoviePhysicalJoint): IAutoMoviePhysicalSegment =>
-            body.profile.segments.find(
-              (segment: IAutoMoviePhysicalSegment): boolean =>
-                segment.bone === joint.child,
-            )!,
-        ),
+        .map((joint: number): number => links[joint]!.child),
     ]);
   }
-  for (const body of input.bodies) {
-    const parents: Map<string, IAutoMoviePhysicalJoint> =
-      bound.jointByChild.get(body.id)!;
-    const posture: Set<string> = new Set(
-      body.balance?.pattern.limbs.flatMap(
-        (
-          limb: NonNullable<typeof body.balance>["pattern"]["limbs"][number],
-        ): string[] => limb.chain,
-      ) ?? [],
+  for (const [at, body] of input.bodies.entries()) {
+    const bones: readonly string[] = bound.bones[at]!;
+    const links: readonly IAutoMovieEnginePhysicalBinding.ILink[] =
+      bound.links[at]!;
+    const carriers: readonly number[] = bound.carriers[at]!;
+    const places = bonePlaces[at]!;
+    const posture = new Set(
+      body.balance?.pattern.limbs.flatMap((limb) => limb.chain) ?? [],
     );
     if (body.supportTracking && (body.supportTracking.iterations ?? 24) > 0) {
       for (const bone of [...posture]) {
-        let parent: string | undefined = parents.get(bone)?.parent;
-        while (parent !== undefined) {
-          posture.add(parent);
-          parent = parents.get(parent)?.parent;
+        let joint: number = carriers[places.get(bone)!] ?? -1;
+        while (joint >= 0) {
+          const { parent } = links[joint]!;
+          posture.add(bones[parent]!);
+          joint = carriers[parent]!;
         }
       }
-      posture.delete(bound.order.get(body.id)![0]!.bone);
+      posture.delete(bones[bound.order[at]![0]!]!);
     }
-    bound.posture.set(body.id, posture);
-    const descendants: Map<string, readonly string[]> = new Map();
-    const children: Map<string, string[]> = new Map();
-    for (const joint of body.profile.joints) {
-      const list: string[] = children.get(joint.parent) ?? [];
-      list.push(joint.child);
-      children.set(joint.parent, list);
+    bound.posture.push([...posture]);
+    const children = childrenByBody[at]!;
+    const descendants: string[][] = [];
+    for (const segment of [...bound.order[at]!].reverse()) {
+      const subtree: string[] = [bones[segment]!];
+      for (const child of children[segment]!)
+        for (const bone of descendants[child]!) subtree.push(bone);
+      descendants[segment] = subtree;
     }
-    for (const segment of [...bound.order.get(body.id)!].reverse())
-      descendants.set(segment.bone, [
-        segment.bone,
-        ...(children.get(segment.bone) ?? []).flatMap(
-          (bone: string): readonly string[] => descendants.get(bone)!,
-        ),
-      ]);
-    bound.descendants.set(body.id, descendants);
-    const select: (excluded: ReadonlySet<string>) => ReadonlySet<string> = (
-      excluded: ReadonlySet<string>,
-    ): ReadonlySet<string> =>
-      new Set(
-        (body.supportTracking?.pattern.limbs ?? [])
-          .filter(
-            (
-              limb: NonNullable<
-                typeof body.supportTracking
-              >["pattern"]["limbs"][number],
-            ): boolean =>
-              !limb.chain.some((bone: string): boolean => excluded.has(bone)),
-          )
-          .flatMap(
-            (
-              limb: NonNullable<
-                typeof body.supportTracking
-              >["pattern"]["limbs"][number],
-            ): readonly string[] =>
-              limb.chain
-                .filter((bone: string): boolean => parents.has(bone))
-                .flatMap(
-                  (bone: string): readonly string[] => descendants.get(bone)!,
-                ),
-          ),
-      );
-    bound.supportCoordinates.set(body.id, {
+    bound.descendants.push(descendants);
+    function select(excluded: ReadonlySet<string>): readonly string[] {
+      const selected = new Set<string>();
+      for (const limb of body.supportTracking?.pattern.limbs ?? []) {
+        if (limb.chain.some((bone): boolean => excluded.has(bone))) continue;
+        for (const bone of limb.chain) {
+          const segment: number = places.get(bone)!;
+          if ((carriers[segment] ?? -1) >= 0)
+            for (const descendant of descendants[segment]!) selected.add(descendant);
+        }
+      }
+      return [...selected];
+    }
+    bound.supportCoordinates.push({
       all: select(new Set()),
       disjoint: select(posture),
     });
@@ -369,19 +322,72 @@ export function bindPhysicalWorld(
         false,
       );
   bound.floor = floor.parent()!;
-  bound.colliders.set(floor.handle, {
+  bound.colliders[floor.handle] = {
     body: "floor",
     bone: "floor",
     shape: "plane",
     material: "floor",
-  });
-  bound.surfaces.set(floor.handle, {
+  };
+  bound.owners[floor.handle] = -1;
+  bound.surfaces[floor.handle] = {
     body: "floor",
     compliance: 0,
     damping: 0,
     friction: 0.7,
     gain: 1,
-  });
+  };
 
   return bound;
+}
+
+/*
+ * Preserve the original leaf sweep: visit ready joints in profile order, and
+ * defer a parent to the next pass if any child came after it in this pass.
+ */
+function gravityOrder(
+  links: readonly IAutoMovieEnginePhysicalBinding.ILink[],
+  carriers: readonly number[],
+  children: readonly (readonly number[])[],
+): number[] {
+  const remaining: number[] = children.map((each): number => each.length);
+  const passes: number[] = links.map((): number => 0);
+  const pending: number[] = [];
+  for (const [index, { child }] of links.entries())
+    if (remaining[child] === 0) pending.push(index);
+  for (const index of pending) {
+    const { parent } = links[index]!;
+    const carrier: number = carriers[parent]!;
+    if (carrier < 0) continue;
+    passes[carrier] = Math.max(passes[carrier]!, passes[index]! + Number(index > carrier));
+    remaining[parent] = remaining[parent]! - 1;
+    if (remaining[parent] === 0) pending.push(carrier);
+  }
+  const ordered: number[][] = [];
+  for (const [index, pass] of passes.entries()) (ordered[pass] ??= []).push(index);
+  return ordered.flat();
+}
+
+/* The solid collider inside a compliant sensor's admitted outer shape. */
+function rigidCore(
+  solid: IAutoMoviePhysicalShape,
+  depth: number,
+): IAutoMoviePhysicalShape {
+  if (solid.kind === "box")
+    return {
+      ...solid,
+      halfExtents: {
+        x: solid.halfExtents.x - depth,
+        y: solid.halfExtents.y - depth,
+        z: solid.halfExtents.z - depth,
+      },
+    };
+  if (solid.kind === "sphere" || solid.kind === "capsule")
+    return { ...solid, radius: solid.radius - depth };
+  const points: IAutoMovieVector3[] =
+    AutoMovieEnginePhysics.physicalHullFacesErode(solid.hull!, depth);
+  return {
+    ...solid,
+    points,
+    hull: AutoMovieEnginePhysicalHullFaces.build(points),
+  };
 }

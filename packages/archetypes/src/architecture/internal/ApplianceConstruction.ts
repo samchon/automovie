@@ -4,12 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-} from "../../core";
-import { WasherDrum } from "./WasherDrum";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
+import { WasherDrum } from "./WasherDrum";
 
 /*
  * The parts and contacts the named appliance producers build from their drawn
@@ -65,15 +63,7 @@ export namespace ApplianceConstruction {
    * - `plinth`, `fascia`: a cooker's drawn plinth and control fascia; `panel`: a
    *   washing machine's control panel, above its door.
    */
-  export const ESTIMATES: Readonly<{
-    wall: number;
-    door: number;
-    handle: number;
-    shelf: number;
-    plinth: number;
-    fascia: number;
-    panel: number;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     wall: 0.04,
     door: 0.05,
     handle: 0.04,
@@ -95,18 +85,17 @@ export namespace ApplianceConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function refrigerator(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const height: number = d.height!;
     const width: number = d.width!;
-    const carcass: number = d.depth! - E.door - E.handle;
+    const carcass: number = d.depth! - ESTIMATES.door - ESTIMATES.handle;
     const freezer: number = height * FREEZER;
-    const face: number = carcass + E.door;
-    const inner: number = width - 2 * E.wall;
+    const face: number = carcass + ESTIMATES.door;
+    const inner: number = width - 2 * ESTIMATES.wall;
     const fridge: number = height - freezer;
     builder.box(
       "freezer",
-      v(width, freezer, carcass),
-      v(0, freezer / 2, carcass / 2),
+      AutoMovieEngineVector3.create(width, freezer, carcass),
+      AutoMovieEngineVector3.create(0, freezer / 2, carcass / 2),
       { color: WHITE },
     );
     for (const [id, sign] of [
@@ -115,38 +104,59 @@ export namespace ApplianceConstruction {
     ] as const)
       builder.box(
         id,
-        v(E.wall, fridge, carcass),
-        v((sign * (width - E.wall)) / 2, freezer + fridge / 2, carcass / 2),
+        AutoMovieEngineVector3.create(ESTIMATES.wall, fridge, carcass),
+        AutoMovieEngineVector3.create(
+          (sign * (width - ESTIMATES.wall)) / 2,
+          freezer + fridge / 2,
+          carcass / 2,
+        ),
         { color: WHITE },
       );
     builder.box(
       "roof",
-      v(inner, E.wall, carcass),
-      v(0, height - E.wall / 2, carcass / 2),
+      AutoMovieEngineVector3.create(inner, ESTIMATES.wall, carcass),
+      AutoMovieEngineVector3.create(
+        0,
+        height - ESTIMATES.wall / 2,
+        carcass / 2,
+      ),
       { color: WHITE },
     );
     builder.box(
       "back",
-      v(inner, fridge - E.wall, E.wall),
-      v(0, freezer + (fridge - E.wall) / 2, E.wall / 2),
+      AutoMovieEngineVector3.create(
+        inner,
+        fridge - ESTIMATES.wall,
+        ESTIMATES.wall,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        freezer + (fridge - ESTIMATES.wall) / 2,
+        ESTIMATES.wall / 2,
+      ),
       { color: WHITE },
     );
 
     // The shelves stand at even steps up the fridge's inside.
-    const shelfDepth: number = carcass - E.wall;
+    const shelfDepth: number = carcass - ESTIMATES.wall;
     for (let k: number = 1; k <= SHELVES; k++) {
-      const y: number = freezer + ((fridge - E.wall) * k) / (SHELVES + 1);
+      const y: number =
+        freezer + ((fridge - ESTIMATES.wall) * k) / (SHELVES + 1);
       builder.box(
         `shelf-${k}`,
-        v(inner, E.shelf, shelfDepth),
-        v(0, y - E.shelf / 2, E.wall + shelfDepth / 2),
+        AutoMovieEngineVector3.create(inner, ESTIMATES.shelf, shelfDepth),
+        AutoMovieEngineVector3.create(
+          0,
+          y - ESTIMATES.shelf / 2,
+          ESTIMATES.wall + shelfDepth / 2,
+        ),
         { color: "#cfe3e8", density: 2.5 },
       );
       builder.affordance({
         id: `shelf${k}`,
         kind: "stack-top",
         frame: AutoMovieArchetypeFrame.upright(
-          v(0, y, E.wall + shelfDepth / 2),
+          AutoMovieEngineVector3.create(0, y, ESTIMATES.wall + shelfDepth / 2),
         ),
         extent: rectangle(inner, shelfDepth),
       });
@@ -154,7 +164,7 @@ export namespace ApplianceConstruction {
 
     // A door on each section; each handle is the door's free edge, where a bar stands out from the door.
     const radius: number = 0.0125;
-    const bar: number = face + E.handle - radius;
+    const bar: number = face + ESTIMATES.handle - radius;
     const edge: number = -width / 2;
     const barX: number = edge + radius;
     for (const [door, handle, bottom, top, grip] of [
@@ -163,22 +173,29 @@ export namespace ApplianceConstruction {
     ] as const) {
       builder.box(
         `${door}-leaf`,
-        v(width, top - bottom, E.door),
-        v(0, (top + bottom) / 2, carcass + E.door / 2),
+        AutoMovieEngineVector3.create(width, top - bottom, ESTIMATES.door),
+        AutoMovieEngineVector3.create(
+          0,
+          (top + bottom) / 2,
+          carcass + ESTIMATES.door / 2,
+        ),
         { color: WHITE },
       );
       const low: number = Math.min(grip - 0.15, top - 0.3);
       builder.rod(
         `${handle}-bar`,
         radius,
-        v(barX, low, bar),
-        v(barX, low + 0.3, bar),
+        AutoMovieEngineVector3.create(barX, low, bar),
+        AutoMovieEngineVector3.create(barX, low + 0.3, bar),
         { color: METAL },
       );
       builder.affordance({
         id: door,
         kind: "hinge",
-        frame: sideHinge(v(width / 2, (top + bottom) / 2, face), 1),
+        frame: sideHinge(
+          AutoMovieEngineVector3.create(width / 2, (top + bottom) / 2, face),
+          1,
+        ),
         extent: null,
         travel: FRIDGE_SWING,
         parts: [`${door}-leaf`, `${handle}-bar`],
@@ -188,9 +205,9 @@ export namespace ApplianceConstruction {
         kind: "handle",
         symmetry: "round",
         frame: AutoMovieArchetypeFrame.facing(
-          v(barX, grip, bar),
-          v(0, 0, 1),
-          v(0, 1, 0),
+          AutoMovieEngineVector3.create(barX, grip, bar),
+          AutoMovieEngineVector3.create(0, 0, 1),
+          AutoMovieEngineVector3.create(0, 1, 0),
         ),
         extent: null,
         grip: "power",
@@ -211,45 +228,63 @@ export namespace ApplianceConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function cooker(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const height: number = d.height!;
     const width: number = d.width!;
     const depth: number = d.depth!;
-    const body: number = depth - E.door;
-    builder.box("body", v(width, height, body), v(0, height / 2, body / 2), {
-      color: WHITE,
-    });
+    const body: number = depth - ESTIMATES.door;
+    builder.box(
+      "body",
+      AutoMovieEngineVector3.create(width, height, body),
+      AutoMovieEngineVector3.create(0, height / 2, body / 2),
+      {
+        color: WHITE,
+      },
+    );
     builder.box(
       "fascia",
-      v(width, E.fascia, E.door),
-      v(0, height - E.fascia / 2, body + E.door / 2),
+      AutoMovieEngineVector3.create(width, ESTIMATES.fascia, ESTIMATES.door),
+      AutoMovieEngineVector3.create(
+        0,
+        height - ESTIMATES.fascia / 2,
+        body + ESTIMATES.door / 2,
+      ),
       { color: WHITE },
     );
     builder.box(
       "plinth",
-      v(width, E.plinth, E.door),
-      v(0, E.plinth / 2, body + E.door / 2),
+      AutoMovieEngineVector3.create(width, ESTIMATES.plinth, ESTIMATES.door),
+      AutoMovieEngineVector3.create(
+        0,
+        ESTIMATES.plinth / 2,
+        body + ESTIMATES.door / 2,
+      ),
       { color: DARK },
     );
-    const door: number = height - E.fascia - E.plinth;
+    const door: number = height - ESTIMATES.fascia - ESTIMATES.plinth;
     builder.box(
       "oven-door",
-      v(width, door, E.door),
-      v(0, E.plinth + door / 2, body + E.door / 2),
+      AutoMovieEngineVector3.create(width, door, ESTIMATES.door),
+      AutoMovieEngineVector3.create(
+        0,
+        ESTIMATES.plinth + door / 2,
+        body + ESTIMATES.door / 2,
+      ),
       { color: DARK },
     );
-    const handleY: number = E.plinth + door - 0.05;
+    const handleY: number = ESTIMATES.plinth + door - 0.05;
     builder.rod(
       "oven-handle",
       0.01,
-      v(-0.22, handleY, depth + 0.03),
-      v(0.22, handleY, depth + 0.03),
+      AutoMovieEngineVector3.create(-0.22, handleY, depth + 0.03),
+      AutoMovieEngineVector3.create(0.22, handleY, depth + 0.03),
       { color: METAL },
     );
     builder.affordance({
       id: "top",
       kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(v(0, height, body / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, body / 2),
+      ),
       extent: rectangle(width, body),
     });
     ZONES.forEach((diameter: number, index: number): void => {
@@ -259,23 +294,25 @@ export namespace ApplianceConstruction {
       builder.rod(
         `zone-${k}`,
         diameter / 2,
-        v(x, height - 0.004, z),
-        v(x, height, z),
+        AutoMovieEngineVector3.create(x, height - 0.004, z),
+        AutoMovieEngineVector3.create(x, height, z),
         { color: DARK },
       );
       builder.affordance({
         id: `zone${k}`,
         kind: "stack-top",
-        frame: AutoMovieArchetypeFrame.upright(v(x, height, z)),
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(x, height, z),
+        ),
         extent: rectangle(diameter, diameter),
       });
       const knobX: number = width * (-0.3 + 0.2 * index);
-      const knobY: number = height - E.fascia / 2;
+      const knobY: number = height - ESTIMATES.fascia / 2;
       builder.rod(
         `knob-${k}`,
         0.018,
-        v(knobX, knobY, depth),
-        v(knobX, knobY, depth + 0.025),
+        AutoMovieEngineVector3.create(knobX, knobY, depth),
+        AutoMovieEngineVector3.create(knobX, knobY, depth + 0.025),
         { color: "#55595f" },
       );
     });
@@ -312,49 +349,69 @@ export namespace ApplianceConstruction {
     ] as const)
       builder.box(
         id,
-        v(wall + cw, wall, shell),
-        v(left + (wall + cw) / 2, y, shell / 2),
+        AutoMovieEngineVector3.create(wall + cw, wall, shell),
+        AutoMovieEngineVector3.create(left + (wall + cw) / 2, y, shell / 2),
         { color: WHITE },
       );
     builder.box(
       "side",
-      v(wall, ch, shell),
-      v(left + wall / 2, height / 2, shell / 2),
+      AutoMovieEngineVector3.create(wall, ch, shell),
+      AutoMovieEngineVector3.create(left + wall / 2, height / 2, shell / 2),
       { color: WHITE },
     );
-    builder.box("back", v(cw, ch, back), v(centre, height / 2, back / 2), {
-      color: WHITE,
-    });
+    builder.box(
+      "back",
+      AutoMovieEngineVector3.create(cw, ch, back),
+      AutoMovieEngineVector3.create(centre, height / 2, back / 2),
+      {
+        color: WHITE,
+      },
+    );
     const panel: number = width - wall - cw;
     builder.box(
       "panel",
-      v(panel, height, depth),
-      v(width / 2 - panel / 2, height / 2, depth / 2),
+      AutoMovieEngineVector3.create(panel, height, depth),
+      AutoMovieEngineVector3.create(
+        width / 2 - panel / 2,
+        height / 2,
+        depth / 2,
+      ),
       { color: DARK },
     );
     builder.box(
       "door-leaf",
-      v(wall + cw, height, door),
-      v(left + (wall + cw) / 2, height / 2, shell + door / 2),
+      AutoMovieEngineVector3.create(wall + cw, height, door),
+      AutoMovieEngineVector3.create(
+        left + (wall + cw) / 2,
+        height / 2,
+        shell + door / 2,
+      ),
       { color: DARK },
     );
     builder.affordance({
       id: "door",
       kind: "hinge",
-      frame: sideHinge(v(left, height / 2, depth), -1),
+      frame: sideHinge(
+        AutoMovieEngineVector3.create(left, height / 2, depth),
+        -1,
+      ),
       extent: null,
       parts: ["door-leaf"],
     });
     builder.affordance({
       id: "floor",
       kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(v(centre, wall, back + cd / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(centre, wall, back + cd / 2),
+      ),
       extent: rectangle(cw, cd),
     });
     builder.affordance({
       id: "top",
       kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(v(0, height, depth / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, depth / 2),
+      ),
       extent: rectangle(width, depth),
     });
   }
@@ -370,36 +427,53 @@ export namespace ApplianceConstruction {
    * Parameter d: The drawn dimensions.
    */
   export function washingMachine(builder: Builder, d: Drawn): void {
-    const E: typeof ESTIMATES = ESTIMATES;
     const height: number = d.height!;
     const width: number = d.width!;
     const depth: number = d.depth!;
-    const body: number = depth - E.door;
+    const body: number = depth - ESTIMATES.door;
     const radius: number = d.door! / 2;
-    const centre: number = height - E.panel - radius;
+    const centre: number = height - ESTIMATES.panel - radius;
     WasherDrum(builder, width, height, body, centre);
-    builder.rod("door-ring", radius, v(0, centre, body), v(0, centre, depth), {
-      color: "#c9ccd1",
-    });
+    builder.rod(
+      "door-ring",
+      radius,
+      AutoMovieEngineVector3.create(0, centre, body),
+      AutoMovieEngineVector3.create(0, centre, depth),
+      {
+        color: "#c9ccd1",
+      },
+    );
     builder.rod(
       "door-handle",
       0.01,
-      v(radius - 0.04, centre - 0.05, depth + 0.01),
-      v(radius - 0.04, centre + 0.05, depth + 0.01),
+      AutoMovieEngineVector3.create(radius - 0.04, centre - 0.05, depth + 0.01),
+      AutoMovieEngineVector3.create(radius - 0.04, centre + 0.05, depth + 0.01),
       { color: DARK },
     );
-    const dial: IAutoMovieVector3 = v(
+    const dial: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       width / 2 - 0.1,
-      height - E.panel / 2,
+      height - ESTIMATES.panel / 2,
       body,
     );
-    builder.rod("dial", 0.03, dial, AutoMovieEngineVector3.add(dial, v(0, 0, 0.03)), {
-      color: METAL,
-    });
+    builder.rod(
+      "dial",
+      0.03,
+      dial,
+      AutoMovieEngineVector3.add(
+        dial,
+        AutoMovieEngineVector3.create(0, 0, 0.03),
+      ),
+      {
+        color: METAL,
+      },
+    );
     builder.affordance({
       id: "door",
       kind: "hinge",
-      frame: sideHinge(v(-radius, centre, depth), -1),
+      frame: sideHinge(
+        AutoMovieEngineVector3.create(-radius, centre, depth),
+        -1,
+      ),
       extent: null,
       travel: WASHER_SWING,
       parts: ["door-ring", "door-handle"],
@@ -410,9 +484,9 @@ export namespace ApplianceConstruction {
       // The handle is a round bar wrapped alike from any side, like the fridge's.
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(radius - 0.04, centre, depth + 0.01),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(radius - 0.04, centre, depth + 0.01),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -423,9 +497,22 @@ export namespace ApplianceConstruction {
     builder.affordance({
       id: "top",
       kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(v(0, height, depth / 2)),
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, height, depth / 2),
+      ),
       extent: rectangle(width, depth),
     });
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    wall: number;
+    door: number;
+    handle: number;
+    shelf: number;
+    plinth: number;
+    fascia: number;
+    panel: number;
   }
 }
 
@@ -445,11 +532,6 @@ const DARK: string = "#3a3d42";
 const METAL: string = "#b9bcc0";
 
 /*
- * The shorthand every construction below uses.
- */
-const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-
-/*
  * A rectangle's corners in a stack-top's plane, centred.
  * Parameter width: Along `X`, metres.
  * Parameter depth: Along `Z`, metres.
@@ -457,10 +539,10 @@ const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
  */
 function rectangle(width: number, depth: number): IAutoMovieVector3[] {
   return [
-    v(-width / 2, 0, -depth / 2),
-    v(width / 2, 0, -depth / 2),
-    v(width / 2, 0, depth / 2),
-    v(-width / 2, 0, depth / 2),
+    AutoMovieEngineVector3.create(-width / 2, 0, -depth / 2),
+    AutoMovieEngineVector3.create(width / 2, 0, -depth / 2),
+    AutoMovieEngineVector3.create(width / 2, 0, depth / 2),
+    AutoMovieEngineVector3.create(-width / 2, 0, depth / 2),
   ];
 }
 
@@ -473,7 +555,11 @@ function rectangle(width: number, depth: number): IAutoMovieVector3[] {
  * Returns: The hinge frame, `+Y` along the line and `+X` toward the door.
  */
 function sideHinge(at: IAutoMovieVector3, side: 1 | -1): IAutoMovieTransform {
-  return AutoMovieArchetypeFrame.facing(at, v(0, side, 0), v(-side, 0, 0));
+  return AutoMovieArchetypeFrame.facing(
+    at,
+    AutoMovieEngineVector3.create(0, side, 0),
+    AutoMovieEngineVector3.create(-side, 0, 0),
+  );
 }
 
 /*

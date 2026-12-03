@@ -7,43 +7,48 @@ import { motionKickTarget } from "./motionKickTarget";
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
 /** A person's guard, held facing the other person's face. */
-const guard = (
+function guard(
   subject: "a" | "b",
   seconds: number,
   params: object = {},
-): MotionHumanSweepChain =>
-  S.chain(subject).act("guard", {
+): MotionHumanSweepChain {
+  return S.chain(subject).act("guard", {
     duration: seconds,
     facing: S.person(subject === "a" ? "b" : "a", "face"),
     ...params,
   });
+}
 
 /** Shoulder to fingertip, metres. */
-const arm = (body: IAutoMovieMotionHumanBody): number =>
-  body.measure.upperArm + body.measure.forearm + body.measure.hand;
+function arm(body: IAutoMovieMotionHumanBody): number {
+  return body.measure.upperArm + body.measure.forearm + body.measure.hand;
+}
 
 /** The punching range of the striking captures: 1.3 arms. */
-const punching = (a: IAutoMovieMotionHumanBody): number => 1.3 * arm(a);
+function punching(a: IAutoMovieMotionHumanBody): number {
+  return 1.3 * arm(a);
+}
 
 /** The kicking range of the striking captures: 0.9 of the shorter leg. */
-const kicking = (
+function kicking(
   a: IAutoMovieMotionHumanBody,
   b: IAutoMovieMotionHumanBody,
-): number => 0.9 * Math.min(a.measure.hipHeight, b.measure.hipHeight);
+): number {
+  return 0.9 * Math.min(a.measure.hipHeight, b.measure.hipHeight);
+}
 
 /**
- * The stages of the fighting laws: the guard, the fighting step, the punch,
- * the kick, the knee, the defences, the three reactions to a blow and the
- * clinch.
+ * The stages of the fighting laws: the guard, the fighting step, the punch, the
+ * kick, the knee, the defences, the three reactions to a blow and the clinch.
  *
  * The two people face each other, each in a guard. A punch is thrown at the
  * face from 1.3 arm lengths and a kick from 0.9 of the shorter leg, a round
  * kick at the flank its leg faces and a push kick at the abdomen
- * (`motionKickTarget`), the ranges of the striking captures with the arm read as shoulder to
- * fingertip and the leg as hip height. A knee and a clinch start 0.55 m
- * apart. A defence answers a straight punch, except the check, which answers
- * a round kick. A reaction is to a blow from a point 1 m ahead at shoulder
- * height.
+ * (`motionKickTarget`), the ranges of the striking captures with the arm read
+ * as shoulder to fingertip and the leg as hip height. A knee and a clinch start
+ * 0.55 m apart. A defence answers a straight punch, except the check, which
+ * answers a round kick. A reaction is to a blow from a point 1 m ahead at
+ * shoulder height.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the family, every range and what each defence answers.
  * @evidence contracts/development/design.md#principled-representation One stage per law, keyed by the law's name, each asking the row for the parameters it can set.

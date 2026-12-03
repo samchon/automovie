@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanContactWindow,
@@ -9,11 +10,15 @@ import type {
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionPropHold,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
  * Keep each hand that holds a prop and takes none of the ride's grips.
@@ -32,33 +37,48 @@ export function HeldRideArms(
     "left",
     "right",
   ] as const satisfies readonly AutoMovieHumanSide[]) {
+    const left: boolean = side === "left";
     const prop: string | undefined = context.entry.holds[side];
-    if (prop === undefined || context.params.hands?.[side] !== undefined)
+    if (
+      prop === undefined ||
+      (left ? context.params.hands?.left : context.params.hands?.right) !==
+        undefined
+    )
       continue;
-    const chain: ReadonlySet<AutoMovieHumanoidBone> =
-      new Set<AutoMovieHumanoidBone>([`${side}LowerArm`, `${side}Hand`]);
-    const shown: ReturnType<typeof poseBones> = poseBones(
+    const chain: readonly AutoMovieHumanoidBone[] = left
+      ? ["leftLowerArm", "leftHand"]
+      : ["rightLowerArm", "rightHand"];
+    const shown: IAutoMovieResolvedBones = preparePoseBones(
       context.body,
-      context.entry.pose,
-      undefined,
       chain,
-    );
-    const wrist: IAutoMovieResolvedBone = shown.get(`${side}Hand`)!;
-    limbs[`${side}Arm`] = {
+    )(context.entry.pose);
+    const wrist: IAutoMovieResolvedBone =
+      shown[
+        left
+          ? AutoMovieEngineBoneIndex.leftHand
+          : AutoMovieEngineBoneIndex.rightHand
+      ]!;
+    const goal: IAutoMovieHumanLimbGoal = {
       point: wrist.worldPosition,
       rotation: wrist.worldRotation,
-      bend: shown.get(`${side}LowerArm`)!.worldPosition,
+      bend: shown[
+        left
+          ? AutoMovieEngineBoneIndex.leftLowerArm
+          : AutoMovieEngineBoneIndex.rightLowerArm
+      ]!.worldPosition,
     };
+    if (left) limbs.leftArm = goal;
+    else limbs.rightArm = goal;
     const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-      AutoMovieMotionHumanArm.angles(context.entry.pose, side);
+      prepareHumanArmAnglesAngles(side)(context.entry.pose);
     joints = { ...joints, ...angles.fingers };
     const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
       context,
       side,
       prop,
     );
-    contacts.push(motionHumanHeld.grip(held));
-    holds.push(motionHumanHeld.hold(context, held));
+    contacts.push(humanHeldGrip(held));
+    holds.push(humanHeldHold(context, held));
   }
   return {
     posture: holds.length === 0 ? posture : { ...posture, limbs, joints },

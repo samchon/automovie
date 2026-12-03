@@ -1,15 +1,15 @@
 import {
+  AutoMovieEngineQuaternion,
   type AutoMovieEngineXpbdBody,
   AutoMovieEngineXpbdWorld,
-  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
  * A restored world snapshot is the world it was taken from, bit for bit, and
- * steps as it does (`AutoMovieEngineXpbdWorld.takeSnapshot`, `.restoreSnapshot`,
- * `.step`): what a resumed bake rests on.
+ * steps as it does (`AutoMovieEngineXpbdWorld.takeSnapshot`,
+ * `.restoreSnapshot`, `.prepareStep`): what a resumed bake rests on.
  *
  * One dynamic body with off-axis mass properties, a tilted pose, linear and
  * angular velocities, one velocity component a negative zero, a pending force
@@ -21,6 +21,10 @@ import { TestValidator } from "@nestia/e2e";
  *    body reads, its pose, centre of mass, velocities and pending force and
  *    torque, is the same Float64 value, the negative zero included.
  * 2. One step of each leaves the same snapshot bytes.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States exact restoration of pose, inertial state, pending forces and timestep, including signed zero.
+ * @evidence contracts/development/testing.md#behavioral-verification Takes a native world snapshot with tilted pose, off-axis mass and pending force and torque, restores it and steps both worlds.
+ * @evidence contracts/development/testing.md#independent-expectations Float64 state and snapshot bytes must match before and after the step, using the original world as the deterministic transport reference.
  */
 export function test_engine_physics_xpbd_world_snapshot(): void {
   const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld({
@@ -33,7 +37,11 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
     true,
     {
       position: { x: 0.1, y: 1, z: -0.2 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0.6, y: 0, z: 0.8 }, 30),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0.6,
+        y: 0,
+        z: 0.8,
+      })(30),
     },
     0.5,
   );
@@ -41,7 +49,7 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
     2,
     { x: 0.01, y: -0.02, z: 0.03 },
     { x: 0.1, y: 0.2, z: 0.3 },
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 20),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20),
   );
   body.setLinvel({ x: 1, y: -0, z: -0.5 });
   body.setAngvel({ x: 3, y: 1, z: -2 });
@@ -51,8 +59,10 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
   const snapshot: Uint8Array = world.takeSnapshot();
   const restored: AutoMovieEngineXpbdWorld =
     AutoMovieEngineXpbdWorld.restoreSnapshot(snapshot);
-  const values = (from: AutoMovieEngineXpbdWorld): number[] =>
-    from.bodies.flatMap((each: AutoMovieEngineXpbdBody): number[] =>
+  const stepOriginal = world.prepareStep();
+  const stepRestored = restored.prepareStep();
+  function values(from: AutoMovieEngineXpbdWorld): number[] {
+    return from.bodies.flatMap((each: AutoMovieEngineXpbdBody): number[] =>
       [
         each.translation(),
         each.rotation(),
@@ -65,11 +75,15 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
         v.w === undefined ? [v.x, v.y, v.z] : [v.x, v.y, v.z, v.w],
       ),
     );
+  }
   const original: number[] = values(world);
   const copy: number[] = values(restored);
-  const same = (a: Uint8Array, b: Uint8Array): boolean =>
-    a.length === b.length &&
-    a.every((byte: number, i: number) => byte === b[i]);
+  function same(a: Uint8Array, b: Uint8Array): boolean {
+    return (
+      a.length === b.length &&
+      a.every((byte: number, i: number) => byte === b[i])
+    );
+  }
   const bytes: boolean = same(restored.takeSnapshot(), snapshot);
   const state: boolean =
     original.length === copy.length &&
@@ -77,8 +91,8 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
       Object.is(value, copy[i]),
     ) &&
     Object.is(restored.bodies[0]!.linvel().y, -0);
-  world.step();
-  restored.step();
+  stepOriginal();
+  stepRestored();
   TestValidator.equals(
     "a restored world is its original and steps as it does",
     { bytes, state, step: same(restored.takeSnapshot(), world.takeSnapshot()) },

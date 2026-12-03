@@ -4,7 +4,7 @@
  * sourceFaces retain original ordinals, and angleDegrees is the measured
  * incident-face angle.
  */
-export type IAutoMovieRecoverySourceCrease = {
+export interface IAutoMovieRecoverySourceCrease {
   /** Identity of the directed source incidence at this edge's start. */
   from: string;
 
@@ -22,4 +22,4 @@ export type IAutoMovieRecoverySourceCrease = {
 
   /** Measured angle between the incident source faces, in degrees. */
   angleDegrees: number;
-};
+}

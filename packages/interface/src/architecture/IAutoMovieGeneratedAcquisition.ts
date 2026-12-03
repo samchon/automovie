@@ -60,9 +60,9 @@ export interface IAutoMovieGeneratedAcquisition {
    * Provider-reported seed, or null when the provider exposes none.
    *
    * Number.isSafeInteger admits integer values from -(2^53 - 1) through 2^53 -
-   * 1. Fractional, non-finite and out-of-range values refuse; admission
-   * establishes numeric representability rather than provider origin or
-   * repeat-output proof.
+   *
+   * 1. Fractional and out-of-range values refuse; admission establishes numeric
+   *    representability rather than provider origin or repeat-output proof.
    */
   seed: number | null;
 }

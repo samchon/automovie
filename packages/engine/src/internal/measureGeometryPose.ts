@@ -1,7 +1,7 @@
 import {
   type IAutoMovieGeometryActorReader,
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryPose,
   IAutoMovieGeometryResult,
 } from "@automovie/interface";
 
@@ -14,16 +14,16 @@ import { createGeometryActorReader } from "./createGeometryActorReader";
  */
 export function measureGeometryPose(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "pose" }>,
+  request: IAutoMovieGeometryQueryPose,
 ): IAutoMovieGeometryResult {
-  const reader: IAutoMovieGeometryActorReader =
-    createGeometryActorReader(props.compiled);
+  const reader: IAutoMovieGeometryActorReader = createGeometryActorReader(
+    props.compiled,
+  );
 
-  const sampled: ReturnType<typeof reader.pose> = reader.pose(
+  const sampled: ReturnType<ReturnType<typeof reader.preparePose>> = reader.preparePose(
     request.actor,
     request.shot,
-    request.time,
-  );
+  )(request.time);
 
   return {
     kind: "measurement",

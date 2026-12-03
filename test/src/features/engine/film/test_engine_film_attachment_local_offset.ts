@@ -1,4 +1,7 @@
-import { AutoMovieEngineSequence, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCoupling,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieCompileAttach,
@@ -26,6 +29,10 @@ const OFFSET_ROUNDING: number = 160 * Number.EPSILON;
  * 2. A ridden parent's current frame replaces the staged frame at each key.
  * 3. A key count without an exact integer representation refuses before any reader
  *    is called.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios state expected axes and quarter-turn order, a time-varying ridden transform and the refused unrepresentable key count.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles a real attachment clip, samples translation and rotation at its interval ends and samples a ridden parent twice. It also observes that a refused key count invokes no reader.
+ * @evidence contracts/development/testing.md#independent-expectations A positive Y quarter turn maps local +X to world -Z, and multiplying the authored X and Y turns in that order fixes the orientation. The ridden fixture supplies known different parent frames at 0.5 and 1.5 seconds, so using a held parent fails.
  */
 export function test_engine_film_attachment_local_offset(): void {
   const parent: IAutoMovieTransform = {
@@ -47,42 +54,50 @@ export function test_engine_film_attachment_local_offset(): void {
     fps: 1,
     shotDuration: 2,
   };
-  const clip: IAutoMovieClip = AutoMovieEngineFilm.compileAttach(input);
-  const matches = (
+  const clip: IAutoMovieClip = AutoMovieEngineCoupling.compileAttach(input);
+  function matches(
     values: readonly number[],
     expected: readonly number[],
-  ): boolean =>
-    values.length === expected.length &&
-    values.every((value: number, index: number): boolean =>
-      nclose(value, expected[index]!, OFFSET_ROUNDING),
+  ): boolean {
+    return (
+      values.length === expected.length &&
+      values.every((value: number, index: number): boolean =>
+        nclose(value, expected[index]!, OFFSET_ROUNDING),
+      )
     );
+  }
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const translation = keys.indexOf("node:lantern:translation");
+  const rotation = keys.indexOf("node:lantern:rotation");
   TestValidator.predicate(
     "the bone-local offset is already in the correct world frame at each end",
     [0.5, 1.5].every((seconds: number): boolean => {
-      const channels: ReturnType<typeof AutoMovieEngineSequence.sampleClip> = AutoMovieEngineSequence.sampleClip(clip, seconds);
+      const channels = sample(seconds);
       return (
-        matches(channels.get("node:lantern:translation")!.value, [3, 1, -1]) &&
+        matches(channels[translation]!.value, [3, 1, -1]) &&
         matches(
-          channels.get("node:lantern:rotation")!.value,
+          channels[rotation]!.value,
           [0.5, 0.5, -0.5, 0.5],
         )
       );
     }),
   );
 
-  const ridden: IAutoMovieClip = AutoMovieEngineFilm.compileAttach({
+  const ridden: IAutoMovieClip = AutoMovieEngineCoupling.compileAttach({
     ...input,
     parentTransformAt: (seconds: number): IAutoMovieTransform | null =>
       seconds < 1 ? null : { ...parent, translation: { x: 0, y: 2, z: 0 } },
   });
+  const placed = AutoMovieEngineSequence.prepareSampleClip(ridden);
+  const lantern = placed.keys.indexOf("node:lantern:translation");
   TestValidator.predicate(
     "a ridden frame replaces the staged parent only where its reader supplies one",
     matches(
-      AutoMovieEngineSequence.sampleClip(ridden, 0.5).get("node:lantern:translation")!.value,
+      placed.sample(0.5)[lantern]!.value,
       [3, 1, -1],
     ) &&
       matches(
-        AutoMovieEngineSequence.sampleClip(ridden, 1.5).get("node:lantern:translation")!.value,
+        placed.sample(1.5)[lantern]!.value,
         [0, 3, -1],
       ),
   );
@@ -90,7 +105,7 @@ export function test_engine_film_attachment_local_offset(): void {
     "an unrepresentable key count refuses before reading the parent frame",
     throwsError(
       (): IAutoMovieClip =>
-        AutoMovieEngineFilm.compileAttach({
+        AutoMovieEngineCoupling.compileAttach({
           ...input,
           duration: Number.MAX_SAFE_INTEGER,
           fps: 2,

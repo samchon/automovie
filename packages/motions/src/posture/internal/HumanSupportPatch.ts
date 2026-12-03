@@ -1,67 +1,64 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanFoot } from "./HumanFoot";
+import { prepareHumanGroundClearance, prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { prepareReadHumanFoot } from "./readHumanFoot";
+import { prepareHumanSupportPatchPoint } from "./humanSupportPatchPoint";
 
 /*
  * A planted sole contributes its bearing outline, and a named region
  * contributes its touching point.
+ * Parameter body: The body.
+ * Parameter contact: The contact's window.
+ * Returns: The reader of the points from the posed bones and the support's
+ * placement.
  */
-export function HumanSupportPatch(
+export function prepareHumanSupportPatch(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
   contact: IAutoMovieMotionHumanContactWindow,
+): (
+  bones: IAutoMovieResolvedBones,
   support?: IAutoMovieRigidTransform,
-): IAutoMovieVector3[] {
+) => IAutoMovieVector3[] {
+  const { material, part, support } = contact;
+  const fixed: IAutoMovieRigidTransform | undefined =
+    support.kind === "ground" && support.frame !== undefined
+      ? prepareHumanGroundFrame(support)
+      : undefined;
   if (
     contact.region === undefined &&
-    (contact.material === undefined || contact.support.kind === "ground") &&
-    (contact.part === "leftFoot" || contact.part === "rightFoot")
-  )
-    return HumanFoot.base(body, bones, [
-      contact.part === "leftFoot" ? "left" : "right",
-    ]);
-  if (contact.material !== undefined && support !== undefined)
-    return (contact.material.patch ?? [contact.material.point]).map(
-      (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
-          support.position,
-          AutoMovieEngineQuaternion.rotateVector(support.rotation, point),
-        ),
+    (material === undefined || (support.kind === "ground" && fixed === undefined)) &&
+    (part === "leftFoot" || part === "rightFoot")
+  ) {
+    const side: "left" | "right" = part === "leftFoot" ? "left" : "right";
+    const foot: ReturnType<typeof prepareReadHumanFoot> =
+      prepareReadHumanFoot(body);
+    const clearance: ReturnType<typeof prepareHumanGroundClearance> | undefined =
+      fixed === undefined ? undefined : prepareHumanGroundClearance(fixed);
+    return (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] =>
+      foot(bones).base([side], clearance);
+  }
+  const points: readonly IAutoMovieVector3[] | undefined =
+    material === undefined ? undefined : (material.patch ?? [material.point]);
+  if (points !== undefined && fixed !== undefined) {
+    const world: IAutoMovieVector3[] = points.map(
+      AutoMovieEngineRigidTransform.preparePoint(fixed),
     );
-  return [HumanSupportPatch.point(body, bones, contact)];
-}
-
-/*
- * The geometry of a declared contact on the displayed body, shared by motion
- * and its audit.
- */
-export namespace HumanSupportPatch {
-  /*
-   * The authored region, or the part's canonical touching surface.
-   */
-  export function frame(
-    body: IAutoMovieMotionHumanBody,
-    contact: IAutoMovieMotionHumanContactWindow,
-  ): IAutoMovieHumanoidSurfaces.IFrame {
-    return body.surfaces.regions[
-      contact.region ?? HumanContactWindow.REGIONS[contact.part]
-    ];
+    return (): IAutoMovieVector3[] => world;
   }
-
-  /*
-   * Place the touching surface's centre in world metres.
-   */
-  export function point(
-    body: IAutoMovieMotionHumanBody,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    contact: IAutoMovieMotionHumanContactWindow,
-  ): IAutoMovieVector3 {
-    const surface: IAutoMovieHumanoidSurfaces.IFrame = frame(body, contact);
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      surface,
-      bones.get(surface.bone)!,
-    ).point;
-  }
+  const touching: ReturnType<typeof prepareHumanSupportPatchPoint> =
+    prepareHumanSupportPatchPoint(body, contact);
+  return (
+    bones: IAutoMovieResolvedBones,
+    support?: IAutoMovieRigidTransform,
+  ): IAutoMovieVector3[] =>
+    points !== undefined && support !== undefined
+      ? points.map(AutoMovieEngineRigidTransform.preparePoint(support))
+      : [touching(bones)];
 }

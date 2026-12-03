@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
@@ -36,14 +39,14 @@ export namespace HumanWeaponTrack {
    * that does not aim, which is never turned.
    * Returns: The stroke planner's path.
    */
-  export function path(
+  export function preparePath(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponTrack.IParams>,
     pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     eye: IAutoMovieVector3,
     aimed: IAutoMovieVector3 | null,
   ): (
-    progress: number,
-    seconds: number,
+    ratio: number,
+    t: number,
   ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
     const target: IAutoMovieMotionTarget | undefined = context.params.target;
     if (aimed === null || target === undefined || context.params.track !== true)
@@ -51,29 +54,35 @@ export namespace HumanWeaponTrack {
     const first: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(aimed, eye),
     );
+    const aim: ReturnType<typeof context.prepareAim> =
+      context.prepareAim(target);
     return (
       _: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const now: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
-          context.aim(target, context.start + seconds).point,
+          aim(context.offset + t).point,
           eye,
         ),
       );
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(first, now);
       const sine: number = AutoMovieEngineVector3.length(axis);
       const degrees: number =
-        (Math.atan2(sine, AutoMovieEngineVector3.dot(first, now)) * 180) / Math.PI;
-      if (!(degrees > 0.001)) return pose;
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        AutoMovieEngineVector3.scale(axis, 1 / sine),
-        degrees,
-      );
+        (Math.atan2(sine, AutoMovieEngineVector3.dot(first, now)) * 180) /
+        Math.PI;
+      if (degrees <= 0.001) return pose;
+      const turn: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareAxisAngle(
+          AutoMovieEngineVector3.scale(axis, 1 / sine),
+        )(degrees);
       return {
         point: AutoMovieEngineVector3.add(
           eye,
-          AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineVector3.subtract(pose.point, eye)),
+          AutoMovieEngineQuaternion.rotateVector(
+            turn,
+            AutoMovieEngineVector3.subtract(pose.point, eye),
+          ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
       };

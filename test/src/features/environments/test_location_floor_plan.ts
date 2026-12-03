@@ -1,7 +1,8 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEngineSpace, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSpace,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
@@ -13,6 +14,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { nclose } from "../internal/predicates";
 
 /**
@@ -32,10 +34,8 @@ import { nclose } from "../internal/predicates";
  * 6. Open threshold support spans the wall depth while solid wall and a closed
  *    door leave gaps. A standard lever keeps both carried contacts.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Observes admitted boundary widths and incidence, final stage support coordinates, and normal composer refusals.
- * @evidence contracts/development/testing.md#independent-expectations The authored shared interval is [1,3] within [0,4], leaving 1 m on both sides. The deck and courtyard probes have explicitly authored elevations. The stair probe is midway over the sixth tread, whose rise is 6 times 0.17 m above the building's 3 m world origin. A 2 m normal run and 3 m sideways shift make the 1 m deck span sqrt(13)/2 m in the plane of the 1.4 m opening.
- * @evidence contracts/development/testing.md#distinguishing-cases Separates partial seam, footprint hole, valid flat bridge, displaced landing, oversized deck, oblique approach and overlapping room cases.
- * @evidence contracts/development/testing.md#execution-ownership A discoverable synchronous entry uses the public environment and height queries without a renderer or resource host.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a real environment in memory and reads admitted boundaries, support heights and refusals through the normal composer and height queries.
+ * @evidence contracts/development/testing.md#independent-expectations The shared interval [1,3] lies in [0,4], with a 1 m remainder on each side. Deck and courtyard probes use authored elevations. The sixth tread rises 6 times 0.17 m from the 3 m origin. A 2 m normal run and 3 m shift make the 1 m deck span sqrt(13)/2 m across a 1.4 m opening.
  * @evidence contracts/development/common.md#meaningful-documentation Enumerates the normalized plan and passage cases, expected dimensions, and each named refusal.
  */
 export function test_location_floor_plan(): void {
@@ -46,8 +46,14 @@ export function test_location_floor_plan(): void {
         {
           id: "ground",
           rooms: {
-            hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } },
-            office: { type: "rectangle", value: { x: 6, z: 1, width: 3, depth: 2 } },
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+            office: {
+              type: "rectangle",
+              value: { x: 6, z: 1, width: 3, depth: 2 },
+            },
             courtyard: {
               type: "polygon",
               value: {
@@ -101,7 +107,12 @@ export function test_location_floor_plan(): void {
         {
           id: "upper",
           elevation: 3.4,
-          rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+          rooms: {
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+          },
         },
       ],
       stairs: [
@@ -124,7 +135,12 @@ export function test_location_floor_plan(): void {
       levels: [
         {
           id: "ground",
-          rooms: { hall: { type: "rectangle", value: { x: 0, z: 0, width: 6, depth: 4 } } },
+          rooms: {
+            hall: {
+              type: "rectangle",
+              value: { x: 0, z: 0, width: 6, depth: 4 },
+            },
+          },
           openings: [
             {
               id: "landing",
@@ -144,7 +160,7 @@ export function test_location_floor_plan(): void {
   const span: ReturnType<typeof AutoMovieArchetypeEnvironment.passage> =
     AutoMovieArchetypeEnvironment.passage({
       kind: "bridge",
-      from: { opening: "east/ground/landing" },
+      from: { type: "opening", opening: "east/ground/landing" },
       to: { opening: "west/ground/landing" },
       width: 1,
       clearHeight: 2,
@@ -190,21 +206,22 @@ export function test_location_floor_plan(): void {
     ],
   );
   const space: IAutoMovieSpace = site.stage.space!;
+  const heightAt = AutoMovieEngineSpace.prepareHeightAt(space);
   TestValidator.equals(
     "support observes the courtyard void, surrounding floor and skybridge",
     [
-      AutoMovieEngineSpace.heightAt(space, 3, 13),
-      AutoMovieEngineSpace.heightAt(space, 1, 13),
-      AutoMovieEngineSpace.heightAt(space, -1, 2),
+      heightAt(3, 13),
+      heightAt(1, 13),
+      heightAt(-1, 2),
     ],
     [null, 3, 3],
   );
   TestValidator.equals(
     "only an open threshold supports a performer in a wall",
     [
-      AutoMovieEngineSpace.heightAt(space, 6, 1.2),
-      AutoMovieEngineSpace.heightAt(space, 6, 2),
-      AutoMovieEngineSpace.heightAt(space, 3, 0),
+      heightAt(6, 1.2),
+      heightAt(6, 2),
+      heightAt(3, 0),
     ],
     [null, 3, null],
   );
@@ -217,8 +234,14 @@ export function test_location_floor_plan(): void {
     door?.model.affordances?.map((contact): string => contact.id).sort(),
     ["pull", "push"],
   );
-  const tread: number | null = AutoMovieEngineSpace.heightAt(space, 2.1, 1.5);
-  const upper: number | null = AutoMovieEngineSpace.heightAt(space, 2.1, 3);
+  const tread: number | null = heightAt(
+    2.1,
+    1.5,
+  );
+  const upper: number | null = heightAt(
+    2.1,
+    3,
+  );
   TestValidator.predicate(
     "shaft leaves the sixth tread and upper floor independently supported",
     tread !== null &&
@@ -273,7 +296,21 @@ export function test_location_floor_plan(): void {
     (): ReturnType<typeof AutoMovieArchetypeEnvironment.building> =>
       AutoMovieArchetypeEnvironment.building({
         type: "levels",
-        levels: [{ id: "ground", rooms: { a: { type: "rectangle", value: { x: 0, z: 0, width: 4, depth: 4 } }, b: { type: "rectangle", value: { x: 3, z: 3, width: 2, depth: 2 } } } }],
+        levels: [
+          {
+            id: "ground",
+            rooms: {
+              a: {
+                type: "rectangle",
+                value: { x: 0, z: 0, width: 4, depth: 4 },
+              },
+              b: {
+                type: "rectangle",
+                value: { x: 3, z: 3, width: 2, depth: 2 },
+              },
+            },
+          },
+        ],
       }),
     /rooms "a" and "b" have overlapping interiors/,
   );

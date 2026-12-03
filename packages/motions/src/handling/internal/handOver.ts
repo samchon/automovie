@@ -1,9 +1,14 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -20,25 +25,29 @@ import type {
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeeting,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { HumanGrip } from "./HumanGrip";
+import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
+import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -47,15 +56,16 @@ import { handshake } from "./handshake";
  * its receiving grip lands on the handover point of the shared plan
  * (`HumanHandover`), holds it there while the receiver's hand arrives and
  * closes, holds on through the transfer time, and only then opens the fingers
+ * off the prop, as far as the reach to its grasp opened them and no flatter,
  * and returns the hand to where it hangs; inverse kinematics solves the arm,
  * whose reference (`HumanPosture.IGoal.reference`) passes from the
  * configuration it carried the prop in to the offer's own solution with the
  * transport's progress and back on the way home; on the way out the prop is
  * turned about the vertical where the arm keeps it upright so, back to the
- * offer's own turn at the handover point (`HumanHandover.upright`); and the
+ * offer's own turn at the handover point (`HumanHandoverUpright.prepared`); and the
  * rest of the body holds the posture it was entered in, a seated giver whose
  * arm alone falls short of the offer leaning its trunk forward over the seat
- * with the arm's course (`HumanSeatedReach`, the place read from the partners'
+ * with the arm's trajectory (`HumanSeatedReach`, the place read from the partners'
  * one meeting, `HumanHandoverMeeting`). The prop rides the giver's hand until
  * the receiver's grip closes, then the receiver's (the latest grip carries a
  * prop), so it never jumps.
@@ -65,10 +75,12 @@ import { handshake } from "./handshake";
  * prop; `decline`, the offer held through the transfer time and pulled back
  * when the receiver does not reach.
  *
- * Events: `offered` when the prop reaches the handover point, `release` when
- * the giver lets go or starts to withdraw. The giver grips the prop until
- * `release` in a transfer, to the end otherwise. The finger opening (0.2 s) is
- * the put down's provisional value.
+ * Events: `offered` when the prop reaches the handover point, `offerEnd` when
+ * the giver's hold there ends, and in a transfer only `release` at the same
+ * instant, as the giver lets go. The giver grips the prop until `release` in a
+ * transfer. A withdrawn or declined offer never lets go: the grip lasts to the
+ * end and the prop stays held into the giver's next action, as a hold the law
+ * leaves. The finger opening (0.2 s) is the put down's provisional value.
  */
 export namespace handOver {
   /*
@@ -77,23 +89,25 @@ export namespace handOver {
   export const name: AutoMovieMotionHumanActionName = "handOver";
 
   /*
-   * Cancel table: after the release the hand is free.
+   * Cancel table: once the offer's hold ends, the hand is free in a transfer
+   * and carries the kept prop otherwise. `offerEnd` is published by every
+   * outcome, while `release` is published by a transfer alone.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
     stand: [
       {
-        window: { start: "release", end: 1 },
+        window: { start: "offerEnd", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
     walk: [
       {
-        window: { start: "release", end: 1 },
+        window: { start: "offerEnd", end: 1 },
         kind: "inertialize",
         entry: 0,
-        blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+        blend: AutoMovieMotionHumanCut.blend("deliberate"),
       },
     ],
   };
@@ -123,7 +137,7 @@ export namespace handOver {
     ).prop;
     const frame: IAutoMovieRigidTransform = context
       .prop(context.params.prop)
-      .frame(context.start);
+      .frame(context.offset);
     // The place both partners read from one meeting record.
     const met: IAutoMovieMotionMeeting = context.meeting(
       HumanHandoverMeeting.kind({
@@ -143,23 +157,17 @@ export namespace handOver {
         side,
         bones: context
           .performer(context.subject)
-          .bones(
-            context.start,
-            new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-          ),
+          .prepareBones([`${side}Hand`])(context.offset),
       },
       receiver: {
         body: receiver.body,
         side: receiverSide,
-        bones: receiver.bones(
-          context.start,
-          new Set<AutoMovieHumanoidBone>([
-            "hips",
-            "leftFoot",
-            "rightFoot",
-            `${receiverSide}Hand`,
-          ]),
-        ),
+        bones: receiver.prepareBones([
+          "hips",
+          "leftFoot",
+          "rightFoot",
+          `${receiverSide}Hand`,
+        ])(context.offset),
       },
       prop,
       frame,
@@ -170,19 +178,17 @@ export namespace handOver {
       ...(context.params.outcome === undefined
         ? {}
         : { outcome: context.params.outcome }),
-      meet: HumanFrame.point(met.frame, met.contacts.meet!),
+      meet: prepareHumanFramePoint(met.frame)(met.contacts.meet!),
     });
 
     // Seated, the trunk leans forward over the seat as far as the offer
     // needs, the hand's target first (`HumanSeatedReach.need`), with the
-    // arm's own course in and out; standing, it leans none.
-    const entered: ReturnType<typeof poseBones> = poseBones(
-      body,
+    // arm's own trajectory in and out; standing, it leans none.
+    const entered: IAutoMovieResolvedBones = preparePoseBones(body)(
       context.entry.pose,
     );
-    const shoulder: IAutoMovieVector3 = entered.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
     const lean: IPlanLean = HumanSeatedReach.need(
       {
         name: HumanHandoverMeeting.GIVER,
@@ -197,16 +203,17 @@ export namespace handOver {
       },
       shoulder,
       shared.giverAt.point,
-      handshake.arm(body, side, shoulder).limit,
+      handshake.prepareArm(body, side)(shoulder).limit,
     );
-    const leaned: (share: number) => IAutoMovieMotionHumanPosture = (
-      share: number,
-    ): IAutoMovieMotionHumanPosture =>
-      HumanSeatedReach.posed(body, held, lean.joints, lean.share * share);
+    const posed: ReturnType<typeof HumanSeatedReach.preparePosed> =
+      HumanSeatedReach.preparePosed(body, lean.joints);
+    function leaned(ratio: number): IAutoMovieMotionHumanPosture {
+      return posed(held, lean.share * ratio);
+    }
 
     // The giver's path: out to the offer, a hold, then home or back.
     const out: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         shared.giverFrom.point,
         shared.giverAt.point,
         { x: 0, y: 0, z: 0 },
@@ -220,7 +227,7 @@ export namespace handOver {
         : shared.release;
     const back: number = shared.offer;
     const home: IAutoMovieMotionHumanPrehension.ITransport =
-      HumanPrehension.transport(
+      HumanPrehension.prepareTransport(
         shared.giverAt.point,
         shared.giverFrom.point,
         { x: 0, y: 0, z: 0 },
@@ -230,73 +237,78 @@ export namespace handOver {
       );
     const opens: boolean = shared.outcome === "transfer";
     const duration: number = pullback + (opens ? OPEN : 0) + back;
-    const closed: IAutoMovieMotionHumanPosture["joints"] = HumanGrip.fingers(
-      context.entry.pose,
-      side,
-    );
-    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
-      side,
-      "flat",
-    );
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+    const closed: IAutoMovieMotionHumanPosture["joints"] =
+      prepareHumanGripFingers(side)(context.entry.pose);
+    // The release opens the fingers off the prop only as far as the hand's
+    // withdrawal needs, not out flat toward the receiver who now holds it:
+    // back to the pre-shape a reach to this grasp opens to, whose thumb-index
+    // aperture is the peak aperture for the width the closed grasp spans
+    // (`HumanPreshape.prepareOpen`, Jeannerod's aperture). GraspIt opens a grasping
+    // hand only until it is free of contact (graspit 83a6d4c
+    // `src/robot.cpp` `Hand::quickOpen`), and MoveIt detaches a held body
+    // with its gripper's own release posture before the retreat (moveit2
+    // 5399d29 `AttachedBody` `detach_posture`).
+    const released: IAutoMovieMotionHumanPosture["joints"] = opens
+      ? HumanPreshape.prepareOpen(body, side)(
+          closed,
+          prepareHumanGripAperture(body, side)(closed),
+        ).joints
+      : closed;
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "relaxed",
     );
     const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       body,
-      held,
       side,
-    );
+    )(held);
 
     // The arm's two named instants: the carry it enters in and the offer,
     // solved once on its own. The offer at a small giver's shoulder height
     // needs another elbow than the carry, so a reference of the carry alone
     // left the wrist to make up the forearm's pitch and tilted the prop.
-    const carried: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
+    const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
+      prepareHumanLimbReference(limb);
+    const carried: IAutoMovieHumanLimbReference = referenceOf(
       context.entry.pose,
-      limb,
     );
-    const offered: IAutoMovieHumanLimbReference = HumanLimbFit.reference(
-      resolveHumanPosture(body, {
+    const giverGoal: IAutoMovieHumanLimbGoal = {
+      point: shared.giverAt.point,
+      rotation: shared.giverAt.rotation,
+      bend,
+    };
+    const offered: IAutoMovieHumanLimbReference = referenceOf(
+      prepareResolveHumanPosture(body)({
         ...leaned(1),
-        limbs: {
-          ...held.limbs,
-          [limb]: {
-            point: shared.giverAt.point,
-            rotation: shared.giverAt.rotation,
-            bend,
-          },
-        },
-      }),
-      limb,
+        limbs:
+          side === "left"
+            ? { ...held.limbs, leftArm: giverGoal }
+            : { ...held.limbs, rightArm: giverGoal },
+      }).pose,
     );
     // Blended as rotations: the two solutions may be written in different
     // charts of the shoulder.
-    const upper: ReturnType<typeof blendHumanJoint.between> =
-      blendHumanJoint.between(
-        body,
-        `${side}UpperArm`,
+    const upper: ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>> =
+      prepareBlendHumanJointBetween(body, `${side}UpperArm`)(
         carried.upper,
         offered.upper,
       );
-    const lower: ReturnType<typeof blendHumanJoint.between> =
-      blendHumanJoint.between(
-        body,
-        `${side}LowerArm`,
+    const lower: ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>> =
+      prepareBlendHumanJointBetween(body, `${side}LowerArm`)(
         carried.lower,
         offered.lower,
       );
-    const between: (share: number) => IAutoMovieHumanLimbReference = (
-      share: number,
-    ): IAutoMovieHumanLimbReference => ({
-      upper: upper(share),
-      lower: lower(share),
-    });
+    function between(ratio: number): IAutoMovieHumanLimbReference {
+      return {
+        upper: upper(ratio),
+        lower: lower(ratio),
+      };
+    }
     const openAt: ReturnType<typeof HumanPrehension.prepareShape> | undefined =
       opens
         ? HumanPrehension.prepareShape(
-            { entry: closed, open: flat, closed: flat },
+            { entry: closed, open: released, closed: released },
             1,
           )
         : undefined;
@@ -304,7 +316,7 @@ export namespace handOver {
       | ReturnType<typeof HumanPrehension.prepareShape>
       | undefined = opens
       ? HumanPrehension.prepareShape(
-          { entry: flat, open: relaxed, closed: relaxed },
+          { entry: released, open: relaxed, closed: relaxed },
           1,
         )
       : undefined;
@@ -313,39 +325,49 @@ export namespace handOver {
     // about the world's up. The offer's rotation is shared with the
     // receiver's grip, so the way out keeps it at both ends and chooses the
     // turn between them its arm meets with the prop upright
-    // (`HumanHandoverUpright`). Every original yaw callback re-reads its raw
-    // transport, digits, direct body and all complete other goals.
-    const frameAt: (seconds: number) => HumanHandoverUpright.IFrame = (
-      seconds: number,
-    ): HumanHandoverUpright.IFrame => {
-      const t: number = Math.min(duration, Math.max(0, seconds));
+    // (`HumanHandoverUpright`). The search shares the transport and pose at
+    // each time across its wrist rotations.
+    const aboutUp: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    // The phases of the way, each holding its start and not its end: the way
+    // out `[0, offer)`, the hold `[offer, pullback)`, the opening
+    // `[pullback, pullback + OPEN)` when the fingers open, then the way home.
+    const phaseEnds: readonly number[] = opens
+      ? [shared.offer, pullback, pullback + OPEN]
+      : [shared.offer, pullback];
+    const phaseAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        phaseEnds.length,
+        (index: number): number => phaseEnds[index]!,
+      );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function frameAt(t: number): HumanHandoverUpright.IFrame {
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      const phase: number = phaseAt(clamped);
       let wrist: IAutoMovieVector3;
       let rotation: IAutoMovieQuaternion;
       let digits: IAutoMovieMotionHumanPosture["joints"] = closed;
-      let share: number = 1;
-      if (t <= shared.offer) {
-        wrist = out.wrist(t);
-        rotation = out.turn(t);
-        share = AutoMovieEngineMotionSampling.minimumJerkShare(
-          t / shared.offer,
-        );
-      } else if (t <= pullback) {
+      let ratio: number = 1;
+      if (phase === 0) {
+        wrist = out.wrist(clamped);
+        rotation = out.turn(clamped);
+        ratio = share(clamped / shared.offer);
+      } else if (phase === 1) {
         wrist = shared.giverAt.point;
         rotation = shared.giverAt.rotation;
-      } else if (opens && t <= pullback + OPEN) {
+      } else if (opens && phase === 2) {
         wrist = shared.giverAt.point;
         rotation = shared.giverAt.rotation;
-        digits = openAt!(
-          AutoMovieEngineMotionSampling.minimumJerkShare((t - pullback) / OPEN),
-        );
+        digits = openAt!(share((clamped - pullback) / OPEN));
       } else {
-        const r: number = t - pullback - (opens ? OPEN : 0);
-        wrist = home.wrist(r);
-        rotation = home.turn(r);
-        share = 1 - AutoMovieEngineMotionSampling.minimumJerkShare(r / back);
-        if (opens) digits = returnShape!(r / back);
+        const sinceHold: number = clamped - pullback - (opens ? OPEN : 0);
+        wrist = home.wrist(sinceHold);
+        rotation = home.turn(sinceHold);
+        ratio = 1 - share(sinceHold / back);
+        if (opens) digits = returnShape!(sinceHold / back);
       }
-      const base: IAutoMovieMotionHumanPosture = leaned(share);
+      const base: IAutoMovieMotionHumanPosture = leaned(ratio);
       return {
         posture: { ...base, joints: { ...base.joints, ...digits } },
         goal: {
@@ -356,64 +378,90 @@ export namespace handOver {
           // there, so it only keeps the arm on its side and gives way to
           // the hand's rotation, which holds the prop upright.
           reference: {
-            ...between(share),
-            weight: (2 * share - 1) ** 2,
+            ...between(ratio),
+            weight: (2 * ratio - 1) ** 2,
           },
-          ...(t >= shared.offer && t <= pullback ? { planted: true } : {}),
+          ...(phase === 1 ? { planted: true } : {}),
         },
         rotation: (yaw: number): IAutoMovieQuaternion =>
-          t <= shared.offer
-            ? AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
-                rotation,
-              )
+          phase === 0
+            ? AutoMovieEngineQuaternion.multiply(aboutUp(yaw), rotation)
             : rotation,
       };
-    };
-    const turn: (seconds: number) => number = HumanHandover.upright(
+    }
+    const turn: (t: number) => number = HumanHandoverUpright.prepared(
       body,
       side,
-      (seconds: number, yaw: number): IAutoMovieMotionHumanPosture =>
-        HumanHandoverUpright.posed(frameAt(seconds), side, yaw),
+      frameAt,
       0,
       shared.offer,
       [0, 0],
     );
+    const placed: ReturnType<typeof HumanHandoverUpright.preparePosed> =
+      HumanHandoverUpright.preparePosed(side);
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
-    return {
-      duration,
+    // Custody, holds and events agree: the giver lets go and signals it only
+    // in a transfer, after the receiver's grip has closed. A kept prop stays
+    // in the hand past the action, as an attached body stays on its link
+    // until a detach actually removes it (MoveIt 2
+    // `RobotState::clearAttachedBody`).
+    const plan: IAutoMovieMotionHumanActionPlan = {
+      end: duration,
       events: [
-        { name: "offered", share: shared.offer / duration },
-        { name: "release", share: pullback / duration },
+        { name: "offered", time: shared.offer },
+        { name: "offerEnd", time: pullback },
+        ...(opens ? [{ name: "release", time: pullback }] : []),
       ],
       contacts: [
         {
           part: "leftFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           support: { kind: "ground" },
         },
         {
           part,
           kind: "grip",
-          from: 0,
-          to: opens ? pullback / duration : 1,
+          start: 0,
+          end: opens ? pullback / duration : 1,
           support: { kind: "prop", subject: context.params.prop },
         },
       ],
-      contact: shared.offer,
-      posture: (seconds: number): IAutoMovieMotionHumanPosture =>
-        HumanHandoverUpright.posed(frameAt(seconds), side, turn(seconds)),
+      ...(opens
+        ? {}
+        : {
+            holds: [
+              {
+                side,
+                prop: context.params.prop,
+                start: 0,
+                fingers: closed,
+              },
+            ],
+          }),
+      contact: "offered",
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        placed(frameAt(t), turn(t)),
     };
+    // Keep the fitted offer and the shared custody window. Once the fingers
+    // open, lay the empty return on a continuous arm branch clear of the body.
+    return opens
+      ? trajectoryArmAtPace({ body, entry: context.entry }, plan, side, {
+          start: pullback + OPEN,
+          ready: duration,
+          relax: duration,
+          end: duration,
+        })
+      : plan;
   }
 }
 

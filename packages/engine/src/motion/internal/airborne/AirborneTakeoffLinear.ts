@@ -1,14 +1,19 @@
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieVector3Tuple, IAutoMovieQuaternion, IAutoMovieSolveAirborneTakeoff, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveAirborneTakeoff,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
-
+import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import { AirborneShapeHistory } from "./AirborneShapeHistory";
-import { AirborneTakeoffQuadrature } from "../AirborneTakeoffQuadrature";
+import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
 import { AutoMovieEngineMotionTrajectory } from "../../AutoMovieEngineMotionTrajectory";
+import { airborneInstantFactor } from "./airborneInstantFactor";
 
 /*
  * The linearized shooting relation `angle = turning L - lagging` in the
@@ -41,8 +46,8 @@ export function AirborneTakeoffLinear(
   props: Pick<
     IAutoMovieSolveAirborneTakeoff.IProps,
     | "history"
-    | "t0"
-    | "t1"
+    | "start"
+    | "end"
     | "h"
     | "integration"
     | "somersault"
@@ -51,7 +56,7 @@ export function AirborneTakeoffLinear(
   >,
   into: IAutoMovieQuaternion,
   angularTolerance?: number,
-): { turning: number[][]; lagging: number[] } {
+): IAirborneTakeoffLinearResult {
   /*
    * A single inverse-inertia sample and its relative-motion rate.
    */
@@ -72,23 +77,20 @@ export function AirborneTakeoffLinear(
    */
   type Relation = { turning: number[][]; lagging: number[] };
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let intoBasis: IAutoMovieVector3[] | undefined;
-  const sample: (t: number) => ISample = (t: number): ISample => {
-    const instant: ReturnType<typeof props.history> = props.history(t);
+  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(into);
+  const intoBasis: readonly IAutoMovieVector3[] = [0, 1, 2].map(
+    (axis: number): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(back, {
+        x: axis === 0 ? 1 : 0,
+        y: axis === 1 ? 1 : 0,
+        z: axis === 2 ? 1 : 0,
+      }),
+  );
+  function sample(t: number): ISample {
+    const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(t);
     const factor: physicalInertiaFactor.IPrepared | undefined =
-      AirborneShapeHistory.factor(instant);
+      airborneInstantFactor(instant);
     if (factor !== undefined) {
-      if (intoBasis === undefined) {
-        const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(into);
-        intoBasis = [0, 1, 2].map(
-          (axis: number): IAutoMovieVector3 =>
-            AutoMovieEngineQuaternion.rotateVector(back, {
-              x: axis === 0 ? 1 : 0,
-              y: axis === 1 ? 1 : 0,
-              z: axis === 2 ? 1 : 0,
-            }),
-        );
-      }
       const columns: IAutoMovieVector3[] = intoBasis.map(
         (basis: IAutoMovieVector3): IAutoMovieVector3 =>
           AutoMovieEngineQuaternion.rotateVector(into, factor.solve(basis)),
@@ -99,51 +101,56 @@ export function AirborneTakeoffLinear(
           [columns[0]!.y, columns[1]!.y, columns[2]!.y],
           [columns[0]!.z, columns[1]!.z, columns[2]!.z],
         ],
-        lag: AutoMovieEngineQuaternion.rotateVector(into, factor.solve(instant.relative)),
+        lag: AutoMovieEngineQuaternion.rotateVector(
+          into,
+          factor.solve(instant.relative),
+        ),
       };
     }
-    const { inertia, relative }: typeof instant = instant;
+    const { inertia, relative }: IAutoMovieIntegrateAirborneRotation.IInstant = instant;
     const { x, y, z }: IAutoMovieVector3 = inertia.moments;
-    const inverse: number[][] = AutoMovieEnginePhysicalInertiaTensor.compute(
+    const inverse: number[][] = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(
+      [{ mass: 0, inertia: { x: 1 / x, y: 1 / y, z: 1 / z } }],
+    )(
       [
         {
-          mass: 0,
           centerOfMass: origin,
-          inertia: { x: 1 / x, y: 1 / y, z: 1 / z },
-          inertiaRotation: AutoMovieEngineQuaternion.multiply(into, inertia.rotation),
+          inertiaRotation: AutoMovieEngineQuaternion.multiply(
+            into,
+            inertia.rotation,
+          ),
         },
       ],
       origin,
     );
     return {
       inverse,
-      lag: AutoMovieEngineKinematics.applyAutoMovieMomentumTensor(
+      lag: AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor(
         inverse,
-        AutoMovieEngineQuaternion.rotateVector(into, relative),
-      ),
+      )(AutoMovieEngineQuaternion.rotateVector(into, relative)),
     };
-  };
-  const unpack: (value: readonly number[]) => Relation = (
-    value: readonly number[],
-  ): Relation => ({
-    turning: [value.slice(0, 3), value.slice(3, 6), value.slice(6, 9)],
-    lagging: value.slice(9, 12),
-  });
+  }
+  function unpack(value: readonly number[]): Relation {
+    return {
+      turning: [value.slice(0, 3), value.slice(3, 6), value.slice(6, 9)],
+      lagging: value.slice(9, 12),
+    };
+  }
   if (props.integration !== undefined && angularTolerance !== undefined) {
-    let current: readonly number[] | undefined;
-    let momentum: number = 0;
-    const bound: (integral: readonly number[]) => number = (
-      integral: readonly number[],
-    ): number => {
-      if (integral === current) return momentum;
-      current = integral;
+    const maximum: number = props.maximum ?? Infinity;
+    const requests: readonly IRequest[] = [0, 1].map(
+      (ratio: number): IRequest => ({
+        somersault: 2 * Math.PI * props.somersault * ratio,
+        twist: 2 * Math.PI * props.twist * ratio,
+      }),
+    );
+    function bound(integral: readonly number[]): number {
       const { turning, lagging }: Relation = unpack(integral);
-      const maximum: number = props.maximum ?? Infinity;
-      momentum = Math.max(
-        ...[0, 1].map((share: number): number => {
+      return Math.max(
+        ...requests.map(({ somersault, twist }: IRequest): number => {
           const local: number[] | null = AirborneTakeoffLinear.solve(turning, [
-            2 * Math.PI * props.somersault * share + lagging[0]!,
-            2 * Math.PI * props.twist * share + lagging[1]!,
+            somersault + lagging[0]!,
+            twist + lagging[1]!,
             lagging[2]!,
           ]);
           if (local === null) return Math.abs(maximum);
@@ -152,75 +159,74 @@ export function AirborneTakeoffLinear(
           return Math.hypot(...local.map((v: number): number => scale * v));
         }),
       );
-      return momentum;
-    };
-    const value: number[] = AirborneTakeoffQuadrature({
-      t0: props.t0,
-      t1: props.t1,
+    }
+    const value: number[] = AutoMovieEngineMotionAirborneTakeoff.prepareQuadrature({
+      start: props.start,
+      end: props.end,
       tolerance: angularTolerance,
       read: (t: number): readonly number[] => {
         const { inverse, lag }: ISample = sample(t);
         return [...inverse.flat(), lag.x, lag.y, lag.z];
       },
-      error: (
+      prepareError: (
         integral: readonly number[],
-        error: readonly number[],
-      ): number => {
-        const matrix: number = Math.hypot(...error.slice(0, 9));
-        const lag: number = Math.hypot(...error.slice(9, 12));
-        return (matrix === 0 ? 0 : matrix * bound(integral)) + lag;
+      ): {
+        weights: readonly number[];
+        error: (error: readonly number[]) => number;
+      } => {
+        const momentum: number = bound(integral);
+        return {
+          weights: [momentum, 1],
+          error: (error: readonly number[]): number => {
+            const matrix: number = Math.hypot(...error.slice(0, 9));
+            const lag: number = Math.hypot(...error.slice(9, 12));
+            return (matrix === 0 ? 0 : matrix * momentum) + lag;
+          },
+        };
       },
-      separable: {
-        components: (error: readonly number[]): readonly number[] => [
-          Math.hypot(...error.slice(0, 9)),
-          Math.hypot(...error.slice(9, 12)),
-        ],
-        weights: (integral: readonly number[]): readonly number[] => [
-          bound(integral),
-          1,
-        ],
-      },
+      components: (error: readonly number[]): readonly number[] => [
+        Math.hypot(...error.slice(0, 9)),
+        Math.hypot(...error.slice(9, 12)),
+      ],
     });
     return unpack(value);
   }
 
-  const step: number = props.h ?? AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-  const steps: number = Math.ceil((props.t1 - props.t0) / step);
+  const step: number =
+    props.h ?? AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+  const steps: number = Math.ceil((props.end - props.start) / step);
 
-  // The integration's own grid rule: a step that is not positive and finite,
-  // or one so fine that the count passes 2^53 (an index no longer counted
-  // exactly, `Infinity` for a zero or subnormal step), makes no grid.
-  if (!(step > 0))
-    throw new Error(
-      `The take-off seed needs a positive finite step with a safe-integer count over the flight, got ${step}`,
-    );
+  // The integration's own grid rule: a step that is not positive makes no
+  // grid.
+  if (step <= 0)
+    throw new Error(`The take-off seed needs a positive step, got ${step}`);
   const turning: number[][] = [0, 1, 2].map((): number[] => [0, 0, 0]);
   const lagging: number[] = [0, 0, 0];
-  let endpointTime: number | undefined;
-  let endpoint: ISample | undefined;
+  const panel = (k: number): { start: number; end: number } => {
+    const start: number = props.start + k * step;
+    return { start, end: k === steps - 1 ? props.end : start + step };
+  };
+  let ended: ISample | undefined;
   for (let k: number = 0; k < steps; k++) {
-    const a: number = props.t0 + k * step;
-    const b: number = k === steps - 1 ? props.t1 : a + step;
-    for (const [t, weight] of [
-      [a, (b - a) / 6],
-      [(a + b) / 2, (4 * (b - a)) / 6],
-      [b, (b - a) / 6],
+    const { start, end } = panel(k);
+    const first: ISample =
+      ended !== undefined && Object.is(start, panel(k - 1).end)
+        ? ended
+        : sample(start);
+    const middle: ISample = sample((start + end) / 2);
+    const last: ISample = sample(end);
+    for (const [{ inverse, lag }, weight] of [
+      [first, (end - start) / 6],
+      [middle, (4 * (end - start)) / 6],
+      [last, (end - start) / 6],
     ] as const) {
-      const current: ISample =
-        endpoint !== undefined && Object.is(t, endpointTime)
-          ? endpoint
-          : sample(t);
-      const { inverse, lag }: ISample = current;
       [lag.x, lag.y, lag.z].forEach((v: number, i: number): void => {
         lagging[i]! += weight * v;
         for (let j: number = 0; j < 3; j++)
           turning[i]![j]! += weight * inverse[i]![j]!;
       });
-      if (Object.is(t, b)) {
-        endpointTime = t;
-        endpoint = current;
-      }
     }
+    ended = last;
   }
   return { turning, lagging };
 }
@@ -234,15 +240,14 @@ export namespace AirborneTakeoffLinear {
    * mutation.
    * Parameter a: Three matrix rows, read only.
    * Parameter b: Three right-hand-side components, read only.
-   * Returns: A fresh solution, or null for non-finite inputs or a matrix the
-   * engine's singularity test rejects.
+   * Returns: A fresh solution, or null for a matrix the engine's singularity
+   * test rejects.
    *
    * States row orientation, the right-hand side, input ownership and the
-   * nullable result. Admits finite entries, then delegates the unchanged
-   * Cramer solve and determinant-to-column-norm rejection to
-   * AutoMovieEngineSolidVector.solve3; this is not a conditioning or error
-   * certificate. Check finiteness, copy three columns and the right-hand
-   * side, then delegate. Preserves the shooting solver's prior finite and
+   * nullable result. Delegates the unchanged Cramer solve and
+   * determinant-to-column-norm rejection to AutoMovieEngineSolidVector.solve3;
+   * this is not a conditioning or error certificate. Copy three columns and
+   * the right-hand side, then delegate. Preserves the shooting solver's prior
    * singular behavior without a clamp, damping term or alternate numeric
    * policy. Constant work and storage for the fixed three-by-three system.
    * One adapter serves both the linearized takeoff start and every Newton
@@ -254,13 +259,30 @@ export namespace AirborneTakeoffLinear {
     a: readonly number[][],
     b: readonly number[],
   ): number[] | null {
-    const column: (c: number) => AutoMovieVector3Tuple = (
-      c: number,
-    ): AutoMovieVector3Tuple => [a[0]![c]!, a[1]![c]!, a[2]![c]!];
+    function column(c: number): AutoMovieVector3Tuple {
+      return [a[0]![c]!, a[1]![c]!, a[2]![c]!];
+    }
     return AutoMovieEngineSolidVector.solve3(column(0), column(1), column(2), [
       b[0]!,
       b[1]!,
       b[2]!,
     ]);
   }
+}
+
+interface IRequest {
+  /*
+   * The somersault asked at one end of the continuation, radians.
+   */
+  somersault: number;
+
+  /*
+   * The twist asked there, radians.
+   */
+  twist: number;
+}
+
+interface IAirborneTakeoffLinearResult {
+  turning: number[][];
+  lagging: number[];
 }

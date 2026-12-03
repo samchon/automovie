@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineCamera } from "@automovie/engine";
 import {
   IAutoMovieCamera,
   type IAutoMovieCameraCoverageEntry,
@@ -31,42 +31,39 @@ const SUBJECT: IAutoMovieFramedSubject = {
   at: null,
 };
 
-const intent: (
-  start: number,
-  over?: Partial<IAutoMovieCameraIntent>,
-) => IAutoMovieCameraIntent = (
+function intent(
   start: number,
   over: Partial<IAutoMovieCameraIntent> = {},
-): IAutoMovieCameraIntent => ({
-  start,
-  framing: "medium",
-  move: "static",
-  focus: { x: 0, y: 1.2, z: 0 },
-  focalLength: 85,
-  ...over,
-});
-
-const entry: (
-  start: number,
-  move: "static" | "push-in",
-  spanIntent: IAutoMovieCameraIntent,
-) => IAutoMovieCameraCoverageEntry = (
-  start: number,
-  move: "static" | "push-in",
-  spanIntent: IAutoMovieCameraIntent,
-): IAutoMovieCameraCoverageEntry => ({
-  action: {
-    verb: "frame",
-    actor: "cam-alt",
+): IAutoMovieCameraIntent {
+  return {
     start,
-    duration: move === "static" ? 1 : "auto",
     framing: "medium",
-    move,
-    on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
-  },
-  subject: SUBJECT,
-  intent: spanIntent,
-});
+    move: "static",
+    focus: { x: 0, y: 1.2, z: 0 },
+    focalLength: 85,
+    ...over,
+  };
+}
+
+function entry(
+  start: number,
+  move: "static" | "push-in",
+  spanIntent: IAutoMovieCameraIntent,
+): IAutoMovieCameraCoverageEntry {
+  return {
+    action: {
+      verb: "frame",
+      actor: "cam-alt",
+      start,
+      duration: move === "static" ? 1 : "auto",
+      framing: "medium",
+      move,
+      on: { kind: "point", point: { x: 0, y: 0, z: 0 } },
+    },
+    subject: SUBJECT,
+    intent: spanIntent,
+  };
+}
 
 /**
  * The multi-camera half of #1187 at the camera builder: one beat's coverage
@@ -90,15 +87,20 @@ const entry: (
  *    records ride in span order.
  * 3. The empty entries boundary is a locked-off covering camera: `cameraMotion:
  *    null`, `cameraIntent: []`, the camera id still carried.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the side camera's own bearing, compiled per-span intent and the empty locked-off take.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls compileCameraCoverage and reads the actual camera tracks and intents. It compares the two-span clip with the same explicitly selected camera in compileCameraMove and inspects an empty take.
+ * @evidence contracts/development/testing.md#independent-expectations With a 90-degree field of view and a 1.24-metre visible span, distance is 0.62 metres. The two-metre subject's 0.72 aim fraction gives height 1.44. The side camera's authored positive X bearing determines its position and quarter-turn independently of the hero.
  */
 export function test_engine_film_camera_coverage(): void {
   // 1. the covering camera's own staged bearing frames its own angle.
-  const side: ReturnType<typeof AutoMovieEngineFilm.compileCameraCoverage> = AutoMovieEngineFilm.compileCameraCoverage({
-    camera: ALT,
-    clipId: "cam:beat-1:cam-alt",
-    entries: [entry(0, "static", intent(0))],
-    shotDuration: 2,
-  });
+  const side: ReturnType<typeof AutoMovieEngineCamera.compileCameraCoverage> =
+    AutoMovieEngineCamera.compileCameraCoverage({
+      camera: ALT,
+      clipId: "cam:beat-1:cam-alt",
+      entries: [entry(0, "static", intent(0))],
+      shotDuration: 2,
+    });
   TestValidator.equals("take names its camera", side.camera, "cam-alt");
   TestValidator.predicate(
     "a spanned take compiles a clip",
@@ -147,18 +149,20 @@ export function test_engine_film_camera_coverage(): void {
     entry(0, "static", intents[0]!),
     entry(1, "push-in", intents[1]!),
   ];
-  const take: ReturnType<typeof AutoMovieEngineFilm.compileCameraCoverage> = AutoMovieEngineFilm.compileCameraCoverage({
-    camera: ALT,
-    clipId: "cam:beat-1:cam-alt",
-    entries,
-    shotDuration: 3,
-  });
-  const hero: ReturnType<typeof AutoMovieEngineFilm.compileCameraMove> = AutoMovieEngineFilm.compileCameraMove({
-    clipId: "cam:beat-1:cam-alt",
-    camera: ALT,
-    entries,
-    shotDuration: 3,
-  });
+  const take: ReturnType<typeof AutoMovieEngineCamera.compileCameraCoverage> =
+    AutoMovieEngineCamera.compileCameraCoverage({
+      camera: ALT,
+      clipId: "cam:beat-1:cam-alt",
+      entries,
+      shotDuration: 3,
+    });
+  const hero: ReturnType<typeof AutoMovieEngineCamera.compileCameraMove> =
+    AutoMovieEngineCamera.compileCameraMove({
+      clipId: "cam:beat-1:cam-alt",
+      camera: ALT,
+      entries,
+      shotDuration: 3,
+    });
   TestValidator.predicate(
     "the take's clip is the hero grammar on the same camera",
     test12ValuesClose(take.cameraMotion, hero),
@@ -175,8 +179,8 @@ export function test_engine_film_camera_coverage(): void {
   );
 
   // 3. no frame spans: a locked-off covering camera.
-  const locked: ReturnType<typeof AutoMovieEngineFilm.compileCameraCoverage> =
-    AutoMovieEngineFilm.compileCameraCoverage({
+  const locked: ReturnType<typeof AutoMovieEngineCamera.compileCameraCoverage> =
+    AutoMovieEngineCamera.compileCameraCoverage({
       camera: ALT,
       clipId: "cam:beat-1:cam-alt",
       entries: [],

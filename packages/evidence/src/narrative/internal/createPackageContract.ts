@@ -1,8 +1,8 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import type { AuthoredLayer } from "../AuthoredLayer";
-import type { IPackageContractProps } from "../IPackageContractProps";
 import type { AutoMovieEvidenceProductionStage } from "../AutoMovieEvidenceProductionStage";
+import type { AuthoredLayer } from "./AuthoredLayer";
+import type { IPackageContractProps } from "./IPackageContractProps";
 import { createPackageChecklistClaim } from "./createPackageChecklistClaim";
 import { createUnitFiles } from "./utilities/createUnitFiles";
 
@@ -23,9 +23,10 @@ export function createPackageContract(
     throw new Error("A package contract requires at least one owning layer.");
 
   return layers.map(
-    (
-      [layer, stage]: [string, AutoMovieEvidenceProductionStage],
-    ): IEvidenceClaim =>
+    ([layer, stage]: [
+      string,
+      AutoMovieEvidenceProductionStage,
+    ]): IEvidenceClaim =>
       createPackageChecklistClaim({
         name: `${layer} units ${props.reason}`,
         document: props.document,

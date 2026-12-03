@@ -10,7 +10,7 @@ export namespace IAutoMoviePlanPhysicalSupportTargets {
    * follows the actual chain reach sphere and an explicit posture budget; it
    * never teleports a body or moves the requested support to hide a residual.
    */
-  export type IInput = {
+  export interface IInput {
     /** Actual generic profile. */ profile: IAutoMoviePhysicalProfile;
     /** Same support paths as the authored planner. */ pattern: IAutoMovieFootfallPattern;
     /** Authored world goals. */ targets: Readonly<
@@ -22,14 +22,14 @@ export namespace IAutoMoviePlanPhysicalSupportTargets {
     /** Maximum allowed root lowering, metres. */ maximumRootDrop: number;
     /** Per-chain coordinate-descent budget. */ iterations: number;
     /** Metre early-out residual. */ tolerance: number;
-  };
+  }
 
   /**
    * Feed a changed support placement back to bounded joint goals. Root lowering
    * follows the actual chain reach sphere and an explicit posture budget; it
    * never teleports a body or moves the requested support to hide a residual.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New fitted world motor poses; no native body or original pose record is
      * moved.
@@ -45,5 +45,5 @@ export namespace IAutoMoviePlanPhysicalSupportTargets {
      * remain at budget exhaustion.
      */
     residuals: Record<string, number>;
-  };
+  }
 }

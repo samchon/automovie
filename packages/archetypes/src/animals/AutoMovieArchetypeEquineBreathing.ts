@@ -1,7 +1,8 @@
 import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -11,15 +12,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
-import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed
@@ -34,12 +36,12 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
  * the rest rate (MSD Veterinary Manual), raised after an authored effort: the
  * rate and the depth start at the effort's peak and fall monotonically on a
  * minimum-jerk curve to the rest values over the effort's recovery time, the
- * clock being the closed-form integral of that rate. The girth swing is a
- * radial growth of the barrel capsule; every part and contact the barrel
- * carries (saddle, girth, harness, rider contacts) moves out with its surface
- * by the same growth, so none separates from it or sinks into it. The nostrils,
- * where the head has them, widen on each breath in proportion to the rate. The
- * depths and the flare are authored.
+ * clock being the closed-form integral of that rate. The girth swing grows both
+ * semi-axes of the barrel's oval by the same length; every part and contact the
+ * barrel carries (saddle, girth, harness, rider contacts) moves out with its
+ * surface by the same growth, so none separates from it or sinks into it. The
+ * nostrils, where the head has them, widen on each breath in proportion to the
+ * rate. The depths and the flare are authored.
  */
 export namespace AutoMovieArchetypeEquineBreathing {
   /** An effort the horse recovers from. */
@@ -48,7 +50,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
     from: number;
 
     /** Seconds the breathing takes to fall back to rest. */
-    seconds: number;
+    duration: number;
 
     /**
      * The breathing rate at the recovery's start, breaths per minute, at least
@@ -93,7 +95,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
     D extends string,
   > extends AutoMovieArchetypeRide.IRide<Id, D> {
     /** The breath at a film second. */
-    breath(seconds: number): IBreath;
+    breath(t: number): IBreath;
   }
 
   /**
@@ -104,8 +106,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
    * @param options The ride's first gait and the efforts.
    * @returns The breathing ride.
    * @throws {AutoMovieArchetypeRefusal} For an effort whose window is not
-   *   finite and positive, whose rate or depth is below rest, or that overlaps
-   *   another.
+   *   positive, whose rate or depth is below rest, or that overlaps another.
    */
   export function layer<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
@@ -116,43 +117,75 @@ export namespace AutoMovieArchetypeEquineBreathing {
       animal.archetype,
       options.efforts ?? [],
     );
+    const record: AutoMovieArchetypeQuadruped.IRecord =
+      AutoMovieArchetypeQuadruped.record(animal);
     const carriers: ReturnType<typeof QuadrupedCarriage.of> =
-      QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
+      QuadrupedCarriage.of(animal, record.species);
     const landings: readonly number[] = ride.instants
       .filter((instant: Instant): boolean => instant.label === "leftForeOn")
-      .map((instant: Instant): number => instant.seconds);
-    const changes: readonly Instant[] = ride.instants.filter(
-      (instant: Instant): boolean => instant.label.startsWith("gait:"),
+      .map((instant: Instant): number => instant.time);
+    // Each gait change is parsed once into its time and whether its breath locks 1:1 to the stride at the canter and gallop (Attenburrow 1982; Lafortuna et al. 1996, J Exp Biol 166:19).
+    const changes: readonly { time: number; locked: boolean }[] = ride.instants
+      .filter((instant: Instant): boolean => instant.label.startsWith("gait:"))
+      .map((instant: Instant): { time: number; locked: boolean } => {
+        const gait: string = instant.label.split("-")[1]!;
+        return {
+          time: instant.time,
+          locked: gait === "canter" || gait === "gallop",
+        };
+      });
+    const firstLocked: boolean =
+      options.gait === "canter" || options.gait === "gallop";
+    const changed: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        changes.length,
+        (index: number): number => changes[index]!.time,
+      );
+    const landed: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        landings.length,
+        (index: number): number => landings[index]!,
+      );
+
+    // The trunk, the nostrils and each part and contact the trunk carries, by place.
+    const trunk: number = animal.parts.findIndex(
+      (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+    );
+    const nostril: readonly boolean[] = animal.parts.map(
+      (part: IAutoMovieModelPart): boolean => NOSTRILS.includes(part.id),
+    );
+    const carried: readonly boolean[] = animal.parts.map(
+      (_part: IAutoMovieModelPart, place: number): boolean =>
+        carriers.parts[place] === "trunk",
+    );
+    const carriedContacts: readonly boolean[] = animal.affordances.map(
+      (_contact: IAutoMovieAffordance, place: number): boolean =>
+        carriers.contacts[place] === "trunk",
     );
 
-    const breath = (seconds: number): IBreath => {
-      let gait: string = options.gait;
-      for (const change of changes)
-        if (change.seconds <= seconds) gait = change.label.split("-")[1]!;
-      const previous: number | undefined = [...landings]
-        .reverse()
-        .find((time: number): boolean => time <= seconds);
-      const next: number | undefined = landings.find(
-        (time: number): boolean => time > seconds,
-      );
-      const free: IBreath = clock(efforts, seconds);
-      if (
-        LOCKED.has(gait) &&
-        previous !== undefined &&
-        next !== undefined
-      )
+    const clock: (t: number) => IBreath = prepareClock(efforts);
+
+    function breath(t: number): IBreath {
+      const change: number = changed(t);
+      const locked: boolean =
+        change === 0 ? firstLocked : changes[change - 1]!.locked;
+      const after: number = landed(t);
+      const previous: number | undefined = landings[after - 1];
+      const next: number | undefined = landings[after];
+      const free: IBreath = clock(t);
+      if (locked && previous !== undefined && next !== undefined)
         return {
-          phase: (seconds - previous) / (next - previous),
+          phase: (t - previous) / (next - previous),
           rate: 60 / (next - previous),
           depth: Math.max(STRIDE_DEPTH, free.depth),
           locked: true,
         };
       return free;
-    };
+    }
 
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
-      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
-      const now: IBreath = breath(seconds);
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
+      const now: IBreath = breath(t);
       const full: number = (1 + Math.cos(2 * Math.PI * now.phase)) / 2;
       const growth: number = now.depth * full;
       const flare: number =
@@ -162,17 +195,22 @@ export namespace AutoMovieArchetypeEquineBreathing {
           1,
           Math.max(0, (now.rate - REST_RATE) / (FLARE.rate - REST_RATE)),
         );
-      const trunk: IAutoMovieModelPart | undefined = base.archetype.parts.find(
-        (part: IAutoMovieModelPart): boolean => part.id === "trunk",
-      );
-      if (trunk?.transform === undefined || trunk.transform === null)
-        return base;
-      const centre: IAutoMovieVector3 = trunk.transform.translation;
+      const model: AutoMovieArchetype<Id, D> = base.archetype;
+      const posedTrunk: IAutoMovieModelPart | undefined = model.parts[trunk];
+      const frame: IAutoMovieTransform | null | undefined = posedTrunk?.transform;
+      const barrel: QuadrupedBarrel.IBar | undefined =
+        posedTrunk?.id === "trunk" && frame != null
+          ? undefined
+          : QuadrupedBarrel.posed(model, "trunk");
+      const trunkFrame: IAutoMovieTransform = barrel?.frame ?? frame!;
+      const source: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
+        AutoMovieArchetypeQuadruped.record(model).barrel.trunk;
+      const centre: IAutoMovieVector3 = trunkFrame.translation;
       const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        trunk.transform.rotation,
+        trunkFrame.rotation,
         { x: 0, y: 1, z: 0 },
       );
-      const outward = (frame: IAutoMovieTransform): IAutoMovieTransform => {
+      function outward(frame: IAutoMovieTransform): IAutoMovieTransform {
         const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           frame.translation,
           centre,
@@ -193,43 +231,62 @@ export namespace AutoMovieArchetypeEquineBreathing {
                 growth / length,
               ),
             };
-      };
-      const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
-        (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-          if (part.id === "trunk") return widened(part, growth, 0);
-          if (NOSTRILS.has(part.id)) return widened(part, 0, flare);
-          if (
-            carriers.parts[part.id] === "trunk" &&
-            part.transform !== undefined &&
-            part.transform !== null
-          )
+      }
+      // The barrel swells by the growth on both semi-axes; the grown section is published and its cell replaces the rest one, so the drawn and physical solid and every reader stay one.
+      const section: QuadrupedBarrel.ISection = QuadrupedBarrel.grown(
+        source.section,
+        growth,
+      );
+      const cell: AutoMovieArchetypeConvexCell.ICell | null =
+        growth === 0
+          ? null
+          : AutoMovieArchetypeConvexCell.of(
+              QuadrupedBarrel.points(section, source.length),
+            );
+      const parts: IAutoMovieModelPart[] = model.parts.map(
+        (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
+          if (index === trunk)
+            return cell === null ? part : { ...part, geometry: cell.geometry };
+          if (nostril[index]!) return widened(part, flare);
+          if (carried[index]! && part.transform !== null)
             return { ...part, transform: outward(part.transform) };
           return part;
         },
       );
-      const frames: Map<string, IAutoMovieTransform> = new Map(
-        base.archetype.affordances.map(
-          (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
-            contact.id,
-            carriers.contacts[contact.id] === "trunk"
-              ? outward(contact.frame)
-              : AutoMovieArchetypeFrame.copy(contact.frame),
-          ],
-        ),
+      const frames: IAutoMovieTransform[] = model.affordances.map(
+        (contact: IAutoMovieAffordance, index: number): IAutoMovieTransform =>
+          carriedContacts[index]!
+            ? outward(contact.frame)
+            : AutoMovieArchetypeFrame.copy(contact.frame),
       );
       return {
         ...base,
-        archetype: base.archetype.reposed(parts, frames),
+        archetype: model.reposed(
+          parts,
+          frames,
+          cell === null
+            ? undefined
+            : {
+                record: {
+                  ...record,
+                  barrel: {
+                    ...record.barrel,
+                    trunk: { ...record.barrel.trunk, section },
+                  },
+                },
+                cells: new Map([["trunk", cell]]),
+              },
+        ),
       };
-    };
+    }
     return {
       plan: ride.plan,
       duration: ride.duration,
       instants: ride.instants,
       at,
       breath,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -242,37 +299,70 @@ export namespace AutoMovieArchetypeEquineBreathing {
    * The free clock's breath: the rest rate raised by the active recovery, its
    * phase the closed-form integral of the rate.
    */
-  function clock(efforts: readonly IEffort[], seconds: number): IBreath {
-    let cycles: number = (REST_RATE * seconds) / 60;
-    let rate: number = REST_RATE;
-    let depth: number = REST_DEPTH;
-    for (const effort of efforts) {
-      if (seconds < effort.from) continue;
-      const u: number = Math.min(1, (seconds - effort.from) / effort.seconds);
+  function prepareClock(
+    efforts: readonly IEffort[],
+  ): (t: number) => IBreath {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    let completed: number = 0;
+    const recoveries: readonly IRecovery[] = efforts.map((effort): IRecovery => {
+      const rate: number = effort.rate - REST_RATE;
+      const integral: number = rate * effort.duration;
+      const recovery: IRecovery = {
+        start: effort.from,
+        duration: effort.duration,
+        rate,
+        depth: effort.depth - REST_DEPTH,
+        completed,
+        integral,
+      };
+      completed += (integral * 0.5) / 60;
+      return recovery;
+    });
+    const started: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        recoveries.length,
+        (index: number): number => recoveries[index]!.start,
+      );
+    return (t: number): IBreath => {
+      let cycles: number = (REST_RATE * t) / 60;
+      let rate: number = REST_RATE;
+      let depth: number = REST_DEPTH;
+      const recovery: IRecovery | undefined = recoveries[started(t) - 1];
+      if (recovery !== undefined) {
+        const u: number = Math.min(1, (t - recovery.start) / recovery.duration);
 
-      // The integral of 1 - s(u), s the minimum-jerk share 10u³ - 15u⁴ + 6u⁵, is u - (2.5u⁴ - 3u⁵ + u⁶).
-      const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
-      cycles += ((effort.rate - REST_RATE) * effort.seconds * integral) / 60;
-      if (u < 1) {
-        const left: number = 1 - AutoMovieEngineMotionSampling.minimumJerkShare(u);
-        rate = REST_RATE + (effort.rate - REST_RATE) * left;
-        depth = REST_DEPTH + (effort.depth - REST_DEPTH) * left;
+        // The integral of 1 - s(u), s the minimum-jerk share 10u³ - 15u⁴ + 6u⁵, is u - (2.5u⁴ - 3u⁵ + u⁶).
+        const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
+        cycles += recovery.completed;
+        cycles += (recovery.integral * integral) / 60;
+        if (u < 1) {
+          const left: number = 1 - share(u);
+          rate += recovery.rate * left;
+          depth += recovery.depth * left;
+        }
       }
-    }
-    return { phase: cycles - Math.floor(cycles), rate, depth, locked: false };
+      return { phase: cycles - Math.floor(cycles), rate, depth, locked: false };
+    };
+  }
+
+  interface IRecovery {
+    start: number;
+    duration: number;
+    rate: number;
+    depth: number;
+    completed: number;
+    integral: number;
   }
 
   /*
-   * A part with its capsule or cylinder radius grown by a length and by a
-   * fraction, or a box's cross-section likewise.
+   * A round part, a nostril, with its radius grown by a fraction.
    */
   function widened(
     part: IAutoMovieModelPart,
-    by: number,
     fraction: number,
   ): IAutoMovieModelPart {
-    if (part.geometry.type !== "primitive" || (by === 0 && fraction === 0))
-      return part;
+    if (part.geometry.type !== "primitive" || fraction === 0) return part;
     const shape: IAutoMoviePrimitiveShape = part.geometry.shape;
     if (
       shape.type === "capsule" ||
@@ -283,7 +373,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
         ...part,
         geometry: {
           ...part.geometry,
-          shape: { ...shape, radius: shape.radius * (1 + fraction) + by },
+          shape: { ...shape, radius: shape.radius * (1 + fraction) },
         },
       };
     return part;
@@ -301,13 +391,14 @@ export namespace AutoMovieArchetypeEquineBreathing {
     );
     let last: number = -Infinity;
     for (const effort of sorted) {
-      const fault: string | null = !(effort.seconds > 0)
-        ? "a recovery needs a finite positive window"
-        : !(effort.rate >= REST_RATE && effort.depth >= REST_DEPTH)
-          ? `a recovery starts at or above the rest rate ${REST_RATE} per minute and depth ${REST_DEPTH} m`
-          : effort.from < last
-            ? "recoveries do not overlap"
-            : null;
+      const fault: string | null =
+        effort.duration <= 0
+          ? "a recovery needs a positive window"
+          : effort.rate < REST_RATE || effort.depth < REST_DEPTH
+            ? `a recovery starts at or above the rest rate ${REST_RATE} per minute and depth ${REST_DEPTH} m`
+            : effort.from < last
+              ? "recoveries do not overlap"
+              : null;
       if (fault !== null)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
@@ -316,14 +407,13 @@ export namespace AutoMovieArchetypeEquineBreathing {
           value: effort.from,
           feasible: null,
           reason: fault,
-          fix: "Give each effort a finite positive recovery from at least rest rate and depth, one after another.",
+          fix: "Give each effort a positive recovery from at least rest rate and depth, one after another.",
         });
-      last = effort.from + effort.seconds;
+      last = effort.from + effort.duration;
     }
     return sorted;
   }
 }
-
 
 /*
  * A resting adult horse's breathing rate, breaths per minute: the middle of the
@@ -343,12 +433,6 @@ const REST_DEPTH: number = 0.004;
 const STRIDE_DEPTH: number = 0.012;
 
 /*
- * The gaits whose breaths lock 1:1 to the stride (Attenburrow 1982; Lafortuna
- * et al. 1996, J Exp Biol 166:19 on 1:1 coupling at the canter and gallop).
- */
-const LOCKED: ReadonlySet<string> = new Set<string>(["canter", "gallop"]);
-
-/*
  * The rate at which the nostrils flare fully on each breath, breaths per
  * minute, and how much a full flare widens them, a fraction of their radius:
  * authored.
@@ -358,10 +442,7 @@ const FLARE: Readonly<IFlare> = { rate: 90, widen: 0.6 };
 /*
  * The nostrils' part ids.
  */
-const NOSTRILS: ReadonlySet<string> = new Set<string>([
-  "leftNostril",
-  "rightNostril",
-]);
+const NOSTRILS: readonly string[] = ["leftNostril", "rightNostril"];
 
 /*
  * The nostril flare's authored shape.

@@ -1,4 +1,8 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineCollision,
+  AutoMovieEngineShapeValidation,
+  AutoMovieEngineSupportValidation,
+} from "@automovie/engine";
 import {
   type IAutoMovieBodyCollisionResult,
   type IAutoMovieCollisionActor,
@@ -14,15 +18,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import { hasViolation, namedFacts } from "../../internal/predicates";
 
-const restAt: (x: number, y: number, z: number) => IAutoMovieTransform = (
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform => ({
-  translation: { x, y, z },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-});
+function restAt(x: number, y: number, z: number): IAutoMovieTransform {
+  return {
+    translation: { x, y, z },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+}
 
 /**
  * A skeleton with a **detached** bone: `leftFoot` is declared, but its parent
@@ -48,20 +50,20 @@ const restPose: IAutoMoviePose = {
   root: null,
   joints: [],
 };
-const key: (time: number) => IAutoMovieKeyframe = (
-  time: number,
-): IAutoMovieKeyframe => ({
-  time,
-  pose: restPose,
-  expression: null,
-  easing: "linear",
-  bezier: null,
-});
+function key(time: number): IAutoMovieKeyframe {
+  return {
+    time,
+    pose: restPose,
+    expression: null,
+    easing: "linear",
+    bezier: null,
+  };
+}
 const MOTION: IAutoMovieMotion = {
   id: "motion-detached",
   skeleton: DETACHED_SKELETON.id,
   duration: 1,
-  loop: false,
+  loop: "none",
   keyframes: [key(0), key(1)],
 };
 
@@ -88,14 +90,19 @@ const MOTION: IAutoMovieMotion = {
  *    endpoint paths; collision emits no events or response.
  * 3. An absent foot reports must-exist rather than not-reachable, and a connected
  *    rig succeeds for footskate and balance.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers detached endpoint reachability, absent bones and connected controls in four physics validators.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls foot skate, balance support, self-intersection and body collision on rigs whose relevant named bones are detached or unspecified.
+ * @evidence contracts/development/testing.md#independent-expectations A bone with no path from a root has no resolved frame despite being declared. That differs from an undeclared bone and from a connected control. Missing collision endpoints cannot witness a contact or response.
  */
 export function test_engine_validation_detached_bone_totality(): void {
   // footskate: a contact on the detached bone reports, does not crash.
-  const foot: IAutoMovieValidation = AutoMovieEngineValidation.validateFootSkate({
-    motion: MOTION,
-    skeleton: DETACHED_SKELETON,
-    contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
-  });
+  const foot: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateFootSkate({
+      motion: MOTION,
+      skeleton: DETACHED_SKELETON,
+      contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
+    });
   TestValidator.equals(
     "footskate: detached contact bone is a reachability violation, not a crash",
     namedFacts([
@@ -117,13 +124,14 @@ export function test_engine_validation_detached_bone_totality(): void {
   );
 
   // balance: a detached centerBone reports, does not crash.
-  const center: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: MOTION,
-    skeleton: DETACHED_SKELETON,
-    supports: [
-      { centerBone: "leftFoot", supportBones: ["hips"], start: 0, end: 1 },
-    ],
-  });
+  const center: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: MOTION,
+      skeleton: DETACHED_SKELETON,
+      supports: [
+        { centerBone: "leftFoot", supportBones: ["hips"], start: 0, end: 1 },
+      ],
+    });
   TestValidator.equals(
     "balance: detached centerBone is a reachability violation, not a crash",
     namedFacts([
@@ -149,13 +157,14 @@ export function test_engine_validation_detached_bone_totality(): void {
   );
 
   // balance: a detached support bone reports, does not crash.
-  const support: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: MOTION,
-    skeleton: DETACHED_SKELETON,
-    supports: [
-      { centerBone: "hips", supportBones: ["leftFoot"], start: 0, end: 1 },
-    ],
-  });
+  const support: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: MOTION,
+      skeleton: DETACHED_SKELETON,
+      supports: [
+        { centerBone: "hips", supportBones: ["leftFoot"], start: 0, end: 1 },
+      ],
+    });
   TestValidator.equals(
     "balance: detached support bone is a reachability violation, not a crash",
     namedFacts([
@@ -183,16 +192,17 @@ export function test_engine_validation_detached_bone_totality(): void {
 
   // self-intersection: a capsule endpoint on the detached bone reports at the
   // endpoint's own path, does not crash (#1056).
-  const capsule: IAutoMovieValidation = AutoMovieEngineValidation.validateSelfIntersection({
-    motion: MOTION,
-    skeleton: DETACHED_SKELETON,
-    pairs: [
-      {
-        first: { from: "hips", to: "leftFoot", radius: 0.1 },
-        second: { from: "leftFoot", to: "hips", radius: 0.1 },
-      },
-    ],
-  });
+  const capsule: IAutoMovieValidation =
+    AutoMovieEngineShapeValidation.validateSelfIntersection({
+      motion: MOTION,
+      skeleton: DETACHED_SKELETON,
+      pairs: [
+        {
+          first: { from: "hips", to: "leftFoot", radius: 0.1 },
+          second: { from: "leftFoot", to: "hips", radius: 0.1 },
+        },
+      ],
+    });
   TestValidator.equals(
     "self-intersection: detached capsule endpoint is a reachability violation, not a crash",
     namedFacts([
@@ -224,19 +234,20 @@ export function test_engine_validation_detached_bone_totality(): void {
 
   // body collision: a detached endpoint on either actor reports, does not
   // crash, and sampling is skipped (#1056).
-  const actor: (node: string) => IAutoMovieCollisionActor = (
-    node: string,
-  ): IAutoMovieCollisionActor => ({
-    node,
-    skeleton: DETACHED_SKELETON,
-    motion: MOTION,
-    capsules: [{ from: "hips", to: "leftFoot", radius: 0.1 }],
-    body: null,
-  });
-  const collision: IAutoMovieBodyCollisionResult = AutoMovieEngineValidation.detectBodyCollision({
-    a: actor("a"),
-    b: actor("b"),
-  });
+  function actor(node: string): IAutoMovieCollisionActor {
+    return {
+      node,
+      skeleton: DETACHED_SKELETON,
+      motion: MOTION,
+      capsules: [{ from: "hips", to: "leftFoot", radius: 0.1 }],
+      body: null,
+    };
+  }
+  const collision: IAutoMovieBodyCollisionResult =
+    AutoMovieEngineCollision.detectBodyCollision({
+      a: actor("a"),
+      b: actor("b"),
+    });
   TestValidator.equals(
     "body collision: detached capsule endpoint is a reachability violation, not a crash",
     namedFacts([
@@ -268,11 +279,12 @@ export function test_engine_validation_detached_bone_totality(): void {
 
   // A bone entirely absent from the skeleton still reports "must exist", NOT
   // the reachability message: the two failures stay distinct.
-  const absent: IAutoMovieValidation = AutoMovieEngineValidation.validateFootSkate({
-    motion: MOTION,
-    skeleton: DETACHED_SKELETON,
-    contacts: [{ bone: "rightFoot", start: 0, end: 1 }],
-  });
+  const absent: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateFootSkate({
+      motion: MOTION,
+      skeleton: DETACHED_SKELETON,
+      contacts: [{ bone: "rightFoot", start: 0, end: 1 }],
+    });
   TestValidator.equals(
     "footskate: an absent bone reports must-exist, not unreachable",
     namedFacts([
@@ -311,23 +323,25 @@ export function test_engine_validation_detached_bone_totality(): void {
       },
     ],
   };
-  const wellFormed: IAutoMovieValidation = AutoMovieEngineValidation.validateFootSkate({
-    motion: { ...MOTION, skeleton: reachableSkeleton.id },
-    skeleton: reachableSkeleton,
-    contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
-  });
+  const wellFormed: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateFootSkate({
+      motion: { ...MOTION, skeleton: reachableSkeleton.id },
+      skeleton: reachableSkeleton,
+      contacts: [{ bone: "leftFoot", start: 0, end: 1 }],
+    });
   TestValidator.equals(
     "footskate: a reachable rig reports no bone-structure violation",
     wellFormed.success,
     true,
   );
-  const wellFormedBalance: IAutoMovieValidation = AutoMovieEngineValidation.validateBalanceSupport({
-    motion: { ...MOTION, skeleton: reachableSkeleton.id },
-    skeleton: reachableSkeleton,
-    supports: [
-      { centerBone: "hips", supportBones: ["leftFoot"], start: 0, end: 1 },
-    ],
-  });
+  const wellFormedBalance: IAutoMovieValidation =
+    AutoMovieEngineSupportValidation.validateBalanceSupport({
+      motion: { ...MOTION, skeleton: reachableSkeleton.id },
+      skeleton: reachableSkeleton,
+      supports: [
+        { centerBone: "hips", supportBones: ["leftFoot"], start: 0, end: 1 },
+      ],
+    });
   TestValidator.equals(
     "balance: a reachable rig reports no bone-structure violation",
     wellFormedBalance.success,

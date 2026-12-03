@@ -23,32 +23,7 @@ import { truePeakBetween } from "./truePeakBetween";
  * Returns: The smallest gain any pass applied to a frame, in dB; 0 when no
  * frame needed limiting.
  */
-export function limitTruePeak(props: {
-  /*
-   * Interleaved stereo samples, changed in place.
-   */
-  pcm: Float32Array;
-
-  /*
-   * Sample rate in Hz.
-   */
-  sampleRate: number;
-
-  /*
-   * Largest true peak the output may reach, in dBTP.
-   */
-  ceilingDbtp: number;
-
-  /*
-   * Look-ahead and attack length, in seconds.
-   */
-  lookAheadSeconds: number;
-
-  /*
-   * Release time constant, in seconds.
-   */
-  releaseSeconds: number;
-}): number {
+export function limitTruePeak(props: ILimitTruePeakProps): number {
   const { pcm }: typeof props = props;
   if (
     props.lookAheadSeconds < 0 ||
@@ -56,7 +31,7 @@ export function limitTruePeak(props: {
     pcm.length % 2 !== 0
   )
     throw new Error(
-      `A true-peak limiter needs a finite ceiling, a nonnegative look-ahead, a positive release and whole stereo frames, not ${props.ceilingDbtp} dBTP, ${props.lookAheadSeconds} s, ${props.releaseSeconds} s and ${pcm.length} samples.`,
+      `A true-peak limiter needs a ceiling, a nonnegative look-ahead, a positive release and whole stereo frames, not ${props.ceilingDbtp} dBTP, ${props.lookAheadSeconds} s, ${props.releaseSeconds} s and ${pcm.length} samples.`,
     );
   const ceiling: number = 10 ** (props.ceilingDbtp / 20);
   const aim: number = ceiling * (1 - 2 ** -16);
@@ -100,10 +75,7 @@ const TAPS: number = AUTOMOVIE_TRUE_PEAK_PHASES[0]!.length;
  * The interpolator window of frame `n` is frames `n − 11` to `n + 12`; near
  * either end of the master the window is copied with zeros outside it.
  */
-const framePeaks: (pcm: Float32Array, peaks: Float32Array) => number = (
-  pcm: Float32Array,
-  peaks: Float32Array,
-): number => {
+function framePeaks(pcm: Float32Array, peaks: Float32Array): number {
   const frames: number = peaks.length;
   const edge: Float64Array = new Float64Array(TAPS);
   let largest: number = 0;
@@ -115,10 +87,7 @@ const framePeaks: (pcm: Float32Array, peaks: Float32Array) => number = (
     const first: number = frame - (TAPS / 2 - 1);
     for (let channel: number = 0; channel < 2; ++channel) {
       if (first >= 0 && first + TAPS <= frames)
-        peak = Math.max(
-          peak,
-          truePeakBetween(pcm, first * 2 + channel, 2),
-        );
+        peak = Math.max(peak, truePeakBetween(pcm, first * 2 + channel, 2));
       else {
         for (let tap: number = 0; tap < TAPS; ++tap) {
           const at: number = first + tap;
@@ -131,7 +100,7 @@ const framePeaks: (pcm: Float32Array, peaks: Float32Array) => number = (
     largest = Math.max(largest, peak);
   }
   return largest;
-};
+}
 
 /*
  * Turn per-frame required gains into the applied gain and multiply the master
@@ -146,22 +115,17 @@ const framePeaks: (pcm: Float32Array, peaks: Float32Array) => number = (
  * term of that mean is at most the required gain of frame `m`, because `m` lies
  * inside each term's hold window.
  */
-const applyGain: (
+function applyGain(
   pcm: Float32Array,
   required: Float32Array,
   work: Float32Array,
   lookAhead: number,
   release: number,
-) => number = (
-  pcm: Float32Array,
-  required: Float32Array,
-  work: Float32Array,
-  lookAhead: number,
-  release: number,
-): number => {
+): number {
   const frames: number = required.length;
-  const value: (index: number) => number = (index: number): number =>
-    index >= 0 && index < frames ? required[index]! : 1;
+  function value(index: number): number {
+    return index >= 0 && index < frames ? required[index]! : 1;
+  }
 
   // Hold, for virtual frames −lookAhead … frames − 1.
   const deque: Int32Array = new Int32Array(lookAhead + 2);
@@ -204,4 +168,31 @@ const applyGain: (
     }
   }
   return smallest;
-};
+}
+
+interface ILimitTruePeakProps {
+  /*
+   * Interleaved stereo samples, changed in place.
+   */
+  pcm: Float32Array;
+
+  /*
+   * Sample rate in Hz.
+   */
+  sampleRate: number;
+
+  /*
+   * Largest true peak the output may reach, in dBTP.
+   */
+  ceilingDbtp: number;
+
+  /*
+   * Look-ahead and attack length, in seconds.
+   */
+  lookAheadSeconds: number;
+
+  /*
+   * Release time constant, in seconds.
+   */
+  releaseSeconds: number;
+}

@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
@@ -8,9 +8,9 @@ import { TestValidator } from "@nestia/e2e";
 type V3 = [number, number, number];
 
 /**
- * `AutoMovieEngineLoftChain.point(chain, s, t)` reads a spline chain's point exactly
- * as the station's whole sampler (`AutoMovieEngineLoftChain.sampler(chain, s)`) does,
- * bit for bit.
+ * `AutoMovieEngineLoftPoint.point(chain, s, t)` reads a spline chain's point
+ * exactly as the station's whole sampler
+ * (`AutoMovieEngineLoftPoint.sampler(chain, s)`) does, bit for bit.
  *
  * Fixture: made spline chains of order 16 over layers at 0, 40, 95, 150 and 200
  * mm, their numbers from a fixed linear congruential sequence: cubic (no
@@ -25,44 +25,56 @@ type V3 = [number, number, number];
  *    coordinate of `point` is `Object.is` the sampler's.
  * 2. The quintic chain with one control of layer 2 moved by 1e-9 mm reads a
  *    different point beside that layer.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names bitwise point/sampler agreement across phase and station variation, with changed-control sensitivity.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads public point and sampler routes on fixed seeded chains repeatedly and compares exact components. Moves one nearby quintic control in a negative control.
+ * @evidence contracts/development/testing.md#independent-expectations A station point and that station's sampler evaluate the same spline and chart at the same phase. The perturbed control provides a distinct source surface to catch frozen or ignored inputs.
  */
 export function test_engine_geometry_loft_chain_point(): void {
-  const made = (
+  function made(
     name: string,
     quintic: boolean,
     lift: "none" | "all" | "some",
-  ): IAutoMovieLoftChain => {
+  ): IAutoMovieLoftChain {
     const N: number = 16;
     let state: number = 12345 + name.length * 977;
-    const next = (): number => {
+    function next(): number {
       state = (state * 1103515245 + 12345) % 2147483648;
       return state / 2147483648;
-    };
-    const row = (scale: number): number[] =>
-      Array.from({ length: 2 * N }, (): number => (next() - 0.5) * scale);
-    const half = (scale: number): number[] =>
-      Array.from({ length: N }, (): number => (next() - 0.5) * scale);
-    const ring = (radius: number): number[] =>
-      Array.from({ length: 2 * N }, (_: unknown, k: number): number => {
+    }
+    function row(scale: number): number[] {
+      return Array.from(
+        { length: 2 * N },
+        (): number => (next() - 0.5) * scale,
+      );
+    }
+    function half(scale: number): number[] {
+      return Array.from({ length: N }, (): number => (next() - 0.5) * scale);
+    }
+    function ring(radius: number): number[] {
+      return Array.from({ length: 2 * N }, (_: unknown, k: number): number => {
         const phi: number = (2 * Math.PI * (k % N)) / N;
         return (
           (k < N ? radius * Math.cos(phi) : radius * Math.sin(phi)) +
           (next() - 0.5) * 2
         );
       });
-    const tilt = (y: number): IAutoMovieLoftSectionFrame => {
+    }
+    function tilt(y: number): IAutoMovieLoftSectionFrame {
       const a: number = 0.1 * next();
       return {
         origin: [next(), y, next()],
         u: [Math.cos(a), Math.sin(a), 0],
         v: [0, 0, 1],
       };
-    };
-    const delta = (scale: number): IAutoMovieLoftSectionFrame => ({
-      origin: [(next() - 0.5) * scale, 1, (next() - 0.5) * scale],
-      u: [(next() - 0.5) * scale, (next() - 0.5) * scale, 0],
-      v: [0, 0, 0],
-    });
+    }
+    function delta(scale: number): IAutoMovieLoftSectionFrame {
+      return {
+        origin: [(next() - 0.5) * scale, 1, (next() - 0.5) * scale],
+        u: [(next() - 0.5) * scale, (next() - 0.5) * scale, 0],
+        v: [0, 0, 0],
+      };
+    }
     const layers: IAutoMovieLoftChain.ILayer[] = [0, 40, 95, 150, 200].map(
       (y: number, i: number): IAutoMovieLoftChain.ILayer => {
         const lifted: boolean =
@@ -97,9 +109,10 @@ export function test_engine_geometry_loft_chain_point(): void {
       samples: N,
       layers,
     };
-  };
-  const same = (a: V3, b: V3): boolean =>
-    a.every((x: number, k: number): boolean => Object.is(x, b[k]));
+  }
+  function same(a: V3, b: V3): boolean {
+    return a.every((x: number, k: number): boolean => Object.is(x, b[k]));
+  }
   const chains: IAutoMovieLoftChain[] = [
     made("cubic", false, "none"),
     made("quintic", true, "none"),
@@ -136,11 +149,14 @@ export function test_engine_geometry_loft_chain_point(): void {
   for (const chain of chains)
     for (const pass of ["fresh", "again"])
       for (const s of stations) {
-        const whole: (t: number) => V3 = AutoMovieEngineLoftChain.sampler(chain, s);
+        const whole: (t: number) => V3 = AutoMovieEngineLoftPoint.sampler(
+          chain,
+          s,
+        );
         TestValidator.predicate(
           `${chain.name} ${pass} ${s}`,
           phases.every((t: number): boolean =>
-            same(AutoMovieEngineLoftChain.point(chain, s, t), whole(t)),
+            same(AutoMovieEngineLoftPoint.point(chain, s, t), whole(t)),
           ),
         );
       }
@@ -154,8 +170,8 @@ export function test_engine_geometry_loft_chain_point(): void {
   TestValidator.predicate(
     "one control off",
     !same(
-      AutoMovieEngineLoftChain.point(moved, s, t),
-      AutoMovieEngineLoftChain.sampler(original, s)(t),
+      AutoMovieEngineLoftPoint.point(moved, s, t),
+      AutoMovieEngineLoftPoint.sampler(original, s)(t),
     ),
   );
 }

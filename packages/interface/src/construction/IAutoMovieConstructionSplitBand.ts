@@ -1,6 +1,8 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
+import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
+import type { IAutoMovieConstructionSplitBandStretchSeam } from "./IAutoMovieConstructionSplitBandStretchSeam";
 import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
@@ -74,7 +76,7 @@ export namespace IAutoMovieConstructionSplitBand {
   }
 
   /** The seam object of {@link IInput}. */
-  export type IInputSeam = {
+  export interface IInputSeam {
     /**
      * Prepared shared seam used by both adjoining bands, read by arc-length
      * share with millimetre positions.
@@ -83,12 +85,37 @@ export namespace IAutoMovieConstructionSplitBand {
 
     /** Ribbon-turn window at each fork, in radians of the band's loop clock. */
     corner: number;
-  };
+  }
 
   /** One built band. */
   export interface IBand extends IAutoMovieConstructionSplitBand.IStrip {
     /** The arc's host phases at columns `0..n/2`, radians. */
     hostPhases: number[];
+  }
+
+  /**
+   * One built band of a split into more than two, its loop running through host
+   * arcs and shared seams in order.
+   */
+  export interface IFan extends IStrip {
+    /**
+     * Each column's host phase, radians: an arc column's, and a seam's first
+     * column's as the fork ending the arc before it. Null on a seam's inner
+     * columns, which stand on the seam and read no host.
+     */
+    phases: (number | null)[];
+  }
+
+  /**
+   * A plain strip rebuilt with its profiles' interior cross sections, each laid
+   * inward from the plain strip's own point.
+   */
+  export interface IProfiled {
+    /** The profiled strip chain, on the plain strip's rail layers, mm. */
+    chain: IAutoMovieLoftChain;
+
+    /** The profiled chain's surface, chart `(station, clock)`, mm. */
+    surface: IAutoMovieSolidSurface;
   }
 
   /** One built strip from a loop to a child's rail. */
@@ -143,7 +170,7 @@ export namespace IAutoMovieConstructionSplitBand {
   }
 
   /** The scale object of {@link IStrip}. */
-  export type IStripScale = {
+  export interface IStripScale {
     /**
      * Minimum applied dimensionless ribbon scale; common mode uses it
      * everywhere, while column mode has a varying smoothed field.
@@ -152,71 +179,26 @@ export namespace IAutoMovieConstructionSplitBand {
 
     /**
      * Initial monotone factors at or below 1, in forward construction-column
-     * order with backward columns omitted. Empty when every column is
-     * backward; not the applied scale field.
+     * order with backward columns omitted. Empty when every column is backward;
+     * not the applied scale field.
      */
     columns: number[];
 
     /**
-     * Zero-based construction-column ordinals failing either positive
-     * endpoint tangent/chord dot product; these columns remain in the strip
-     * without a monotonicity guarantee.
+     * Zero-based construction-column ordinals failing either positive endpoint
+     * tangent/chord dot product; these columns remain in the strip without a
+     * monotonicity guarantee.
      */
     backward: number[];
-  };
+  }
 
   /**
    * One stretch of a band's loop in a split into more than two: a host arc, or
    * a seam read from one of its forks to the other.
    */
   export type IStretch =
-    | {
-        /**
-         * A host-ring arc or a prepared shared seam; stretches are supplied in
-         * loop-clock order.
-         */
-        kind: "arc";
-
-        /** Initial host phase of an arc stretch, radians. */
-        from: number;
-
-        /**
-         * Terminal host phase of the arc stretch, radians, with the realization
-         * owning its intended orientation.
-         */
-        to: number;
-
-        /**
-         * Number of loop-clock intervals assigned to this stretch; all stretch
-         * counts sum to the band's column count.
-         */
-        columns: number;
-      }
-    | {
-        /**
-         * A host-ring arc or a prepared shared seam; stretches are supplied in
-         * loop-clock order.
-         */
-        kind: "seam";
-
-        /**
-         * Prepared seam joining this stretch's forks, with millimetre geometry
-         * and arc-length-share evaluation.
-         */
-        curve: IAutoMovieConstructionSplitSeam.ISeam;
-
-        /**
-         * True traverses the seam from its first end to its second; false
-         * reverses that traversal in the band's loop.
-         */
-        forward: boolean;
-
-        /**
-         * Number of loop-clock intervals assigned to this stretch; all stretch
-         * counts sum to the band's column count.
-         */
-        columns: number;
-      };
+    | IAutoMovieConstructionSplitBandStretchArc
+    | IAutoMovieConstructionSplitBandStretchSeam;
 
   /** What one band of a split into more than two is built from. */
   export interface IFanInput {

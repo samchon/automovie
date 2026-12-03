@@ -33,11 +33,11 @@ export function runFfmpeg(
       });
       let log: string = "";
       let refusal: Error | undefined;
-      const consume = <Chunk>(
+      function consume<Chunk>(
         stream: "stdout" | "stderr",
         reader: ((chunk: Chunk) => void) | undefined,
         chunk: Chunk,
-      ): void => {
+      ): void {
         if (reader === undefined || refusal !== undefined) return;
         try {
           reader(chunk);
@@ -49,7 +49,7 @@ export function runFfmpeg(
           );
           child.kill();
         }
-      };
+      }
       child.stdout?.on("data", (chunk: Buffer): void =>
         consume("stdout", output?.stdout, chunk),
       );

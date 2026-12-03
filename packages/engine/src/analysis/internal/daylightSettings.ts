@@ -5,7 +5,7 @@ import type {
   IAutoMovieEnvironmentInstant,
 } from "@automovie/interface";
 
-import { analysisSettingsTargets } from "./analysisSettingsTargets";
+import { AutoMovieEngineAnalysis } from "../AutoMovieEngineAnalysis";
 
 /*
  * Serialize the settings a daylight study's run records: the context id, ground
@@ -53,6 +53,6 @@ export function daylightSettings(
     ),
     sky: request.sky,
     diffuseSamples: request.diffuseSamples,
-    targets: analysisSettingsTargets(request.targets),
+    targets: AutoMovieEngineAnalysis.analysisSettingsTargets(request.targets),
   });
 }

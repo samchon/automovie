@@ -4,11 +4,9 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import {
-  humanSettledJoints
-} from "../../../../../packages/motions/src/posture/internal/humanSettledJoints";
 import { TestValidator } from "@nestia/e2e";
 
+import { humanSettledJoints } from "../../../../../packages/motions/src/posture/internal/humanSettledJoints";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** The digits and toes, written after the limbs outside the clamp. */
@@ -29,14 +27,19 @@ const WRITTEN: RegExp = /(Thumb|Index|Middle|Ring|Little|Toes)/u;
  * 2. Every other bone is settled exactly when its range is absent, a box, or a
  *    cone whose flexion and abduction ranges both hold zero, and is not a
  *    swing-twist joint.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines which rig joints retain a projected pose through the final clamp and which remain later-writer-owned.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the settled set from a complete rig and classifies each bone using its actual authored constraint.
+ * @evidence contracts/development/testing.md#independent-expectations Absent and boxed ranges and zero-containing cones are admitted. Digits, toes, off-origin cones and swing-twist constraints are distinct excluded cases.
  */
 export async function test_motions_posture_settled_joints(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const settled: ReadonlySet<AutoMovieHumanoidBone> = humanSettledJoints(
+  const settled: readonly AutoMovieHumanoidBone[] = humanSettledJoints(
     body.skeleton,
   );
-  const holds = (range: { min: number; max: number } | null): boolean =>
-    range === null || (range.min <= 0 && range.max >= 0);
+  function holds(range: { min: number; max: number } | null): boolean {
+    return range === null || (range.min <= 0 && range.max >= 0);
+  }
 
   // 1. Digits and toes.
   TestValidator.predicate(
@@ -52,7 +55,9 @@ export async function test_motions_posture_settled_joints(): Promise<void> {
     body.skeleton.bones
       .filter((bone: IAutoMovieBone): boolean => !WRITTEN.test(bone.bone))
       .every((bone: IAutoMovieBone): boolean => {
-        const range: ReturnType<typeof AutoMovieEngineKinematics.getConstraint> = AutoMovieEngineKinematics.getConstraint(
+        const range: ReturnType<
+          typeof AutoMovieEngineKinematics.getConstraint
+        > = AutoMovieEngineKinematics.getConstraint(
           bone.bone,
           bone.constraint ?? null,
         );
@@ -62,7 +67,7 @@ export async function test_motions_posture_settled_joints(): Promise<void> {
             (range.swingDeg === undefined ||
               range.swingDeg === null ||
               (holds(range.flexion) && holds(range.abduction))));
-        return settled.has(bone.bone) === expected;
+        return settled.includes(bone.bone) === expected;
       }),
   );
 }

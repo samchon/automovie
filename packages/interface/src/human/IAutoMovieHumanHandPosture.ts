@@ -7,7 +7,7 @@ export namespace IAutoMovieHumanHandPosture {
    * Flexion ranges, degrees, AAOS (`docs/anatomy/joint-range.md`): finger MCP,
    * finger PIP, thumb MCP, thumb IP.
    */
-  export type IRange = {
+  export interface IRange {
     /**
      * AAOS active flexion range at the finger mcp, degrees; the resting posture
      * uses the observed resting share of this range.
@@ -28,7 +28,7 @@ export namespace IAutoMovieHumanHandPosture {
      * uses the observed resting share of this range.
      */
     thumbIp: number;
-  };
+  }
 
   /**
    * Result of AutoMovieHumanHandPosture.thumbRest. The thumb's resting flexion
@@ -40,10 +40,10 @@ export namespace IAutoMovieHumanHandPosture {
    * reads its proximal phalanx at about 22 degrees from the hand's axis; a
    * single reading is no rule, so it is a check and not an input.
    */
-  export type IThumbRestResult = {
+  export interface IThumbRestResult {
     /** Thumb MCP rest flexion, degrees. */
     mcp: number;
     /** Thumb interphalangeal rest flexion, degrees. */
     ip: number;
-  };
+  }
 }

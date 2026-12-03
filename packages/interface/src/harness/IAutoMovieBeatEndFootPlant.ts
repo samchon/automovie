@@ -32,4 +32,10 @@ export interface IAutoMovieBeatEndFootPlant {
    * next ground source differs. The achieved foot may retain a residual.
    */
   position: IAutoMovieVector3;
+
+  /**
+   * World-space foot velocity in metres per second as the run began, from the
+   * sample step that ended at `start`; absent when the run opens the clip.
+   */
+  touchdown?: IAutoMovieVector3;
 }

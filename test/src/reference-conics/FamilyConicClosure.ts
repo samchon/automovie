@@ -1,5 +1,5 @@
 /**
- * The closure of a part's section round its course, across an opening a neighbour fills.
+ * The closure of a part's section round its path, across an opening a neighbour fills.
  *
  * A part fitted on its own side of a dividing surface has sections that are open where the surface cuts them. The fit reads a closed
  * section, and the construction reads more than the fit does: a composed end takes each child's whole root section in its end plane,
@@ -19,15 +19,15 @@ export namespace FamilyConicClosure {
   /** A point or a direction of a section's chart, mm. */
   export type P = [number, number];
 
-  /** The step a continued closure is laid in round the course, radians: a degree. */
+  /** The step a continued closure is laid in round the path, radians: a degree. */
   export const CONTINUED_STEP: number = Math.PI / 180;
 
   /**
-   * The buried part of a section as the part's own tube continued: at each phase of the opening, the radius about the course of the
+   * The buried part of a section as the part's own tube continued: at each phase of the opening, the radius about the path of the
    * part's whole section (`tube`), brought to the kept skin's radius and direction at both of the opening's ends.
    *
-   * A part that enters a host does continue inside it: the bone and its tissue run on along the part's course. Where the part stands
-   * free its section is known, and the buried arc of a root section is that section carried along the course, as a wing's sections are
+   * A part that enters a host does continue inside it: the bone and its tissue run on along the part's path. Where the part stands
+   * free its section is known, and the buried arc of a root section is that section carried along the path, as a wing's sections are
    * carried through a fuselage to be trimmed by it. The ratio of the closure's radius to the tube's is a cubic in the phase, in its
    * logarithm, that takes the kept skin's ratio and its rate at the two ends, so the closed section passes through the skin's ends
    * with the skin's own directions and is the tube itself where the kept skin already lies on the tube. Two neighbouring rays
@@ -35,16 +35,16 @@ export namespace FamilyConicClosure {
    * ends, which is what a composed end reads of its children; a part on a host's side is a tube inside the host. Nothing is chosen:
    * there is no far point, no depth and no turn.
    *
-   * Premises, refused by name: the tube is positive at both ends; each end of the kept skin advances round the course in the
+   * Premises, refused by name: the tube is positive at both ends; each end of the kept skin advances round the path in the
    * opening's sense (a skin end that runs back in phase has no radius function to continue).
    *
-   * @param exit Where the kept skin leaves, mm from the course point.
+   * @param exit Where the kept skin leaves, mm from the path point.
    * @param leaving The skin's unit direction of travel there.
    * @param entry Where the kept skin comes back.
    * @param arriving The skin's unit direction of travel there.
-   * @param tube The part's whole section: its radius about the course point at a phase, mm.
+   * @param tube The part's whole section: its radius about the path point at a phase, mm.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation In polar form about the course, a curve's rate of `ln r` in the phase is the ratio of its direction's radial and circumferential parts; the cubic Hermite of the log ratio matches value and rate at both ends, so the closure is C1 with the kept skin and equals the tube where both ratios are one and both rates agree.
+   * @evidence contracts/development/implementation.md#principled-implementation In polar form about the path, a curve's rate of `ln r` in the phase is the ratio of its direction's radial and circumferential parts; the cubic Hermite of the log ratio matches value and rate at both ends, so the closure is C1 with the kept skin and equals the tube where both ratios are one and both rates agree.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure Two end readings, one cubic, one pass over the opening's phases.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No far point, depth, turn or margin; a premise that fails returns its name and numbers and no closure.
    * @evidence contracts/development/implementation.md#efficient-algorithms One tube reading a degree of opening and four for the end rates.
@@ -60,7 +60,7 @@ export namespace FamilyConicClosure {
     function rate(at: P, along: P, label: string): number | string {
       const r: number = Math.hypot(at[0], at[1]);
       const [radial, round]: [number, number] = [(along[0] * at[0] + along[1] * at[1]) / r, (along[1] * at[0] - along[0] * at[1]) / r];
-      return round > 1e-9 ? radial / round : `the kept skin's ${label} does not advance round the course (circumferential part ${round})`;
+      return round > 1e-9 ? radial / round : `the kept skin's ${label} does not advance round the path (circumferential part ${round})`;
     }
     const [one, two]: (number | string)[] = [rate(exit, leaving, "exit"), rate(entry, arriving, "entry")];
     if (typeof one === "string") return one;

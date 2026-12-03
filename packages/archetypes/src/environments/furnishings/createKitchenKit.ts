@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
@@ -6,12 +5,12 @@ import type {
   IAutoMovieModel,
   IAutoMoviePropBox,
 } from "@automovie/interface";
-import {
-  AutoMovieArchetypeRange,
-  AutoMovieArchetypeRefrigerator,
-} from "../../architecture";
-import { AutoMovieArchetypeTable } from "../../furniture";
+
+import { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
 import { deriveArchetypeSeed } from "../../core/internal/deriveArchetypeSeed";
+import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 import type { resolveFurnishingPieces } from "./resolveFurnishingPieces";
@@ -44,10 +43,9 @@ export function createKitchenKit(
     if (cooks !== 1 && cooks !== 2)
       throw new Error(`${context.id} cooks must be 1 or 2: ${cooks}`);
     const seed: number | undefined = context.seed;
-    const draw: (role: string) => number | undefined = (
-      role: string,
-    ): number | undefined =>
-      seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    function draw(role: string): number | undefined {
+      return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
+    }
     const refrigerator: IAutoMovieModel = AutoMovieArchetypeRefrigerator.create(
       {},
       draw("refrigerator"),
@@ -66,13 +64,10 @@ export function createKitchenKit(
 
     // A run piece after the one before, keeping the work aisle across its own
     // front face.
-    const work: (
+    function work(
       model: IAutoMovieModel,
       after: string,
-    ) => resolveFurnishingPieces.IPiece = (
-      model: IAutoMovieModel,
-      after: string,
-    ): resolveFurnishingPieces.IPiece => {
+    ): resolveFurnishingPieces.IPiece {
       const bounds: IAutoMoviePropBox = furnishRoom.measure(model);
       const clear: IAutoMovieFurnishingClearance = {
         name: "work aisle",
@@ -85,7 +80,7 @@ export function createKitchenKit(
         place: { kind: "wall", wall: "-z", after },
         clear: [clear],
       };
-    };
+    }
     return furnishRoom(context, {
       layout: params,
       pieces: {

@@ -17,7 +17,7 @@ export namespace IAutoMovieServiceNetworkSchematic {
    * no current product caller. An unknown system throws and a missing endpoint
    * owner remains the authored port id; validation is separate.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed admitted service graph; the producer creates new mutable report
      * rows and XZ point records.
@@ -29,5 +29,5 @@ export namespace IAutoMovieServiceNetworkSchematic {
      * schematic.
      */
     system: string;
-  };
+  }
 }

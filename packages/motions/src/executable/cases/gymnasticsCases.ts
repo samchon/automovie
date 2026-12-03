@@ -1,9 +1,22 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGymnastics,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -11,6 +24,11 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IParams>
+  | undefined = undefined;
 
 /*
  * Capture case of the handstand: `gymnastics-handstand`, kicked up from quiet
@@ -30,13 +48,19 @@ export function gymnasticsCases(
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
+    const name: string = `gymnastics-handstand${bodies.length === 1 ? "" : `-${id}`}`;
+    if (TEMPLATE === undefined) {
+      out.push(
+        FamilyCaseKit.refused(name, "gymnastics has no prepared template"),
+      );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
-    const name: string = `gymnastics-handstand${bodies.length === 1 ? "" : `-${id}`}`;
-    let performance: IAutoMovieMotionHumanPerformance;
+    let performance: IAutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
     try {
@@ -48,10 +72,14 @@ export function gymnasticsCases(
             body,
             at: { x: 0, y: 0, z: 0 },
             yaw: 0,
-            proficiency: { level: "trained" as const },
+            proficiency: { type: "level", level: "trained" as const },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject("a").act("gymnastics", {}).node,
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "gymnastics",
+          template: TEMPLATE,
+          params: {},
+        }).node,
       });
     } catch (error) {
       out.push(FamilyCaseKit.refused(name, error));
@@ -61,13 +89,26 @@ export function gymnasticsCases(
     const inverted: number = TouchVerdicts.event(performance, "a", "inverted");
     const release: number = TouchVerdicts.event(performance, "a", "release");
     const palm = { surface: "palm", shape: "flat" } as const;
-    const palmAt = (t: number, side: AutoMovieHumanSide): IAutoMovieVector3 =>
-      AutoMovieMotionHumanTouchEffector.point(
-        body,
-        performance.bones("a", t),
-        side,
-        palm,
-      );
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const palmPoints: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanTouchEffectorPoint>
+    > = {
+      left: prepareHumanTouchEffectorPoint(body, "left", palm),
+      right: prepareHumanTouchEffectorPoint(body, "right", palm),
+    };
+    const hands: Record<AutoMovieHumanSide, number> = {
+      left: AutoMovieEngineBoneIndex.leftHand,
+      right: AutoMovieEngineBoneIndex.rightHand,
+    };
+    const shouldersAt: Record<AutoMovieHumanSide, number> = {
+      left: AutoMovieEngineBoneIndex.leftUpperArm,
+      right: AutoMovieEngineBoneIndex.rightUpperArm,
+    };
+    function palmAt(t: number, side: AutoMovieHumanSide): IAutoMovieVector3 {
+      return palmPoints[side](bonesOf(t));
+    }
     const hold: number[] = [];
     for (let t: number = inverted; t <= release + 1e-9; t += 1 / 24)
       hold.push(t);
@@ -77,37 +118,41 @@ export function gymnasticsCases(
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
     ];
-    const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(body.skeleton, body.profile);
+    const model = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
+      body.skeleton,
+      body.profile,
+    );
+    const massAt: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      model,
+    );
     for (const side of ["left", "right"] as const) {
       const first: IAutoMovieVector3 = palmAt(down, side);
+      const pad: number = prepareHumanTouchEffectorPad(body, side)(palm);
       verdicts.push(
         TouchVerdicts.within(
           `${side} hand slip`,
           (t: number): number =>
-            AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(palmAt(t, side), first)),
+            AutoMovieEngineVector3.length(
+              AutoMovieEngineVector3.subtract(palmAt(t, side), first),
+            ),
           contact,
           0.005,
         ),
         TouchVerdicts.within(
           `${side} palm on the floor`,
-          (t: number): number =>
-            Math.abs(
-              palmAt(t, side).y -
-                AutoMovieMotionHumanTouchEffector.pad(body, side, palm),
-            ),
+          (t: number): number => Math.abs(palmAt(t, side).y - pad),
           hold,
           0.01,
         ),
         TouchVerdicts.within(
           `${side} wrist under its shoulder`,
           (t: number): number => {
-            const bones = performance.bones("a", t);
-            const w: IAutoMovieVector3 = bones.get(
-              `${side}Hand`,
-            )!.worldPosition;
-            const s: IAutoMovieVector3 = bones.get(
-              `${side}UpperArm`,
-            )!.worldPosition;
+            const bones = bonesOf(t);
+            const w: IAutoMovieVector3 = bones[hands[side]]!.worldPosition;
+            const s: IAutoMovieVector3 =
+              bones[shouldersAt[side]]!.worldPosition;
             return Math.hypot(w.x - s.x, w.z - s.z);
           },
           hold,
@@ -116,15 +161,15 @@ export function gymnasticsCases(
       );
     }
     const mid: number = (inverted + release) / 2;
-    const bones = performance.bones("a", mid);
+    const bones = bonesOf(mid);
     const shoulders: number =
-      (bones.get("leftUpperArm")!.worldPosition.y +
-        bones.get("rightUpperArm")!.worldPosition.y) /
+      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
       2;
-    const hips: number = bones.get("hips")!.worldPosition.y;
+    const hips: number = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
     const ankles: number = Math.min(
-      bones.get("leftFoot")!.worldPosition.y,
-      bones.get("rightFoot")!.worldPosition.y,
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y,
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y,
     );
     verdicts.push(
       {
@@ -140,14 +185,16 @@ export function gymnasticsCases(
       TouchVerdicts.within(
         "centre of mass over the hands",
         (t: number): number => {
-          const com: IAutoMovieVector3 = AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-            model,
-            performance.bones("a", t),
-          );
+          const com: IAutoMovieVector3 = massAt(bonesOf(t));
           const a: IAutoMovieVector3 = { ...palmAt(t, "left"), y: 0 };
           const b: IAutoMovieVector3 = { ...palmAt(t, "right"), y: 0 };
           const floor: IAutoMovieVector3 = { ...com, y: 0 };
-          return AutoMovieEngineMath.closestPointsBetweenSegments(a, b, floor, floor).distance;
+          return AutoMovieEngineMath.closestPointsBetweenSegments(
+            a,
+            b,
+            floor,
+            floor,
+          ).distance;
         },
         hold,
         body.measure.hand / 2,
@@ -155,7 +202,7 @@ export function gymnasticsCases(
     );
     out.push({
       name,
-      times: TouchVerdicts.times(performance.duration, 0.125, [
+      times: TouchVerdicts.times(performance.end, 0.125, [
         [down, "handsDown"],
         [inverted, "inverted"],
         [release, "release"],

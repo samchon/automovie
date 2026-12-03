@@ -1,12 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
-export namespace PrepareSurfboardPhraseData {
-  /*
-   * The two sides are fitted independently.
-   */
-  export const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-  // The staging coefficients below are provisional. The cited study orders
+export namespace PrepareSurfboardPhraseData {  // The staging coefficients below are provisional. The cited study orders
   // the palm and foot supports but measures no posture angles or heights, so
   // each value is an authored staging choice that the board-sport test
   // bounds through its support and clearance checks, not a measurement.

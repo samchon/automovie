@@ -16,8 +16,8 @@ export interface IAutoMovieSoftBodyObserver {
    * @param velocities Every particle's velocity, metres per second, in the same
    *   layout; a held particle reads zero; lent for the call.
    * @param loads The force each held particle bears from the constraints that
-   *   tie it to the rest of the body, newtons, world frame, by particle: the
-   *   pull a hand holding it feels. Read from the compliant solver's
+   *   tie it to the rest of the body, newtons, world frame, by particle index
+   *   and absent for a free particle: the pull a hand holding it feels. Read from the compliant solver's
    *   multipliers (force = lambda times the constraint gradient over the step
    *   squared); empty when the domain declares no compliance, since the
    *   relaxation weights of the plain solver are not forces.
@@ -26,6 +26,6 @@ export interface IAutoMovieSoftBodyObserver {
     step: number,
     positions: Float64Array<ArrayBufferLike>,
     velocities: Float64Array<ArrayBufferLike>,
-    loads: ReadonlyMap<number, IAutoMovieVector3>,
+    loads: readonly (IAutoMovieVector3 | undefined)[],
   ): void;
 }

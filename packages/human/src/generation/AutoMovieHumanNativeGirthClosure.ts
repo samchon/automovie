@@ -1,4 +1,4 @@
-import { AutoMovieHumanConicSection as S } from "./AutoMovieHumanConicSection";
+import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieEnginePlanarHull, AutoMovieEngineViewChain } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
@@ -19,10 +19,10 @@ import type {
  *
  * The scalar moves every fullness share of the section together on its logit, `logit(share') = logit(share) + fullness`: a share stays
  * a share, two shares keep their order, and zero leaves the section as given. A conic's perimeter has no closed form, so the answer is
- * found by bisection on the tape, read as the perimeter of the convex hull of the section sampled round its course point.
+ * found by bisection on the tape, read as the perimeter of the convex hull of the section sampled round its path point.
  *
  * Limits: the tape is a hull, so a section with a groove is measured as a tape measures it, bridged; an inflection's share and a
- * feature's place are not fullness and stay; the section must contain its course point.
+ * feature's place are not fullness and stay; the section must contain its path point.
  */
 export namespace AutoMovieHumanNativeGirthClosure {
   /** A section closed on a girth. */
@@ -38,12 +38,12 @@ export namespace AutoMovieHumanNativeGirthClosure {
   }
 
   /**
-   * The taut tape of a section, mm: the perimeter of the convex hull of its outline about its course point.
+   * The taut tape of a section, mm: the perimeter of the convex hull of its outline about its path point.
    *
    * @param values The section's field vector.
    * @param layout Its layout.
    *
-   * @evidence contracts/development/implementation.md#principled-implementation A tape drawn taut round a body lies on the section's convex hull (the published girths are tape lengths); the outline is read through the engine's own chain, so the tape measures the curve the loft draws. Premise: the course point lies inside the section, which the chain's radius needs.
+   * @evidence contracts/development/implementation.md#principled-implementation A tape drawn taut round a body lies on the section's convex hull (the published girths are tape lengths); the outline is read through the engine's own chain, so the tape measures the curve the loft draws. Premise: the path point lies inside the section, which the chain's radius needs.
    * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain, one sampling, one monotone-chain hull.
    * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A section the chain refuses is refused with the chain's fault; nothing is patched.
    * @evidence contracts/development/common.md#meaningful-documentation States the unit, the hull and the sampling's error.
@@ -52,7 +52,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing past the call.
    */
   export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
-    const section: IAutoMovieViewChain.ISection = S.chain(values, layout);
+    const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(values, layout);
     if (section.fault !== null) throw new Error("girth closure: the section is not admitted: " + section.fault);
     const points: AutoMovieVector2Tuple[] = Array.from({ length: PHASES }, (_: unknown, k: number): AutoMovieVector2Tuple => {
       const phi: number = (2 * Math.PI * k) / PHASES;
@@ -60,7 +60,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
       return [r * Math.cos(phi), r * Math.sin(phi)];
     });
 
-    return AutoMovieEnginePlanarHull.perimeter(points, 0, 1);
+    return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
 
   /**
@@ -79,11 +79,11 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh array.
    */
   export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
-    const { at, shoulders }: { at: number[]; shoulders: number } = S.offsets(layout);
+    const { at, shoulders }: { at: number[]; shoulders: number } = AutoMovieHumanConicSection.offsets(layout);
     const arcs: number = layout.mirror ? layout.anchors.length - 1 : layout.anchors.length;
     if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
     function moved(share: number): number {
-      const held: number = S.clamp(share);
+      const held: number = AutoMovieHumanConicSection.clamp(share);
       return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));
     }
     const out: number[] = [...values];
@@ -115,7 +115,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
     if (given === girth) return { fullness: 0, values, tape: given };
 
     // Past this shift every share stands at one of the model's bounds, whatever it was: the bracket holds every reachable section.
-    const edge: number = S.clamp(0);
+    const edge: number = AutoMovieHumanConicSection.clamp(0);
     const limit: number = 2 * Math.log((1 - edge) / edge);
     let [low, high]: [number, number] = [-limit, limit];
     const [least, most]: [number, number] = [tape(shift(values, layout, low), layout), tape(shift(values, layout, high), layout)];

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import type { HumanQuadraticPreparation as Prep } from "./HumanQuadraticPreparation";
+import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 
 /*
  * Validate all original entries and compare copied dependencies in one scan.
@@ -16,7 +16,7 @@ import type { HumanQuadraticPreparation as Prep } from "./HumanQuadraticPreparat
  */
 export function HumanQuadraticAdmission(
   problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
-  prepared: Prep.IPrepared | undefined,
+  prepared: IHumanQuadraticPreparationPrepared | undefined,
 ): IHumanQuadraticAdmissionResult {
   const {
     n,
@@ -55,24 +55,22 @@ export function HumanQuadraticAdmission(
     }
   }
   let entries: number = 0;
-  let lastIndices: readonly number[] | undefined;
   for (let r: number = 0; r < rows.length; ++r) {
-    const row: IAutoMovieMotionHumanQuadraticProgram.IRow | undefined = rows[r];
-    if (row === undefined) throw new RangeError(`Malformed quadratic row ${r}`);
+    const row: IAutoMovieMotionHumanQuadraticProgram.IRow = rows[r]!;
     const indices: readonly number[] = row.index;
     const coefficients: readonly number[] = row.coef;
     if (
       indices.length !== coefficients.length ||
-      !(row.l < Infinity) ||
-      !(row.u > -Infinity) ||
+      row.l === Infinity ||
+      row.u === -Infinity ||
       row.l > row.u ||
-      (row.weight !== undefined && !(row.weight >= 0))
+      (row.weight !== undefined && row.weight < 0)
     )
       throw new RangeError(`Malformed quadratic row ${r}`);
 
     // Consecutive rows may share one readonly variable domain. Its data and
     // n/band stay fixed for this call; no borrowed fact survives the return.
-    const sharedIndices: boolean = indices === lastIndices;
+    const sharedIndices: boolean = r > 0 && indices === rows[r - 1]!.index;
     let first: number = Infinity;
     let last: number = -Infinity;
     let at: number = topology ? prepared!.core.start[r]! : 0;
@@ -112,13 +110,10 @@ export function HumanQuadraticAdmission(
     }
 
     // Preserve the original band contract even when a distant entry is zero.
-    if (!sharedIndices) {
-      if (last - first > band)
-        throw new RangeError(
-          `Quadratic row ${r} couples variables beyond the band`,
-        );
-      lastIndices = indices;
-    }
+    if (!sharedIndices && last - first > band)
+      throw new RangeError(
+        `Quadratic row ${r} couples variables beyond the band`,
+      );
   }
   if (entries > MAX_CSR)
     throw new RangeError("Quadratic rows exceed Int32 storage");
@@ -132,17 +127,14 @@ export function HumanQuadraticAdmission(
   };
 }
 
-/*
- * The record of `IHumanQuadraticAdmissionResult`'s site.
- */
-type IHumanQuadraticAdmissionResult = {
+interface IHumanQuadraticAdmissionResult {
   entries: number;
   same: boolean;
   curvature: boolean;
   linear: boolean;
   rows: boolean;
   topology: boolean;
-};
+}
 
 /*
  * Maximum entry count and column index representable by the signed Int32 CSR

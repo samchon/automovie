@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconParams,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWeaponPresent,
 } from "@automovie/interface";
 
-import { pickUp } from "../../handling/internal/pickUp";
-import { putDown } from "../../handling/internal/putDown";
-import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_FIREARM_DRAW } from "../../next/presets/HUMAN_FIREARM_DRAW";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { HUMAN_FIREARM_DRAW } from "../presets/HUMAN_FIREARM_DRAW";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 
 /*
@@ -56,19 +56,26 @@ export namespace HumanWeaponFirearm {
    * Draw: take the holstered firearm by its grip, the bore continuing the
    * forearm, and lift it clear. The composition gives the firearm (`prop`).
    */
-  export const draw: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["weaponFirearm"]["draw"]
-  > = AutoMovieMotionHumanActionRow.of(
-    "drawFirearm",
-    pickUp,
-    HUMAN_FIREARM_DRAW,
-  );
+  export function draw(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["weaponFirearm"]["draw"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanHandling.pickUp({
+      ...context,
+      params: { ...context.params, ...HUMAN_FIREARM_DRAW },
+    });
+  }
 
   /*
    * Holster: put the firearm back where the composition says its holster holds
    * it (`prop` and `at`).
    */
-  export const holster: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["weaponFirearm"]["holster"]
-  > = AutoMovieMotionHumanActionRow.of("holsterFirearm", putDown, {});
+  export function holster(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["weaponFirearm"]["holster"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanHandling.putDown(context);
+  }
 }

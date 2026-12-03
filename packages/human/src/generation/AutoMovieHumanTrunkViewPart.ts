@@ -1,6 +1,7 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
 import type {
   IAutoMovieHumanSectionSite,
+  IAutoMovieHumanSectionSiteShoulder,
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
@@ -9,8 +10,8 @@ import type {
   IAutoMovieHumanTrunkViewPart,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
-  IAutoMovieViewPart,
   IAutoMovieResult,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanTrunkRows } from "./AutoMovieHumanTrunkRows";
@@ -18,6 +19,8 @@ import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
 import { AutoMovieHumanTrunkAxis } from "./AutoMovieHumanTrunkAxis";
 import { AutoMovieHumanTrunkConnection } from "./AutoMovieHumanTrunkConnection";
 import { AutoMovieHumanTrunkSectionFamily } from "./AutoMovieHumanTrunkSectionFamily";
+import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
+import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
 
 /**
  * The trunk base as a part lofted from its own views (campaign #3044,
@@ -118,7 +121,7 @@ export namespace AutoMovieHumanTrunkViewPart {
 
     // Candidate shoulders remain candidate-dependent. Independent tape sites
     // retain the same box and solve once for this common original family.
-    const fullness: Map<string, IAutoMovieHumanSectionSite.IShoulder> = new Map();
+    const fullness: Map<string, IAutoMovieHumanSectionSiteShoulder> = new Map();
     let unavailable: boolean = false;
     for (const site of views.sites) {
       const plane: IAutoMovieHumanTrunkSectionFamily.IPlane | undefined =
@@ -158,14 +161,15 @@ export namespace AutoMovieHumanTrunkViewPart {
         unavailable = true;
         continue;
       }
-      const authored: IAutoMovieHumanTrunkViews.Fullness = site.fullness;
+      const authored: IAutoMovieHumanTrunkViews.IFullness = site.fullness;
       if (authored.type === "shoulder") {
         fullness.set(site.site, authored);
         continue;
       }
       if (
         plane.fullness !== authored &&
-        (plane.fullness.type !== "girth" || plane.fullness.girth !== authored.girth)
+        (plane.fullness.type !== "girth" ||
+          plane.fullness.girth !== authored.girth)
       ) {
         diagnostics.push({
           producer: `view.${NAME}`,
@@ -186,10 +190,7 @@ export namespace AutoMovieHumanTrunkViewPart {
 
     const last: IAutoMovieHumanTrunkViews.ISite =
       views.sites[views.sites.length - 1]!;
-    if (
-      top !== undefined &&
-      top.y <= last.y
-    )
+    if (top !== undefined && top.y <= last.y)
       return {
         part: null,
         view: null,
@@ -303,7 +304,7 @@ export namespace AutoMovieHumanTrunkViewPart {
     const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> =
       AutoMovieHumanTrunkAxis.create(
         back,
-        AutoMovieHumanSiteViewPart.outline(definition, 0),
+        AutoMovieHumanSiteControls.outline(definition, 0),
         {
           bottom: views.perineum.y,
           ...(top === undefined ? {} : { top: top.y }),
@@ -325,7 +326,7 @@ export namespace AutoMovieHumanTrunkViewPart {
       };
     const axis: IAutoMovieHumanTrunkAxis.IResult = axisResult.value;
     const built: IAutoMovieHumanSourceDefinition =
-      AutoMovieHumanSiteViewPart.define({
+      AutoMovieHumanSiteDefinition.of({
         name: NAME,
         axis: axis.axis,
         ...definition,

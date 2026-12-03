@@ -1,11 +1,11 @@
 import {
   type IAutoMovieGeometryMeasurementInput,
-  type IAutoMovieGeometryQuery,
+  type IAutoMovieGeometryQueryGround,
   IAutoMovieGeometryResult,
   type IAutoMovieReadGeometryGround,
 } from "@automovie/interface";
 
-import { readGeometryGround } from "./readGeometryGround";
+import { prepareGeometryGround } from "./readGeometryGround";
 
 /*
  * Answer terrain height, surface id and walkability under a world XZ point in
@@ -13,10 +13,13 @@ import { readGeometryGround } from "./readGeometryGround";
  */
 export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
-  request: Extract<IAutoMovieGeometryQuery, { query: "ground" }>,
+  request: IAutoMovieGeometryQueryGround,
 ): IAutoMovieGeometryResult {
-  const sample: IAutoMovieReadGeometryGround.IResult =
-    readGeometryGround(props.design.world, request.point);
+  const sample: IAutoMovieReadGeometryGround.IResult = prepareGeometryGround(
+    props.design.world,
+  )(
+    request.point,
+  );
 
   return {
     kind: "ground",

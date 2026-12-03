@@ -14,11 +14,17 @@ import { AutoMovieEngineLoftRelief } from "./AutoMovieEngineLoftRelief";
  */
 export namespace AutoMovieEngineLoftReliefCompose {
   /**
+   * The position and first phase partial `phase` adds relief to in place, in
+   * world millimetres and millimetres per radian.
+   */
+  export type IPhaseValue = Pick<IAutoMovieLoftSurfaceJet, "p" | "t">;
+
+  /**
    * Add relief values to a fresh Point0; collapsed selects the existing pole
    * refusal.
    */
   export function point(
-    p: V,
+    p: AutoMovieVector3Tuple,
     reliefs: readonly IAutoMovieLoftRelief[],
     s: number,
     t: number,
@@ -33,14 +39,18 @@ export namespace AutoMovieEngineLoftReliefCompose {
       admitPole(h, collapsed);
       const d: number = h[0];
       if (d === 0) continue;
-      const e: V = AutoMovieEngineLoftRelief.along(relief, s, t);
+      const e: AutoMovieVector3Tuple = AutoMovieEngineLoftRelief.along(
+        relief,
+        s,
+        t,
+      );
       for (let k: number = 0; k < 3; k++) p[k]! += d * e[k]!;
     }
   }
 
   /** Add relief value/phase data to fresh p/t vectors without station2. */
   export function phase(
-    value: { p: V; t: V },
+    value: IPhaseValue,
     reliefs: readonly IAutoMovieLoftRelief[],
     s: number,
     t: number,
@@ -54,12 +64,13 @@ export namespace AutoMovieEngineLoftReliefCompose {
       );
       admitPole(h, collapsed);
       // A direction field turns with the phase by its own net's phase derivative (`AutoMovieEngineLoftRelief.bearing`).
-      const [e, e1]: V[] =
+      const [e, e1]: AutoMovieVector3Tuple[] =
         relief.bearing === undefined
           ? AutoMovieEngineLoftRelief.direction(relief, t)
-          : (([p, , q]: V[]): V[] => [p!, q!])(
-              AutoMovieEngineLoftRelief.bearing(relief, s, t),
-            );
+          : (([p, , q]: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => [
+              p!,
+              q!,
+            ])(AutoMovieEngineLoftRelief.bearing(relief, s, t));
       for (let k: number = 0; k < 3; k++) {
         value.p[k]! += h[0] * e[k]!;
         value.t[k]! += h[2] * e[k]! + h[0] * e1[k]!;
@@ -86,7 +97,14 @@ export namespace AutoMovieEngineLoftReliefCompose {
           relief,
           s,
           t,
-        ) as [V, V, V, V, V, V];
+        ) as [
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+        ];
         value.p = sum(value.p, scale(e, h[0]!));
         value.s = sum(value.s, scale(e, h[1]!), scale(es, h[0]!));
         value.t = sum(value.t, scale(e, h[2]!), scale(et, h[0]!));
@@ -111,7 +129,11 @@ export namespace AutoMovieEngineLoftReliefCompose {
         );
         continue;
       }
-      const [e, e1, e2]: [V, V, V] = AutoMovieEngineLoftRelief.direction(relief, t);
+      const [e, e1, e2]: [
+        AutoMovieVector3Tuple,
+        AutoMovieVector3Tuple,
+        AutoMovieVector3Tuple,
+      ] = AutoMovieEngineLoftRelief.direction(relief, t);
       value.p = sum(value.p, scale(e, h[0]!));
       value.s = sum(value.s, scale(e, h[1]!));
       value.t = sum(sum(value.t, scale(e, h[2]!)), scale(e1, h[0]!));
@@ -124,9 +146,6 @@ export namespace AutoMovieEngineLoftReliefCompose {
     }
   }
 }
-
-/** A fresh mutable world vector, in mm per the named derivative order. */
-type V = AutoMovieVector3Tuple;
 
 /*
  * A retained collapsed pole requires every feature's value/first orders to
@@ -142,8 +161,8 @@ function admitPole(height: readonly number[], collapsed: boolean): void {
 /*
  * Preserve LoftJet's left-associated zero-initialized vector sum exactly.
  */
-function sum(...vectors: V[]): V {
-  const out: V = [0, 0, 0];
+function sum(...vectors: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
+  const out: AutoMovieVector3Tuple = [0, 0, 0];
   for (const vector of vectors)
     for (let k: number = 0; k < 3; k++) out[k] += vector[k]!;
   return out;
@@ -152,6 +171,9 @@ function sum(...vectors: V[]): V {
 /*
  * The original component-wise scalar multiplication, without regrouping.
  */
-function scale(vector: readonly number[], factor: number): V {
+function scale(
+  vector: readonly number[],
+  factor: number,
+): AutoMovieVector3Tuple {
   return [vector[0]! * factor, vector[1]! * factor, vector[2]! * factor];
 }

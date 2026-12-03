@@ -8,13 +8,13 @@ import type { QuadrupedHoofTrack } from "./QuadrupedHoofTrack";
 
 /*
  * A world-anchored swing's path between its footholds, the same path the
- * one-dimensional track gives a straight course.
+ * one-dimensional track gives a straight trajectory.
  *
  * The lifting foothold is read in the body frame of its release and the landing
  * foothold in the body frame of its touchdown; the swing blends the two there
  * by its eased share and the current body carries the blend, so the hoof moves
  * under the body as the body moves on, not along a world chord the body
- * outruns. On a straight course both footholds sit at fixed offsets in the body
+ * outruns. On a straight trajectory both footholds sit at fixed offsets in the body
  * frame, so this is exactly the one-dimensional track's swing. Its height
  * follows the world chord between the footholds, so ground it rises over keeps
  * its world height. At both ends the hoof is on the ground and at rest in the
@@ -66,45 +66,50 @@ export namespace QuadrupedSwingChord {
    * by `weight`.
    * Parameter ground: The ground path's coordinate.
    * Parameter body: The body path's coordinate.
-   * Parameter amount: The swing's eased share.
+   * Parameter share: The body path's previously computed weight.
    * Returns: The blended coordinate.
    */
-  export function blend(ground: number, body: number, amount: number): number {
-    return ground + (body - ground) * weight(amount);
+  export function blend(ground: number, body: number, share: number): number {
+    return ground + (body - ground) * share;
   }
 
   /*
-   * A world-anchored swinging hoof's world point.
-   * Parameter current: The body's current placement.
+   * Prepare a world-anchored swing between two fixed footholds.
    * Parameter lifting: The lifting foothold, world.
    * Parameter released: The body's placement at release.
    * Parameter landing: The landing foothold, world.
    * Parameter touched: The body's placement at touchdown.
-   * Parameter amount: The swing's eased share, 0 to 1.
-   * Returns: The world point.
+   * Returns: The world point at the current placement and eased swing share.
    */
-  export function carried(
-    current: IAutoMovieTransform,
+  export function prepareCarried(
     lifting: IAutoMovieVector3,
     released: IAutoMovieTransform,
     landing: IAutoMovieVector3,
     touched: IAutoMovieTransform,
-    amount: number,
-  ): IAutoMovieVector3 {
-    const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      current.translation,
-      AutoMovieEngineQuaternion.rotateVector(
-        current.rotation,
-        AutoMovieEngineVector3.lerp(local(lifting, released), local(landing, touched), amount),
-      ),
-    );
-    // On the ground at both ends the hoof is at rest in the world: the world
-    // chord's point gives way to the body-carried one by weight.
-    const ground: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(lifting, landing, amount);
-    return {
-      x: blend(ground.x, body.x, amount),
-      y: lifting.y + (landing.y - lifting.y) * amount,
-      z: blend(ground.z, body.z, amount),
+  ): (current: IAutoMovieTransform, amount: number, share?: number) => IAutoMovieVector3 {
+    const localAt: (amount: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(
+        local(lifting, released),
+        local(landing, touched),
+      );
+    const groundAt: (amount: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(lifting, landing);
+    return (
+      current: IAutoMovieTransform,
+      amount: number,
+      share: number = weight(amount),
+    ): IAutoMovieVector3 => {
+      const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        current.translation,
+        AutoMovieEngineQuaternion.rotateVector(current.rotation, localAt(amount)),
+      );
+      // The ground chord gives way to the body path away from the footholds.
+      const ground: IAutoMovieVector3 = groundAt(amount);
+      return {
+        x: blend(ground.x, body.x, share),
+        y: ground.y,
+        z: blend(ground.z, body.z, share),
+      };
     };
   }
 

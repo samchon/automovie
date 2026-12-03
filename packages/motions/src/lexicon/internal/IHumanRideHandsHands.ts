@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanRideHands } from "./HumanRideHands";
-import type { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import type { prepareFixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 
 /*
  * The ride's holding hands.
@@ -16,7 +16,9 @@ export interface IHumanRideHandsHands {
    * The planted working-seat alternatives when pelvic inclination exceeds the
    * legs' reach.
    */
-  alternatives?: NonNullable<ReturnType<typeof fixedSeatWorkingPostures>>;
+  alternatives?: NonNullable<
+    ReturnType<ReturnType<typeof prepareFixedSeatWorkingPostures>>
+  >;
   /*
    * The trunk's forward lean that brings the holding hands in reach of what
    * they hold, read by `gripAt` at a film second, the support in its frame

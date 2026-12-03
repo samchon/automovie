@@ -15,7 +15,7 @@ export function importedNodeMotionTestClip(): IAutoMovieClip {
     id: "captured-take",
     name: "Captured take",
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "pelvis-node", path: "translation" },

@@ -21,6 +21,6 @@ export interface IAutoMovieRecoveryDomainLedger {
   /** Actual contour ranges whose exact declared owner could not be identified. */
   unattributed: IAutoMovieRecoveryDomainLedgerUnattributed[];
 
-  /** Every declared group, analytic owner and otherwise unconsumed open course. */
+  /** Every declared group, analytic owner and otherwise unconsumed open path. */
   members: IAutoMovieRecoveryDomainLedgerMember[];
 }

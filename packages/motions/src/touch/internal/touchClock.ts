@@ -2,25 +2,29 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchForm,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { prepareHumanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { AutoMovieMotionHumanTouchEffector } from "../../compose/internal/AutoMovieMotionHumanTouchEffector";
-import { AutoMovieMotionHumanTouchForm } from "../../compose/internal/AutoMovieMotionHumanTouchForm";
-import { motionManner } from "../../compose/internal/motionManner";
-import type { poseBones } from "../../posture/internal/poseBones";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";
 import { touchReach } from "./touchReach";
 import type { touchRegion } from "./touchRegion";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
+import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
  * A touch's clock (`touch`): the reach takes the free-space transport time of
@@ -47,7 +51,6 @@ export function touchClock(
     count,
     hold,
     repeated,
-    modifiers,
   }: touchClock.IPrepared = prepared;
   const body = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -56,12 +59,11 @@ export function touchClock(
   let far: number = 0;
   for (const [side, target] of hands) {
     const at: IAutoMovieVector3 = region(target)(entry, 0).point;
-    const from: IAutoMovieVector3 = AutoMovieMotionHumanTouchEffector.point(
+    const from: IAutoMovieVector3 = prepareHumanTouchEffectorPoint(
       body,
-      bones,
       side,
       effector,
-    );
+    )(bones);
     far = Math.max(
       far,
       Math.hypot(at.x - from.x, at.y - from.y, at.z - from.z),
@@ -70,7 +72,7 @@ export function touchClock(
   // At least as long as the arms need to keep within the audit's travel bound.
   const reach: number = Math.max(
     attempt?.reach ?? 0,
-    motionHumanTiming.transport(far),
+    humanTimingTransport(far),
     touchReach.duration(
       body,
       context.entry.pose,
@@ -83,28 +85,74 @@ export function touchClock(
   );
   const repetition: number =
     repeated ??
-    AutoMovieMotionHumanTouchForm.period(
-      body,
-      kind,
-      motionHumanTiming.seconds(
-        AutoMovieMotionHumanTouchForm.FORMS[kind].period,
-      ),
+    prepareHumanTouchFormPeriod(body, kind)(
+      humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[kind].period),
     );
-  return motionManner.time(
-    motionClock.phrase({
-      prepare: reach,
-      attack: count * repetition,
-      hold,
-      retract: reach,
-    }),
-    modifiers,
-  );
+  return touchClock.phrase(context, {
+    reach,
+    stroke: count * repetition,
+    hold,
+    manner: context.params.manner,
+  });
 }
 
 /*
  * Companion types of touchClock.
  */
 export namespace touchClock {
+  /* The common contact clock and the variation choices that timed it. */
+  export interface IContact extends IAutoMovieMotionClock {
+    variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
+  }
+
+  /* A reach, optional contact stroke, hold and return on one clock. */
+  export interface IPhrase {
+    reach: IAutoMovieMotionHumanPhases.Length;
+    stroke?: number;
+    hold: number;
+    manner?: IAutoMovieMotionManner;
+    fixed?: boolean;
+    contactEvents?: boolean;
+  }
+
+  /* Time the phrase on Phases and retain the published contact event names. */
+  export function phrase(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPhrase,
+  ): IContact {
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      manner: props.manner,
+      phases: [
+        { name: "approach", length: props.reach, fixed: props.fixed },
+        { name: "ready", length: 0 },
+        { name: "strokeStart", length: props.stroke ?? 0, fixed: props.fixed },
+        { name: "stroke", length: 0 },
+        {
+          name: "strokeEnd",
+          length: props.hold,
+          still: props.fixed !== true,
+          fixed: props.fixed,
+        },
+        { name: "relax", length: props.reach, fixed: props.fixed },
+      ],
+    });
+    const instants: IAutoMovieMotionClock["instants"] =
+      phases.clock.instants.filter((instant) => instant.name !== "approach");
+    return {
+      ...motionClock(
+        phases.end,
+        props.contactEvents === true
+          ? [
+              ...instants,
+              { name: "contact", time: phases.clock.time("ready") },
+              { name: "part", time: phases.clock.time("relax") },
+            ]
+          : instants,
+      ),
+      ...(phases.uses === undefined ? {} : { variations: phases.uses }),
+    };
+  }
+
   /*
    * What the touch's plan prepared before its clock.
    */
@@ -117,7 +165,7 @@ export namespace touchClock {
     /*
      * The entry's bones, a presented arm's as presented.
      */
-    bones: ReturnType<typeof poseBones>;
+    bones: IAutoMovieResolvedBones;
 
     /*
      * Each touching hand and its region.
@@ -129,7 +177,7 @@ export namespace touchClock {
      */
     region: (
       target: IAutoMovieMotionTarget,
-    ) => ReturnType<ReturnType<typeof touchRegion.reader>>;
+    ) => ReturnType<ReturnType<typeof touchRegion.prepareReader>>;
 
     /*
      * The touching part of the hand.
@@ -170,10 +218,5 @@ export namespace touchClock {
      * A given repetition's length, seconds, replacing the form's.
      */
     repeated: number | undefined;
-
-    /*
-     * The manner's modifiers.
-     */
-    modifiers: IAutoMovieMotionManner.IModifiers;
   }
 }

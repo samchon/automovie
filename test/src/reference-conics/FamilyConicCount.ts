@@ -11,7 +11,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * The count of what f1 is stored as (issue #3197, step 1): per part and in total, the families' and cutters' knots and fields, the relief
@@ -30,10 +30,10 @@ import path from "node:path";
  *   `AutoMovieHumanConicRelief.stored` returns, for the very `heights` array the module built, the length of the half a mirrored net
  *   was written as, zero for a twin written as its original's name, and every height for a net written whole. The shape total takes the
  *   stored count.
- * - The placing table is `AutoMovieHumanF1Placing`: every number of `CHAIN`, `POINTS` and `DIRECTIONS`, generated full-precision data.
+ * - Count every number of the generated `CHAIN`, `POINTS` and `DIRECTIONS` in `AutoMovieHumanF1Placing`.
  * - The figure's constants cannot be found by reflection (they are module-private), so the tool reads the tracked sources' text: every
- *   `const UPPER_CASE` of `AutoMovieHumanF1.ts`, `AutoMovieHumanConicLoft.ts` and `AutoMovieHumanConicSection.ts` with the numeric literals
- *   of its initializer. `CONSTANTS` holds each one's class and note by name; a constant the list does not name is reported as
+ *   `const UPPER_CASE` in `SOURCES` with the numeric literals of its initializer. `CONSTANTS` holds each one's class and note by name.
+ *   A constant the list does not name is reported as
  *   unclassified, so a new constant cannot be missed silently. Literals written inline in `construction` (join seeds, blend widths,
  *   counts) are scanned by key and listed apart.
  */
@@ -51,6 +51,8 @@ namespace FamilyConicCount {
       "shape",
       "a toe's dome length as a share of its section's reach",
     ],
+    FINGER_DOME: ["shape", "fingertip dome length relative to the finger's mean section reach"],
+    THUMB_DOME: ["shape", "thumb tip dome length relative to its mean section reach"],
     TOE_TURN: ["tessellation", "largest ring turn between a toe's phases"],
     TOE_CAP_RINGS: ["tessellation", "rings of a toe's dome"],
     CROTCH: [
@@ -66,6 +68,7 @@ namespace FamilyConicCount {
       "shape",
       "the wrist band's rail (its count and rows are tessellation)",
     ],
+    EAR_PORT: ["shape", "the receiving rail along the auricle's course"],
     EAR_FAIR_MM: ["shape", "fairing radii of the ear's three merges"],
     EAR_SEED_LINES: [
       "search",
@@ -86,6 +89,15 @@ namespace FamilyConicCount {
     NOSE_MARGIN_MM: ["shape", "the nose loop's margin"],
     NOSE_SUBNASAL_MM: ["shape", "the nose loop's margin under the nose"],
     NOSE_PROFILES: ["shape", "the nose band's profiles per clock"],
+    NOSE_SILL_DEPTH_EXCESS: [
+      "shape",
+      "depth ratio minus breadth ratio at which the outward sill relief reaches zero",
+    ],
+    NOSE_RAIL_DEPTH_EXCESS: [
+      "shape",
+      "depth ratio minus breadth ratio at which the receiving rail reaches its retreat limit",
+    ],
+    NOSE_RAIL_RETREAT_MM: ["shape", "maximum retreat of the nasal receiving rail in millimetres"],
     DIGIT_LAYER_MM: ["tessellation", "layer spacing of a digit"],
     DIGIT_TURN: [
       "tessellation",
@@ -139,11 +151,30 @@ namespace FamilyConicCount {
       "how far the nostril's cutter is carried past its mouth",
     ],
     NOSTRIL_SPREAD_MM: ["shape", "how far the cutter spreads past its mouth"],
+    NOSTRIL_ADVANCE_MM: [
+      "shape",
+      "forward cutter placement in millimetres per unit of nasal caliper growth or excess depth growth",
+    ],
+    NOSTRIL_BLEND: ["tessellation", "columns and rows of the nostril rim blend"],
+    DRAWN_SHARE: ["shape", "maximum loss of an extreme's lead over its neighbouring guide when the nostril cutter is inset"],
     AXILLA_LAYER_MM: ["tessellation", "layer spacing of the armpit's cutter"],
     AXILLA_SEED: ["search", "where the armpit's cut is seeded"],
     BREAST_FAN_FILL_MM: [
       "shape",
       "radius of the fill at the breast's fan point",
+    ],
+    GLOBE_DIAMETER_MM: ["shape", "transverse extent of the seated globe"],
+    LIMBAL_WIDTH_MM: ["shape", "radial width of the cornea to sclera transition"],
+    SEAT_ADVANCE_MM: ["shape", "globe and pocket advance along the gaze axis"],
+    UPPER_REACH_MM: ["shape", "maximum upper reach of the cut fissure"],
+    LOWER_REACH_MM: ["shape", "maximum lower reach of the cut fissure"],
+    CHAMBER_ALLOWANCE_MM: ["shape", "orbital chamber clearance at the equator"],
+    CHAMBER_BLEND_MM: ["shape", "rounding span between chamber and aperture"],
+    BORE_SHOULDER: ["shape", "minimum and added fullness of the bore's quarters"],
+    LID_RIM_CHORD_M: ["shape", "shared chord width of the two eyelid rim rails"],
+    FISSURE: [
+      "shape",
+      "axial stations, upper reaches and lateral shares of the fissure bore",
     ],
     // The conic model's own constants, shared by every family.
     OWN_LEAST: [
@@ -184,6 +215,8 @@ namespace FamilyConicCount {
     "packages/human/src/generation/AutoMovieHumanF1.ts",
     "packages/human/src/generation/AutoMovieHumanConicLoft.ts",
     "packages/human/src/generation/AutoMovieHumanConicSection.ts",
+    "packages/human/src/generation/f1/AutoMovieHumanF1EyeConstruction.ts",
+    "packages/human/src/generation/f1/AutoMovieHumanF1NativeBuild.ts",
   ];
 
   /**
@@ -437,7 +470,7 @@ namespace FamilyConicCount {
 
   /** Count the figure and write the two files. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const rows: IRow[] = [
       ...AutoMovieHumanF1.FAMILIES.map(
         (member: IAutoMovieHumanF1.IMember): IRow =>
@@ -473,9 +506,9 @@ namespace FamilyConicCount {
         numbers: directions[0],
         other: directions[1],
       },
-      courses: {
-        entries: Object.keys(AutoMovieHumanF1Placing.COURSES).length,
-        names: Object.values(AutoMovieHumanF1Placing.COURSES).reduce(
+      paths: {
+        entries: Object.keys(AutoMovieHumanF1Placing.PATHS).length,
+        names: Object.values(AutoMovieHumanF1Placing.PATHS).reduce(
           (sum: number, names: string[]): number => sum + names.length,
           0,
         ),
@@ -486,7 +519,7 @@ namespace FamilyConicCount {
     const constants: IConstant[] = [];
     const inline: Record<string, number> = {};
     for (const file of SOURCES) {
-      const text: string = await fs.readFile(path.join(root, file), "utf8");
+      const text: string = await fs.readFile(nodePath.join(root, file), "utf8");
       constants.push(...scan(file, text));
       if (!file.endsWith("AutoMovieHumanF1.ts")) continue;
       const code: string = bare(text);
@@ -507,7 +540,7 @@ namespace FamilyConicCount {
 
     // The f1 modules that declare a family the figure does not list.
     const listed: Set<string> = new Set(rows.map((r: IRow): string => r.name));
-    const directory: string = path.join(
+    const directory: string = nodePath.join(
       root,
       "packages/human/src/generation/f1",
     );
@@ -519,7 +552,7 @@ namespace FamilyConicCount {
       )
       .sort((a: string, b: string): number => a.localeCompare(b))) {
       const text: string = await fs.readFile(
-        path.join(directory, file),
+        nodePath.join(directory, file),
         "utf8",
       );
       if (!text.includes("AutoMovieHumanConicLoft.IFamily = {")) continue;
@@ -868,10 +901,10 @@ namespace FamilyConicCount {
         " of them not 0 or +-1",
     );
     lines.push(
-      "  courses     " +
-        pad(placing.courses.entries, 5) +
+      "  paths     " +
+        pad(placing.paths.entries, 5) +
         " entries " +
-        pad(placing.courses.names, 6) +
+        pad(placing.paths.names, 6) +
         " point names (no numbers)",
     );
     lines.push("");
@@ -899,7 +932,7 @@ namespace FamilyConicCount {
             " /" +
             pad(k.density, 3) +
             "  " +
-            lead(path.basename(k.file) + ":" + k.line, 36) +
+            lead(nodePath.basename(k.file) + ":" + k.line, 36) +
             k.note,
         );
     }
@@ -1003,7 +1036,7 @@ namespace FamilyConicCount {
         " (record: 39 to 65 each)",
     );
 
-    const out: string = path.join(
+    const out: string = nodePath.join(
       root,
       "test",
       ".shots",
@@ -1011,9 +1044,9 @@ namespace FamilyConicCount {
       new Date().toISOString().replace(/[:.]/g, "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "count.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "count.txt"), lines.join("\n") + "\n");
     await fs.writeFile(
-      path.join(out, "count.json"),
+      nodePath.join(out, "count.json"),
       JSON.stringify(
         {
           totals: { ...totals, shape },

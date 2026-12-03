@@ -1,4 +1,10 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanBalanceForce } from "./IAutoMovieMotionHumanBalanceForce";
+import type { IAutoMovieMotionHumanBalanceLoad } from "./IAutoMovieMotionHumanBalanceLoad";
+import type { IAutoMovieMotionHumanBalanceWeight } from "./IAutoMovieMotionHumanBalanceWeight";
+import type { IAutoMovieMotionHumanBalanceWindow } from "./IAutoMovieMotionHumanBalanceWindow";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A balancing shift an action computes only when given; absent on the params,
@@ -15,7 +21,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * scales the correction between the two instants. Such terms stay off a posed
  * character until asked, and a simulation pays every step, substep and
  * solver iteration of its interval where a posed instant pays one read. Its
- * bounds are events, not shares of the action (laws/declaration.md: other work
+ * bounds are events, not shares of the action (laws/law-design.md: other work
  * addresses an action through its named events, because a fraction breaks when
  * the duration changes with the body), resolved as the scheduled instants are.
  */
@@ -44,37 +50,177 @@ export interface IAutoMovieMotionHumanBalance {
 
 /** Companion types of {@link IAutoMovieMotionHumanBalance}. */
 export namespace IAutoMovieMotionHumanBalance {
+  /** A posture whose support polygon is asked (`AutoMovieMotionHumanBalance.support`). */
+  export interface ISupportProps {
+    /** The posture. */
+    posture: IAutoMovieMotionHumanPosture;
+  }
+
+  /** A support polygon: the convex hull of the bearing contacts. */
+  export interface IPolygon {
+    /** The hull's points, world metres, in order. */
+    points: IAutoMovieVector3[];
+  }
+
+  /** A posture whose centre of mass is asked. */
+  export interface ICentre {
+    /** The posture. */
+    posture: IAutoMovieMotionHumanPosture;
+    /** The centre of mass's velocity, world metres per second; at rest when absent. */
+    velocity?: IAutoMovieVector3;
+  }
+
+  /** A centre of mass and its extrapolation (Hof, Gazendam and Sinke 2005). */
+  export interface ICentred {
+    /** The centre of mass, world metres. */
+    centre: IAutoMovieVector3;
+    /** The extrapolated centre `x + v / omega`, world metres. */
+    extrapolated: IAutoMovieVector3;
+    /**
+     * The linear inverted pendulum's eigenfrequency `sqrt(g / l)`, radians per
+     * second, where `l` is the centre's height above the mean height of the
+     * bearing soles (Kajita et al. 2001).
+     */
+    omega: number;
+  }
+
   /**
-   * A placed action's prepared balance, shared by its posture and audit. The
-   * numeric bounds use seconds since that action's own time zero.
+   * A one-parameter family of postures to poise over a point
+   * (`AutoMovieMotionHumanBalance.poise`): a body folded over a ridge, its
+   * trunk and legs hanging on either side.
    */
-  export interface IWindow extends IInterval {
-    /** The body part that performs the shift. */
-    by: Part;
+  export interface IPoise {
+    /**
+     * The posture at a share of the family, world metres; its centre of mass
+     * must move monotonically along `axis` as the share grows from 0 to 1.
+     *
+     * @param share The share, in [0, 1].
+     * @returns The posture.
+     */
+    posture: (share: number) => IAutoMovieMotionHumanPosture;
+
+    /** The point the centre of mass must lie over, world metres. */
+    over: IAutoMovieVector3;
 
     /**
-     * The eligible support phase when only part of the authored interval can
-     * move the selected part.
+     * The horizontal direction along which the centre is matched to `over`,
+     * world; any length but zero.
      */
-    phase?: IInterval;
+    axis: IAutoMovieVector3;
+  }
 
-    /** The full share of the needed shift before easing, from 0 to 1. */
-    weight: number;
+  /** The poised member of a family. */
+  export interface IPoised {
+    /** The share whose centre of mass lies over the point, in [0, 1]. */
+    share: number;
 
-    /** Durations of the opening and closing blends in seconds. */
-    ramp: IRamp;
+    /** The posture at that share, world metres. */
+    posture: IAutoMovieMotionHumanPosture;
+  }
+
+  /** A posture whose balance is measured (`AutoMovieMotionHumanBalance.measure`). */
+  export interface IMeasure {
+    /** The posture, world metres. */
+    posture: IAutoMovieMotionHumanPosture;
+    /** The centre of mass's velocity, world metres per second; at rest when absent. */
+    velocity?: IAutoMovieVector3;
+    /**
+     * A displacement of the centre of mass to judge over the same support,
+     * world metres: a weight shift tested before it is made. Its vertical
+     * part changes the pendulum's length. No shift when absent.
+     */
+    shift?: IAutoMovieVector3;
+  }
+
+  /** A posture's balance in one reading. */
+  export interface IMeasured extends ICentred {
+    /** The bearing soles' convex hull seen from above, world metres. */
+    support: IPolygon;
+    /**
+     * Metres from the extrapolated centre to the support's nearest edge,
+     * positive inside and negative outside: the margin of stability (Hof,
+     * Gazendam and Sinke 2005); the static margin at rest.
+     */
+    margin: number;
+    /**
+     * Metres the centre lies ahead of the support's middle along the
+     * posture's heading, negative behind.
+     */
+    offset: number;
+  }
+
+  /**
+   * A correction toward the bearing soles' support between two instants.
+   * The correction uses the static centre of mass. Use
+   * `AutoMovieMotionHumanBalance.measure` with velocity to read the
+   * extrapolated centre before choosing a step or other response.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IKeep<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** What shifts to keep it: the hips or the trunk; the hips when absent. */
+    by?: Part;
+    /** The instant the balance is first kept. */
+    start: Instant;
+    /** The instant it is last kept. */
+    end: Instant;
+    /** Never present: an instant window names no declared window. */
+    window?: never;
+  }
+
+  /**
+   * The centre kept over the support across a law's declared physical window
+   * (`IAutoMovieMotionHumanActionLaw.balance` resolved on the occurrence),
+   * with that window's part, weight and ramps.
+   */
+  export interface IKeepWindow {
+    /** The declared window, action seconds; nothing is kept when null. */
+    window: Window;
+    /** Never present: a declared window names no phases. */
+    phases?: never;
+  }
+
+  /** A force leaned into. */
+  export type IForce =
+    | IAutoMovieMotionHumanBalanceLoad
+    | IAutoMovieMotionHumanBalanceForce
+    | IAutoMovieMotionHumanBalanceWeight;
+
+  /**
+   * A sustained force leaned into over a window.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILeanInto<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+    /** The force. */
+    force: IForce;
+    /** The instant the lean starts. */
+    start: Instant;
+    /** The instant it ends. */
+    end: Instant;
+    /**
+     * What leans: the whole body over the ankles (`root`, the hips carried
+     * along the floor), or the trunk tipped about the hips (`trunk`, the
+     * head, arms and trunk leaning away from a load held at the side or
+     * before the body); `root` when absent.
+     */
+    by?: "root" | "trunk";
   }
 
   /** A closed interval in seconds on the prepared action clock. */
   export interface IInterval {
     /** First action second. */
-    from: number;
+    start: number;
     /** Last action second. */
-    to: number;
+    end: number;
   }
 
   /** A placed balance window or null where the action applies none. */
-  export type Window = IWindow | null;
+  export type Window = IAutoMovieMotionHumanBalanceWindow | null;
 
   /**
    * Minimum-jerk blends at the two ends of a balance window, measured in
@@ -91,8 +237,8 @@ export namespace IAutoMovieMotionHumanBalance {
 
   /**
    * A posture's whole-body centre of mass and the support points of its feet
-   * (the bearing outline of each, `HumanFoot.base`), world metres: what
-   * `HumanBalance.support` reads to judge a body's balance.
+   * (the bearing outline of each), world metres: what a balance reading judges
+   * the body's balance by.
    */
   export interface ISupport {
     /**

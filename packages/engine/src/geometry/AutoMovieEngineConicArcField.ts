@@ -177,13 +177,11 @@ export namespace AutoMovieEngineConicArcField {
           "Raw conic reading requires supplied source jets and a selected native clock.",
       };
 
-    const ops: IAutoMovieAlgebra<IAutoMovieConicFieldJet.IJet> =
-      AutoMovieEngineConicFieldJet.AD;
     const a: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 1 : 0];
     const b: IAutoMovieConicFieldJet.IJet = extents[ray.reverse ? 0 : 1];
     const geometry: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet> =
-      evaluate(ops, a, b, weight(ops, shoulder), ops.constant(ray.native));
-    return finish(orient(ops, geometry, ray.reverse), ray);
+      evaluate(AutoMovieEngineConicFieldJet.AD, a, b, weight(AutoMovieEngineConicFieldJet.AD, shoulder), AutoMovieEngineConicFieldJet.AD.constant(ray.native));
+    return finish(orient(AutoMovieEngineConicFieldJet.AD, geometry, ray.reverse), ray);
   }
 
   /*

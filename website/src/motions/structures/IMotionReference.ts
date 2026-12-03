@@ -3,7 +3,7 @@
  * lexicon's families, and the grammar.
  */
 export interface IMotionReference {
-  /** The actions of `AutoMovieMotionHumanActions`, in the package's order. */
+  /** The principal action templates available to the site. */
   actions: IMotionReference.IRow[];
 
   /** The lexicon's families, in the package's order; empty when the release has no lexicon. */
@@ -27,6 +27,9 @@ export namespace IMotionReference {
     /** The name a chain appends it by. */
     name: string;
 
+    /** The expression naming the template. */
+    expression: string;
+
     /** The exported namespace a lexicon row is taken from, such as `HumanStrike`; null for an action, or a row no namespace exports. */
     namespace: string | null;
   }
@@ -34,10 +37,10 @@ export namespace IMotionReference {
   /** The grammar as data. */
   export interface IGrammar {
     /** The axes an action is decided on. */
-    axes: IEntry[];
+    axes: readonly IEntry[];
 
     /** The operators that join actions. */
-    operators: IEntry[];
+    operators: readonly IEntry[];
   }
 
   /** One axis or operator. */

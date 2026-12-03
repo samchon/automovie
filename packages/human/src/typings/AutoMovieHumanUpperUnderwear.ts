@@ -1,5 +1,3 @@
-import type { AutoMovieHumanUpperUnderwear as AutoMovieHumanUpperUnderwearContract } from "@automovie/interface";
-
 /**
  * Upper garment labels for the underwear record.
  *
@@ -8,9 +6,9 @@ import type { AutoMovieHumanUpperUnderwear as AutoMovieHumanUpperUnderwearContra
  */
 export namespace AutoMovieHumanUpperUnderwear {
   /** Request no upper garment. */
-  export const None: "none" = "none" satisfies
-    AutoMovieHumanUpperUnderwearContract;
+  export const None: "none" =
+    "none" satisfies import("@automovie/interface").AutoMovieHumanUpperUnderwear;
   /** Request a bra as the upper garment. */
-  export const Bra: "bra" = "bra" satisfies
-    AutoMovieHumanUpperUnderwearContract;
+  export const Bra: "bra" =
+    "bra" satisfies import("@automovie/interface").AutoMovieHumanUpperUnderwear;
 }

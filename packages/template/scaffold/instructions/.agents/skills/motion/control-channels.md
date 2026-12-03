@@ -4,15 +4,15 @@ Render control channels from the performance. Use the chosen model's documentati
 
 ## Channels to render
 
-<!-- @reference [DiffusionRenderer](https://arxiv.org/abs/2501.18590) uses geometry and material buffers as rendering inputs. -->
+<!-- @reference [DiffusionRenderer](https://arxiv.org/abs/2501.18590) uses geometry and material buffers as rendering inputs. [ControlNet](https://github.com/lllyasviel/ControlNet) shows that each conditioning mechanism has a concrete input contract. -->
 
 Render only the receiver's required channels. Use outlines for edge inputs and scene-projected points for exact tracks.
 
-The installed material channel is the `albedo` pass: each surface's base color, unlit and on black. It carries only what the forms' materials hold, so it serves only a film that switched on its [detail options](../development/entities.md#detail). No installed pass produces roughness or metalness.
+The `albedo` pass shows each drawn material's unlit base color on black. Check whether the coarse or detailed material carries the color the receiver needs. The pass omits roughness, metalness and emission.
 
-Read the installed packages' documentation for what each channel outputs, because a mode name or a plausible image does not establish the representation another tool expects. When no installed path produces an essential channel, tell the user.
+Read the installed packages' documentation for what each channel outputs. A mode name or a plausible image does not establish the representation another tool expects. When no installed path produces an essential channel, tell the user.
 
-Light coarse forms to show volume. Use [entity colors](../development/entities.md#coarse-first) and omit overlays, textures and lettering. Authored surface graphics, flat lettering included, draw only in the beauty, mask and `graphics` passes. The mask gives flames, screens and lettering their own ids, depth carries open flames, and a lantern's globe hides its flame from every pass but beauty.
+Light coarse forms to show volume. Use [entity colors](../development/entities.md#coarse-first) and omit overlays, textures and lettering. Authored surface graphics, flat lettering included, draw only in the beauty, mask and `graphics` passes. The mask gives flames, screens and lettering their own ids, and depth carries open flames. A lantern's globe hides its flame from every pass but beauty.
 
 Render from the scene any control mask a video request asks for, never estimate it from pictures.
 
@@ -20,20 +20,20 @@ Render from the scene any control mask a video request asks for, never estimate 
 
 <!-- @reference [LooseControl](https://arxiv.org/html/2312.03079v1) studies coarse depth constraints. [Cosmos-Transfer1](https://arxiv.org/abs/2503.14492) demonstrates control weights that vary across space and time. -->
 
-Dense conditioning carries both placement and shape. Higher adherence preserves more coarse geometry.
-
-Start with pose for people, reduced or blurred depth for other forms and full strength for exact shape. Test on takes. Gray-layout adapters take the whole hint and may still drift.
+Dense conditioning carries placement and shape. Use the lightest documented control that preserves the required cue in a representative take.
 
 ## Channel alignment
 
+<!-- @reference [Wan-Animate preprocessing](https://github.com/Wan-Video/Wan2.2/blob/main/wan/modules/animate/preprocess/UserGuider.md) lists what to inspect before generation. -->
+
 Resolve format, camera, crop and time through [frame evaluation](frame-evaluation.md). Draw [matched passes](../visual-debugging/passes.md#matched-passes) from the same performance and view. Verify pose and event alignment.
 
-Read each channel's limits: depth range and clipping, normal convention, and whether a mask has stable semantic identities or only positional colors. Keep the values of a depth, normal or mask channel free of exposure, tone mapping and overlays.
+Check the depth range, clipping and normal convention. Check whether mask colors identify subjects or positions. Keep depth, normal and mask values free of exposure, tone mapping and overlays. Render at the required size and rate when conversion would alter those values.
 
-Compare each rendered channel with the adapter's annotator on the same hint frame. Report mismatches. Until fixed, use the annotator's depth from the hint and retain the rendered pose for the faceless figure.
+If the receiver exposes intermediate outputs, compare their framing, timing and subject assignments with matched submitted frames. Check any retargeted body against the poses and interactions the cue requires. Report mismatches. Verify that a substitute channel preserves the cue before using it.
 
 ## Handoff
 
-Render the channels as guide passes with the README render command's `--passes` option. Use them only under the [render report check](../production/media-records.md#render-reports), and render again on a mismatch. Keep mappings, palettes and sidecars under [media records](../production/media-records.md). Keep viewing encodes separate to preserve numeric depth and mask colors.
+Render the channels as guide passes with the render command's `--passes` option. Use them only under the [render report check](../production/media-records.md#render-reports), and render again on a mismatch. Keep mappings, palettes and sidecars under [media records](../production/media-records.md). Keep viewing encodes separate to preserve numeric depth and mask colors.
 
 Inspect matched frames across the whole sequence under [capture times](../visual-debugging/capture.md#times). Check the receiver's input path. Report observed limits at assembly or generation. Without a commissioned generator, report compatibility as unverified.

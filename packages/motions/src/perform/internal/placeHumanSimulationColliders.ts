@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanObstacle,
@@ -12,12 +12,14 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import { prepareReadHumanGrips } from "./readHumanGrips";
 
 /*
  * The scene's solids a simulated window can strike, as kinematic bodies of the
@@ -46,36 +48,43 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
  */
 export function placeHumanSimulationColliders(
   state: IAutoMovieMotionHumanPerformanceState,
-  subjects: ReadonlySet<string>,
+  subjects: readonly string[],
   clock: placeHumanSimulationColliders.IClock,
   reach: placeHumanSimulationColliders.IBox,
   material: IAutoMoviePhysicalMaterial,
 ): placeHumanSimulationColliders.IResult {
-  const box: placeHumanSimulationColliders.IBox = {
+  let box: placeHumanSimulationColliders.IBox = {
     minimum: { ...reach.minimum },
     maximum: { ...reach.maximum },
   };
   const bodies: IAutoMoviePhysicalSimulationInput.IBody[] = [];
-  const seconds = (step: number): number => clock.from + step / clock.rate;
-  for (const prop of state.props.values()) {
+  const times: readonly number[] = Array.from(
+    { length: clock.count + 1 },
+    (_: unknown, step: number): number => clock.start + step / clock.rate,
+  );
+  const meets: (bounds: IAutoMoviePhysicalShapeBounds.IResult) => boolean =
+    prepareWithin(reach);
+  for (const { prop } of state.props) {
     if (prop.shapes === undefined || prop.shapes.length === 0) continue;
     if (prop.soft !== undefined || carried(state, prop, subjects, clock))
       continue;
-    const frames: IAutoMovieRigidTransform[] = Array.from(
-      { length: clock.count + 1 },
-      (_: unknown, step: number): IAutoMovieRigidTransform =>
-        HumanPerformanceRead.prop(state, prop.subject, seconds(step)),
+    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+      HumanPerformanceRead.prepareProp(state, prop.subject);
+    const frames: IAutoMovieRigidTransform[] = times.map(
+      (t: number): IAutoMovieRigidTransform => displayed(t),
     );
     const placed: readonly IAutoMoviePhysicalShape[] = prop.shapes;
-    if (!within(frames, placed, reach)) continue;
-    grow(box, frames, placed);
+    const swept: readonly IAutoMoviePhysicalShapeBounds.IResult[] = bounds(
+      frames,
+      placed,
+    );
+    if (!swept.some(meets)) continue;
+    box = swept.reduce(grown, box);
     bodies.push(solid(`prop:${prop.subject}`, frames, placed, material));
   }
   for (const obstacle of state.obstacles) {
-    const frames: IAutoMovieRigidTransform[] = Array.from(
-      { length: clock.count + 1 },
-      (_: unknown, step: number): IAutoMovieRigidTransform =>
-        frame(obstacle, seconds(step)),
+    const frames: IAutoMovieRigidTransform[] = times.map(
+      prepareFrame(obstacle),
     );
     const prismPoints: IAutoMovieVector3[] = [
       obstacle.bottom,
@@ -102,7 +111,11 @@ export function placeHumanSimulationColliders(
         hull: AutoMovieEnginePhysicalHullFaces.build(prismPoints),
       },
     ];
-    if (!within(frames, prism, reach)) continue;
+    const swept: readonly IAutoMoviePhysicalShapeBounds.IResult[] = bounds(
+      frames,
+      prism,
+    );
+    if (!swept.some(meets)) continue;
     if (obstacle.apertures !== undefined && obstacle.apertures.length > 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -112,7 +125,7 @@ export function placeHumanSimulationColliders(
         reason: `the obstacle ${obstacle.subject} has openings within the window's reach, and one convex solid would close them`,
         fix: "simulate a window whose bodies stay clear of the obstacle, or describe its solid parts as obstacles without openings",
       });
-    grow(box, frames, prism);
+    box = swept.reduce(grown, box);
     bodies.push(solid(`obstacle:${obstacle.subject}`, frames, prism, material));
   }
   return { bodies, box };
@@ -130,7 +143,7 @@ export namespace placeHumanSimulationColliders {
     /*
      * First film second, step zero.
      */
-    from: number;
+    start: number;
 
     /*
      * Intervals in the window.
@@ -181,14 +194,15 @@ export namespace placeHumanSimulationColliders {
 function carried(
   state: IAutoMovieMotionHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
-  subjects: ReadonlySet<string>,
+  subjects: readonly string[],
   clock: placeHumanSimulationColliders.IClock,
 ): boolean {
-  if (prop.worn !== undefined && subjects.has(prop.worn.subject)) return true;
-  const to: number = clock.from + clock.count / clock.rate;
-  return HumanPerformanceRead.grips(state, prop.subject).some(
+  if (prop.worn !== undefined && subjects.includes(prop.worn.subject)) return true;
+  const { start }: placeHumanSimulationColliders.IClock = clock;
+  const end: number = start + clock.count / clock.rate;
+  return prepareReadHumanGrips(state, prop.subject)().some(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-      subjects.has(grip.subject) && grip.from <= to && clock.from <= grip.to,
+      subjects.includes(grip.subject) && grip.start <= end && start <= grip.end,
   );
 }
 
@@ -196,74 +210,91 @@ function carried(
  * An obstacle's frame at a film second: its motion's place and heading, or the
  * world frame when it stands still.
  */
-function frame(
+function prepareFrame(
   obstacle: IAutoMovieMotionHumanObstacle,
-  seconds: number,
-): IAutoMovieRigidTransform {
-  if (obstacle.motion === undefined)
-    return {
+): (t: number) => IAutoMovieRigidTransform {
+  const { motion }: IAutoMovieMotionHumanObstacle = obstacle;
+  if (motion === undefined)
+    return (): IAutoMovieRigidTransform => ({
       position: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
-    };
-  const placed: ReturnType<
-    NonNullable<IAutoMovieMotionHumanObstacle["motion"]>
-  > = obstacle.motion(seconds);
+    });
+  const turn: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  return (t: number): IAutoMovieRigidTransform => {
+    const placed: IAutoMovieMotionHumanObstacle.IMotionResult = motion(t);
 
-  // HumanObstacleMotion.footprint turns the own frame by the heading about
-  // +Y, x' = x cos h + z sin h and z' = -x sin h + z cos h: the rotation
-  // by h about +Y, on the floor.
-  return {
-    position: { x: placed.position.x, y: 0, z: placed.position.z },
-    // The yaw is in degrees, the unit fromAxisAngle takes.
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, placed.yaw),
+    // HumanObstacleMotion.footprint turns the own frame by the heading about
+    // +Y, x' = x cos h + z sin h and z' = -x sin h + z cos h: the rotation
+    // by h about +Y, on the floor.
+    return {
+      position: { x: placed.position.x, y: 0, z: placed.position.z },
+      // The yaw is in degrees, the unit the axis-angle reader takes.
+      rotation: turn(placed.yaw),
+    };
   };
 }
 
 /*
- * Whether any collider comes within the box at any step.
+ * Every collider's bounds at every step.
  */
-function within(
+function bounds(
   frames: readonly IAutoMovieRigidTransform[],
   shapes: readonly IAutoMoviePhysicalShape[],
-  box: placeHumanSimulationColliders.IBox,
-): boolean {
-  return frames.some((pose: IAutoMovieRigidTransform): boolean =>
-    shapes.some((shape: IAutoMoviePhysicalShape): boolean => {
-      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-        pose,
-        shape,
+): readonly IAutoMoviePhysicalShapeBounds.IResult[] {
+  return shapes.flatMap(
+    (
+      shape: IAutoMoviePhysicalShape,
+    ): IAutoMoviePhysicalShapeBounds.IResult[] => {
+      const of: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+      > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
+      return frames.map(
+        (
+          pose: IAutoMovieRigidTransform,
+        ): IAutoMoviePhysicalShapeBounds.IResult => of(pose),
       );
-      return (
-        bounds.min.x <= box.maximum.x &&
-        box.minimum.x <= bounds.max.x &&
-        bounds.min.y <= box.maximum.y &&
-        box.minimum.y <= bounds.max.y &&
-        bounds.min.z <= box.maximum.z &&
-        box.minimum.z <= bounds.max.z
-      );
-    }),
+    },
   );
 }
 
 /*
- * Widen the box to every collider at every step.
+ * Whether a collider's bounds meet the box.
  */
-function grow(
-  box: placeHumanSimulationColliders.IBox,
-  frames: readonly IAutoMovieRigidTransform[],
-  shapes: readonly IAutoMoviePhysicalShape[],
-): void {
-  for (const pose of frames)
-    for (const shape of shapes) {
-      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(
-        pose,
-        shape,
-      );
-      for (const axis of ["x", "y", "z"] as const) {
-        box.minimum[axis] = Math.min(box.minimum[axis], bounds.min[axis]);
-        box.maximum[axis] = Math.max(box.maximum[axis], bounds.max[axis]);
-      }
-    }
+function prepareWithin({
+  minimum,
+  maximum,
+}: placeHumanSimulationColliders.IBox): (
+  bounds: IAutoMoviePhysicalShapeBounds.IResult,
+) => boolean {
+  return ({ min, max }: IAutoMoviePhysicalShapeBounds.IResult): boolean =>
+    min.x <= maximum.x &&
+    minimum.x <= max.x &&
+    min.y <= maximum.y &&
+    minimum.y <= max.y &&
+    min.z <= maximum.z &&
+    minimum.z <= max.z;
+}
+
+/*
+ * The box widened to a collider's bounds.
+ */
+function grown(
+  { minimum, maximum }: placeHumanSimulationColliders.IBox,
+  { min, max }: IAutoMoviePhysicalShapeBounds.IResult,
+): placeHumanSimulationColliders.IBox {
+  return {
+    minimum: {
+      x: Math.min(minimum.x, min.x),
+      y: Math.min(minimum.y, min.y),
+      z: Math.min(minimum.z, min.z),
+    },
+    maximum: {
+      x: Math.max(maximum.x, max.x),
+      y: Math.max(maximum.y, max.y),
+      z: Math.max(maximum.z, max.z),
+    },
+  };
 }
 
 /*
@@ -319,7 +350,7 @@ function solid(
     rootStiffness: 0,
     rootDamping: 0,
     maximumRootForce: 0,
-    complianceSeconds: 0,
+    complianceDuration: 0,
     complianceStrength: 1,
   };
 }

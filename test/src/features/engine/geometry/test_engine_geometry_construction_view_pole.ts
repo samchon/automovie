@@ -1,4 +1,3 @@
-
 import { AutoMovieEngineConstruction } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
@@ -27,6 +26,10 @@ type V3 = [number, number, number];
  *    of the skin has its reverse.
  * 2. The vertices pushed 1 mm outward read past the bound, and the skin with one
  *    triangle dropped has an open edge.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the ellipsoid sampling, closed directed edges and the displaced-vertex and dropped-face controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes a polar view part and checks populated skin positions against the ellipsoid and paired directed edges around its closed surface.
+ * @evidence contracts/development/testing.md#independent-expectations The ellipsoid's implicit equation and independently bounded pole and periodic spline errors constrain positions. Every directed edge of a closed surface must have its reverse.
  */
 export function test_engine_geometry_construction_view_pole(): void {
   const frame: ConstructionShapes.IFrame = ConstructionShapes.DOWN;
@@ -39,7 +42,10 @@ export function test_engine_geometry_construction_view_pole(): void {
     c,
   );
   const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize({ name: "made", root: egg }, { chord: 1e-4 });
+    AutoMovieEngineConstruction.realize(
+      { name: "made", root: egg },
+      { chord: 1e-4 },
+    );
   const positions: readonly number[] = real.mesh.positions;
   const points: V3[] = Array.from(
     { length: positions.length / 3 },
@@ -54,7 +60,7 @@ export function test_engine_geometry_construction_view_pole(): void {
     ConstructionChecks.polarSpline(a, b, egg.order) +
     1e-9 * c;
   // Directed edges of a triangle list without their reverse.
-  const open = (indices: readonly number[]): number => {
+  function open(indices: readonly number[]): number {
     const edges: Set<string> = new Set();
     for (let t: number = 0; t + 2 < indices.length; t += 3)
       for (let k: number = 0; k < 3; k++)
@@ -63,7 +69,7 @@ export function test_engine_geometry_construction_view_pole(): void {
       const [p, q]: string[] = e.split(",");
       return !edges.has(`${q},${p}`);
     }).length;
-  };
+  }
 
   // 1.
   TestValidator.equals("diagnostics", real.diagnostics, []);

@@ -1,46 +1,53 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
-import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "../pose/IAutoMoviePoseResolution";
-import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
-import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
-import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanKickGeometry } from "./IAutoMovieMotionHumanKickGeometry";
-import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
-import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
+import type { IAutoMovieMotionDrive } from "./IAutoMovieMotionDrive";
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample";
+import type { IAutoMovieMotionHumanAuthoring } from "./IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanFlight } from "./IAutoMovieMotionHumanFlight";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
+import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHumanPreparedPosture";
+import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseTool";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionPropLaunch } from "./IAutoMovieMotionPropLaunch";
 import type { IAutoMovieMotionPropMount } from "./IAutoMovieMotionPropMount";
 import type { IAutoMovieMotionPropWear } from "./IAutoMovieMotionPropWear";
+import type { IAutoMovieMotionSlot } from "./IAutoMovieMotionSlot";
 import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
- * One planned instance of an action: its duration in seconds, its named events
- * and contact windows as shares of that duration, its decisive instant, and its
- * posture as a pure function of the seconds since the action's start.
+ * One action occurrence's timing, contact windows and posture reader.
  *
- * The plan is computed once per instance and carries whatever the law decided
- * (footprints, a flight parabola, a strike path), so every frame is a closed
- * evaluation of `posture`, independent of the frame grid.
+ * The plan names its events in seconds from the action's start and its
+ * contact windows as shares of its length. Readers sample `posture` on that
+ * clock, independently of the frame grid.
+ *
+ * A plan may bind a fixed channel demand with `preparePosture` and finish
+ * dependencies on other performers with `prepare` after placement.
  */
 export interface IAutoMovieMotionHumanActionPlan {
-  /** Duration, seconds; positive. */
-  duration: number;
+  /** Admitted goal movements retained when this plan becomes another plan's base. */
+  armChoices?: IAutoMovieHumanLimbGoal.Choices;
 
-  /** Named instants, shares of the duration. */
+  /** Duration, seconds; positive. */
+  end: number;
+
+  /** Named instants in seconds from the action start. */
   events: IAutoMovieMotionEvent[];
 
   /** Contact windows, shares of the duration. */
@@ -59,22 +66,22 @@ export interface IAutoMovieMotionHumanActionPlan {
   physicalWindow?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow | null;
 
   /**
-   * Seconds since the action's start, from and to, over which `posture` returns
-   * one and the same posture, for a plan that holds still there (a stand
-   * without sway once it has settled). A reader may treat the body as not
-   * moving there; absent, no such window is declared.
+   * Seconds since the action's start, `start` in and `end` out, over which
+   * `posture` returns one and the same posture, for a plan that holds still
+   * there (a stand without sway once it has settled). A reader may treat the
+   * body as not moving there; absent, no such window is declared.
    */
-  still?: readonly [number, number];
+  still?: { start: number; end: number };
 
   /**
-   * Seconds since the action's start, from and to, over which `posture` keeps
+   * Seconds since the action's start, `start` in and `end` out, over which `posture` keeps
    * its root, its heading, its trunk and both legs' goals and joints one and
    * the same while only the head, the arms or the hands move (a composed action
    * whose primitives write only those, over a base that holds still): every
    * record a leg fit reads is the same there, so a reader may keep the legs'
    * fit of one second for another. Absent, no such window is declared.
    */
-  legsStill?: readonly [number, number];
+  legsStill?: { start: number; end: number };
 
   /**
    * The channels the plan's own movements write, when it is composed of part
@@ -85,9 +92,9 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * The channels whose writer follows another performer live, each over its
-   * window (an arm course that tracks a partner's region a feedback delay
+   * window (an arm trajectory that tracks a partner's region a feedback delay
    * earlier), so a plan-level reading that needs no such arm there (the
-   * display's swivel course of the plan's own limb goals) reads the plan
+   * display's swivel trajectory of the plan's own limb goals) reads the plan
    * without it inside the window and never reads that partner. Absent, no
    * channel follows anyone.
    */
@@ -127,10 +134,10 @@ export interface IAutoMovieMotionHumanActionPlan {
   wields?: IAutoMovieMotionWieldedTool;
 
   /**
-   * Seconds from the start to the decisive instant (an impact, a landing, a
-   * grip), when the action has one.
+   * The name of the event in `events` at the decisive instant (an impact, a
+   * landing, a grip), when the action has one. A cut at this event ends at the same action second.
    */
-  contact?: number;
+  contact?: string;
 
   /**
    * Seconds from the start to the contact a feint pretends: the instant its
@@ -140,50 +147,36 @@ export interface IAutoMovieMotionHumanActionPlan {
    */
   feigned?: number;
 
-  /**
-   * What a strike decided, for audits and captures, read from its current
-   * geometry and committed stop (`IAutoMovieMotionHumanStrikingRecord.IPlan`);
-   * absent on a plan that is not a strike.
-   *
-   * @returns The record.
-   */
-  record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
+  /** The tool's contact and work frame for a tool-use plan. */
+  offers?: IAutoMovieMotionHumanUseTool.IOffer;
+
+  /** Read every posture channel at a second of the action. */
+  posture: IAutoMovieMotionHumanActionPlan.Read;
 
   /**
-   * What this plan offers a reader that knows its family, discriminated by the
-   * family: a kick's geometry, which a redirect keeps the clock and the chamber
-   * of; a catch's object path; a used tool's work. Absent on a plan that offers
-   * nothing.
+   * Prepare a reader for a fixed channel demand. Only those channels are
+   * guaranteed current in the result. When absent, use `posture`.
+   *
+   * @param channels The channels the reader's consumer inspects.
+   * @returns The reader to reuse for every second of that demand.
    */
-  offers?: IAutoMovieMotionHumanActionPlan.IOffer;
+  preparePosture?(
+    channels: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read;
 
   /**
-   * The posture at a second of the action.
+   * The root's frame and its motion in closed form, for a plan that knows its
+   * root's derivatives (a trajectory, a glide, a carried ride).
    *
-   * @param seconds Seconds since the action's start, in [0, duration]; outside,
-   *   the nearest end.
-   * @param channels Optional demand for these channels only. A reader using it
-   *   inspects only these channels; implementations may still compute the whole
-   *   posture. Omission requests every channel.
-   * @param resolution Optional exact FK source borrowed only for this
-   *   synchronous unchanged-body evaluation; never retained in the plan,
-   *   posture, preparation evidence or a returned callback.
-   * @param projection Optional genuine same-body ROM projector borrowed for
-   *   this call only; every actual direct joint is still projected, and unknown
-   *   functions fall back to ordinary admission.
-   * @param evaluation The explicit context of this evaluation, lent for this
-   *   call only; passed on unchanged to every plan and primitive the posture
-   *   reads at this evaluation, never retained.
-   * @returns The borrowed posture; when a demand is supplied, only requested
-   *   channels are guaranteed current.
+   * Its transform equals the posture's root and heading at the same second. An
+   * action carried over this plan reads its carrier's motion here instead of a
+   * central difference of `posture`
+   * (`IAutoMovieMotionHumanActionContext.ICarrier.frame`).
+   *
+   * @param t Seconds since the action's start, within its duration.
+   * @returns The root frame and its velocity, acceleration and spin.
    */
-  posture(
-    seconds: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    resolution?: IAutoMoviePoseResolution.ISource,
-    projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
-    evaluation?: IAutoMovieMotionHumanEvaluation,
-  ): IAutoMovieMotionHumanPosture;
+  root?(t: number): IAutoMovieMotionFrameSample;
 
   /**
    * Solve what the posture reads of other performers, props and committed
@@ -191,24 +184,30 @@ export interface IAutoMovieMotionHumanActionPlan {
    * performance shows them; once every action is placed, every stop committed
    * and every flight resolved, the performance calls this once on every plan in
    * dependency order (a plan reading another performer is prepared after that
-   * performer's plan there), and from then on the posture evaluates only what
-   * this solved. `contacts` may be a getter over the same solution.
+   * performer's plan there). The returned plan carries the solved posture and
+   * any contacts determined along with it. The original plan describes the
+   * provisional action and can be prepared again after a stop.
    */
-  prepare?(): void;
+  prepare?(): IAutoMovieMotionHumanActionPlan;
 
   /**
    * Verify participant body contacts after the placed body display records
-   * exist and before preparing grip hand courses, hits or soft props. The
-   * supplied reader takes film seconds and reads this role's displayed bones.
+   * exist and before preparing grip hand trajectories, hits or soft props. The
+   * reader takes film seconds and resolves the displayed bones for this role.
+   * The interval is supplied when the performance places the plan and uses that
+   * action's actual entry and end, including any cut.
+   *
+   * @param prepareBones Prepare the displayed bone reader for the bones the
+   *   verification inspects on the film clock.
+   * @param interval The inclusive film-second range played by this action.
    */
-  verifyDisplayed?(bones: IAutoMovieMotionHumanPerformerReader["bones"]): void;
+  verifyDisplayed?(
+    prepareBones: IAutoMovieMotionHumanPerformerReader["prepareBones"],
+    interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
+  ): void;
 
-  /**
-   * The native playback phases a law attached to this plan
-   * (`HumanPreparedPlayback.attach`), which a display leaf evaluates in place
-   * of the posture reader; absent for a plan read only through `posture`.
-   */
-  playback?: IAutoMovieMotionHumanPlayback.IBinding;
+  /** Prepare the posture track's writer after the action is placed and composed. */
+  preparePlaced?: IAutoMovieMotionHumanPreparedPosture["preparePlaced"];
 
   /**
    * Props this action leaves held: each persists into the performer's later
@@ -241,10 +240,27 @@ export interface IAutoMovieMotionHumanActionPlan {
    * Articulations of props this action moves: a door's hinge the hand swings, a
    * trigger it presses, a slider it draws. Each writes the travel of one
    * articulation over a window of the action; the performance poses the prop by
-   * them (`AutoMovieMotionHumanPerformance.state`), and after a drive ends its last travel
-   * holds. A drive writes travel only, never the prop's frame.
+   * them (`AutoMovieMotionHumanPerformance.state`), and after a drive ends its
+   * last travel holds. A drive writes travel only, never the prop's frame.
    */
   drives?: readonly IAutoMovieMotionPropDrive[];
+
+  /**
+   * Joints of other entities this action drives through closed travel
+   * profiles (`AutoMovieMotionHumanGrip.drive`): a knob, a crank, a lever, a
+   * door by its handle. Each profile runs on the action's seconds; the
+   * performance poses the entity by it as it does a drive, and after the
+   * profile ends its last value holds. None when absent.
+   */
+  joints?: readonly IAutoMovieMotionDrive[];
+
+  /**
+   * The cues this action gives other entities. Prepared parts record them
+   * in `IAutoMovieMotionHumanPreparedPart.cues`. The performance publishes
+   * each on its entity's cue track in film seconds before that entity plans.
+   * None when absent.
+   */
+  cues?: readonly IAutoMovieMotionHumanAuthoring.ICue[];
 
   /**
    * Props this action sets flying: a thrown bottle at the hand's opening, an
@@ -253,6 +269,48 @@ export interface IAutoMovieMotionHumanActionPlan {
    * flight ends (`AutoMovieMotionHumanPerformance.flights`).
    */
   launches?: readonly IAutoMovieMotionPropLaunch[];
+
+  /**
+   * The slots this action occupies and when, in seconds since its start: a
+   * seat, a handle, a ladder's steadying stand. The performance shifts them to
+   * film seconds and refuses one slot held by two holders at once; none when
+   * absent.
+   */
+  claims?: readonly IAutoMovieMotionSlot.IClaim[];
+
+  /**
+   * The defaults this action's plan consumed, each with the value used and
+   * whether the law overrode it, in the order its parts read them: the report a
+   * reviewer reads to see which numbers the law did not state; none when
+   * absent.
+   */
+  defaults?: readonly IAutoMovieMotionHumanDefault.IUse[];
+
+  /**
+   * The skill ranges this action's plan read, each with the value used and its
+   * basis, in the order its parts read them: the report beside `defaults` that
+   * shows how the performer's skill, style and the instance's scatter set the
+   * law's measured quantities; none when absent.
+   */
+  variations?: readonly IAutoMovieMotionHumanVariation.IUse[];
+
+  /**
+   * Joint ranges this action narrows over windows of its own seconds
+   * (`IAutoMovieMotionHumanAuthoring.ILimit`): the performance composes them
+   * into a time-dependent projection that the posture resolver and the arm
+   * planner fit within, so a narrowing never breaks a contact after the fit.
+   * None when absent.
+   */
+  limits?: readonly IAutoMovieMotionHumanAuthoring.ILimit[];
+
+  /**
+   * Sustained forces this action puts on other performers, in seconds since
+   * its start. Prepared parts record them in
+   * `IAutoMovieMotionHumanPreparedPart.forces`. The performance clips each
+   * force to the played interval and shifts it to film seconds. It adds the
+   * force to its subject and places the subject's actions again. None when absent.
+   */
+  forces?: readonly IAutoMovieMotionHumanForceSustainedInput[];
 
   /**
    * Hands this action drives with no contact window, such as a wave or a point.
@@ -291,7 +349,7 @@ export interface IAutoMovieMotionHumanActionPlan {
 
   /**
    * The plan whose posture still writes the arm goals this plan's posture
-   * replaced by the arm's angles (a coursed arm, `courseArmGoal`): a law-side
+   * replaced by the arm's angles (a traced arm, `trajectoryArmGoal`): a law-side
    * judgement of a goal (a strike's event on its target, a carried hold's
    * frame) reads it. Absent, the plan writes its own goals.
    */
@@ -300,7 +358,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   /**
    * The span in which the body flies, touching nothing, and the angular
    * momentum it flies with. The performance turns the composed body through it
-   * after placement (`HumanPerformanceFlight`): the shape the carrier, its
+   * after placement: the shape the carrier, its
    * overlays and its layers give, integrated by conserved angular momentum,
    * handed back through `airborne`. Absent for an action with no flight, or one
    * whose flight does not turn.
@@ -317,57 +375,42 @@ export interface IAutoMovieMotionHumanActionPlan {
    * @param rotation The rotation at a second of this action, seconds since its
    *   start.
    */
-  airborne?(
-    rotation: (seconds: number) => IAutoMovieHumanPostureRotation,
-  ): void;
+  airborne?(rotation: (t: number) => IAutoMovieHumanPostureRotation): void;
 }
 
 /** Prepared terms shared by an action plan and its readers. */
 export namespace IAutoMovieMotionHumanActionPlan {
+  /**
+   * Read a borrowed posture at an action second.
+   *
+   * @param t Seconds since the action's start, clamped to its span.
+   * @param projection A genuine same-body ROM projector lent to this read.
+   *   Every direct joint is projected. An unknown function falls back to
+   *   ordinary admission.
+   * @param evaluation The context lent to this read, forwarded unchanged to
+   *   the plans and primitives it reads and never retained.
+   */
+  export type Read = (
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
+  ) => IAutoMovieMotionHumanPosture;
+
+  /** The closed range of the placed action, in film seconds. */
+  export interface IDisplayedInterval {
+    /** The instant the action becomes active. */
+    readonly start: number;
+
+    /** The action's realized end, including a cut when present. */
+    readonly end: number;
+  }
+
   /** The closed physical phase on the plan's own clock, in seconds. */
   export interface IPhysicalWindow {
     /** Seconds from the action start to the beginning of the physical phase. */
-    from: number;
+    start: number;
 
     /** Seconds from the action start to the end of the physical phase. */
-    to: number;
-  }
-
-  /**
-   * What a plan offers its readers, discriminated by the plan's family so a
-   * reader narrows it without a cast.
-   */
-  export type IOffer = IKicked | ICaught | ITooled;
-
-  /** A catch's offer: the caught object's path. */
-  export interface ICaught {
-    /** The family. */
-    family: "catchObject";
-
-    /**
-     * The object's centre at a second of the action.
-     *
-     * @param seconds Seconds since the action's start.
-     * @returns World metres.
-     */
-    object(seconds: number): IAutoMovieVector3;
-  }
-
-  /** A used tool's offer: the tool's work. */
-  export interface ITooled {
-    /** The family. */
-    family: "useTool";
-
-    /** The tool. */
-    tool: IAutoMovieMotionHumanUseTool.IPlan["tool"];
-  }
-
-  /** A kick's offer: the geometry a round-kick redirect continues. */
-  export interface IKicked {
-    /** The family. */
-    family: "kick";
-
-    /** The kick's geometry. */
-    source: IAutoMovieMotionHumanKickGeometry.ISource;
+    end: number;
   }
 }

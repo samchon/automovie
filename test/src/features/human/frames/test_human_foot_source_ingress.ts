@@ -4,19 +4,18 @@ import {
   AutoMovieHumanFootInterim,
   AutoMovieHumanFootPart,
   AutoMovieHumanSiteControls,
-  AutoMovieHumanSiteViewPart,
+  AutoMovieHumanSiteDefinition,
 } from "@automovie/human";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootInterim,
+  IAutoMovieHumanFootInterimAnkleSource,
   IAutoMovieHumanFootPart,
   IAutoMovieHumanLegWalk,
   IAutoMovieLoftContract,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { HumanPopulation } from "../../../../../packages/motions/src/executable/population/HumanPopulation";
 import { throwsError } from "../../internal/throwsError";
 
@@ -71,10 +70,14 @@ export function test_human_foot_source_ingress(): void {
   const prepared = AutoMovieHumanSiteControls.prepare(
     AutoMovieHumanFootPart.source(foot),
   );
-  const definition = AutoMovieHumanSiteViewPart.fromControls(prepared);
+  const definition = AutoMovieHumanSiteDefinition.publish(prepared);
   if (prepared.controls === null || definition.part === null)
     throw new Error("Fixture requires a complete two-pole foot source");
-  const measuredControls = AutoMovieHumanFootBreadth.measure(foot, [], prepared);
+  const measuredControls = AutoMovieHumanFootBreadth.measure(
+    foot,
+    [],
+    prepared,
+  );
   const measuredPart = AutoMovieHumanFootBreadth.measure(foot, [], definition);
   if (!measuredControls.success || !measuredPart.success)
     throw new Error(
@@ -114,7 +117,7 @@ export function test_human_foot_source_ingress(): void {
   };
   let fallbackReads: number = 0;
   let completeRequests: number = 0;
-  const retained: IAutoMovieHumanFootInterim.IAnkleSource = {
+  const retained: IAutoMovieHumanFootInterimAnkleSource = {
     ankleStation,
     source: {
       part: {

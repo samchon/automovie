@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProduction } from "@automovie/engine";
 import {
   IAutoMovieFilmTimeline,
   IAutoMovieFilmTimelineSegment,
@@ -11,46 +11,40 @@ import { nclose, throwsError } from "../../internal/predicates";
 import { sameFilmProductionRenderFrames } from "../../internal/sameFilmProductionRenderFrames";
 import { sameFilmProductionRenderLayers } from "../../internal/sameFilmProductionRenderLayers";
 
-const segment: (
+function segment(
   partial: Partial<IAutoMovieFilmTimelineSegment> &
     Pick<
       IAutoMovieFilmTimelineSegment,
       "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
     >,
-) => IAutoMovieFilmTimelineSegment = (
-  partial: Partial<IAutoMovieFilmTimelineSegment> &
-    Pick<
-      IAutoMovieFilmTimelineSegment,
-      "shot" | "sourceInFrame" | "sourceOutFrame" | "startFrame" | "endFrame"
-    >,
-): IAutoMovieFilmTimelineSegment => ({
-  headHandleFrames: 0,
-  tailHandleFrames: 0,
-  transitionIn: { kind: "cut" },
-  transitionOut: { kind: "cut" },
-  ...partial,
-});
+): IAutoMovieFilmTimelineSegment {
+  return {
+    headHandleFrames: 0,
+    tailHandleFrames: 0,
+    transitionIn: { kind: "cut" },
+    transitionOut: { kind: "cut" },
+    ...partial,
+  };
+}
 
-const timeline: (
-  segments: IAutoMovieFilmTimelineSegment[],
-  totalFrames: number,
-  clock?: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate">,
-) => IAutoMovieFilmTimeline = (
+function timeline(
   segments: IAutoMovieFilmTimelineSegment[],
   totalFrames: number,
   clock: Pick<IAutoMovieFilmTimeline, "fps" | "frameRate"> = { fps: 24 },
-): IAutoMovieFilmTimeline => ({
-  version: 1,
-  builder: "test",
-  inputFingerprint: `sha256:${"a".repeat(64)}`,
-  sourceDigest: `sha256:${"b".repeat(64)}`,
-  id: "film",
-  ...clock,
-  totalFrames,
-  segments,
-  omissions: [],
-  tracks: { audio: [], captions: [], effects: [] },
-});
+): IAutoMovieFilmTimeline {
+  return {
+    version: 1,
+    builder: "test",
+    inputFingerprint: `sha256:${"a".repeat(64)}`,
+    sourceDigest: `sha256:${"b".repeat(64)}`,
+    id: "film",
+    ...clock,
+    totalFrames,
+    segments,
+    omissions: [],
+    tracks: { audio: [], captions: [], effects: [] },
+  };
+}
 
 /**
  * Samples a film timeline and checks fade/dissolve layers, hard-cut source
@@ -66,6 +60,10 @@ const timeline: (
  * 4. Stamp frame three at 30000/1001 fps and preserve reverse-order sampling.
  * 5. Refuse invalid frame indexes, an uncovered frame and an orphan dissolve while
  *    admitting its post-window neighbour.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover layer endpoints and overlap, the hard-cut frame owner, rational timestamp, reverse sampling and addressed refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification The test samples explicit frame indices through the native render schedule and observes layers and source frames across transitions in both query orders. It separately checks available and invalid schedule entries.
+ * @evidence contracts/development/testing.md#independent-expectations Hand-authored fade and dissolve boundaries determine ordinary and overlapping weights. The final fade-out frame keeps one-quarter weight. The hard cut assigns its boundary to the next segment, and frame three at 30000/1001 fps is 0.1001 seconds independent of query order.
  */
 export function test_engine_film_production_frame_sampling(): void {
   const edit: IAutoMovieFilmTimeline = timeline(
@@ -92,10 +90,9 @@ export function test_engine_film_production_frame_sampling(): void {
     ],
     20,
   );
-  const layers: (frame: number) => IAutoMovieProductionRenderLayer[] = (
-    frame: number,
-  ): IAutoMovieProductionRenderLayer[] =>
-    AutoMovieEngineFilm.sampleProductionRenderFrame(edit, frame).layers;
+  function layers(frame: number): IAutoMovieProductionRenderLayer[] {
+    return AutoMovieEngineProduction.sampleProductionRenderFrame(edit, frame).layers;
+  }
 
   TestValidator.predicate(
     "a fade-in opens at zero and reaches full weight at its duration",
@@ -171,7 +168,8 @@ export function test_engine_film_production_frame_sampling(): void {
     [0, 1, 2, 3]
       .map(
         (frame: number): number =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(shortFade, frame).layers[0]!.weight,
+          AutoMovieEngineProduction.sampleProductionRenderFrame(shortFade, frame)
+            .layers[0]!.weight,
       )
       .every((weight: number, index: number): boolean =>
         nclose(weight, [0, 0.25, 0.5, 0.25][index]!),
@@ -205,7 +203,8 @@ export function test_engine_film_production_frame_sampling(): void {
     ].every(
       (expected: IAutoMovieProductionRenderLayer[], index: number): boolean =>
         sameFilmProductionRenderLayers(
-          AutoMovieEngineFilm.sampleProductionRenderFrame(cut, [5, 6][index]!).layers,
+          AutoMovieEngineProduction.sampleProductionRenderFrame(cut, [5, 6][index]!)
+            .layers,
           expected,
         ),
     ),
@@ -227,7 +226,7 @@ export function test_engine_film_production_frame_sampling(): void {
   TestValidator.predicate(
     "a rational clock stamps the independently calculated frame time within 1e-6",
     sameFilmProductionRenderFrames(
-      [AutoMovieEngineFilm.sampleProductionRenderFrame(rational, 3)],
+      [AutoMovieEngineProduction.sampleProductionRenderFrame(rational, 3)],
       [
         {
           globalFrame: 3,
@@ -241,12 +240,12 @@ export function test_engine_film_production_frame_sampling(): void {
   const forward: IAutoMovieProductionRenderFrame[] = Array.from(
     { length: 20 },
     (_: unknown, frame: number): IAutoMovieProductionRenderFrame =>
-      AutoMovieEngineFilm.sampleProductionRenderFrame(edit, frame),
+      AutoMovieEngineProduction.sampleProductionRenderFrame(edit, frame),
   );
   const reverse: IAutoMovieProductionRenderFrame[] = Array.from(
     { length: 20 },
     (_: unknown, index: number): IAutoMovieProductionRenderFrame =>
-      AutoMovieEngineFilm.sampleProductionRenderFrame(edit, 19 - index),
+      AutoMovieEngineProduction.sampleProductionRenderFrame(edit, 19 - index),
   ).reverse();
   TestValidator.predicate(
     "reverse sampling equals the forward schedule",
@@ -283,22 +282,22 @@ export function test_engine_film_production_frame_sampling(): void {
     {
       negative: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(edit, -1),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(edit, -1),
         "Film-global frame -1 is outside 0..19.",
       ),
       end: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(edit, 20),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(edit, 20),
         "outside 0..19",
       ),
       uncovered: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(gap, 5),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(gap, 5),
         "Film-global frame 5 has no builder-owned video segment.",
       ),
       orphanDissolve: throwsError(
         (): IAutoMovieProductionRenderFrame =>
-          AutoMovieEngineFilm.sampleProductionRenderFrame(firstDissolve, 0),
+          AutoMovieEngineProduction.sampleProductionRenderFrame(firstDissolve, 0),
         'Segment "x" dissolves without an outgoing segment.',
       ),
     },
@@ -312,7 +311,7 @@ export function test_engine_film_production_frame_sampling(): void {
   TestValidator.predicate(
     "the orphan segment samples normally after its dissolve window",
     sameFilmProductionRenderLayers(
-      AutoMovieEngineFilm.sampleProductionRenderFrame(firstDissolve, 2).layers,
+      AutoMovieEngineProduction.sampleProductionRenderFrame(firstDissolve, 2).layers,
       [{ shot: "x", sourceFrame: 2, weight: 1 }],
     ),
   );

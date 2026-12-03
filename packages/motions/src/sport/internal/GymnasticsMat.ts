@@ -7,15 +7,12 @@ import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { lieDown } from "../../floor/internal/lieDown";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { prepareHumanSampledCourse } from "../../posture/internal/prepareHumanSampledCourse";
+import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
+import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
  * Coming down lying on a landing surface after a jump over a bar: the high
@@ -59,12 +56,11 @@ export namespace GymnasticsMat {
       /*
        * Root height that keeps the displayed silhouette on a finite face.
        */
-      support?(posture: IAutoMovieMotionHumanPosture, seconds: number): number;
+      support?(posture: IAutoMovieMotionHumanPosture, t: number): number;
     },
   ): (
-    seconds: number,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
     const body: IAutoMovieMotionHumanBody = props.body;
     const model: IAutoMovieResolveCenterOfMass.IModel = props.model;
@@ -76,23 +72,27 @@ export namespace GymnasticsMat {
     const tip: number = 180 * Math.round((from.pitch - 90) / 180) + 90;
     const back: boolean = Math.abs((((tip + 90) % 360) + 360) % 360) < 1;
     const lain: IAutoMovieMotionHumanLieDown.IPose = back
-      ? lieDown.POSES.supine
-      : lieDown.POSES.prone;
-    const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
+      ? LIE_DOWN_POSES_POSES.supine
+      : LIE_DOWN_POSES_POSES.prone;
+    const centre: IAutoMovieVector3 = GymnasticsFlight.prepareCentre(
       body,
       model,
-      from,
-    );
+    )(from);
     const blend: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanShapeBlend(from.joints, lain.joints);
-    const settledProgress: number = AutoMovieEngineMotionSampling.minimumJerkShare(1);
-    const settledCarry: number = AutoMovieEngineMotionSampling.carriedRate(SETTLE, SETTLE);
-    const pose = (seconds: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.min(SETTLE, Math.max(0, seconds));
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const carried: (t: number) => number =
+      AutoMovieEngineMotionSampling.prepareCarriedRate(SETTLE);
+    const settledProgress: number = share(1);
+    const settledCarry: number = carried(SETTLE);
+    function pose(t: number): IAutoMovieMotionHumanPosture {
+      t = Math.min(SETTLE, Math.max(0, t));
       const resting: boolean = t === SETTLE;
       const u: number = resting
         ? settledProgress
-        : AutoMovieEngineMotionSampling.minimumJerkShare(t / SETTLE);
+        : share(t / SETTLE);
       const joints: IAutoMovieMotionHumanPosture["joints"] = blend(
         resting ? 1 : u,
       );
@@ -102,17 +102,18 @@ export namespace GymnasticsMat {
         joints,
         root: { x: 0, y: 0, z: 0 },
       };
-    };
-    const read = (
+    }
+    function read(
       t: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture => {
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture {
       const posed: IAutoMovieMotionHumanPosture = pose(t);
 
       // The centre's floor place, carried out from the touchdown.
       const carry: number =
-        t === SETTLE ? settledCarry : AutoMovieEngineMotionSampling.carriedRate(SETTLE, t);
+        t === SETTLE
+          ? settledCarry
+          : carried(t);
       const frame: IPreparedGymnasticsFrame = prepareFrame(
         posed,
         {
@@ -120,7 +121,6 @@ export namespace GymnasticsMat {
           y: 0,
           z: centre.z + props.velocity.z * carry,
         },
-        resolution,
         projection,
       );
 
@@ -130,27 +130,27 @@ export namespace GymnasticsMat {
           ? props.height + frame.floor()
           : props.support(frame.posture, t);
       return frame.posture;
-    };
+    }
     if (props.support === undefined) {
       const held: IAutoMovieMotionHumanPosture = read(SETTLE);
-      return (seconds, resolution, projection) =>
-        seconds >= SETTLE
+      return (t, projection) =>
+        t >= SETTLE
           ? structuredClone(held)
-          : read(Math.max(0, seconds), resolution, projection);
+          : read(Math.max(0, t), projection);
     }
-    const placement: (seconds: number) => number[] = prepareHumanSampledCourse({
-      from: 0,
-      to: SETTLE,
-      sample: (seconds: number): readonly number[] => {
-        const { x, y, z }: IAutoMovieVector3 = read(seconds).root;
+    const placement: (t: number) => number[] = prepareHumanSampledTrajectory({
+      start: 0,
+      end: SETTLE,
+      sample: (t: number): readonly number[] => {
+        const { x, y, z }: IAutoMovieVector3 = read(t).root;
         return [x, y, z];
       },
       tolerance: { kind: "absolute", absolute: 0.0005 },
       step: 1 / 120,
     });
-    return (seconds: number): IAutoMovieMotionHumanPosture => {
-      const [x, y, z]: number[] = placement(seconds);
-      return { ...pose(seconds), root: { x: x!, y: y!, z: z! } };
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const [x, y, z]: number[] = placement(t);
+      return { ...pose(t), root: { x: x!, y: y!, z: z! } };
     };
   }
 }

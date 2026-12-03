@@ -10,12 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { AutoMovieMotionHumanTouchLaid } from "../../compose/internal/AutoMovieMotionHumanTouchLaid";
-import { AutoMovieMotionHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import { prepareHumanDrinkingArmRead } from "../../compose/internal/prepareHumanDrinkingArmRead";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchUprightTilt } from "../../compose/internal/humanTouchUprightTilt";
+import { prepareHumanTouchUpright } from "../../compose/internal/solveHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 
 /*
  * An act performed with the prop the hand already holds: the prop's own point
@@ -41,34 +45,6 @@ import { HumanHeldEffector } from "./HumanHeldEffector";
  *   nearly as that normal allows.
  */
 export namespace HumanHeld {
-  /*
-   * The effector that lays a held prop's point on the act's region.
-   * Parameter context: The action's context; the prop is read in the hand at the
-   * action's entry (`motionHumanHeld`).
-   * Parameter row: The act's use of the prop.
-   * Parameter side: The holding hand.
-   * Parameter subject: The prop's subject id.
-   * Parameter point: The prop's point; the row's own when absent.
-   * Parameter turn: For an upright vessel, how far round its rim from the side the
-   * act's facing direction points to the region meets it, degrees about the
-   * vessel's axis; 0 when absent. A round rim meets a mouth on any side, so a
-   * caller may try several and keep the one its arm holds upright best.
-   * Returns: The effector.
-   * When neither the parameters nor the row name a
-   * point, the prop has no such contact, or that hand does not hold the prop
-   * at the entry.
-   */
-  export function effector(
-    context: Pick<IAutoMovieMotionHumanActionContext, EffectorContext>,
-    row: IAutoMovieMotionHumanHeld.IUse,
-    side: AutoMovieHumanSide,
-    subject: string,
-    point?: string,
-    turn: number = 0,
-  ): IAutoMovieMotionHumanTouchEffector.IEffector {
-    return HumanHeldEffector(context, row, side, subject, point)(turn);
-  }
-
   /*
    * The most an upright vessel may tilt where it is brought, degrees (a held
    * container stays level within 10 degrees outside a sip, the acceptance of
@@ -159,42 +135,39 @@ export namespace HumanHeld {
     );
     let best: IAutoMovieMotionHumanTouchEffector.IEffector = effect();
     if (row.upright !== true) return best;
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      posture,
       side,
-    );
+    )(posture);
+    const read: ReturnType<typeof prepareHumanDrinkingArmRead> =
+      prepareHumanDrinkingArmRead(context.body, side);
     let least: number = Infinity;
     for (const turn of turns(side)) {
       const candidate: IAutoMovieMotionHumanTouchEffector.IEffector =
         effect(turn);
-      const facing: IAutoMovieVector3 = AutoMovieMotionHumanTouchUpright.solve(
+      const facing: IAutoMovieVector3 = prepareHumanTouchUpright(
         context.body,
-        posture,
         side,
         candidate,
-        place,
-        bend,
-      ).facing;
+      )(posture, place, bend).facing;
 
       // The tilt the stroke itself will show: the arm laid with the elbow
       // hint the stroke solves for this side and facing.
-      const tilt: number = AutoMovieMotionHumanTouchUpright.tilt(
+      const tilt: number = prepareHumanTouchUprightTilt(
         context.body,
-        posture,
         side,
         candidate,
+        read,
+      )(
+        posture,
         place,
-        AutoMovieMotionHumanTouchLaid.bend(
+        prepareHumanTouchLaidBend(
           context.body,
-          posture,
           side,
           candidate,
-          place,
           "up",
           "upright",
-          facing,
-        ),
+        )(posture, place, facing),
         facing,
       );
 
@@ -254,10 +227,17 @@ export namespace HumanHeld {
       side,
       subject,
     );
+    const grip = humanHeldGrip(held);
+    const holds = [humanHeldHold(context, held)];
+    function keep(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+      const { prepare: _prepare, ...prepared } = source;
+      return { ...prepared, contacts: [...source.contacts, grip], holds };
+    }
     return {
-      ...plan,
-      contacts: [...plan.contacts, motionHumanHeld.grip(held)],
-      holds: [motionHumanHeld.hold(context, held)],
+      ...keep(plan),
+      ...(plan.prepare === undefined
+        ? {}
+        : { prepare: () => keep(plan.prepare!()) }),
     };
   }
 
@@ -297,7 +277,3 @@ type SteadiestContext = "body" | "entry" | "prop";
  */
 type SidesContext = "body" | "entry" | "prop";
 
-/*
- * The alternatives of `EffectorContext`'s site.
- */
-type EffectorContext = "body" | "entry" | "prop";

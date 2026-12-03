@@ -35,7 +35,7 @@ export namespace IAutoMovieValidateWaterFeatures {
    * supplied-domain admission; returned violations may retain offending input
    * values. Malformed typed containers may throw.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Previously admitted building whose id, spaces and boundaries resolve
      * feature references; not itself validated here.
@@ -53,5 +53,5 @@ export namespace IAutoMovieValidateWaterFeatures {
      * reported and lookup uses the last entry.
      */
     domains: IAutoMovieFluidDomain[];
-  };
+  }
 }

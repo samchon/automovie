@@ -6,7 +6,7 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { guidePassFrameName } from "../../internal/guidePassFrameName";
+import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
 import { guidePassFramePattern } from "../../internal/guidePassFramePattern";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { controlConvention } from "../internal/controlConvention";
@@ -57,22 +57,7 @@ export class AutoMovieControlChannelWriter {
   /*
    * Take the admitted passes, their folder and the host's file writer.
    */
-  public constructor(props: {
-    /*
-     * Admitted control passes, in request order.
-     */
-    passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
-
-    /*
-     * Folder the frame files are written into.
-     */
-    frameDir: string;
-
-    /*
-     * Store one file whole.
-     */
-    write: (path: string, data: Uint8Array) => Promise<void>;
-  }) {
+  public constructor(props: AutoMovieControlChannelWriter.IConstructProps) {
     this.passes = props.passes;
     this.frameDir = props.frameDir;
     this.write = props.write;
@@ -106,7 +91,7 @@ export class AutoMovieControlChannelWriter {
         },
       );
       await this.write(
-        `${this.frameDir}/${guidePassFrameName(index, pass)}`,
+        `${this.frameDir}/${AutoMovieRenderMedia.guidePassFrameName(index, pass)}`,
         bytes,
       );
       this.frames[slot]!.push({
@@ -143,7 +128,9 @@ export class AutoMovieControlChannelWriter {
           inputPattern: guidePassFramePattern(pass),
           frameCount: frames.length,
           sequenceSha256: hex(
-            AutoMovieEnginePicture.digestAutoMovieBytes(new TextEncoder().encode(lines)),
+            AutoMovieEnginePicture.digestAutoMovieBytes(
+              new TextEncoder().encode(lines),
+            ),
           ),
           frames,
         };
@@ -164,6 +151,27 @@ export class AutoMovieControlChannelWriter {
       throw new Error(
         `Control frame ${index} painted its mask with another palette than frame 0`,
       );
+  }
+}
+
+/** Named shapes of `AutoMovieControlChannelWriter`. */
+export namespace AutoMovieControlChannelWriter {
+  /** The `props` argument of the constructor. */
+  export interface IConstructProps {
+    /*
+     * Admitted control passes, in request order.
+     */
+    passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
+
+    /*
+     * Folder the frame files are written into.
+     */
+    frameDir: string;
+
+    /*
+     * Store one file whole.
+     */
+    write: (path: string, data: Uint8Array) => Promise<void>;
   }
 }
 

@@ -3,21 +3,29 @@ import type {
   IAutoMovieCompactCurveApproximation,
   IAutoMoviePiecewisePlanarCurveSource,
 } from "@automovie/interface";
-import { AutoMovieRecoveryCompactApproximation as C, AutoMovieRecoveryConicApproximation as Q } from "@automovie/recovery";
+import {
+  AutoMovieRecoveryCompactApproximation as C,
+  AutoMovieRecoveryConicApproximation as Q,
+} from "@automovie/recovery";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `approximateRecoveryCompactCurves` merges source pieces into the
- * fewest polynomial pieces that meet the tolerance.
+ * `approximateRecoveryCompactCurves` merges source pieces into the fewest
+ * polynomial pieces that meet the tolerance.
  *
  * Scenarios:
  *
- * 1. An affine image of the cubic y = t^2 + 0.1 t^3 cut at fifteen interior
- *    knots collapses to one complete cubic piece that reproduces the source to
- *    1e-9 at 138 nodes.
+ * 1. An affine image of the cubic y = t^2 + 0.1 t^3 cut at fifteen interior knots
+ *    collapses to one complete cubic piece that reproduces the source to 1e-9
+ *    at 138 nodes.
  * 2. The quintic (t, t^5) fits one complete quintic piece at degree five, and a
  *    cubic held to one piece cannot meet the tolerance, so it is refused.
- * 3. An invalid query budget or nonfinite knot is refused before sampling.
+ * 3. A query budget below one or a knot on the domain boundary is refused before
+ *    sampling.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names exact polynomial recovery, whole-chart piece budget and invalid admission.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs a sixteen-piece cubic and a quintic through degree and query limits, then checks their output at independent parameter samples.
+ * @evidence contracts/development/testing.md#independent-expectations A polynomial of degree three has one cubic representation across all fifteen interior breaks. A degree-five monomial admits one quintic and fails the tightly bounded single-cubic fit.
  */
 export function test_recovery_curves_approximate_compact_curves(): void {
   const options: IAutoMovieCompactCurveApproximation.IOptions = {
@@ -62,7 +70,7 @@ export function test_recovery_curves_approximate_compact_curves(): void {
     cubic,
     options,
   );
-  for (const maximumQueries of [NaN, Infinity, 1.5]) {
+  for (const maximumQueries of [0, -1]) {
     const refusal: IAutoMovieCompactCurveApproximation.IResult = C.approximate(
       cubic,
       { ...options, maximumQueries },
@@ -72,12 +80,10 @@ export function test_recovery_curves_approximate_compact_curves(): void {
       refusal.status === "refused" && refusal.queries === 0,
     );
   }
-  const invalidKnot: IAutoMovieCompactCurveApproximation.IResult = C.approximate(
-    { ...cubic, knots: [NaN] },
-    options,
-  );
+  const invalidKnot: IAutoMovieCompactCurveApproximation.IResult =
+    C.approximate({ ...cubic, knots: [cubic.domain.start] }, options);
   TestValidator.predicate(
-    "a nonfinite source knot refuses before sampling",
+    "a knot on the domain boundary refuses before sampling",
     invalidKnot.status === "refused" && invalidKnot.queries === 0,
   );
   TestValidator.equals("cubic complete", fitted.status, "complete");
@@ -85,8 +91,10 @@ export function test_recovery_curves_approximate_compact_curves(): void {
   for (let i: number = 0; i <= 137; ++i)
     TestValidator.predicate(
       "the cubic is reproduced",
-      Q.distance(C.evaluate(fitted.pieces[0]!, i / 137), cubic.evaluate(i / 137)) <
-        1e-9,
+      Q.distance(
+        C.evaluate(fitted.pieces[0]!, i / 137),
+        cubic.evaluate(i / 137),
+      ) < 1e-9,
     );
 
   const quintic: IAutoMoviePiecewisePlanarCurveSource = {

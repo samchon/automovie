@@ -1,43 +1,38 @@
 /*
- * Remove authored `@reference` notes without changing fenced Markdown samples.
+ * Remove one-line authored `@reference` comments outside Markdown fences,
+ * without changing fenced Markdown samples.
  */
-export const removeMarkdownReferences = {
-  /*
-   * Remove one-line `@reference` comments outside Markdown fences.
-   */
-  strip(markdown: string): string {
-    const protectedLines: Map<string, string> = new Map();
-    let index: number = 0;
-    let fence: IFence | null = null;
-    let protectedMarkdown: string = "";
-    for (const line of markdown.split(/(?<=\n)/u)) {
-      const content: string = lineContent(line);
-      if (fence !== null) {
-        if (REFERENCE_LINE.test(content)) {
-          const token: string = `\u0000REFERENCE_${index++}\u0000`;
-          protectedLines.set(token, line);
-          protectedMarkdown += token;
-        } else protectedMarkdown += line;
-        if (closesFence(content, fence)) fence = null;
-        continue;
-      }
-      const opened: IFence | null = opensFence(content);
-      if (opened !== null) {
-        fence = opened;
-        protectedMarkdown += line;
+export function removeMarkdownReferences(markdown: string): string {
+  const protectedLines: string[] = [];
+  let fence: IFence | null = null;
+  let protectedMarkdown: string = "";
+  for (const line of markdown.split(/(?<=\n)/u)) {
+    const content: string = lineContent(line);
+    if (fence !== null) {
+      if (REFERENCE_LINE.test(content)) {
+        protectedMarkdown += referenceToken(protectedLines.length);
+        protectedLines.push(line);
       } else protectedMarkdown += line;
+      if (closesFence(content, fence)) fence = null;
+      continue;
     }
-    const stripped: string = protectedMarkdown.replace(
-      /(?<=^|\n)(\r?\n)?<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*(?:\r?\n|$)(\r?\n)?/gu,
-      (_: string, before?: string, after?: string): string =>
-        before ?? after ?? "",
-    );
-    let restored: string = stripped;
-    for (const [token, line] of protectedLines)
-      restored = restored.replace(token, line);
-    return restored;
-  },
-};
+    const opened: IFence | null = opensFence(content);
+    if (opened !== null) {
+      fence = opened;
+      protectedMarkdown += line;
+    } else protectedMarkdown += line;
+  }
+  const stripped: string = protectedMarkdown.replace(
+    /(?<=^|\n)(\r?\n)?<!-- @reference (?:(?!-->)[^\r\n])+ -->[ \t]*(?:\r?\n|$)(\r?\n)?/gu,
+    (_: string, before?: string, after?: string): string =>
+      before ?? after ?? "",
+  );
+  let restored: string = stripped;
+  protectedLines.forEach((line: string, index: number): void => {
+    restored = restored.replace(referenceToken(index), line);
+  });
+  return restored;
+}
 
 interface IFence {
   character: "`" | "~";
@@ -65,6 +60,13 @@ function closesFence(line: string, fence: IFence): boolean {
     match[1]![0] === fence.character &&
     match[1]!.length >= fence.length
   );
+}
+
+/*
+ * A placeholder no Markdown line contains, numbered by its protected line.
+ */
+function referenceToken(index: number): string {
+  return `\u0000REFERENCE_${index}\u0000`;
 }
 
 function lineContent(line: string): string {

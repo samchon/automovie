@@ -1,11 +1,15 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Prepare the optional waltz box's common clock, turning placements and
@@ -39,37 +43,47 @@ export function prepareWaltzBox(
   const start: IAutoMovieVector3 = options.pivot ?? origin;
   const turn: number = options.turn ?? 0;
   const travel: IAutoMovieVector3 = options.travel ?? { x: 0, y: 0, z: 0 };
-  const progress = (seconds: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(seconds / Math.max(beatPeriod, lastBeat));
-  const yaw = (seconds: number): number => turn * progress(seconds);
+  const horizon: number = Math.max(beatPeriod, lastBeat);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const turnAbout: ReturnType<
+    typeof AutoMovieEngineQuaternion.prepareAxisAngle
+  > = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  function ratio(t: number): number {
+    return share(t / horizon);
+  }
+  function yaw(t: number): number {
+    return turn * ratio(t);
+  }
   return {
     yaw,
-    depth: (seconds: number): number => {
-      const beat: number = 1 + (seconds - firstBeat) / beatPeriod;
+    depth: (t: number): number => {
+      const beat: number = 1 + (t - firstBeat) / beatPeriod;
       const lowered: number = (1 - Math.cos((2 * Math.PI * beat) / 3)) / 2;
       const gate: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(seconds / beatPeriod) *
-        AutoMovieEngineMotionSampling.minimumJerkShare((duration - seconds) / beatPeriod);
+        share(t / beatPeriod) * share((duration - t) / beatPeriod);
       return 0.012 * metre * lowered * gate;
     },
     rotate: (
       placement: IAutoMovieMotionHumanFoot.IPlacement,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
-      const angle: number = yaw(seconds);
-      const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(travel, progress(seconds));
+      const angle: number = yaw(t);
+      const moved: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        travel,
+        ratio(t),
+      );
       return angle === 0 && AutoMovieEngineVector3.length(moved) === 0
         ? placement
         : {
             ankle: AutoMovieEngineVector3.add(
-              HumanFrame.point(
-                { origin: start, yaw: angle },
+              prepareHumanFramePoint({ origin: start, yaw: angle })(
                 AutoMovieEngineVector3.subtract(placement.ankle, start),
               ),
               moved,
             ),
             rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, angle),
+              turnAbout(angle),
               placement.rotation,
             ),
           };
@@ -81,10 +95,10 @@ export function prepareWaltzBox(
  * The record of `IPrepareWaltzBoxResult`'s site.
  */
 type IPrepareWaltzBoxResult = {
-  yaw: (seconds: number) => number;
-  depth: (seconds: number) => number;
+  yaw: (t: number) => number;
+  depth: (t: number) => number;
   rotate: (
     placement: IAutoMovieMotionHumanFoot.IPlacement,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement;
 };

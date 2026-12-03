@@ -1,16 +1,6 @@
-import type {
-  IAutoMovieContactReceipt,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMoviePhysicalShapePairContact,
-  IAutoMoviePreparePhysicalGeometry,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { physicalShapeBoundsImplementation as Bounds } from "./internal/physicalShapeBoundsImplementation";
-import { physicalShapeNearest } from "./internal/physicalShapeNearest";
-import { physicalShapePairContact } from "./internal/physicalShapePairContact";
+import { createNativePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
 
 /** Prepares convex collision queries without a dynamics world. */
 export namespace AutoMovieEnginePhysicalGeometry {
@@ -27,79 +17,6 @@ export namespace AutoMovieEnginePhysicalGeometry {
    * (`physicalShapeNearest`), from inside as from outside.
    */
   export async function prepare(): Promise<IAutoMoviePreparePhysicalGeometry.IQueries> {
-    return {
-      contact: (
-        a: IAutoMoviePreparePhysicalGeometry.ICollider,
-        b: IAutoMoviePreparePhysicalGeometry.ICollider,
-        seconds: number,
-        prediction: number = 0,
-      ): IAutoMovieContactReceipt | null => {
-        if (prediction < 0)
-          throw new Error("Invalid physical contact query time or prediction");
-        const boundsA: IAutoMoviePhysicalShapeBounds.IResult =
-          Bounds.physicalShapeBounds(a.pose, a.shape);
-        const boundsB: IAutoMoviePhysicalShapeBounds.IResult =
-          Bounds.physicalShapeBounds(b.pose, b.shape);
-        if (
-          AXES.some(
-            (axis: keyof IAutoMovieVector3): boolean =>
-              Math.max(
-                boundsA.min[axis] - boundsB.max[axis],
-                boundsB.min[axis] - boundsA.max[axis],
-              ) > prediction,
-          )
-        )
-          return null;
-        const measured: IAutoMoviePhysicalShapePairContact =
-          physicalShapePairContact(a.pose, a.shape, b.pose, b.shape);
-
-        if (measured.distance > prediction) return null;
-        return {
-          id: `geometry:${a.body}/${a.bone}/${a.shape.id}:${b.body}/${b.bone}/${b.shape.id}:${seconds}`,
-          source: "geometric",
-          seconds,
-          endSeconds: seconds,
-          a: {
-            body: a.body,
-            bone: a.bone,
-            shape: a.shape.id,
-            material: a.shape.material,
-          },
-          b: {
-            body: b.body,
-            bone: b.bone,
-            shape: b.shape.id,
-            material: b.shape.material,
-          },
-          point: AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(measured.pointA, measured.pointB),
-            0.5,
-          ),
-          normal: measured.normal,
-          impulse: null,
-          separation: measured.distance,
-          compression: Math.max(0, -measured.distance),
-        };
-      },
-      minimumY: (collider: IAutoMoviePreparePhysicalGeometry.ICollider): number =>
-        Bounds.physicalShapeBounds(collider.pose, collider.shape).min.y,
-      project: (
-        collider: IAutoMoviePreparePhysicalGeometry.ICollider,
-        point: IAutoMovieVector3,
-      ): IAutoMovieVector3 => {
-        const near: IAutoMoviePhysicalShapeNearest.IResult = physicalShapeNearest(
-          collider.pose,
-          collider.shape,
-          point,
-          point,
-        );
-        return { ...near.point };
-      },
-    };
+    return createNativePhysicalGeometryQueries();
   }
 }
-
-/*
- * The three world axes.
- */
-const AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];

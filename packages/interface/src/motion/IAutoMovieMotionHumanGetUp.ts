@@ -67,5 +67,5 @@ export namespace IAutoMovieMotionHumanGetUp {
   }
 
   /** How the body gets up (VanSant 1988's axial region). */
-  export type Pattern = (readonly ["symmetric", "rotation"])[number];
+  export type Pattern = "symmetric" | "rotation";
 }

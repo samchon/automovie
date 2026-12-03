@@ -1,16 +1,15 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import {
-  HumanSequentialConvex
-} from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */
 const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
 
 /**
- * `HumanSequentialConvex.minimise`, trajopt's trust-region SQP, on two
+ * `humanSequentialConvexMinimise`, trajopt's trust-region SQP, on two
  * one-variable problems whose models and merits are hand-computed.
  *
  * Scenarios:
@@ -25,17 +24,21 @@ const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;
  *    0.25, so the box shrinks to 0.2; the step to 0.8 predicts 0.8 and improves
  *    by `1 − 0.8⁴ = 0.5904`, a ratio of 0.738, and is taken. One iteration then
  *    ends the solve at its limit.
- * 3. Starting the exact constrained quadratic at zero with penalty one
- *    gives the unconstrained penalized minimum at `x = 1/2`. TrajOpt's outer
- *    penalty loop multiplies by ten and reaches `x = 1`; a single allowed
- *    coefficient leaves `x = 1/2` and reports the penalty iteration limit.
+ * 3. Starting the exact constrained quadratic at zero with penalty one gives the
+ *    unconstrained penalized minimum at `x = 1/2`. TrajOpt's outer penalty loop
+ *    multiplies by ten and reaches `x = 1`; a single allowed coefficient leaves
+ *    `x = 1/2` and reports the penalty iteration limit.
  *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines trust-region acceptance and shrink, outer penalty increase and explicit iteration limits.
+ * @evidence contracts/development/testing.md#behavioral-verification Minimizes a constrained quadratic with exact model and a quartic with overoptimistic first-order model, then restricts penalty iterations.
+ * @evidence contracts/development/testing.md#independent-expectations Trial arithmetic fixes the rejected ratio zero and accepted improvement 0.5904. A single penalty gives x = 1/2, while increased penalty attains the x = 1 constraint.
  * @see https://escholarship.org/content/qt6km506db/qt6km506db.pdf Schulman et al. 2014, §3, Algorithm 1.
  */
 export function test_motions_posture_sequential_convex(): void {
   type IReading = IAutoMovieMotionHumanSequentialConvex.IEvaluation;
-  const clamp = (v: number, box: number): number =>
-    Math.min(box, Math.max(-box, v));
+  function clamp(v: number, box: number): number {
+    return Math.min(box, Math.max(-box, v));
+  }
 
   // 1. An exact model.
   const visited: number[] = [];
@@ -75,11 +78,10 @@ export function test_motions_posture_sequential_convex(): void {
   const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     number,
     IReading
-  > = HumanSequentialConvex.minimise(
+  > = prepareHumanSequentialConvexMinimise(
     constrained,
-    3,
-    HumanSequentialConvex.DEFAULTS,
-  );
+    HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
+  )(3);
   const path: number[] = [3, 2.9, 2.75, 2.525, 2.1875, 1.68125, 1];
   TestValidator.predicate(
     "an exact model takes every step",
@@ -118,11 +120,11 @@ export function test_motions_posture_sequential_convex(): void {
   const shrunk: IAutoMovieMotionHumanSequentialConvex.IResult<
     number,
     IReading
-  > = HumanSequentialConvex.minimise(quartic, 1, {
-    ...HumanSequentialConvex.DEFAULTS,
+  > = prepareHumanSequentialConvexMinimise(quartic, {
+    ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     trustBoxSize: 2,
     maxIter: 1,
-  });
+  })(1);
   TestValidator.predicate(
     "an overpredicting model shrinks its box",
     boxes.length === 2 &&
@@ -133,15 +135,15 @@ export function test_motions_posture_sequential_convex(): void {
   );
 
   const starts: IAutoMovieMotionHumanSequentialConvex.IParameters = {
-    ...HumanSequentialConvex.DEFAULTS,
+    ...HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
     meritErrorCoeff: 1,
     trustBoxSize: 1,
   };
-  const adjusted = HumanSequentialConvex.minimise(constrained, 0, starts);
-  const exhausted = HumanSequentialConvex.minimise(constrained, 0, {
+  const adjusted = prepareHumanSequentialConvexMinimise(constrained, starts)(0);
+  const exhausted = prepareHumanSequentialConvexMinimise(constrained, {
     ...starts,
     maxMeritCoeffIncreases: 1,
-  });
+  })(0);
   TestValidator.equals(
     "the penalty increases until the constraint is satisfied",
     [

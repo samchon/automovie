@@ -1,12 +1,12 @@
 # Conventions
 
-These conventions apply to `packages/`.
+These conventions apply to `packages/`, and every public SDK follows them without exception.
 
 ## Names
 
-Use PascalCase for top-level public names with the owning package in the prefix, as in `AutoMovieEngine`. Only `@automovie/interface` omits the package name.
+Prefix top-level public names with `AutoMovie` and the owning package's name in PascalCase, unless the package's `AGENTS.md` sets another prefix.
 
-Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`.
+Use camelCase for methods and utility functions, and PascalCase for React components. Prefix interfaces and other public object contracts with `I`. Prefix a union whose members are all object types with `I` too; a string-literal union keeps its plain name.
 
 ## Layout
 
@@ -14,36 +14,56 @@ Use camelCase for methods and utility functions, and PascalCase for React compon
 - Put private code and types in `packages/*/src/<topic>/<folder>/<name>.ts`.
 - Route re-exports between folders through their `index.ts` files.
 
-Group public SDK operations in classes or namespaces. Use one namespace block per owner. Put related methods and types directly on their owner or in a separate named owner.
+Group public SDK operations in classes or namespaces, with one namespace block per owner. Put related methods and types directly on their owner or in a separate named owner.
 
 ## Declarations
 
-- Put exports above private declarations.
-- Annotate variable, parameter, and return types.
+- Annotate variable, parameter and return types.
 - Declare named functions with `function` and write each signature once.
 
-Rare curried arrows may infer the function type. Annotate their parameters and final return type.
+A curried arrow may infer its function type; annotate its parameters and final return type.
 
-Name object types. Give each object variant in a union a named interface with a literal discriminant. Use `type` for a new tag.
+Name object types. Give each object variant in a union a named interface with a literal discriminant, and use `type` for a new tag. Discriminate a success or failure result by a `success` boolean. When several variants share one `success` value, also tag each of them with `type`.
+
+Put each public union variant in its own file and export it from its topic. Refer to exported types by their owning declaration.
+
+Write a string-literal union plainly, never derived from a tuple.
+
+## Legacy forms
+
+Keep no legacy, deprecated or compatibility form, since AutoMovie has never been released. Replace an old form and migrate its readers in the same change.
+
+## Inputs
+
+Trust declared types; callers match the contract.
+
+- Never test a typed value for its type, shape or `NaN`.
+- Never reject `Infinity`.
+- Decode external bytes or text by their grammar alone.
+- Never test decoded numbers for `NaN` or `Infinity`.
+
+Branch at runtime only to:
+
+- narrow a declared union;
+- choose an integer-dependent calculation;
+- enforce a domain condition the types cannot express.
+
+## Algorithms
+
+Each algorithm has one owner, so search for it before writing a helper.
+
+Port each algorithm whole from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Invent none: every answer is in a paper or open source. Copy no source under any other license. Keep the upstream reference and required attribution beside the adapted source.
+
+## Public SDK
+
+Model a new SDK operation on the API of an open-source library that solves the same problem, adapted to these conventions. Never design one from scratch.
+
+Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first. Tag each part not yet implemented with `@todo` in its JSDoc; lint's `evidence/todo` rule then fails the build until it is implemented.
 
 ## Comments
 
-[Documentation](../documentation/SKILL.md) applies to all JSDoc.
+Write JSDoc under the [writing rules](../prompting/documentation.md).
 
-Keep upstream references next to the code that uses them.
+Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
-### Public JSDoc
-
-Document public declarations and public members with JSDoc.
-
-Open public SDK JSDoc with a brief, standalone summary of the contract. In later paragraphs, preserve details callers need to use it correctly, including applicable constraints, units, defaults, observable effects and failure conditions.
-
-Readers can scan the summary to find the right API, then use the details to call it correctly.
-
-### Private comments
-
-Private declarations need neither JSDoc nor Evidence.
-
-Use ordinary comments to explain non-obvious logic and why it takes that approach. Record the assumptions and invariants future changes must preserve.
-
-These comments help maintainers preserve decisions the code does not reveal.
+Private declarations take the same form and need no Evidence.

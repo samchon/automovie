@@ -1,21 +1,28 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallet,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDanceBeats,
-  IAutoMovieMotionHumanDanceCourse,
+  IAutoMovieMotionHumanDanceTrajectory,
   IAutoMovieMotionHumanDanceFootKey,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 
 /*
  * A grand jeté: a leap from the supporting foot onto the leading one, the legs
@@ -83,15 +90,15 @@ export namespace balletJete {
   export const SINK: number = 0.6;
 
   /*
-   * The course of a grand jeté.
+   * The trajectory of a grand jeté.
    * Parameter context: The action's context.
    * Parameter beats: The beat clock.
-   * Returns: The course.
+   * Returns: The trajectory.
    */
-  export function course(
+  export function trajectory(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallet.IParams>,
     beats: IAutoMovieMotionHumanDanceBeats,
-  ): IAutoMovieMotionHumanDanceCourse {
+  ): IAutoMovieMotionHumanDanceTrajectory {
     const p: IAutoMovieMotionHumanBallet.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -102,17 +109,15 @@ export namespace balletJete {
     const other: AutoMovieHumanSide = leading === "left" ? "right" : "left";
     const split: number = p.split ?? 150;
     const yaw: number = entry.yaw;
-    const forward: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
-    const left: IAutoMovieVector3 = HumanFrame.point(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const frame: IAutoMovieMotionHumanFrame.IFloor =
+      AutoMovieMotionHumanFrame.floor(entry.root, yaw);
+    const forward: IAutoMovieVector3 = frame.forward;
+    const left: IAutoMovieVector3 = frame.direction({ x: 1, y: 0, z: 0 });
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // Timing: plié, push, flight, landing, closing.
-    const take: number = beats.at(1);
+    const take: number = danceGrooveEnvelope.setupEnd(beats);
     const push: number = Math.min(PUSH, 0.5 * take);
 
     // The hips: over the supporting foot in plié, up to the take-off
@@ -131,9 +136,12 @@ export namespace balletJete {
     );
     // The flight: up APEX from the take-off and down to the height at
     // which the leading leg, LAND degrees ahead, meets the floor.
-    const half: number = Math.abs(body.rest.get("leftUpperLeg")!.x);
+    const half: number = Math.abs(
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.x,
+    );
     const drop: number =
-      body.rest.get("hips")!.y - body.rest.get("leftUpperLeg")!.y;
+      body.rest[AutoMovieEngineBoneIndex.hips]!.y -
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.y;
     const floor: number = context.entry.feet[leading].ankle.y;
     const down: number = floor + leg * Math.cos((LAND * Math.PI) / 180) + drop;
     const lift: number = Math.sqrt(2 * g * APEX * l);
@@ -147,16 +155,14 @@ export namespace balletJete {
       AutoMovieEngineVector3.scale(forward, vx),
       { x: 0, y: lift, z: 0 },
     );
-    const ballistic: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
+    function ballistic(t: number): IAutoMovieVector3 {
       const s: number = t - take;
       return AutoMovieEngineVector3.add(taken, {
         x: velocity.x * s,
         y: lift * s - 0.5 * g * s * s,
         z: velocity.z * s,
       });
-    };
+    }
     const landed: IAutoMovieVector3 = ballistic(land);
     const landing: IAutoMovieVector3 = {
       x: velocity.x,
@@ -167,49 +173,55 @@ export namespace balletJete {
       { ...landed, y: landed.y - sink },
       AutoMovieEngineVector3.scale(forward, 0.1 * l),
     );
-    const hips: (t: number) => IAutoMovieVector3 = (
-      t: number,
-    ): IAutoMovieVector3 => {
-      if (t <= take - push)
-        return AutoMovieEngineVector3.lerp(
-          standing,
-          crouched,
-          AutoMovieEngineMotionSampling.minimumJerkShare(t / (take - push)),
-        );
-      if (t <= take)
-        return hermite(crouched, zero(), taken, velocity, take - push, take, t);
+    const pushing: (t: number) => IAutoMovieVector3 = prepareHermite(
+      crouched,
+      zero(),
+      taken,
+      velocity,
+      take - push,
+      take,
+    );
+    const absorbing: (t: number) => IAutoMovieVector3 = prepareHermite(
+      landed,
+      landing,
+      absorbed,
+      zero(),
+      land,
+      settled,
+    );
+    const crouching: (s: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(standing, crouched);
+    const rising: (s: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(absorbed, {
+        ...absorbed,
+        y: absorbed.y + sink,
+      });
+    function hips(t: number): IAutoMovieVector3 {
+      if (t <= take - push) return crouching(share(t / (take - push)));
+      if (t <= take) return pushing(t);
       if (t <= land) return ballistic(t);
-      if (t <= settled)
-        return hermite(landed, landing, absorbed, zero(), land, settled, t);
-      return AutoMovieEngineVector3.lerp(
-        absorbed,
-        { ...absorbed, y: absorbed.y + sink },
-        AutoMovieEngineMotionSampling.minimumJerkShare((t - settled) / (end - settled)),
-      );
-    };
+      if (t <= settled) return absorbing(t);
+      return rising(share((t - settled) / (end - settled)));
+    }
 
     // The legs in flight: from the hip joints along their angles.
-    const joint: (side: AutoMovieHumanSide, t: number) => IAutoMovieVector3 = (
-      side: AutoMovieHumanSide,
-      t: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+    function joint(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           hips(t),
           AutoMovieEngineVector3.scale(left, side === "left" ? half : -half),
         ),
         { x: 0, y: -drop, z: 0 },
       );
+    }
     const apex: number = (take + land) / 2;
-    const angle: (front: boolean, t: number) => number = (
-      front: boolean,
-      t: number,
-    ): number => {
-      const top: number = split / 2;
+    const top: number = split / 2;
+    function angle(front: boolean, t: number): number {
       const u: number = (t - take) / (apex - take);
       if (t <= apex)
         return (
-          OPEN + (top - OPEN) * AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, u)))
+          OPEN +
+          (top - OPEN) * share(Math.max(0, Math.min(1, u)))
         );
       // The leading leg reaches down to land; the other stays extended
       // behind at the split's half through the landing, as a grand jeté
@@ -219,18 +231,13 @@ export namespace balletJete {
       return front
         ? top +
             (LAND - top) *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.max(0, Math.min(1, (t - apex) / (land - apex))),
-              )
+              share(Math.max(0, Math.min(1, (t - apex) / (land - apex))))
         : top;
-    };
-    const airborne: (
+    }
+    function airborne(
       side: AutoMovieHumanSide,
       t: number,
-    ) => IAutoMovieMotionHumanFoot.IPlacement = (
-      side: AutoMovieHumanSide,
-      t: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement => {
+    ): IAutoMovieMotionHumanFoot.IPlacement {
       const front: boolean = side === leading;
       const a: number = angle(front, t);
       const r: number = (a * Math.PI) / 180;
@@ -244,14 +251,14 @@ export namespace balletJete {
       );
       return {
         ankle,
-        rotation: HumanFoot.rotation(yaw, front ? a - POINT : -a - POINT),
+        rotation: HumanFootRotation(yaw, front ? a - POINT : -a - POINT),
       };
-    };
+    }
 
     // The landing foot flat beneath the landed leg; the other closes behind.
     const touch: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: { ...airborne(leading, land).ankle, y: floor },
-      rotation: HumanFoot.rotation(yaw, 0),
+      rotation: HumanFootRotation(yaw, 0),
     };
     const behind: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: AutoMovieEngineVector3.add(
@@ -262,38 +269,38 @@ export namespace balletJete {
             -balletPositions.FOURTH * body.measure.footLength,
           ),
         ),
-        AutoMovieEngineVector3.scale(left, (leading === "left" ? -1 : 1) * 2 * half),
+        AutoMovieEngineVector3.scale(
+          left,
+          (leading === "left" ? -1 : 1) * 2 * half,
+        ),
       ),
-      rotation: HumanFoot.rotation(yaw, 0),
+      rotation: HumanFootRotation(yaw, 0),
     };
-    const ball: (t: number) => IAutoMovieMotionHumanFoot.IPlacement = (
-      t: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement =>
-      balletPositions.risen(
-        body,
-        other,
-        stood(other).place,
-        t <= take - push
-          ? 0
-          : AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, (t - (take - push)) / push)),
+    const risen: ReturnType<typeof balletPositions.prepareRisen> =
+      balletPositions.prepareRisen(body, other, stood(other).place);
+    function ball(t: number): IAutoMovieMotionHumanFoot.IPlacement {
+      return risen(
+        t <= take - push ? 0 : share(Math.min(1, (t - (take - push)) / push)),
       );
-    const stood: (
+    }
+    function stood(
       side: AutoMovieHumanSide,
-    ) => IAutoMovieMotionHumanDanceFootKey = (
-      side: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanDanceFootKey => ({
-      at: 0,
-      leave: 0.4 * (take - push),
-      place: {
-        ankle: context.entry.feet[side].ankle,
-        rotation: context.entry.feet[side].rotation,
-      },
-      bears: true,
-      clearance: 0,
-    });
+    ): IAutoMovieMotionHumanDanceFootKey {
+      return {
+        time: 0,
+        leave: 0.4 * (take - push),
+        place: {
+          ankle: context.entry.feet[side].ankle,
+          rotation: context.entry.feet[side].rotation,
+        },
+        bears: true,
+        clearance: 0,
+      };
+    }
     const blend: number = 0.15 * flight;
-    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
+    const arms: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.prepareFrom(
       body,
+    )(
       { pitch: -5 },
       {},
       leading === "left"
@@ -303,25 +310,10 @@ export namespace balletJete {
         ? { shoulder: 10, raise: 85, elbow: 10 }
         : { shoulder: 110, raise: 20, elbow: 10 },
     ).joints;
-    const course: IAutoMovieMotionHumanDanceCourse = {
-      duration: end,
-      left: [],
-      right: [],
-      hips,
-      yaw: (): number => yaw,
-      joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
-      instants: [
-        { name: "push", seconds: take - push },
-        { name: "takeoff", seconds: take },
-        { name: "apex", seconds: apex },
-        { name: "landing", seconds: land },
-        { name: "relax", seconds: settled },
-      ],
-    };
-    course[leading] = [
+    const leadingKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       stood(leading),
       {
-        at: take,
+        time: take,
         leave: land - blend,
         place: airborne(leading, take),
         bears: false,
@@ -329,12 +321,12 @@ export namespace balletJete {
         hold: (t: number): IAutoMovieMotionHumanFoot.IPlacement =>
           airborne(leading, t),
       },
-      { at: land, leave: end, place: touch, bears: true, clearance: 0 },
+      { time: land, leave: end, place: touch, bears: true, clearance: 0 },
     ];
-    course[other] = [
+    const otherKeys: IAutoMovieMotionHumanDanceFootKey[] = [
       { ...stood(other), leave: take - push },
       {
-        at: take - push,
+        time: take - push,
         leave: take,
         place: ball(take - push),
         bears: true,
@@ -342,7 +334,7 @@ export namespace balletJete {
         hold: ball,
       },
       {
-        at: take + blend,
+        time: take + blend,
         leave: land + 0.5 * ABSORB,
         place: airborne(other, take + blend),
         bears: false,
@@ -351,14 +343,28 @@ export namespace balletJete {
           airborne(other, t),
       },
       {
-        at: end,
+        time: end,
         leave: end,
         place: behind,
         bears: true,
         clearance: 0.05 * l,
       },
     ];
-    return course;
+    return {
+      end: end,
+      left: leading === "left" ? leadingKeys : otherKeys,
+      right: leading === "left" ? otherKeys : leadingKeys,
+      hips,
+      yaw: (): number => yaw,
+      joints: (): IAutoMovieMotionHumanPosture["joints"] => arms,
+      instants: [
+        { name: "push", time: take - push },
+        { name: "takeoff", time: take },
+        { name: "apex", time: apex },
+        { name: "landing", time: land },
+        { name: "relax", time: settled },
+      ],
+    };
   }
 
   /*
@@ -369,27 +375,34 @@ export namespace balletJete {
   }
 
   /*
-   * A cubic Hermite between two points with their velocities over a span, read
-   * at a second.
+   * Prepare a cubic Hermite between two points with their velocities over a
+   * span, read at a second.
    */
-  function hermite(
+  function prepareHermite(
     a: IAutoMovieVector3,
     va: IAutoMovieVector3,
     b: IAutoMovieVector3,
     vb: IAutoMovieVector3,
-    from: number,
-    to: number,
-    t: number,
-  ): IAutoMovieVector3 {
-    const d: number = to - from;
-    const s: number = Math.max(0, Math.min(1, (t - from) / d));
-    const h00: number = 2 * s * s * s - 3 * s * s + 1;
-    const h10: number = s * s * s - 2 * s * s + s;
-    const h01: number = -2 * s * s * s + 3 * s * s;
-    const h11: number = s * s * s - s * s;
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(a, h00), AutoMovieEngineVector3.scale(va, h10 * d)),
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(b, h01), AutoMovieEngineVector3.scale(vb, h11 * d)),
-    );
+    start: number,
+    end: number,
+  ): (t: number) => IAutoMovieVector3 {
+    const d: number = end - start;
+    return (t: number): IAutoMovieVector3 => {
+      const s: number = Math.max(0, Math.min(1, (t - start) / d));
+      const h00: number = 2 * s * s * s - 3 * s * s + 1;
+      const h10: number = s * s * s - 2 * s * s + s;
+      const h01: number = -2 * s * s * s + 3 * s * s;
+      const h11: number = s * s * s - s * s;
+      return AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(a, h00),
+          AutoMovieEngineVector3.scale(va, h10 * d),
+        ),
+        AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(b, h01),
+          AutoMovieEngineVector3.scale(vb, h11 * d),
+        ),
+      );
+    };
   }
 }

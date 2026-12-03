@@ -5,14 +5,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeFractureEnergy } from "./internal/ArchetypeFractureEnergy";
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import { ArchetypeFractureEnergy } from "./internal/ArchetypeFractureEnergy";
+import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
 
 /**
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,
@@ -129,89 +129,67 @@ export namespace AutoMovieArchetypeFracture {
    * @returns The remainder and fragments with independently owned velocity
    *   records, or null when no sets or no calibrated threshold are declared, or
    *   the hit is below that threshold.
-   * @throws {AutoMovieArchetypeRefusal} When hit or threshold data are invalid,
-   *   departing mass or velocity is not finite and positive where required, or
-   *   the supplied energy cannot carry the fragment momentum.
+   * @throws {AutoMovieArchetypeRefusal} When the hit energy is negative, the
+   *   threshold is not positive, departing mass is not positive or overflows
+   *   its velocity, or the supplied energy cannot carry the fragment momentum.
    */
   export function split<Id extends string, Dimension extends string>(
     rest: AutoMovieArchetype.IProps<Id, Dimension>,
     hit: IHit,
   ): IBroken<Id, Dimension> | null {
-    if (!(hit.energy >= 0 && hit.energy < Infinity))
+    if (hit.energy < 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: rest.archetype,
         axis: "energy",
         value: hit.energy,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "J" },
-        reason: "a hit needs finite nonnegative kinetic energy",
-        fix: "give a finite energy at least zero",
-      });
-    if (
-      !(
-        Math.max(
-          Math.abs(hit.momentum.x),
-          Math.abs(hit.momentum.y),
-          Math.abs(hit.momentum.z),
-        ) < Infinity
-      )
-    )
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: rest.archetype,
-        axis: "momentum",
-        value: hit.momentum,
-        feasible: null,
-        reason: "the hit needs finite momentum along each axis",
-        fix: "supply finite momentum components",
+        reason: "a hit needs nonnegative kinetic energy",
+        fix: "give an energy at least zero",
       });
 
     const threshold: number | undefined = rest.contact?.fracture;
     if (rest.fractures.length === 0 || threshold === undefined) return null;
 
-    if (!(threshold > 0 && threshold < Infinity))
+    if (threshold <= 0)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: rest.archetype,
         axis: "fracture",
         value: threshold,
         feasible: null,
-        reason: "a fracture threshold needs finite positive energy",
-        fix: "give the object's fracture threshold a finite value above zero joules",
+        reason: "a fracture threshold needs positive energy",
+        fix: "give the object's fracture threshold a value above zero joules",
       });
     if (hit.energy < threshold) return null;
 
     // A piece declares no fracture set, so it carries no threshold either.
     const contact: IAutoMovieBodyContact = { ...(rest.contact ?? {}) };
     delete contact.fracture;
-    const record: <I extends string>(
+    function record<I extends string>(
       id: string,
       keep: ReadonlySet<string>,
       affordances: (IAutoMovieAffordance & { id: I })[],
-    ) => AutoMovieArchetype.IProps<I, Dimension> = <I extends string>(
-      id: string,
-      keep: ReadonlySet<string>,
-      affordances: (IAutoMovieAffordance & { id: I })[],
-    ): AutoMovieArchetype.IProps<I, Dimension> => {
+    ): AutoMovieArchetype.IProps<I, Dimension> {
       const parts: IAutoMovieModelPart[] = rest.parts.filter(
         (p: IAutoMovieModelPart): boolean => keep.has(p.id),
       );
       const masses: number[] = parts.map((p: IAutoMovieModelPart): number => {
         const value: number | undefined = rest.masses[p.id];
-        if (!(value !== undefined && value >= 0 && value < Infinity))
+        if (value === undefined || value < 0)
           throw massRefusal(
             rest.archetype,
             value,
-            `part ${p.id} needs its own finite nonnegative mass`,
+            `part ${p.id} needs its own nonnegative mass`,
           );
         return value;
       });
       const mass: number = ArchetypeMassArithmetic.sum(masses);
-      if (!(mass > 0) || mass === Infinity)
+      if (mass <= 0 || Math.abs(mass) === Infinity)
         throw massRefusal(
           rest.archetype,
           mass,
-          `piece ${id} needs finite positive mass before its mass properties are computed`,
+          `piece ${id} needs positive mass without overflow before its mass properties are computed`,
         );
       return {
         ...rest,
@@ -261,7 +239,7 @@ export namespace AutoMovieArchetypeFracture {
           ]),
         ),
       };
-    };
+    }
     const broken: Set<string> = new Set(
       rest.fractures.flatMap((s: ISet): readonly string[] => s.parts),
     );
@@ -285,11 +263,11 @@ export namespace AutoMovieArchetypeFracture {
     const total: number = ArchetypeMassArithmetic.sum(
       fragments.map((f: FragmentRecord): number => f.props.properties.mass),
     );
-    if (!(total > 0) || total === Infinity)
+    if (total <= 0 || Math.abs(total) === Infinity)
       throw massRefusal(
         rest.archetype,
         total,
-        "departing fragments need a finite positive total mass",
+        "departing fragments need a positive total mass without overflow",
       );
 
     const velocity: IAutoMovieVector3 = {
@@ -377,7 +355,7 @@ export namespace AutoMovieArchetypeFracture {
       value,
       feasible: null,
       reason,
-      fix: "supply each part's finite nonnegative mass and finite positive piece totals",
+      fix: "supply each part's nonnegative mass and positive piece totals",
     });
   }
 

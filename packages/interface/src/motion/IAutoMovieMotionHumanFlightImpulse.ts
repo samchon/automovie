@@ -1,0 +1,17 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+
+/** A body launched by an impulse, such as a vehicle's hit or a blast. */
+export interface IAutoMovieMotionHumanFlightImpulse {
+  /** The variant's tag. */
+  type: "impulse";
+
+  /** The impulse, world newton seconds. */
+  impulse: IAutoMovieVector3;
+
+  /**
+   * Where it acts on the body; the centre of mass when absent. Off centre, it
+   * also turns the body.
+   */
+  at?: IAutoMovieMotionFrameTarget;
+}

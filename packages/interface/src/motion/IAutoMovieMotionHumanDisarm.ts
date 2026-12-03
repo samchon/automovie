@@ -11,7 +11,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * pushes the barrel off the line, then grips it and turns it toward the
  * holder's thumb, the weak side of the grip, until the grip opens. The
  * defender's hand on the armed wrist then takes the weapon. The partner
- * performs `disarmed`, which reads the disarm by its anchor, so its armed hand
+ * performs `yieldWeapon`, which reads the disarm by its anchor, so its armed hand
  * opens as the defender's hand takes the weapon.
  */
 export namespace IAutoMovieMotionHumanDisarm {
@@ -29,6 +29,9 @@ export namespace IAutoMovieMotionHumanDisarm {
     /** The technique's weapon kind. */
     kind: Kind;
 
+    /** The partner's hand that holds the weapon; the right when absent. */
+    armed?: AutoMovieHumanSide;
+
     /**
      * The defender's hand that takes the weapon by its grip; the right when
      * absent.
@@ -37,9 +40,8 @@ export namespace IAutoMovieMotionHumanDisarm {
 
     /**
      * How long the lever turns the armed hand before its grip opens, seconds;
-     * 0.5 s when absent (`disarm.LEVER`, authored, no study). The defender then
-     * holds the weapon 0.4 s (`disarm.AFTER`). A longer lever fits a resisting
-     * partner.
+     * 0 or more; 0.5 s when absent (authored, no study). The defender then
+     * holds the weapon 0.4 s. A longer lever fits a resisting partner.
      */
     lever?: number;
   }
@@ -57,5 +59,11 @@ export namespace IAutoMovieMotionHumanDisarm {
      * opens at.
      */
     of: string;
+
+    /** The weapon's scene subject id, held by this performer. */
+    prop: string;
+
+    /** The hand that holds the weapon; the right when absent. */
+    armed?: AutoMovieHumanSide;
   }
 }

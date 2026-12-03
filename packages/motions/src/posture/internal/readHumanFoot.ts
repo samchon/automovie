@@ -1,68 +1,102 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-
-import { HumanFoot } from "./HumanFoot";
+import { HumanFootOutline } from "./HumanFootOutline";
+import { prepareHumanFootSockets } from "./humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 
 /*
- * Share actual foot socket/outline placement within one synchronous reading.
+ * Read actual foot sockets and outlines on one displayed body.
  * Parameter body: The unchanged body supplying its sole frames.
- * Parameter bones: Its unchanged displayed bone map for this one evaluation.
- * Returns: Bound base and socket readers; release them with this evaluation.
+ * Returns: The binder of base and socket readers to its unchanged displayed
+ * bone map for one evaluation.
  */
-export function readHumanFoot(
+export function prepareReadHumanFoot(
   body: IAutoMovieMotionHumanBody,
-  bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-): IReading {
-  const placed: Map<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.ISocket[]> =
-    new Map();
-  const outlines: Map<AutoMovieHumanSide, IAutoMovieVector3[]> = new Map();
+): (bones: IAutoMovieResolvedBones) => IReading {
+  const left: ISide = prepareSide(body, "left");
+  const right: ISide = prepareSide(body, "right");
+  return (bones: IAutoMovieResolvedBones): IReading => ({
+    sockets: (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanFoot.ISocket[] =>
+      (side === "left" ? left : right).sockets(bones),
+    base: (
+      sides: readonly AutoMovieHumanSide[] = ["left", "right"],
+      clearance?: GroundClearance,
+    ): IAutoMovieVector3[] =>
+      sides.flatMap((side: AutoMovieHumanSide): IAutoMovieVector3[] =>
+        (side === "left" ? left : right).base(bones, clearance),
+      ),
+  });
+}
 
-  /*
-   * Place a side's actual sockets on its bound displayed bones once.
-   */
-  function sockets(
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanFoot.ISocket[] {
-    let points: IAutoMovieMotionHumanFoot.ISocket[] | undefined =
-      placed.get(side);
-    if (points === undefined) {
-      points = HumanFoot.sockets(body, bones, side);
-      placed.set(side, points);
-    }
-    return points;
-  }
+/*
+ * One foot's sockets and bearing base on displayed bones.
+ */
+function prepareSide(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): ISide {
+  const sockets = prepareHumanFootSockets(body, side);
+  const frames = HumanFootOutline(body, side).map(
+    (frame: IAutoMovieHumanoidSurfaces.IFrame) => ({
+      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame),
+      index: AutoMovieEngineBoneIndex[frame.bone],
+    }),
+  );
   return {
     sockets,
     base: (
-      sides: readonly AutoMovieHumanSide[] = ["left", "right"],
-    ): IAutoMovieVector3[] =>
-      sides.flatMap((side: AutoMovieHumanSide): IAutoMovieVector3[] => {
-        let corners: IAutoMovieVector3[] | undefined = outlines.get(side);
-        if (corners === undefined) {
-          corners = HumanFoot.outline(body, side).map(
-            (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-                frame,
-                bones.get(frame.bone)!,
-              ),
+      bones: IAutoMovieResolvedBones,
+      clearance?: GroundClearance,
+    ): IAutoMovieVector3[] => {
+      const points: IAutoMovieVector3[] = frames.length
+        ? frames.map(
+            ({ point, index }): IAutoMovieVector3 => point(bones[index]!),
+          )
+        : sockets(bones).map(
+            (socket: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 =>
+              socket.point,
           );
-          outlines.set(side, corners);
-        }
-        const points: IAutoMovieVector3[] = corners.length
-          ? corners
-          : sockets(side).map(
-              (socket: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 =>
-                socket.point,
-            );
-        let low: number = Infinity;
-        for (const point of points) low = Math.min(low, point.y);
+      let low: number = Infinity;
+      if (clearance !== undefined) {
+        const heights: number[] = points.map(clearance);
+        for (const height of heights) low = Math.min(low, height);
         return points.filter(
-          (point: IAutoMovieVector3): boolean =>
-            point.y <= low + HumanFoot.BEARING,
+          (_, index: number): boolean => heights[index]! <= low + HUMAN_FOOT_BEARING,
         );
-      }),
+      }
+      for (const point of points) low = Math.min(low, point.y);
+      return points.filter(
+        (point: IAutoMovieVector3): boolean =>
+          point.y <= low + HUMAN_FOOT_BEARING,
+      );
+    },
   };
+}
+
+/*
+ * One foot's readers on displayed bones.
+ */
+interface ISide {
+  sockets: (
+    bones: IAutoMovieResolvedBones,
+  ) => IAutoMovieMotionHumanFoot.ISocket[];
+  base: (
+    bones: IAutoMovieResolvedBones,
+    clearance?: GroundClearance,
+  ) => IAutoMovieVector3[];
 }
 
 /*
@@ -73,12 +107,16 @@ interface IReading {
    * The original bearing base; sides keep their given order and default to
    * both.
    */
-  base(sides?: readonly AutoMovieHumanSide[]): IAutoMovieVector3[];
+  base(
+    sides?: readonly AutoMovieHumanSide[],
+    clearance?: GroundClearance,
+  ): IAutoMovieVector3[];
   /*
-   * A side's borrowed placed sockets, heel first; do not mutate them during
-   * this reading.
+   * A side's placed sockets, heel first.
    */
   sockets(
     side: AutoMovieHumanSide,
   ): readonly IAutoMovieMotionHumanFoot.ISocket[];
 }
+
+type GroundClearance = (point: IAutoMovieVector3) => number;

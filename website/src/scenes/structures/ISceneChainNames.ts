@@ -1,25 +1,24 @@
-import type { AutoMovieHumanSex } from "@automovie/interface";
+import type { AutoMovieHumanSex, IAutoMovieMotionHumanMutual } from "@automovie/interface";
 
-/**
- * The exported names the code a scene's page shows refers to, read from
- * the installed packages when the site is built.
- */
+import type { MotionInventory } from "../../motions/package/MotionInventory";
+
+/** The action and archetype names used to display a scene's source. */
 export interface ISceneChainNames {
-  /** The reference anatomy category each site body declares, for body-dependent action parameters. */
+  /** The reference anatomy each site body declares. */
   bodySex: Record<string, AutoMovieHumanSex | undefined>;
 
-  /** Each lexicon row and exported law by name, as the expression that names its law, such as `HumanHabit.ashTap`; a vocabulary action is not listed. */
-  rows: Record<string, string>;
+  /** The prepared template and any fixed parameters for each action. */
+  rows: Record<string, MotionInventory.ISource>;
 
-  /** Each mutual record by name, as the expression that names it, such as `HumanSocial.toast`. */
-  mutuals: Record<string, string>;
+  /** The ordinary acts selected by each shared scene action, in order. */
+  mutuals: readonly (readonly {
+    subject: string;
+    act: IAutoMovieMotionHumanMutual.IAct;
+  }[] | null)[];
 
   /** The archetype producers that take `frame`. */
   frames: string[];
 
   /** The archetype producers that take `format`. */
   formats: string[];
-
-  /** The laws the performance registers for the scene, as the expressions that name them, in the order the chain meets them. */
-  laws: string[];
 }

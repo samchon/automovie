@@ -1,24 +1,14 @@
-﻿import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { auditStanceMotion } from "../../internal/auditStanceMotion";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditTangle
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import {
-  stand
-} from "../../../../../packages/motions/src/actions/internal/stand";
 import { TestValidator } from "@nestia/e2e";
-
+import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /** The forearm and the hand with its fingers, which move as one. */
@@ -39,42 +29,32 @@ const FOREARM: RegExp = /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
  *
  * The body is built whole (`humanFixtureBody`): the score reads the body's
  * tangle model and colliders on the posed bones.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the quiet left and right arm scores and the isolated left-arm overlap at the chest.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls AuditTangle.arm for each side on stored-body bones, then repeats after moving the left wrist and forearm into an authored chest placement.
+ * @evidence contracts/development/testing.md#independent-expectations The quiet repose supplies the zero baseline on each side. The left wrist is deliberately placed inside the trunk, so only that side should produce positive excess over its baseline.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_tangle_arm(): Promise<void> {
   // Reads every segment's colliders and tangle probes (`body.tangle`), a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const still: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, stand.posture(body, { x: 0, y: 0, z: 0 }, 0)),
-  );
-  TestValidator.equals(
-    "the quiet stance",
-    [
-      AutoMovieMotionHumanAuditTangle.arm(body, still, "left"),
-      AutoMovieMotionHumanAuditTangle.arm(body, still, "right"),
-    ],
-    [0, 0],
-  );
+  const still = auditStanceMotion(body).bones("a")(0);
+  const left = AutoMovieMotionHumanAuditTangle.prepareArm(body, "left");
+  const right = AutoMovieMotionHumanAuditTangle.prepareArm(body, "right");
+  TestValidator.equals("the quiet stance", [left(still), right(still)], [0, 0]);
   const by: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    still.get("chest")!.worldPosition,
-    still.get("leftHand")!.worldPosition,
+    still[AutoMovieEngineBoneIndex.chest]!.worldPosition,
+    still[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
   );
-  const inside: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
-    [...still].map(
-      ([name, bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-        AutoMovieHumanoidBone,
-        IAutoMovieResolvedBone,
-      ] => [
-        name,
-        FOREARM.test(name)
-          ? { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by) }
-          : bone,
-      ],
-    ),
+  const inside = still.map((bone) =>
+    bone !== undefined && FOREARM.test(bone.bone)
+      ? {
+          ...bone,
+          worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+        }
+      : bone,
   );
   TestValidator.predicate(
     "the wrist in the chest",
-    AutoMovieMotionHumanAuditTangle.arm(body, inside, "left") > 0 &&
-      AutoMovieMotionHumanAuditTangle.arm(body, inside, "right") === 0,
+    left(inside) > 0 && right(inside) === 0,
   );
 }

@@ -3,38 +3,33 @@ import type { IAutoMoviePerspectiveFrustumLens } from "./IAutoMoviePerspectiveFr
 import type { IAutoMovieResolvedCamera } from "./IAutoMovieResolvedCamera";
 
 /**
- * Borrowed lens and world-segment inputs for inclusive half-space clipping. The
- * synchronous operation retains and mutates none of these records.
+ * Inputs of the test whether a world-space segment meets a camera frustum. The
+ * test reads its inputs without retaining or changing them.
  */
 export namespace IAutoMovieIntersectsPerspectiveFrustumSegment {
   /**
-   * Whether a world-space segment intersects a perspective-camera frustum.
+   * A lens, a camera and a world segment, tested for inclusive intersection
+   * with the camera's view frustum.
    *
-   * The frustum is the intersection of six half-spaces, so it is convex and the
-   * segment is clipped against them one plane at a time in its own parameter.
-   * Each plane is linear in camera-local coordinates, which gives algebraic
-   * crossings rather than chosen samples. This is why the helper exists: a
-   * close shot frames the band between roughly 0.71 and 0.99 of a subject's
-   * height, so neither end of the subject is on screen while its middle fills
-   * the frame. Testing chosen points, the base, the top or the midpoint,
-   * reports such a subject absent; clipping finds it. Touching a face counts as
-   * meeting it, and a malformed crop throws the `RangeError` of
-   * {@link deliveryCropNdc}.
+   * Use it for a subject whose height matters, such as a standing figure. A
+   * close shot can frame a figure's middle while both ends are off screen, so
+   * testing chosen points reports it absent. Touching a face counts as meeting.
+   * A malformed delivery crop throws a `RangeError`.
+   *
+   * The segment is clipped against the frustum's six half-spaces in its own
+   * parameter, which gives exact crossings rather than samples.
    */
-  export type IProps = IAutoMoviePerspectiveFrustumLens & {
+  export interface IProps extends IAutoMoviePerspectiveFrustumLens {
     /**
-     * World placement in metres and nearly unit rotation; camera looks along
-     * local -Z.
+     * World placement in metres with a nearly unit rotation. The camera looks
+     * along local -Z.
      */
     camera: IAutoMovieResolvedCamera;
 
-    /** Finite first endpoint in world metres; may equal to for a point test. */
+    /** Finite first endpoint in world metres; equal to `to` for a point test. */
     from: IAutoMovieVector3;
 
-    /**
-     * Finite second endpoint in world metres; endpoint order does not orient
-     * the test.
-     */
+    /** Finite second endpoint in world metres; endpoint order is irrelevant. */
     to: IAutoMovieVector3;
-  };
+  }
 }

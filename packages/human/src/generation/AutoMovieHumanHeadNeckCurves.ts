@@ -1,4 +1,8 @@
-import { AutoMovieEngineIllinois, AutoMovieEngineViewSection } from "@automovie/engine";
+import {
+  AutoMovieEngineIllinois,
+  AutoMovieEngineViewSection,
+  AutoMovieEngineViewSectionConic,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieViewSection,
@@ -11,14 +15,14 @@ import { AutoMovieHumanHeadNeckBase } from "./AutoMovieHumanHeadNeckBase";
  * mean height is an axis-plane centre proxy and the retained posterior skin
  * secant supplies a pose slope, not a measured neck axis. A constant
  * conic-template band closes the axis-normal tape. A separate named-height
- * course lies on the same homothetic native-conic source below it. The adopted
+ * path lies on the same homothetic native-conic source below it. The adopted
  * affine axis continues below the unchanged normal band. Base front X follows
  * the explicitly closed common radius family, rather than a whole-section
  * maximum relabelled as a midsagittal jugular notch. Neither choice identifies
  * the palpated thyroid point or taut tape contact.
  *
  * @evidence contracts/common.md#principled-implementation Declares original shared-jet radius and physical-station origin curves, then measures their actual composed three-dimensional base derivative through the engine's source-length owner.
- * @evidence contracts/common.md#clear-and-simple-design One radius, one origin and one named-height course supply the actual mass author and both measurement readers; no independent neck skin or floating target tape is constructed.
+ * @evidence contracts/common.md#clear-and-simple-design One radius, one origin and one named-height path supply the actual mass author and both measurement readers; no independent neck skin or floating target tape is constructed.
  * @evidence contracts/common.md#prohibited-implementation-shortcuts Contains no Human quadrature, fitted cubic, reference measurement, person branch, finite-difference jet or anatomical-site relabelling.
  * @evidence contracts/common.md#meaningful-documentation Distinguishes retained site/pose proxies, the constant template, dependent front point and affine axis from original declarations, numerical observation and unverified final loft/anatomical contact.
  * @evidence contracts/performance.md#efficient-algorithms Normal trials retain their bounded solve. Base selection uses one initial trial, at most128 additional interior samples and64 Illinois steps; every trial measures its own side phase and height partition with bounded engine quadrature, without a convexity or monotonicity assertion.
@@ -27,7 +31,7 @@ import { AutoMovieHumanHeadNeckBase } from "./AutoMovieHumanHeadNeckBase";
  */
 export namespace AutoMovieHumanHeadNeckCurves {
   /**
-   * Author a generalized-cylinder band and its named-height base course.
+   * Author a generalized-cylinder band and its named-height base path.
    * Constant radius and affine origin hold as functions, through explicit
    * shared jets in their respective root and physical-station parameters. Its
    * scalar radius is affine in the lower radius and the axis is fixed. The side
@@ -39,7 +43,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
    * point. The final positive radius and computed target residual are admitted
    * separately from K/K2 accuracy.
    *
-   * @evidence contracts/common.md#principled-implementation Retains the mean origin X and posterior C7 point, then solves the independent anterior support on the actual conic's normal-plane metric. A circle-equivalent lateral scale is an explicit shape convention, not a circularity claim. The same conic polar source and original lower scale/origin give the base course's full world derivative.
+   * @evidence contracts/common.md#principled-implementation Retains the mean origin X and posterior C7 point, then solves the independent anterior support on the actual conic's normal-plane metric. A circle-equivalent lateral scale is an explicit shape convention, not a circularity claim. The same conic polar source and original lower scale/origin give the base path's full world derivative.
    * @evidence contracts/common.md#clear-and-simple-design Returns the original declarations that the mass must consume, not a sampled replacement or an unrelated measurement curve.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses an incompatible finite band or missing selected root bracket; it never shifts a public height, changes the retained slope or calls a failed branch globally impossible.
    * @evidence contracts/common.md#meaningful-documentation States calibration units, anatomical versus generating assumptions, trial-dependent side/height ownership and numerical measurement limits.
@@ -68,10 +72,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
     const yc: number = input.neck.level;
     const back: number =
       input.neck.x + m * (input.base.cervicaleHeight - yc) - input.neck.back;
-    const trials: Map<
-      number,
-      IDefineTrialsEntry
-    > = new Map();
+    const trials: Map<number, IDefineTrialsEntry> = new Map();
     function normal(
       front: number,
     ): ReturnType<typeof AutoMovieEngineViewSection.measure> {
@@ -91,9 +92,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
       trials.set(front, { section: source, measured });
       return measured;
     }
-    if (
-      back <= 0 || r <= 0
-    )
+    if (back <= 0 || r <= 0)
       throw new Error(
         "Neck mean origin has no positive posterior/lateral source support",
       );
@@ -107,7 +106,9 @@ export namespace AutoMovieHumanHeadNeckCurves {
     )
       frontHi *= 2;
     if (
-      Math.abs(frontHi) === Infinity || normal(frontLo).lengthMm > normalTarget || normal(frontHi).lengthMm < normalTarget
+      Math.abs(frontHi) === Infinity ||
+      normal(frontLo).lengthMm > normalTarget ||
+      normal(frontHi).lengthMm < normalTarget
     )
       throw new Error(
         "Neck normal conic has no selected positive anterior-reach bracket",
@@ -120,12 +121,11 @@ export namespace AutoMovieHumanHeadNeckCurves {
       64,
     );
     if (front === null || Math.abs(front) === Infinity)
-      throw new Error(
-        "Neck normal conic has no selected anterior-reach root",
-      );
+      throw new Error("Neck normal conic has no selected anterior-reach root");
     const extents: [number, number, number, number] = [front, r, back, r];
-    const normalMeasured: ReturnType<typeof AutoMovieEngineViewSection.measure> =
-      normal(front);
+    const normalMeasured: ReturnType<
+      typeof AutoMovieEngineViewSection.measure
+    > = normal(front);
     const template: IAutoMovieViewSection.ISection = trials.get(front)!.section;
     const projected: [number, number] = [
       yc - (m * front) / (h * h),
@@ -142,11 +142,13 @@ export namespace AutoMovieHumanHeadNeckCurves {
     );
     const x0: number = input.neck.x;
     if (
-      r <= 0 || lower > upper || upper >= input.menton || upper >= input.tragion || input.tragion >= input.crown
+      r <= 0 ||
+      lower > upper ||
+      upper >= input.menton ||
+      upper >= input.tragion ||
+      input.tragion >= input.crown
     )
-      throw new Error(
-        "Neck normal source has no conic band below menton",
-      );
+      throw new Error("Neck normal source has no conic band below menton");
     if (
       Math.abs(normalMeasured.lengthMm - normalTarget) >
       128 * Number.EPSILON * Math.max(normalMeasured.lengthMm, normalTarget)
@@ -183,7 +185,12 @@ export namespace AutoMovieHumanHeadNeckCurves {
       band: [lower, upper],
     }: IAutoMovieHumanHeadNeckCurves.IDefinition = definition;
     if (
-      input.base.girth <= 0 || first >= lower || input.base.suprasternaleHeight >= lower || input.base.cervicaleHeight < lower || Math.max(input.base.cervicaleHeight, input.base.sideNeckPointHeight) > upper
+      input.base.girth <= 0 ||
+      first >= lower ||
+      input.base.suprasternaleHeight >= lower ||
+      input.base.cervicaleHeight < lower ||
+      Math.max(input.base.cervicaleHeight, input.base.sideNeckPointHeight) >
+        upper
     )
       throw new Error(
         "Neck lower family has no compatible band with its unchanged named base heights",
@@ -225,13 +232,16 @@ export namespace AutoMovieHumanHeadNeckCurves {
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
   ): IAutoMovieViewSection.ISection {
     const started: number = performance.now();
-    const rho: number = AutoMovieEngineViewSection.ELLIPSE;
-    const value: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-      { extents },
-      [rho, rho, rho, rho],
-    );
+    const value: IAutoMovieViewSection.ISection =
+      AutoMovieEngineViewSection.bare({ extents }, [
+        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieEngineViewSection.ELLIPSE,
+      ]);
     const prepared: number = performance.now();
-    const fault: string | null = AutoMovieEngineViewSection.geometryFault(value);
+    const fault: string | null =
+      AutoMovieEngineViewSectionConic.geometryFault(value);
     if (work !== undefined) {
       work.normalSection += prepared - started;
       work.normalAdmission += performance.now() - prepared;

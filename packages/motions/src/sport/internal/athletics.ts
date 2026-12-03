@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,29 +16,38 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { motionHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
-import { AutoMovieMotionHumanPlaced } from "../../compose/internal/AutoMovieMotionHumanPlaced";
-import { motionManner } from "../../compose/internal/motionManner";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { blendHumanJoint } from "../../posture/internal/blendHumanJoint";
+import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
+import { motionManner } from "../../compose/internal/motionManner";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -82,9 +95,11 @@ export namespace athletics {
    * Cancel table: the gun releases the start into a run.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      run: ["fromRelax", "reflex"],
-      stand: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "run", window: "fromRelax", blend: "reflex" },
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -155,14 +170,37 @@ export namespace athletics {
    * positive, a named block's plates are missing, misaligned or contradict
    * `front` (`sprintStartBlocks`), or the set cannot be fitted to them.
    */
-  export function plan(
+  export function template(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const start: ReturnType<typeof planHumanAction> = planHumanAction(
+      plan(context),
+      context,
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "sprintStart", length: start.end, fixed: true, event: false },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(start),
+      parts: [],
+      family: "athletics",
+      interrupts,
+      ...(start.decisive === undefined ? {} : { decisive: start.decisive }),
+    });
+  }
+
+  function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
     const p: IAutoMovieMotionHumanAthletics.IParams = context.params;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
     const hold: number = p.hold ?? 1.5;
-    HumanBound.least("hold", hold, 0, "s");
-    if (p.drive !== undefined) HumanBound.above("drive", p.drive, 0, "s");
+    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+    if (p.drive !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.above("drive", p.drive, 0, "s");
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       p.manner,
@@ -186,56 +224,68 @@ export namespace athletics {
       p.drive,
       modifiers,
     );
-    const gun: number = clock.at("gun");
-    const end: number = clock.duration;
+    const gun: number = clock.time("gun");
+    const end: number = clock.end;
     const rearOff: number = gun + (end - gun) / 2;
-    const drive: (seconds: number) => number = (seconds: number): number =>
+    const bears: (t: number) => number = prepareHumanFootRelaxLoad(rearOff);
+    const drive: (t: number) => number =
       p.drive === undefined
-        ? 0
-        : Math.max(0, Math.min(1, (seconds - gun) / (end - gun)));
-    const ready: number = clock.at("ready");
-    const into: (seconds: number) => number = motionClock.prepare(
+        ? (): number => 0
+        : (t: number): number =>
+            Math.max(0, Math.min(1, (t - gun) / (end - gun)));
+    const ready: number = clock.time("ready");
+    const into: (t: number) => number = prepareMotionClock(
       clock,
       "start",
       "ready",
     ).progress;
     // The hands release the track at the gun and open into the drive.
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
-      start: clock.at("start"),
-      ready: clock.at("ready"),
+      start: clock.time("start"),
+      ready: clock.time("ready"),
       relax: p.drive === undefined ? end : gun,
-      end: clock.at("end"),
+      end: clock.time("end"),
     };
-    const hipsRest: IAutoMovieVector3 = body.rest.get("hips")!;
+    const hipsRest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.hips]!;
     const standingHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), hipsRest),
+      AutoMovieEngineQuaternion.rotateVector(
+        humanPostureHeading(entry),
+        hipsRest,
+      ),
     );
-    const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> = AutoMovieEngineVector3.prepareLerp(
-      standingHips,
-      target.hips,
-    );
-    const ahead: IAutoMovieVector3 = HumanFrame.forward(entry.yaw);
+    const hipsAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(standingHips, target.hips);
+    const ahead: IAutoMovieVector3 = humanFrameForward(entry.yaw);
     const push: IAutoMovieVector3 = {
       ...AutoMovieEngineVector3.scale(ahead, 0.12 * body.measure.stature),
       y: 0.04 * body.measure.stature,
     };
-    const flexions: Record<PlanFlexionsEntry, number> = {
-      spine: (target.joints.spine?.[0] ?? 0) - (entry.joints.spine?.[0] ?? 0),
-      chest: (target.joints.chest?.[0] ?? 0) - (entry.joints.chest?.[0] ?? 0),
-    };
     const pitchDelta: number = target.pitch - entry.pitch;
-    const flexed: (
-      joints: IAutoMovieMotionHumanPosture["joints"],
+    // A trunk joint's flexion, carried from the entered posture to the set's
+    // by a ratio.
+    function prepareFlexed(
       bone: athleticsSetPrimitives.PlanFlexedBone,
-      share: number,
-    ) => readonly [number, number, number] = (
+    ): (
       joints: IAutoMovieMotionHumanPosture["joints"],
-      bone: PlanFlexedBone2,
-      share: number,
-    ): readonly [number, number, number] => {
-      const was: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];
-      return [was[0] + flexions[bone] * share, was[1], was[2]];
+      ratio: number,
+    ) => readonly [number, number, number] {
+      const change: number =
+        (target.joints[bone]?.[0] ?? 0) - (entry.joints[bone]?.[0] ?? 0);
+      return (
+        joints: IAutoMovieMotionHumanPosture["joints"],
+        ratio: number,
+      ): readonly [number, number, number] => {
+        const was: readonly [number, number, number] = joints[bone] ?? [
+          0, 0, 0,
+        ];
+        return [was[0] + change * ratio, was[1], was[2]];
+      };
+    }
+    const flexed: athleticsSetPrimitives.IPrepared["flexed"] = {
+      spine: prepareFlexed("spine"),
+      chest: prepareFlexed("chest"),
     };
     const primitives: IAutoMovieMotionHumanPrimitive[] = athleticsSetPrimitives(
       {
@@ -262,29 +312,27 @@ export namespace athletics {
       // The step back into the block leaves the floor before it travels and
       // sets down after it stops (`motionHumanFootSwing`): an arc
       // rising on the travel's own share slid the toes along the track.
-      const trajectory: (
-        share: number,
-      ) => IAutoMovieMotionHumanFoot.IPlacement = (
-        share: number,
-      ): IAutoMovieMotionHumanFoot.IPlacement =>
-        motionHumanFootSwing(
+      const trajectory: ReturnType<typeof prepareHumanFootSwing> =
+        prepareHumanFootSwing(
           body,
           side,
           stance,
           block,
           0.05 * body.measure.stature,
-          share,
         );
-      const recovery:
-        | ReturnType<typeof AutoMovieMotionHumanLeg.prepareArc>
-        | undefined =
+      const relax: ReturnType<typeof prepareHumanFootRelax> =
+        prepareHumanFootRelax(body, side);
+      const recovery: ReturnType<typeof prepareHumanLegArc> | undefined =
         p.drive === undefined || side === front
           ? undefined
-          : AutoMovieMotionHumanLeg.prepareArc(
+          : prepareHumanLegArc(
               block,
               {
                 ankle: AutoMovieEngineVector3.add(block.ankle, {
-                  ...AutoMovieEngineVector3.scale(ahead, 0.24 * body.measure.stature),
+                  ...AutoMovieEngineVector3.scale(
+                    ahead,
+                    0.24 * body.measure.stature,
+                  ),
                   y: 0.11 * body.measure.stature,
                 }),
                 rotation: stance.rotation,
@@ -294,92 +342,71 @@ export namespace athletics {
       const half: number = ready / 2;
       const a: number = from === "start" ? 0 : half;
       const b: number = to === "half" ? half : ready;
-      const share: (seconds: number) => number = (seconds: number): number => {
-        return Math.min(1, Math.max(0, (seconds - a) / (b - a)));
-      };
-      const leg: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanLeg.place(
-        {
-          body,
-          side,
-          from: 0,
-          to: clock.duration,
-          placement: (
-            posture: IAutoMovieMotionHumanPosture,
-            seconds: number,
-          ): IAutoMovieMotionHumanFoot.IPlacement => {
-            // The rear foot recovering off its block bears nothing, so it
-            // keeps within the passive dorsal range.
-            if (recovery !== undefined && seconds > rearOff)
-              return motionHumanFootRelax(
-                body,
-                posture,
-                side,
-                recovery((seconds - rearOff) / (end - rearOff)),
-                0,
-                false,
-              );
-            const at: number = share(seconds);
-            // A foot stepping back into its block bears nothing on the way,
-            // so it too keeps within the passive dorsal range.
-            if (at > 0 && at < 1)
-              return motionHumanFootRelax(
-                body,
-                posture,
-                side,
-                trajectory(at),
-                0,
-                false,
-              );
-            // A rear foot that leaves its block sheds the weight before it
-            // lifts, its heel rising about the toes' joint, so it leaves
-            // within the passive dorsal range.
-            if (recovery !== undefined && seconds > b)
-              return motionHumanFootRelax(
-                body,
-                posture,
-                side,
-                trajectory(at),
-                motionHumanFootRelax.load(seconds, rearOff),
-              );
-            return trajectory(at);
-          },
-          planted: (seconds: number): boolean => {
-            if (recovery !== undefined && seconds > rearOff) return false;
-            const at: number = share(seconds);
-            return at <= 0 || at >= 1;
-          },
+      function stepping(t: number): number {
+        return Math.min(1, Math.max(0, (t - a) / (b - a)));
+      }
+      const leg: IAutoMovieMotionHumanPrimitive = placeHumanLeg({
+        body,
+        side,
+        start: 0,
+        end: clock.end,
+        placement: (
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): IAutoMovieMotionHumanFoot.IPlacement => {
+          // The rear foot recovering off its block bears nothing, so it
+          // keeps within the passive dorsal range.
+          if (recovery !== undefined && t > rearOff)
+            return relax(
+              posture,
+              recovery((t - rearOff) / (end - rearOff)),
+              0,
+              false,
+            );
+          const ratio: number = stepping(t);
+          // A foot stepping back into its block bears nothing on the way,
+          // so it too keeps within the passive dorsal range.
+          if (ratio > 0 && ratio < 1)
+            return relax(posture, trajectory(ratio), 0, false);
+          // A rear foot that leaves its block sheds the weight before it
+          // lifts, its heel rising about the toes' joint, so it leaves
+          // within the passive dorsal range.
+          if (recovery !== undefined && t > b)
+            return relax(posture, trajectory(ratio), bears(t));
+          return trajectory(ratio);
         },
-      );
+        planted: (t: number): boolean => {
+          if (recovery !== undefined && t > rearOff) return false;
+          const ratio: number = stepping(t);
+          return ratio <= 0 || ratio >= 1;
+        },
+      });
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
-      const articulated: ReturnType<typeof blendHumanJoint.between> =
-        blendHumanJoint.between(
-          body,
-          toes,
-          entry.joints[toes] ?? [0, 0, 0],
-          target.joints[toes] ?? [0, 0, 0],
-        );
+      const articulated: ReturnType<
+        ReturnType<typeof prepareBlendHumanJointBetween>
+      > = prepareBlendHumanJointBetween(body, toes)(
+        entry.joints[toes] ?? [0, 0, 0],
+        target.joints[toes] ?? [0, 0, 0],
+      );
       primitives.push({
         ...leg,
         reads: ["root", `${side}Leg`],
         write: (
           posture: IAutoMovieMotionHumanPosture,
-          seconds: number,
+          t: number,
         ): IAutoMovieMotionHumanPosture => {
           // The block fit placed both the rigid foot and the toe hinge.
           // Preserve that hinge as the foot lands and through its hold.
-          const moved: IAutoMovieMotionHumanPosture = leg.write(
-            posture,
-            seconds,
-          );
+          const moved: IAutoMovieMotionHumanPosture = leg.write(posture, t);
           return {
             ...moved,
             joints: {
               ...moved.joints,
               [toes]: articulated(
-                into(seconds) *
+                into(t) *
                   (recovery === undefined
                     ? 1
-                    : 1 - Math.max(0, 2 * drive(seconds) - 1)),
+                    : 1 - Math.max(0, 2 * drive(t) - 1)),
               ),
             },
           };
@@ -388,17 +415,16 @@ export namespace athletics {
     }
     for (const side of ["left", "right"] as const)
       primitives.push(
-        ...AutoMovieMotionHumanPlaced.arm({
+        ...humanPlacedArm({
           body,
           side,
-          from: 0,
-          to: clock.duration,
-          rest: AutoMovieMotionHumanArm.angles(context.entry.pose, side),
-          weight: (seconds: number): number =>
-            into(seconds) * (1 - drive(seconds)),
+          start: 0,
+          end: clock.end,
+          rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+          weight: (t: number): number => into(t) * (1 - drive(t)),
           span,
           // The clock is the law's own, lengthened by a slower tempo.
-          together: AutoMovieMotionHumanArm.together(
+          together: humanArmPlannedTogether(
             context.handover,
             true,
             context.tempo,
@@ -413,33 +439,33 @@ export namespace athletics {
     const footSupport: IAutoMovieMotionHumanContactWindow["support"] =
       p.on === undefined ? { kind: "ground" } : { kind: "prop", subject: p.on };
     return composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.still(clock.duration, entry, [
+      base: humanBaseStill(clock.end, entry, [
         {
           part: "leftFoot",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive !== undefined && rear === "left" ? rearOff / end : 1,
+          start: clock.time("ready") / clock.end,
+          end: p.drive !== undefined && rear === "left" ? rearOff / end : 1,
           support: footSupport,
         },
         {
           part: "rightFoot",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive !== undefined && rear === "right" ? rearOff / end : 1,
+          start: clock.time("ready") / clock.end,
+          end: p.drive !== undefined && rear === "right" ? rearOff / end : 1,
           support: footSupport,
         },
         {
           part: "leftHand",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive === undefined ? 1 : gun / end,
+          start: clock.time("ready") / clock.end,
+          end: p.drive === undefined ? 1 : gun / end,
           support: { kind: "ground" },
         },
         {
           part: "rightHand",
           kind: "plant",
-          from: clock.at("ready") / clock.duration,
-          to: p.drive === undefined ? 1 : gun / end,
+          start: clock.time("ready") / clock.end,
+          end: p.drive === undefined ? 1 : gun / end,
           support: { kind: "ground" },
         },
       ]),
@@ -449,16 +475,6 @@ export namespace athletics {
     });
   }
 }
-
-/*
- * The alternatives of `PlanFlexedBone2`'s site.
- */
-type PlanFlexedBone2 = "spine" | "chest";
-
-/*
- * The alternatives of `PlanFlexionsEntry`'s site.
- */
-type PlanFlexionsEntry = "spine" | "chest";
 
 /*
  * The alternatives of `CENTREEntryItem`'s site.

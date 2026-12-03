@@ -1,9 +1,6 @@
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypePoolEdge } from "../AutoMovieArchetypePoolEdge";
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../core/index";
 
 export namespace AutoMovieArchetypePoolEdgeData {
   /*
@@ -15,7 +12,11 @@ export namespace AutoMovieArchetypePoolEdgeData {
   /*
    * The bands every segment shares.
    */
-  export const WALL: Readonly<Partial<Record<AutoMovieArchetypePoolEdge.Dimension, IAutoMovieArchetypeBand>>> = {
+  export const WALL: Readonly<
+    Partial<
+      Record<AutoMovieArchetypePoolEdge.Dimension, IAutoMovieArchetypeBand>
+    >
+  > = {
     width: AutoMovieArchetypeBand.metres(
       2.5,
       2.5,

@@ -14,8 +14,8 @@ import { SceneTakes } from "./SceneTakes";
 type PersonTarget = Extract<IAutoMovieMotionTarget, { kind: "person" }>;
 
 /**
- * Shorthands the scene records are written with, so each record reads as
- * who stands where and what they do.
+ * Shorthands the scene records are written with, so each record reads as who
+ * stands where and what they do.
  */
 export namespace SceneBuild {
   /** An action: a name, its parameters, and the optional members. */
@@ -118,7 +118,9 @@ export namespace SceneBuild {
    * @param z Floor point, metres.
    * @param yaw Heading, degrees.
    * @param y Height above the floor, metres, for an object resting on another.
-   * @param params Dimensions stated outright by the producer's own names, each within its band, for an object an action must match exactly; drawn when absent.
+   * @param params Dimensions stated outright by the producer's own names, each
+   *   within its band, for an object an action must match exactly; drawn when
+   *   absent.
    * @returns The object.
    */
   export function object(
@@ -143,21 +145,28 @@ export namespace SceneBuild {
     };
   }
 
-  /** How a blade is taken up for its use, as the package's own blade tests take it: its point the working tip, its line rising across the palm as a cutting grip holds it. */
+  /**
+   * How a blade is taken up for its use, as the package's own blade tests take
+   * it: its point the working tip, its line rising across the palm as a cutting
+   * grip holds it.
+   */
   export const BLADE_USE: IAutoMovieMotionHumanGraspUse.IUse = {
     tip: "point",
     line: "oblique",
   };
 
-  /** A counter's top above the floor, metres: the middle of its band, where an object waits to be taken up. */
+  /**
+   * A counter's top above the floor, metres: the middle of its band, where an
+   * object waits to be taken up.
+   */
   export const COUNTER_TOP: number = 0.914;
 
   /**
    * A counter in front of a person facing +Z and the thing lying on it: the
    * counter's front toward the person, 0.53 m ahead of their feet, and the
    * thing near its front edge in line with the right shoulder, where the
-   * standing arm of every body reaches its grip without a bend (a pick up
-   * from an upright stance refuses a grip beyond the straight arm).
+   * standing arm of every body reaches its grip without a bend (a pick up from
+   * an upright stance refuses a grip beyond the straight arm).
    *
    * @param stand The counter's id.
    * @param thing The thing's id.
@@ -182,10 +191,10 @@ export namespace SceneBuild {
   }
 
   /**
-   * A blade worn sheathed at a hip from the start, until a hand takes it up
-   * by its grip: a sword or a knife is modelled standing along +Y from its
-   * guard, so it is turned half about +X to hang point down, the hilt up at
-   * the side of the hips (`left` for a cross draw by the right hand).
+   * A blade worn sheathed at a hip from the start, until a hand takes it up by
+   * its grip: a sword or a knife is modelled standing along +Y from its guard,
+   * so it is turned half about +X to hang point down, the hilt up at the side
+   * of the hips (`left` for a cross draw by the right hand).
    *
    * @param blade The blade's id.
    * @param kind The blade's kind (`createSword`).
@@ -217,14 +226,33 @@ export namespace SceneBuild {
     };
   }
 
-  /** How far a drawn blade's point clears its carrier's mouth, metres: an authored margin. */
+  /**
+   * How far a drawn blade's point clears its carrier's mouth, metres: an
+   * authored margin.
+   */
   export const SHEATH_CLEARANCE: number = 0.03;
 
   /**
+   * How far a carrier's mouth stands off its wearer's own hips, metres, along
+   * its direction from the hip joint, by the carrier's kind (authored hangs). A
+   * sheath's handle sits at the hip, so its mouth stands off by the room a hand
+   * on the handle takes, sized to the broadest stock body: at a fixed 0.2 m to
+   * the side and 0.12 m ahead of the hips, m2's mouth stood 61 mm off its
+   * pelvis and the hand on the knife's handle lay 18.9 mm in it. A scabbard's
+   * hilt rides well above the hips, so its mouth keeps the hang the scene was
+   * authored at, 65 mm off m1's pelvis.
+   */
+  export const CARRIER_STANDOFF: Readonly<
+    Record<"scabbard" | "sheath", number>
+  > = { scabbard: 0.065, sheath: 0.085 };
+
+  /**
    * A scabbard or a sheath (`createHolster`) made to one blade and worn at a
-   * hip from the start: its mouth just above the hip joint, 0.2 m to the
-   * side and 0.12 m ahead of it in the hips' frame, tilted forward about
-   * the hip's lateral axis by `cant` degrees, the scene's authored hang.
+   * hip from the start: its mouth just above the hip joint, to the side and
+   * ahead of it in the hips' frame, its kind's `CARRIER_STANDOFF` off the
+   * wearer's own pelvis in the direction 0.2 m to the side and 0.12 m ahead
+   * (`IPlaygroundComposition.IWorn.hip`), tilted forward about the hip's
+   * lateral axis by `cant` degrees, the scene's authored hang.
    *
    * @param subject The carrier's id.
    * @param kind A scabbard or a sheath.
@@ -242,10 +270,13 @@ export namespace SceneBuild {
     side: "left" | "right",
     cant: number,
   ): IPlaygroundComposition.IObject {
-    const length: number = AutoMovieArchetypeHolster.create({
-      kind,
-      blade: blade as AutoMovieArchetypeHolster.Blade,
-    }).affordance("mouth").frame.translation.y;
+    const mouth: { x: number; y: number; z: number } =
+      AutoMovieArchetypeHolster.create(
+        kind === "scabbard"
+          ? { kind, blade: blade as AutoMovieArchetypeHolster.ScabbardBlade }
+          : { kind, blade: blade as AutoMovieArchetypeHolster.SheathBlade },
+      ).affordance("mouth").frame.translation;
+    const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {
       subject,
@@ -267,6 +298,15 @@ export namespace SceneBuild {
             z: 0.12 - length * Math.sin(2 * half),
           },
           rotation: { x: Math.sin(half), y: 0, z: 0, w: Math.cos(half) },
+        },
+        // On each body the mouth goes where its own hip sets it, in the
+        // direction 0.2 m to the side and 0.12 m ahead of the hip joint.
+        hip: {
+          side,
+          height: 0.05,
+          ahead: (Math.atan2(0.12, 0.2) * 180) / Math.PI,
+          room: CARRIER_STANDOFF[kind],
+          mouth: { x: mouth.x, y: mouth.y, z: mouth.z },
         },
       },
     };
@@ -308,8 +348,8 @@ export namespace SceneBuild {
   }
 
   /**
-   * Grip a seated blade and draw it out along its carrier's line: the
-   * carrier pickup with no lift, then `drawFromCarrier`.
+   * Grip a seated blade and draw it out along its carrier's line: the carrier
+   * pickup with no lift, then `drawFromCarrier`.
    *
    * @param blade The blade's id.
    * @param holder The carrier's id.
@@ -357,8 +397,8 @@ export namespace SceneBuild {
   }
 
   /**
-   * A thing worn on a person's bone from the start, until a hand takes it
-   * up by a grip, such as a camera hanging from a strap at the chest.
+   * A thing worn on a person's bone from the start, until a hand takes it up by
+   * a grip, such as a camera hanging from a strap at the chest.
    *
    * @param thing The thing's id.
    * @param producer Its producer.
@@ -395,7 +435,8 @@ export namespace SceneBuild {
    * A seat, named by the object that carries it, which the adapter resolves.
    *
    * @param subject The object's id.
-   * @param id The seat's affordance id, for an object with several seats; its only seat when absent.
+   * @param id The seat's affordance id, for an object with several seats; its
+   *   only seat when absent.
    * @returns The seat reference.
    */
   export function seat(
@@ -462,7 +503,11 @@ export namespace SceneBuild {
     /** Emitters switched on by the scene's named action events. */
     practicalLights?: IScene.IPracticalLight[];
 
-    /** The issue that fixes the refusal the installed packages give this scene today; it is written as it should play and shows that refusal until then. */
+    /**
+     * The issue that fixes the refusal the installed packages give this scene
+     * today; it is written as it should play and shows that refusal until
+     * then.
+     */
     refusedUntil?: number;
   }
 
@@ -473,9 +518,13 @@ export namespace SceneBuild {
    * @param seed The seed every draw starts from.
    * @param performers Who does what.
    * @param objects What is placed.
-   * @param mutuals What several of them do together, each after every performer's own actions.
-   * @param forces Authored impulses on the performers, at film seconds; none by default.
-   * @param cues Named cue tracks the actions sync to or read, such as a trumpet's `charge`; none by default. Each ridden animal adds its own `<subject>:gaits` track.
+   * @param mutuals What several of them do together, each after every
+   *   performer's own actions.
+   * @param forces Authored impulses on the performers, at film seconds; none by
+   *   default.
+   * @param cues Named cue tracks the actions sync to or read, such as a
+   *   trumpet's `charge`; none by default. Each ridden animal adds its own
+   *   `<subject>:gaits` track.
    * @returns The record.
    */
   export function scene(

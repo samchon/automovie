@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
 
 /*
  * The tool's frame at a progress along its path at a second, carried with the
@@ -23,52 +22,53 @@ export function StrikingBladeOnPath(
   prepared: StrikingBladeOnPath.IPrepared,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  seconds: number,
-  read: (() => ReturnType<typeof HumanTrunk.resolve>) | undefined,
-  progress: number,
+  t: number,
+  read: (() => IAutoMovieResolvedBones) | undefined,
+  ratio: number,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
   const { stroke, shoulderOf, borne }: StrikingBladeOnPath.IPrepared = prepared;
+  const stop: number = stroke.stop;
+  const follow: IAutoMovieMotionHumanStrikingBlade.IStroke["follow"] =
+    stroke.follow;
+  // A path is laid from the shoulder as it stands to the shoulder the
+  // advance brings, as if the body advanced with the stroke's own
+  // progress. The body advances on its own time, so the hand is carried
+  // by what the shoulder is ahead of or behind that: otherwise a lunge
+  // drives the body through its own hand and folds the arm to its limit.
+  const carried: boolean = stroke.advance !== "none" && stop > 0;
+  const shoulderAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(borne[0], borne[1]);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-    read: (() => ReturnType<typeof HumanTrunk.resolve>) | undefined,
-    progress: number,
+    t: number,
+    read: (() => IAutoMovieResolvedBones) | undefined,
+    ratio: number,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     const laid: IAutoMovieMotionHumanStrikingHeld.IHandFrame = stroke.path(
-      stroke.stop < 1 ? Math.min(stroke.stop, progress) : progress,
-      seconds,
+      stop < 1 ? Math.min(stop, ratio) : ratio,
+      t,
     );
 
     // A followed target moves the landing with it; the arm's reference
     // stays planned on the path alone.
     const sought: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-      stroke.follow === undefined
+      follow === undefined
         ? laid
-        : { ...laid, point: AutoMovieEngineVector3.add(laid.point, stroke.follow(seconds)) };
-
-    // A path is laid from the shoulder as it stands to the shoulder the
-    // advance brings, as if the body advanced with the stroke's own
-    // progress. The body advances on its own time, so the hand is carried
-    // by what the shoulder is ahead of or behind that: otherwise a lunge
-    // drives the body through its own hand and folds the arm to its limit.
-    const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-      stroke.advance === "none" || !(stroke.stop > 0)
-        ? sought
         : {
-            ...sought,
-            point: AutoMovieEngineVector3.add(
-              sought.point,
-              AutoMovieEngineVector3.subtract(
-                shoulderOf(posture, read),
-                AutoMovieEngineVector3.lerp(
-                  borne()[0],
-                  borne()[1],
-                  Math.min(1, Math.max(0, progress / stroke.stop)),
-                ),
-              ),
-            ),
+            ...laid,
+            point: AutoMovieEngineVector3.add(laid.point, follow(t)),
           };
-    return at;
+    if (!carried) return sought;
+    return {
+      ...sought,
+      point: AutoMovieEngineVector3.add(
+        sought.point,
+        AutoMovieEngineVector3.subtract(
+          shoulderOf(posture, read),
+          shoulderAt(Math.min(1, Math.max(0, ratio / stop))),
+        ),
+      ),
+    };
   };
 }
 
@@ -93,12 +93,12 @@ export namespace StrikingBladeOnPath {
      */
     shoulderOf: (
       posture: IAutoMovieMotionHumanPosture,
-      read?: () => ReturnType<typeof HumanTrunk.resolve>,
+      read?: () => IAutoMovieResolvedBones,
     ) => IAutoMovieVector3;
 
     /*
-     * The `borne` `StrikingBlade.plan` prepared.
+     * The holding shoulder where the stroke starts and where it lands.
      */
-    borne: () => readonly [IAutoMovieVector3, IAutoMovieVector3];
+    borne: readonly [IAutoMovieVector3, IAutoMovieVector3];
   }
 }

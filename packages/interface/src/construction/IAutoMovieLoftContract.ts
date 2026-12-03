@@ -1,75 +1,66 @@
 /**
- * Loft construction diagnostics and borrowed arrays marked by admission checks.
+ * Loft construction diagnostics, and borrowed arrays branded by admission
+ * checks.
  *
- * AutoMovieEngineLoftContract returns the original arrays using type assertions; it
- * adds no runtime contract property and does not freeze aliases. The diagnostic
- * is plain reporting data whose producer owns any rollback or fallback.
+ * Each check returns its input array under a compile-time brand. It installs
+ * no runtime property and does not freeze the array. The producer of a
+ * diagnostic owns any rollback or fallback.
  */
 export namespace IAutoMovieLoftContract {
   /**
-   * A numerical construction premise rejected by its producer.
-   *
-   * The producing operation decides the failure effect: optional Human pieces
-   * can roll back to their base, while ViewLoft can return null final geometry
-   * and retain admitted sections. This record alone neither throws nor performs
-   * rollback, and foreign callback exceptions need not be converted into
-   * diagnostics.
+   * A construction premise a producer could not establish. The producer names
+   * the piece, construction level, condition and detail, and owns any recovery
+   * or refusal.
    */
   export interface IDiagnostic {
-    /** The piece that broke the contract, such as `human.mouth`. */
+    /** Identifier of the construction piece or operation that reports it. */
     producer: string;
 
     /**
-     * Producer's construction level (`construction-levels.md`), an ordinal
-     * rather than a physical measurement; ViewLoft reports level 2.
+     * Producer's construction-level ordinal. A view loft reports level 2 for
+     * rejected view construction premises.
      */
     level: number;
 
     /**
-     * Producer-defined premise category, such as stations, outline or solid
-     * surface, used to group the explanation.
+     * Producer-defined name of the rejected premise, such as stations, outline
+     * or solid surface.
      */
     contract: string;
 
     /**
-     * Human-readable failure explanation, including the relevant station or
-     * numerical values when available.
+     * The failure in the producer's terms, with the offending station or value
+     * when available.
      */
     detail: string;
   }
 
   /**
-   * Borrowed stations checked for finiteness and the constructor's minimum
-   * rise, mm.
+   * Borrowed physical station coordinates in millimetres. The check requires
+   * at least two finite entries, each rising by at least a positive minimum
+   * step.
    */
-  export type Stations = readonly number[] & {
-    /**
-     * Type-only marker from AutoMovieEngineLoftContract.stations after at least two
-     * finite entries pass its positive minimum-step comparisons; no property is
-     * installed on the returned array.
-     */
+  export interface IStations extends ReadonlyArray<number> {
+    /** Compile-time brand of a passed station check; absent at runtime. */
     readonly contract: "stations";
-  };
+  }
 
   /**
-   * Borrowed numbers checked against the caller's magnitude bound, finite when
-   * that bound is finite.
+   * Borrowed numbers whose magnitudes are within the caller's bound. The caller
+   * assigns the units and keeps the values unchanged after admission.
    */
-  export type Jet = readonly number[] & {
-    /**
-     * Type-only marker from AutoMovieEngineLoftContract.jet's elementwise magnitude
-     * check; it records neither units nor bound and is absent at runtime.
-     */
+  export interface IJet extends ReadonlyArray<number> {
+    /** Compile-time brand of a passed magnitude check; absent at runtime. */
     readonly contract: "jet";
-  };
+  }
 
-  /** Borrowed finite points whose X/Z shoelace sum is nonzero, in mm. */
-  export type Ring = readonly (readonly [number, number, number])[] & {
-    /**
-     * Type-only marker from AutoMovieEngineLoftContract.ring after finite coordinates
-     * and a nonzero X/Z shoelace sum; the original array gains no runtime
-     * property.
-     */
+  /**
+   * Borrowed closed ring of world [x, y, z] points in millimetres, in vertex
+   * order. The check requires finite points and a nonzero X/Z shoelace sum.
+   */
+  export interface IRing
+    extends ReadonlyArray<readonly [number, number, number]> {
+    /** Compile-time brand of a passed ring check; absent at runtime. */
     readonly contract: "ring";
-  };
+  }
 }

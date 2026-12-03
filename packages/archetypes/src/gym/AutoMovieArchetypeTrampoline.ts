@@ -1,108 +1,120 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeTrampolineData } from "./internal/AutoMovieArchetypeTrampolineData";
 
 /** Constructs the trampoline archetype from its recipe. */
 export namespace AutoMovieArchetypeTrampoline {
-/**
- * A trampoline: a sprung bed laced inside a frame on legs.
- *
- * It stands on the floor with the middle of the bed over the origin, the bed's
- * length along `Z`. `bed` is the bed's middle at rest, `+Y` up: a jumper
- * bounces anywhere on it, the bed giving under load by the jumping law's
- * force-deflection relation.
- *
- * @param params Any dimension the author fixes.
- * @param seed The seed that draws every dimension left free inside its band;
- *   absent, each takes the middle of its band.
- * @returns The trampoline.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeTrampoline.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeTrampoline.Affordance, AutoMovieArchetypeTrampoline.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension>(
-      "trampoline",
-      AutoMovieArchetypeTrampoline.UNITS,
-      seed,
-      params,
-    );
-  const d: Record<AutoMovieArchetypeTrampoline.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeTrampoline.BANDS,
-  );
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A trampoline: a sprung bed laced inside a frame on legs.
+   *
+   * It stands on the floor with the middle of the bed over the origin, the bed's
+   * length along `Z`. `bed` is the bed's middle at rest, `+Y` up: a jumper
+   * bounces anywhere on it, the bed giving under load by the jumping law's
+   * force-deflection relation.
+   *
+   * @param params Any dimension the author fixes.
+   * @param seed The seed that draws every dimension left free inside its band;
+   *   absent, each takes the middle of its band.
+   * @returns The trampoline.
+   * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeTrampoline.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeTrampoline.Affordance,
     AutoMovieArchetypeTrampoline.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "steel",
-    id: params.id,
-    name: "trampoline",
-    draw,
-  });
-  const halfX: number = d.width / 2 + AutoMovieArchetypeTrampoline.MARGIN;
-  const halfZ: number = d.length / 2 + AutoMovieArchetypeTrampoline.MARGIN;
-  builder.box(
-    "bed",
-    AutoMovieEngineVector3.create(d.width, AutoMovieArchetypeTrampoline.BED, d.length),
-    AutoMovieEngineVector3.create(0, d.height - AutoMovieArchetypeTrampoline.BED / 2, 0),
-    { color: "#1d1d1f" },
-  );
-  for (const [name, from, to] of [
-    [
-      "rail-left",
-      AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
-      AutoMovieEngineVector3.create(halfX, d.height, halfZ),
-    ],
-    [
-      "rail-right",
-      AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
-      AutoMovieEngineVector3.create(-halfX, d.height, halfZ),
-    ],
-    [
-      "rail-front",
-      AutoMovieEngineVector3.create(-halfX, d.height, halfZ),
-      AutoMovieEngineVector3.create(halfX, d.height, halfZ),
-    ],
-    [
-      "rail-back",
-      AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
-      AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
-    ],
-  ] as const)
-    builder.rod(name, AutoMovieArchetypeTrampoline.RAIL, from, to, { color: "#3c6fb4" });
-  for (const [name, x, z] of [
-    ["leg-1", halfX, halfZ],
-    ["leg-2", -halfX, halfZ],
-    ["leg-3", halfX, -halfZ],
-    ["leg-4", -halfX, -halfZ],
-  ] as const)
-    builder.rod(
-      name,
-      AutoMovieArchetypeTrampoline.RAIL,
-      AutoMovieEngineVector3.create(x, 0, z),
-      AutoMovieEngineVector3.create(x, d.height, z),
-      { color: "#3c6fb4" },
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension>(
+        "trampoline",
+        AutoMovieArchetypeTrampoline.UNITS,
+        seed,
+        params,
+      );
+    const d: Record<AutoMovieArchetypeTrampoline.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeTrampoline.BANDS);
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeTrampoline.Affordance,
+      AutoMovieArchetypeTrampoline.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "steel",
+      id: params.id,
+      name: "trampoline",
+      draw,
+    });
+    const halfX: number = d.width / 2 + AutoMovieArchetypeTrampoline.MARGIN;
+    const halfZ: number = d.length / 2 + AutoMovieArchetypeTrampoline.MARGIN;
+    builder.box(
+      "bed",
+      AutoMovieEngineVector3.create(
+        d.width,
+        AutoMovieArchetypeTrampoline.BED,
+        d.length,
+      ),
+      AutoMovieEngineVector3.create(
+        0,
+        d.height - AutoMovieArchetypeTrampoline.BED / 2,
+        0,
+      ),
+      { color: "#1d1d1f" },
     );
-  builder.affordance({
-    id: "bed",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0, d.height, 0)),
-    extent: null,
-    width: d.width,
-    depth: d.length,
-  });
-  return builder.build(d.mass);
-}
+    for (const [name, from, to] of [
+      [
+        "rail-left",
+        AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
+        AutoMovieEngineVector3.create(halfX, d.height, halfZ),
+      ],
+      [
+        "rail-right",
+        AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
+        AutoMovieEngineVector3.create(-halfX, d.height, halfZ),
+      ],
+      [
+        "rail-front",
+        AutoMovieEngineVector3.create(-halfX, d.height, halfZ),
+        AutoMovieEngineVector3.create(halfX, d.height, halfZ),
+      ],
+      [
+        "rail-back",
+        AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
+        AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
+      ],
+    ] as const)
+      builder.rod(name, AutoMovieArchetypeTrampoline.RAIL, from, to, {
+        color: "#3c6fb4",
+      });
+    for (const [name, x, z] of [
+      ["leg-1", halfX, halfZ],
+      ["leg-2", -halfX, halfZ],
+      ["leg-3", halfX, -halfZ],
+      ["leg-4", -halfX, -halfZ],
+    ] as const)
+      builder.rod(
+        name,
+        AutoMovieArchetypeTrampoline.RAIL,
+        AutoMovieEngineVector3.create(x, 0, z),
+        AutoMovieEngineVector3.create(x, d.height, z),
+        { color: "#3c6fb4" },
+      );
+    builder.affordance({
+      id: "bed",
+      kind: "surface",
+      frame: AutoMovieArchetypeFrame.upright(
+        AutoMovieEngineVector3.create(0, d.height, 0),
+      ),
+      extent: null,
+      width: d.width,
+      depth: d.length,
+    });
+    return builder.build(d.mass);
+  }
 
   /** The bed's drawn thickness, metres. */
   export const BED: number = 0.01;
@@ -153,8 +165,16 @@ export function create(
       `${AutoMovieArchetypeTrampolineData.FIG}; a backyard bed stands lower (an estimate)`,
       true,
     ),
-    width: AutoMovieArchetypeBand.metres(2.14, 2.14, AutoMovieArchetypeTrampolineData.FIG),
-    length: AutoMovieArchetypeBand.metres(4.28, 4.28, AutoMovieArchetypeTrampolineData.FIG),
+    width: AutoMovieArchetypeBand.metres(
+      2.14,
+      2.14,
+      AutoMovieArchetypeTrampolineData.FIG,
+    ),
+    length: AutoMovieArchetypeBand.metres(
+      4.28,
+      4.28,
+      AutoMovieArchetypeTrampolineData.FIG,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       80,

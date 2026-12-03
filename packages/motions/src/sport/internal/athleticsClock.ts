@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * The sprint start's timetable: the crouch into the set position over
@@ -23,8 +24,8 @@ export function athleticsClock(
   drive: number | undefined,
   modifiers: IAutoMovieMotionManner.IModifiers,
 ): IAutoMovieMotionClock {
-  const timed: IAutoMovieMotionClock = motionManner.time(
-    motionClock.phrase({
+  const timed: IAutoMovieMotionClock = motionMannerTime(
+    motionClockPhrase({
       prepare: athleticsClock.CROUCH,
       attack: 0,
       hold,
@@ -32,18 +33,18 @@ export function athleticsClock(
     }),
     modifiers,
   );
-  const gun: number = timed.at("relax");
-  const end: number = timed.duration;
-  return motionClock(timed.duration, [
+  const gun: number = timed.time("relax");
+  const end: number = timed.end;
+  return motionClock(timed.end, [
     ...timed.instants,
-    { name: "onYourMarks", seconds: 0 },
-    { name: "set", seconds: timed.at("ready") },
-    { name: "gun", seconds: gun },
+    { name: "onYourMarks", time: 0 },
+    { name: "set", time: timed.time("ready") },
+    { name: "gun", time: gun },
     ...(drive === undefined
       ? []
       : [
-          { name: "rearBlockOff", seconds: gun + (end - gun) / 2 },
-          { name: "blockExit", seconds: end },
+          { name: "rearBlockOff", time: gun + (end - gun) / 2 },
+          { name: "blockExit", time: end },
         ]),
   ]);
 }

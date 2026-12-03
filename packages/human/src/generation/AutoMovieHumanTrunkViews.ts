@@ -20,7 +20,7 @@ import { AutoMovieHumanTrunkLandmarks } from "./AutoMovieHumanTrunkLandmarks";
  * - Heights: the crotch (the caller's, ISO 8559-1 5.7.6), the buttock point
  *   as an ANSUR II share of the crotch-to-cervicale span
  *   (`AutoMovieHumanTrunkLandmarks`, measured there); the chest at the caller's
- *   same generating bust-apex height (currently an old course-placement proxy,
+ *   same generating bust-apex height (currently an old path-placement proxy,
  *   not a second independent survey site); the natural waist at
  *   the person's `waistHeight` (the 1988 Army survey's natural waist, where
  *   its breadth and depth are taken); the top hip
@@ -121,7 +121,7 @@ export namespace AutoMovieHumanTrunkViews {
     const underbust: IAutoMovieHumanTrunkViewLaws.IBox = laws.chestWall(
       measures.underbustCircumference * scale,
     );
-    const ellipse: Extract<IAutoMovieHumanTrunkViews.Fullness, { type: "shoulder" }> = {
+    const ellipse: Extract<IAutoMovieHumanTrunkViews.IFullness, { type: "shoulder" }> = {
       type: "shoulder",
       shoulder: AutoMovieEngineViewSection.ELLIPSE,
     };

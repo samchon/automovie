@@ -4,13 +4,12 @@
  */
 export namespace IAutoMovieMeasureContourFace64 {
   /**
-   * Cross-product magnitudes used by contour emission to require finite
-   * positive area before and after conversion to metres. Each value is twice
-   * triangle area. The metre computation converts positions before subtraction,
-   * so it is not obtained by scaling the millimetre result and may expose
-   * different rounding.
+   * Twice the triangle area, measured independently in the source and output
+   * frames. The metre computation converts each position before subtracting
+   * edges. Rounding and representability can differ between the two measures.
+   * Callers decide whether to retain or omit a triangle.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Length of (q-p) cross (r-p) in mm squared for supplied millimetre
      * vertices; zero, Infinity or NaN remain observable.
@@ -22,5 +21,5 @@ export namespace IAutoMovieMeasureContourFace64 {
      * position by 0.001 before forming edges and their cross product.
      */
     metresSquared: number;
-  };
+  }
 }

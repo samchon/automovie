@@ -3,7 +3,7 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 
 /**
  * Exact De Casteljau subdivision of Bernstein coefficient arrays: splitting at
@@ -25,26 +25,26 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
   ): [AutoMovieBernsteinPolynomial64, AutoMovieBernsteinPolynomial64] {
     if (t === 0)
       return [
-        c.map((): AutoMovieVector3Tuple => V.clone(c[0]!)),
-        c.map(V.clone),
+        c.map((): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(c[0]!)),
+        c.map(AutoMovieEngineCurveMath64.clone),
       ];
     if (t === 1)
       return [
-        c.map(V.clone),
-        c.map((): AutoMovieVector3Tuple => V.clone(c.at(-1)!)),
+        c.map(AutoMovieEngineCurveMath64.clone),
+        c.map((): AutoMovieVector3Tuple => AutoMovieEngineCurveMath64.clone(c.at(-1)!)),
       ];
-    let row: AutoMovieBernsteinPolynomial64 = c.map(V.clone);
-    const a: AutoMovieBernsteinPolynomial64 = [V.clone(row[0]!)],
-      b: AutoMovieBernsteinPolynomial64 = [V.clone(row.at(-1)!)];
+    let row: AutoMovieBernsteinPolynomial64 = c.map(AutoMovieEngineCurveMath64.clone);
+    const a: AutoMovieBernsteinPolynomial64 = [AutoMovieEngineCurveMath64.clone(row[0]!)],
+      b: AutoMovieBernsteinPolynomial64 = [AutoMovieEngineCurveMath64.clone(row.at(-1)!)];
     while (row.length > 1) {
       row = row
         .slice(0, -1)
         .map(
           (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-            V.mix(p, row[i + 1]!, t),
+            AutoMovieEngineCurveMath64.mix(p, row[i + 1]!, t),
         );
-      a.push(V.clone(row[0]!));
-      b.push(V.clone(row.at(-1)!));
+      a.push(AutoMovieEngineCurveMath64.clone(row[0]!));
+      b.push(AutoMovieEngineCurveMath64.clone(row.at(-1)!));
     }
     return [a, b.reverse()];
   }
@@ -73,10 +73,10 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
     a: number,
     b: number,
   ): AutoMovieBernsteinPolynomial64 {
-    if (!(0 <= a && a < b && b <= 1))
+    if (0 > a || a >= b || b > 1)
       throw new Error("A restriction must lie in its original chart");
     const left: AutoMovieBernsteinPolynomial64 =
-      b === 1 ? c.map(V.clone) : split(c, b)[0];
+      b === 1 ? c.map(AutoMovieEngineCurveMath64.clone) : split(c, b)[0];
     return a === 0 ? left : split(left, a / b)[1];
   }
   /**
@@ -94,7 +94,7 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
       b,
     ).map((p: AutoMovieVector3Tuple): number => p[0]);
   }
-  /** Partition one vector course into three exact consecutive restrictions. */
+  /** Partition one vector path into three exact consecutive restrictions. */
   export function thirds(
     c: readonly AutoMovieVector3Tuple[],
   ): AutoMovieBernsteinPolynomial64[] {
@@ -106,7 +106,7 @@ export namespace AutoMovieEngineBernsteinSubdivision64 {
         split(first[1], 0.5);
     return [first[0], ...rest];
   }
-  /** Partition one scalar course into three exact consecutive restrictions. */
+  /** Partition one scalar path into three exact consecutive restrictions. */
   export function thirdsS(c: readonly number[]): number[][] {
     return thirds(c.map((x: number): AutoMovieVector3Tuple => [x, 0, 0])).map(
       (p: AutoMovieBernsteinPolynomial64): number[] =>

@@ -47,16 +47,19 @@ export function physicalHullTriangles(
       second = high;
     }
   }
-  if (!(span > tolerance)) return [];
+  if (span <= tolerance) return [];
   const a: IAutoMovieVector3 = points[first]!;
   const b: IAutoMovieVector3 = points[second]!;
+  const dx: number = b.x - a.x;
+  const dy: number = b.y - a.y;
+  const dz: number = b.z - a.z;
   let third: number = -1;
   let far: number = tolerance * span;
   for (let i: number = 0; i < count; i++) {
     const p: IAutoMovieVector3 = points[i]!;
-    const x: number = (b.y - a.y) * (p.z - a.z) - (b.z - a.z) * (p.y - a.y);
-    const y: number = (b.z - a.z) * (p.x - a.x) - (b.x - a.x) * (p.z - a.z);
-    const z: number = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    const x: number = dy * (p.z - a.z) - dz * (p.y - a.y);
+    const y: number = dz * (p.x - a.x) - dx * (p.z - a.z);
+    const z: number = dx * (p.y - a.y) - dy * (p.x - a.x);
     const area: number = Math.sqrt(x * x + y * y + z * z);
     if (area > far) {
       far = area;
@@ -66,22 +69,25 @@ export function physicalHullTriangles(
   if (third < 0) return [];
   const base: ITriangle = triangle(points, first, second, third);
   let fourth: number = -1;
+  let fourthDistance: number = 0;
   let height: number = tolerance;
   for (let i: number = 0; i < count; i++) {
-    const d: number = Math.abs(distance(base, points[i]!));
+    const signed: number = distance(base, points[i]!);
+    const d: number = Math.abs(signed);
     if (d > height) {
       height = d;
       fourth = i;
+      fourthDistance = signed;
     }
   }
   if (fourth < 0) return [];
 
   // Wind the base away from the fourth point, then close the three sides.
-  const flipped: boolean = distance(base, points[fourth]!) > 0;
+  const flipped: boolean = fourthDistance > 0;
   const u: number = flipped ? second : first;
   const v: number = flipped ? first : second;
   const faces: ITriangle[] = [
-    triangle(points, u, v, third),
+    flipped ? triangle(points, u, v, third) : base,
     triangle(points, v, u, fourth),
     triangle(points, third, v, fourth),
     triangle(points, u, third, fourth),
@@ -94,14 +100,14 @@ export function physicalHullTriangles(
   join(faces[2]!, 2, faces[3]!, 1);
 
   const pending: ITriangle[] = [];
-  const file = (index: number, among: readonly ITriangle[]): void => {
+  function file(index: number, among: readonly ITriangle[]): void {
     for (const face of among)
       if (distance(face, points[index]!) > tolerance) {
         if (face.outside.length === 0) pending.push(face);
         face.outside.push(index);
         return;
       }
-  };
+  }
   for (let i: number = 0; i < count; i++)
     if (i !== first && i !== second && i !== third && i !== fourth)
       file(i, faces);
@@ -140,7 +146,7 @@ export function physicalHullTriangles(
             from: face.corners[edge]!,
             to: face.corners[(edge + 1) % 3]!,
             beyond: next,
-            side: next.neighbours.indexOf(face),
+            side: face.sides[edge]!,
           });
       }
     }
@@ -148,24 +154,34 @@ export function physicalHullTriangles(
     // One new triangle on every horizon edge, each meeting the next at the
     // horizon vertex they share.
     const fan: ITriangle[] = [];
-    const starting: Map<number, ITriangle> = new Map();
-    const ending: Map<number, ITriangle> = new Map();
-    for (const edge of horizon) {
+    for (const [at, edge] of horizon.entries()) {
       const created: ITriangle = triangle(points, edge.from, edge.to, apex);
       join(created, 0, edge.beyond, edge.side);
-      if (starting.has(edge.from) || ending.has(edge.to))
+      if (
+        horizon
+          .slice(0, at)
+          .some(
+            (earlier: IEdge): boolean =>
+              earlier.from === edge.from || earlier.to === edge.to,
+          )
+      )
         throw new Error("A hull horizon must be one closed loop");
-      starting.set(edge.from, created);
-      ending.set(edge.to, created);
       fan.push(created);
     }
     for (const created of fan) {
-      const after: ITriangle | undefined = starting.get(created.corners[1]!);
-      const before: ITriangle | undefined = ending.get(created.corners[0]!);
+      const after: ITriangle | undefined = fan.find(
+        (next: ITriangle): boolean => next.corners[0] === created.corners[1],
+      );
+      const before: ITriangle | undefined = fan.find(
+        (next: ITriangle): boolean => next.corners[1] === created.corners[0],
+      );
       if (after === undefined || before === undefined)
         throw new Error("A hull horizon must be one closed loop");
+      // The fan's triangles meet along the edges to and from the apex.
       created.neighbours[1] = after;
+      created.sides[1] = 2;
       created.neighbours[2] = before;
+      created.sides[2] = 1;
     }
     faces.push(...fan);
     for (const face of visible)
@@ -202,6 +218,11 @@ interface ITriangle {
    * The triangle across the edge leaving each corner.
    */
   neighbours: [ITriangle | null, ITriangle | null, ITriangle | null];
+
+  /*
+   * Which edge of that triangle each of those edges is.
+   */
+  sides: [number, number, number];
 
   /*
    * Points filed in front of this triangle.
@@ -261,6 +282,7 @@ function triangle(
     normal,
     offset: normal[0] * a.x + normal[1] * a.y + normal[2] * a.z,
     neighbours: [null, null, null],
+    sides: [0, 0, 0],
     outside: [],
     alive: true,
   };
@@ -283,5 +305,7 @@ function distance(face: ITriangle, p: IAutoMovieVector3): number {
  */
 function join(a: ITriangle, edge: number, b: ITriangle, other: number): void {
   a.neighbours[edge] = b;
+  a.sides[edge] = other;
   b.neighbours[other] = a;
+  b.sides[other] = edge;
 }

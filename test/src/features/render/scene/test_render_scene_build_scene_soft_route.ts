@@ -1,8 +1,12 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderSceneSoftProps, AutoMovieRenderSceneLayout } from "@automovie/render";
+import {
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderSceneSoftProps,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
+import { buildSceneSoftProps } from "../../../../../packages/render/src/scene/internal/buildSceneSoftProps";
 import { nclose } from "../../internal/predicates";
 
 /** All authored cloth coordinates are exact even after conversion to float32. */
@@ -19,6 +23,10 @@ const CLOTH_TOLERANCE: number = 0;
  * 2. The second frame uses the same mesh and retains the rigid node as the first
  *    child.
  * 3. After disposal only the rigid node remains and updates are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the in-place cloth route, preserved rigid sibling and refusal after disposal.
+ * @evidence contracts/development/testing.md#behavioral-verification Mounts a soft props projection next to a native rigid node and applies two typed cloth frames. Reads mesh identity, native positions and remaining children through update and dispose.
+ * @evidence contracts/development/testing.md#independent-expectations Each authored panel supplies its own expected position attribute. The first mesh remains the second frame's mesh, and the original rigid node stays first. Closing removes only the soft surface and prevents a subsequent update.
  */
 export function test_render_scene_build_scene_soft_route(): void {
   const root: THREE.Scene = new THREE.Scene();
@@ -26,7 +34,7 @@ export function test_render_scene_build_scene_soft_route(): void {
   root.add(rigid);
   const first: IAutoMovieRenderSoftPropFrame = cloth(0.5, "rest");
   const second: IAutoMovieRenderSoftPropFrame = cloth(0.75, "solved");
-  const soft: IAutoMovieRenderSceneSoftProps = AutoMovieRenderSceneLayout.buildSceneSoftProps(root);
+  const soft: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(root);
   try {
     soft.update([first]);
     const mesh: THREE.Object3D | undefined = root.getObjectByName("soft:cloth");
@@ -81,7 +89,8 @@ function matches(
   object: THREE.Object3D | undefined,
   frame: IAutoMovieRenderSoftPropFrame,
 ): boolean {
-  if (object === undefined || !AutoMovieRenderThreeKind.isMesh(object)) return false;
+  if (object === undefined || !AutoMovieRenderThreeKind.isMesh(object))
+    return false;
   const positions: ArrayLike<number> =
     object.geometry.getAttribute("position").array;
   return (

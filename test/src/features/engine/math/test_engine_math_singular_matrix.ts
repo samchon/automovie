@@ -9,10 +9,10 @@ import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `decomposeSingularMatrix` is a one-sided Jacobi singular value
- * decomposition: singular values in descending order, unit left and right
- * columns whose largest right entry is positive, the numerical rank, and the
- * sweeps it took, refusing malformed input or an exhausted budget.
+ * `decomposeSingularMatrix` is a one-sided Jacobi singular value decomposition:
+ * singular values in descending order, unit left and right columns whose
+ * largest right entry is positive, the numerical rank, and the sweeps it took,
+ * refusing malformed input or an exhausted budget.
  *
  * Budget: 16 entries, 30 sweeps, 1e-12 orthogonality.
  *
@@ -27,6 +27,10 @@ import { throwsError } from "../../internal/throwsError";
  * 4. The zero matrix has values (0, 0), rank 0 and no sweep.
  * 5. Ragged rows, a zero sweep budget, too few entries, and a single sweep for a
  *    matrix that needs a rotation, are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers sorted factors, sign ties, reconstruction, numerical rank and malformed or exhausted work budgets.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls decomposeSingularMatrix on diagonal, tall, repeated-row and zero matrices. Direct calls also exercise malformed rows and entry or sweep limits.
+ * @evidence contracts/development/testing.md#independent-expectations The tall fixture has Gram eigenvalues three and one with explicit orthogonal directions. Multiplying the returned factors must rebuild the inputs within 1e-12. The diagonal, dependent and zero matrices have independently known ranks.
  */
 export function test_engine_math_singular_matrix(): void {
   const budget: IAutoMovieSingularMatrixBudget = {
@@ -34,14 +38,17 @@ export function test_engine_math_singular_matrix(): void {
     maxSweeps: 30,
     orthogonalityTolerance: 1e-12,
   };
-  const near = (
+  function near(
     actual: readonly number[],
     expected: readonly number[],
-  ): boolean =>
-    actual.length === expected.length &&
-    actual.every((value: number, index: number): boolean =>
-      nclose(value, expected[index]!, 1e-12),
+  ): boolean {
+    return (
+      actual.length === expected.length &&
+      actual.every((value: number, index: number): boolean =>
+        nclose(value, expected[index]!, 1e-12),
+      )
     );
+  }
 
   const diagonal: IAutoMovieSingularDecomposition =
     AutoMovieEngineMath.decomposeSingularMatrix(
@@ -125,22 +132,32 @@ export function test_engine_math_singular_matrix(): void {
   TestValidator.predicate(
     "malformed input and an exhausted budget are refused",
     throwsError(
-      (): unknown => AutoMovieEngineMath.decomposeSingularMatrix([[1, 2], [3]], budget),
+      (): unknown =>
+        AutoMovieEngineMath.decomposeSingularMatrix([[1, 2], [3]], budget),
       "rectangular rows required",
     ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineMath.decomposeSingularMatrix(skew, { ...budget, maxSweeps: 0 }),
-        "finite work budgets required",
+          AutoMovieEngineMath.decomposeSingularMatrix(skew, {
+            ...budget,
+            maxSweeps: 0,
+          }),
+        "work budgets required",
       ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineMath.decomposeSingularMatrix(rows, { ...budget, maxEntries: 5 }),
-        "finite work budgets required",
+          AutoMovieEngineMath.decomposeSingularMatrix(rows, {
+            ...budget,
+            maxEntries: 5,
+          }),
+        "work budgets required",
       ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineMath.decomposeSingularMatrix(skew, { ...budget, maxSweeps: 1 }),
+          AutoMovieEngineMath.decomposeSingularMatrix(skew, {
+            ...budget,
+            maxSweeps: 1,
+          }),
         "sweep budget exhausted",
       ),
   );

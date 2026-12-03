@@ -11,36 +11,54 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  */
 export interface IAutoMovieMotionHumanMotionCaptureOverlays {
   /** Polylines in world metres, each in its colour. */
-  trails: {
-    /** Packed sRGB colour used to draw this diagnostic overlay. */
-    color: number;
-    /** Ordered world-space trail samples in metres. */
-    points: IAutoMovieVector3[];
-  }[];
+  trails: IAutoMovieMotionHumanMotionCaptureOverlays.ITrail[];
 
   /**
    * Marked world points, each with the radius in metres it was aimed within and
    * its colour.
    */
-  targets: {
+  targets: IAutoMovieMotionHumanMotionCaptureOverlays.ITarget[];
+
+  /** Sets of points with a drift in metres against the set's limit in metres. */
+  drift: IAutoMovieMotionHumanMotionCaptureOverlays.IDriftItem[];
+}
+
+/** Named shapes of `IAutoMovieMotionHumanMotionCaptureOverlays`. */
+export namespace IAutoMovieMotionHumanMotionCaptureOverlays {
+  /** One element of `trails` of `IAutoMovieMotionHumanMotionCaptureOverlays`. */
+  export interface ITrail {
+    /** Packed sRGB colour used to draw this diagnostic overlay. */
+    color: number;
+    /** Ordered world-space trail samples in metres. */
+    points: IAutoMovieVector3[];
+  }
+
+  /** One element of `targets` of `IAutoMovieMotionHumanMotionCaptureOverlays`. */
+  export interface ITarget {
     /** World-space sample or marker centre, metres. */
     at: IAutoMovieVector3;
     /** Marker radius in metres. */
     radius: number;
     /** Packed sRGB colour used to draw this diagnostic overlay. */
     color: number;
-  }[];
+  }
 
-  /** Sets of points with a drift in metres against the set's limit in metres. */
-  drift: {
+  /**
+   * One element of `samples` of one element of `drift` of
+   * `IAutoMovieMotionHumanMotionCaptureOverlays`.
+   */
+  export interface IDriftItemSample {
+    /** World-space sample or marker centre, metres. */
+    at: IAutoMovieVector3;
+    /** Measured support displacement from its reference point, metres. */
+    drift: number;
+  }
+
+  /** One element of `drift` of `IAutoMovieMotionHumanMotionCaptureOverlays`. */
+  export interface IDriftItem {
     /** Ordered support-drift samples; empty means no drift points to draw. */
-    samples: {
-      /** World-space sample or marker centre, metres. */
-      at: IAutoMovieVector3;
-      /** Measured support displacement from its reference point, metres. */
-      drift: number;
-    }[];
+    samples: IAutoMovieMotionHumanMotionCaptureOverlays.IDriftItemSample[];
     /** Support-drift acceptance threshold, metres. */
     limit: number;
-  }[];
+  }
 }

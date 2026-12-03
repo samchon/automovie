@@ -18,7 +18,7 @@ export namespace IAutoMovieSuggestCollisionResponse {
    * {@link detectBodyCollision}) attaches to a contact warning; it wires
    * together resolveImpact and impactRecoil.
    */
-  export type IProps = {
+  export interface IProps {
     /** The struck actor's colliding body (mass, velocity, material). */
     a: IAutoMovieImpactBodyState;
     /** The other colliding body. */
@@ -33,5 +33,5 @@ export namespace IAutoMovieSuggestCollisionResponse {
     skeleton?: IAutoMovieSkeleton;
     /** Flinch falloff down the chain. Defaults to `impactRecoil`'s default. */
     falloff?: number;
-  };
+  }
 }

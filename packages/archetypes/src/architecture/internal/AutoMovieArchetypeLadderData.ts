@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/index";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 export namespace AutoMovieArchetypeLadderData {
   /*
@@ -11,7 +11,8 @@ export namespace AutoMovieArchetypeLadderData {
    * The pitch of a ladder whose foot stands a quarter of its length from the
    * wall, degrees: the arccosine of one quarter.
    */
-  export const QUARTER: number = Math.acos(0.25) / AutoMovieArchetypeUnits.DEGREE;
+  export const QUARTER: number =
+    Math.acos(0.25) / AutoMovieArchetypeUnits.DEGREE;
 
   /*
    * A rung's diameter, which the regulation does not give.

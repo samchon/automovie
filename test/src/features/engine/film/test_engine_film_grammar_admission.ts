@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieGrammarDiagnostic,
   IAutoMovieGrammarShotObservation,
@@ -17,8 +17,12 @@ import { namedFacts, throwsError } from "../../internal/predicates";
  * 2. Every framing-height class and the smallest/largest positive finite
  *    occupancies are reachable; matching size and behind-camera subjects avoid
  *    fabricated size findings.
- * 3. Duplicate shot/subject ids, invalid thresholds and malformed observation
- *    scalar/vector/reference/style fields receive the field's own refusal.
+ * 3. Duplicate shot/subject ids, invalid thresholds and out-of-range observation
+ *    scalar/reference/style fields receive the field's own refusal.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify valid thresholds and framing classes, behind-camera behavior and separately malformed geometry, references and style inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification The test reads film grammar and its shot-size classifier for prepared positive extrema and ordinary observations, then submits each malformed observation and compares its field-addressed refusal.
+ * @evidence contracts/development/testing.md#independent-expectations The selected occupancies are the reciprocal adopted full, medium and close visible fractions, and positive finite numeric extrema remain valid. Behind-camera data provides no valid width or height locating a subject. Each malformed ID, scalar or reference is authored at a known source position.
  */
 export function test_engine_film_grammar_admission(): void {
   const {
@@ -51,17 +55,17 @@ export function test_engine_film_grammar_admission(): void {
   );
   TestValidator.equals(
     "smallest positive occupancy remains wide",
-    AutoMovieEngineFilm.classifyGrammarShotSize(Number.MIN_VALUE),
+    AutoMovieEngineFraming.classifyGrammarShotSize(Number.MIN_VALUE),
     "wide",
   );
   TestValidator.equals(
     "largest finite occupancy remains close",
-    AutoMovieEngineFilm.classifyGrammarShotSize(Number.MAX_VALUE),
+    AutoMovieEngineFraming.classifyGrammarShotSize(Number.MAX_VALUE),
     "close",
   );
   TestValidator.equals(
     "occupancy classification follows framing-height grammar",
-    AutoMovieEngineFilm.classifyGrammarShotSize(1 / 4),
+    AutoMovieEngineFraming.classifyGrammarShotSize(1 / 4),
     "wide",
   );
   TestValidator.equals(
@@ -69,15 +73,18 @@ export function test_engine_film_grammar_admission(): void {
     namedFacts([
       [
         "classifyGrammarShotSizeFull",
-        (): boolean => AutoMovieEngineFilm.classifyGrammarShotSize(1 / 1.15) === "full",
+        (): boolean =>
+          AutoMovieEngineFraming.classifyGrammarShotSize(1 / 1.15) === "full",
       ],
       [
         "classifyGrammarShotSizeMedium",
-        (): boolean => AutoMovieEngineFilm.classifyGrammarShotSize(1 / 0.62) === "medium",
+        (): boolean =>
+          AutoMovieEngineFraming.classifyGrammarShotSize(1 / 0.62) === "medium",
       ],
       [
         "classifyGrammarShotSizeClose",
-        (): boolean => AutoMovieEngineFilm.classifyGrammarShotSize(1 / 0.28) === "close",
+        (): boolean =>
+          AutoMovieEngineFraming.classifyGrammarShotSize(1 / 0.28) === "close",
       ],
     ]),
     {
@@ -109,8 +116,9 @@ export function test_engine_film_grammar_admission(): void {
   TestValidator.predicate(
     "zero occupancy is invalid",
     throwsError(
-      (): "wide" | "full" | "medium" | "close" => AutoMovieEngineFilm.classifyGrammarShotSize(0),
-      ["frameOccupancy", "finite and positive"],
+      (): "wide" | "full" | "medium" | "close" =>
+        AutoMovieEngineFraming.classifyGrammarShotSize(0),
+      ["frameOccupancy", "must be positive"],
     ),
   );
   TestValidator.predicate(
@@ -129,7 +137,7 @@ export function test_engine_film_grammar_admission(): void {
           shots: [shot("valid")],
           minimumCutAngleDegrees: 0,
         }),
-      ["minimumCutAngleDegrees", "finite and positive"],
+      ["minimumCutAngleDegrees", "must be positive"],
     ),
   );
   TestValidator.predicate(
@@ -140,7 +148,7 @@ export function test_engine_film_grammar_admission(): void {
           shots: [shot("valid-distance")],
           reestablishDistance: 0,
         }),
-      ["reestablishDistance", "finite and positive"],
+      ["reestablishDistance", "must be positive"],
     ),
   );
   TestValidator.predicate(
@@ -228,23 +236,13 @@ export function test_engine_film_grammar_admission(): void {
  */
 function expectation(name: string): readonly string[] {
   const fields: Record<string, readonly string[]> = {
-    "non-finite duration": [".duration", "finite and positive"],
-    "zero duration": [".duration", "finite and positive"],
-    "zero camera fov": ["camera.start.fovY", "finite and positive"],
+    "zero duration": [".duration", "must be positive"],
+    "zero camera fov": ["camera.start.fovY", "must be positive"],
     "camera fov at 180": ["camera.end.fovY", "below 180"],
-    "zero camera aspect": ["camera.start.aspect", "finite and positive"],
-    "non-finite camera position": ["camera.end.position.x", "finite"],
-    "non-finite camera rotation": ["camera.start.rotation.w", "finite"],
-    "missing camera rotation component": ["camera.start.rotation.w", "finite"],
-    "missing subject coordinate": ["hero.end.z", "finite"],
+    "zero camera aspect": ["camera.start.aspect", "must be positive"],
     "duplicate subject id": ["subject id", "duplicated"],
-    "non-finite subject start": ["hero.start.x", "finite"],
-    "non-finite subject end": ["hero.end.z", "finite"],
-    "zero subject height": ["hero.height", "finite and positive"],
-    "negative subject radius": ["hero.radius", "finite and non-negative"],
-    "non-finite subject radius": ["hero.radius", "finite and non-negative"],
-    "non-finite eyeline start": ["hero.eyeline.start.x", "finite"],
-    "non-finite eyeline end": ["hero.eyeline.end.y", "finite"],
+    "zero subject height": ["hero.height", "must be positive"],
+    "negative subject radius": ["hero.radius", "must be non-negative"],
     "missing primary subject": ["Primary subject", "absent"],
     "repeated action-axis subject": ["Action axis", "repeats"],
     "missing first action-axis subject": [

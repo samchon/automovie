@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionPolyline } from "@automovie/interface";
 import * as THREE from "three";
 
-import { constructOwnedResources } from "./constructOwnedResources";
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import { createResourceRetirement } from "./createResourceRetirement";
 
 /*
@@ -14,8 +14,8 @@ import { createResourceRetirement } from "./createResourceRetirement";
  */
 export function buildConstruction(
   lines: readonly IAutoMovieConstructionPolyline[],
-  options: { color: number; maxPoints: number },
-): { object: THREE.Group; dispose: () => Promise<void> } {
+  options: IBuildConstructionOptions,
+): IBuildConstructionResult {
   if (options.color < 0 || options.color > 0xffffff || options.maxPoints < 1)
     throw new Error(
       "Construction needs an explicit colour and positive point budget",
@@ -43,7 +43,7 @@ export function buildConstruction(
         throw new Error("Construction points need three metre coordinates");
     }
   }
-  return constructOwnedResources(
+  return AutoMovieRenderSceneResource.constructOwnedResources(
     (
       own: <Resource extends { dispose(): void }>(
         resource: Resource,
@@ -56,7 +56,7 @@ export function buildConstruction(
       const material: THREE.LineBasicMaterial = own(
         new THREE.LineBasicMaterial({ color: options.color }),
       );
-      const resources: { dispose(): void }[] = [material];
+      const resources: IBuildConstructionResource[] = [material];
       for (const line of lines) {
         const geometry: THREE.BufferGeometry = own(new THREE.BufferGeometry());
         resources.push(geometry);
@@ -82,4 +82,18 @@ export function buildConstruction(
       };
     },
   );
+}
+
+interface IBuildConstructionOptions {
+  color: number;
+  maxPoints: number;
+}
+
+interface IBuildConstructionResult {
+  object: THREE.Group;
+  dispose: () => Promise<void>;
+}
+
+interface IBuildConstructionResource {
+  dispose(): void;
 }

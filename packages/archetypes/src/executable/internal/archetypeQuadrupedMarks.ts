@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieMark,
@@ -9,8 +12,9 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedRestFloor } from "../../animals/quadruped/QuadrupedRestFloor";
-import type { AutoMovieArchetype } from "../../core/index";
+import { QuadrupedBarrel } from "../../animals/quadruped/QuadrupedBarrel";
+import { prepareQuadrupedRestFloor } from "../../animals/quadruped/QuadrupedRestFloor";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /*
  * Prepare quadruped bone, attachment, sole and floor observations.
@@ -34,7 +38,7 @@ export function archetypeQuadrupedMarks(
   )
     return (): readonly IAutoMovieMark[] => [];
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.of(reference);
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(reference)(reference);
 
   return (
     animal: AutoMovieArchetype,
@@ -58,7 +62,7 @@ export function archetypeQuadrupedMarks(
           bone: (typeof rig.bones)[number],
         ): [AutoMovieArchetypeQuadrupedBody.Bone, Bar] => [
           bone.bone,
-          bar(parts.get(bone.bone)),
+          barrel(animal, bone.bone) ?? bar(parts.get(bone.bone)),
         ],
       ),
     );
@@ -95,7 +99,10 @@ export function archetypeQuadrupedMarks(
       const current: Bar = bars.get(node.bone)!;
       const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         parent.frame.translation,
-        AutoMovieEngineQuaternion.rotateVector(parent.frame.rotation, node.rest.translation),
+        AutoMovieEngineQuaternion.rotateVector(
+          parent.frame.rotation,
+          node.rest.translation,
+        ),
       );
       const gap: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(expected, current.from),
@@ -126,7 +133,7 @@ export function archetypeQuadrupedMarks(
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
     // The rulers report exact heights at each part's horizontal centre.
     for (const part of animal.parts) {
-      const height: number = QuadrupedRestFloor(part, cells);
+      const height: number = prepareQuadrupedRestFloor(part, cells)(part.transform);
       const centre: IAutoMovieVector3 = part.transform!.translation;
       marks.push(
         mark(
@@ -145,7 +152,7 @@ export function archetypeQuadrupedMarks(
       const terminal: AutoMovieArchetypeQuadrupedBody.Bone =
         AutoMovieArchetypeQuadrupedBody.BONES[limb][3]!;
       const part: IAutoMovieModelPart = parts.get(terminal)!;
-      const height: number = QuadrupedRestFloor(part, cells);
+      const height: number = prepareQuadrupedRestFloor(part, cells)(part.transform);
       marks.push(
         mark(
           `sole/${limb}`,
@@ -160,7 +167,9 @@ export function archetypeQuadrupedMarks(
       const actual: Bar | undefined = bars.get(bone);
       if (actual === undefined)
         throw new RangeError(`No actual bar for inspection goal ${bone}`);
-      const gap: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(actual.to, target));
+      const gap: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(actual.to, target),
+      );
       marks.push(
         mark(
           `effector-goal/${bone}`,
@@ -224,13 +233,30 @@ interface Bar {
 }
 
 /*
+ * The barrel its producer published of a part, at the part's current frame;
+ * undefined for a part the record publishes no barrel of.
+ */
+function barrel(animal: AutoMovieArchetype, id: string): Bar | undefined {
+  const posed: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
+    animal,
+    id,
+  );
+  return posed === undefined
+    ? undefined
+    : {
+        from: posed.from,
+        to: posed.to,
+        frame: { ...posed.frame, translation: posed.from },
+      };
+}
+
+/*
  * Decode the part directly so a disconnected posed chain remains observable.
  */
 function bar(part: IAutoMovieModelPart | undefined): Bar {
   if (
     part === undefined ||
     part.transform === null ||
-    part.transform === undefined ||
     part.geometry.type !== "primitive" ||
     (part.geometry.shape.type !== "cylinder" &&
       part.geometry.shape.type !== "capsule")
@@ -239,12 +265,18 @@ function bar(part: IAutoMovieModelPart | undefined): Bar {
       "Quadruped inspection requires each actual transformed bar",
     );
   const frame: IAutoMovieTransform = part.transform;
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-    x: 0,
-    y: part.geometry.shape.height / 2,
-    z: 0,
-  });
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(frame.translation, half);
+  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    frame.rotation,
+    {
+      x: 0,
+      y: part.geometry.shape.height / 2,
+      z: 0,
+    },
+  );
+  const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    frame.translation,
+    half,
+  );
   return {
     from,
     to: AutoMovieEngineVector3.add(frame.translation, half),
@@ -287,5 +319,8 @@ function sole(part: IAutoMovieModelPart): IAutoMovieVector3 {
   const length: number = AutoMovieEngineVector3.length(projected);
   return length === 0
     ? { ...end }
-    : AutoMovieEngineVector3.add(end, AutoMovieEngineVector3.scale(projected, shape.radius / length));
+    : AutoMovieEngineVector3.add(
+        end,
+        AutoMovieEngineVector3.scale(projected, shape.radius / length),
+      );
 }

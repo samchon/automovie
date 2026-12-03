@@ -10,9 +10,10 @@ import { escapeWebVttText } from "./escapeWebVttText";
  * `AutoMovieRenderCaption.serializeWebVttIdentifier` instead, because WebVTT gives them no
  * escape.
  */
-export const serializeWebVttSingleLineTextImplementation: (
+export function serializeWebVttSingleLineTextImplementation(
   value: string,
-) => string = (value: string): string =>
-  escapeWebVttText(value.replace(SINGLE_LINE_CONTROLS, " "));
+): string {
+  return escapeWebVttText(value.replace(SINGLE_LINE_CONTROLS, " "));
+}
 
 const SINGLE_LINE_CONTROLS: RegExp = /[\u0000-\u001f\u007f]/gu;

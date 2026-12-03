@@ -1,5 +1,11 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineSequence, AutoMovieEngineAir } from "@automovie/engine";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
+  IAutoMovieBallisticSolution,
+  IAutoMovieClip,
   IAutoMovieProjectile,
   IAutoMovieTrack,
   IAutoMovieVector3,
@@ -36,6 +42,10 @@ const LANDING: number = 2e-3;
  * 3. A solved launch from (0, 1.6, 0) at 16 m/s onto (12, 1.2, 4), baked at 60
  *    fps, ends on the target.
  * 4. A zero duration or a zero frame rate is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the inclusive per-frame position and nose-aligned orientation contract, with launch-target and invalid-duration cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Bakes a trajectory clip, samples its named node tracks and checks a separately solved launch at its terminal key.
+ * @evidence contracts/development/testing.md#independent-expectations At 30 fps over 1 s there are 31 keys. The analytic position at frame ticks and apex time 8/9.81 s fix translation and the level-to-downward orientation change.
  */
 export function test_engine_physics_projectile_trajectory(): void {
   const p: IAutoMovieProjectile = {
@@ -43,7 +53,14 @@ export function test_engine_physics_projectile_trajectory(): void {
     velocity: { x: 5, y: 8, z: 2 },
     gravity: { x: 0, y: -9.81, z: 0 },
   };
-  const clip = AutoMovieEngineAir.projectileTrajectory("arrow", p, 1, 30);
+  const clip: IAutoMovieClip = AutoMovieEngineAir.projectileTrajectory(
+    "arrow",
+    p,
+    1,
+    30,
+  );
+  const { sample }: AutoMovieEngineSequence.ISampleClip =
+    AutoMovieEngineSequence.prepareSampleClip(clip);
   TestValidator.equals(
     "the tracks",
     [
@@ -51,39 +68,43 @@ export function test_engine_physics_projectile_trajectory(): void {
         t.channel.kind === "node" ? t.channel.path : "",
       ),
       clip.tracks[0]!.times.length,
+      clip.tracks[1]!.times.length,
     ],
-    [["translation", "rotation"], 31],
+    [["translation", "rotation"], 31, 31],
   );
-  let keyed: boolean = nclose(clip.tracks[0]!.times[30]!, 1);
-  for (const t of [0, 0.3, 20 / 30, 1]) {
-    const sampled: number[] = AutoMovieEngineSequence.sampleClip(clip, t).get(
-      "node:arrow:translation",
-    )!.value;
-    keyed &&= vclose(
-      { x: sampled[0]!, y: sampled[1]!, z: sampled[2]! },
-      { x: 5 * t, y: 1 + 8 * t - (9.81 * t * t) / 2, z: 2 * t },
-      KEY,
-    );
-  }
-  TestValidator.predicate("the keys", keyed);
-  const nose = (t: number): IAutoMovieVector3 => {
-    const v: number[] = AutoMovieEngineSequence.sampleClip(clip, t).get("node:arrow:rotation")!.value;
+  TestValidator.predicate(
+    "the keys",
+    nclose(clip.tracks[0]!.times[30]!, 1) &&
+      nclose(clip.tracks[1]!.times[30]!, 1) &&
+      [0, 0.3, 20 / 30, 1].every((t: number): boolean => {
+        const [x, y, z]: number[] = sample(t)[0]!.value;
+        return vclose(
+          { x: x!, y: y!, z: z! },
+          { x: 5 * t, y: 1 + 8 * t - (9.81 * t * t) / 2, z: 2 * t },
+          KEY,
+        );
+      }),
+  );
+  function noseY(t: number): number {
+    const [x, y, z, w]: number[] = sample(t)[1]!.value;
     return AutoMovieEngineQuaternion.rotateVector(
-      { x: v[0]!, y: v[1]!, z: v[2]!, w: v[3]! },
+      { x: x!, y: y!, z: z!, w: w! },
       { x: 0, y: 0, z: 1 },
-    );
-  };
+    ).y;
+  }
   TestValidator.predicate(
     "the nose",
-    nclose(nose(8 / 9.81).y, 0, LEVEL) && nose(1).y < 0,
+    nclose(noseY(8 / 9.81), 0, LEVEL) && noseY(1) < 0,
   );
   const origin: IAutoMovieVector3 = { x: 0, y: 1.6, z: 0 };
   const target: IAutoMovieVector3 = { x: 12, y: 1.2, z: 4 };
-  const launch = AutoMovieEngineAir.solveBallisticLaunch(origin, target, 16)!;
+  const solve: (target: IAutoMovieVector3) => IAutoMovieBallisticSolution | null =
+    AutoMovieEngineAir.prepareSolveBallisticLaunch(origin, 16, p.gravity);
+  const launch: IAutoMovieBallisticSolution = solve(target)!;
   const last: number[] = AutoMovieEngineAir.projectileTrajectory(
     "bolt",
     { origin, velocity: launch.velocity, gravity: p.gravity },
-    launch.hitTime,
+    launch.time,
     60,
   ).tracks[0]!.values;
   TestValidator.predicate(
@@ -101,8 +122,12 @@ export function test_engine_physics_projectile_trajectory(): void {
   TestValidator.equals(
     "refusals",
     [
-      throwsError(() => AutoMovieEngineAir.projectileTrajectory("arrow", p, 0, 30)),
-      throwsError(() => AutoMovieEngineAir.projectileTrajectory("arrow", p, 1, 0)),
+      throwsError(() =>
+        AutoMovieEngineAir.projectileTrajectory("arrow", p, 0, 30),
+      ),
+      throwsError(() =>
+        AutoMovieEngineAir.projectileTrajectory("arrow", p, 1, 0),
+      ),
     ],
     [true, true],
   );

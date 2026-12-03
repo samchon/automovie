@@ -9,150 +9,128 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
-import type { IAutoMovieEnginePhysicalBinding as Bound } from "./IAutoMovieEnginePhysicalBinding";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { physicalSupportPoint } from "./internal/physicalSupportPoint";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
-import { preparePhysicalDisturbanceSpan } from "./internal/preparePhysicalDisturbanceSpan";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import type {
+  IAutoMovieEnginePhysicalBinding,
+} from "./IAutoMovieEnginePhysicalBinding";
+import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /** The span's play and the leg fit's budget. */
 export namespace AutoMovieEnginePhysicalSpanPose {
   /**
-   * A body's pose from its disturbance response at a time
+   * Prepare a body for its pose from its disturbance response at a time
    * (`preparePhysicalDisturbanceSpan`): every segment off the legs at its
-   * authored pose carried by the response's centre of mass less the authored one,
-   * horizontally, and each leg reaching its foot's place on the response from the
-   * carried pelvis by the leg's analytical inverse kinematics
-   * (`AutoMovieEnginePhysicalSwingReference.pose`), the foot at its authored attitude.
+   * authored pose carried by the response's centre of mass less the authored
+   * one, horizontally, and each leg reaching its foot's place on the response
+   * from the carried pelvis by the leg's analytical inverse kinematics
+   * (`AutoMovieEnginePhysicalSwingReference.pose`), the foot at its authored
+   * attitude.
    *
-   * @param input The body, its authored goals and the response's sample.
-   * @returns Every segment's goal.
+   * @param body The body whose disturbance response is sampled.
+   * @returns A reader of every segment's goal from the sampled authored goals
+   *   keyed by bone and the current disturbance response sample.
    */
-  export function pose(input: IInput): Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-    const { body, goals, sample } = input;
-    const authored = AutoMovieEnginePhysics.physicalAuthoredCenter(body.profile, goals);
-    const shift: IAutoMovieVector3 = {
-      x: sample.center.x - authored.center.x,
-      y: 0,
-      z: sample.center.z - authored.center.z,
-    };
-    const rate: IAutoMovieVector3 = {
-      x: sample.centerVelocity.x - authored.velocity.x,
-      y: 0,
-      z: sample.centerVelocity.z - authored.velocity.z,
-    };
-    const carried = (
-      goal: IAutoMovieSamplePhysicalTarget.IResult,
-    ): IAutoMovieSamplePhysicalTarget.IResult => ({
-      pose: {
-        position: AutoMovieEngineVector3.add(goal.pose.position, shift),
-        rotation: goal.pose.rotation,
-      },
-      velocity: AutoMovieEngineVector3.add(goal.velocity, rate),
-      angularVelocity: goal.angularVelocity,
-    });
-    const out: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-      Object.fromEntries(
-        Object.entries(goals).map(
-          ([bone, goal]: [string, IAutoMovieSamplePhysicalTarget.IResult]) => [
-            bone,
-            carried(goal),
-          ],
-        ),
-      );
-
-    // Every segment below the root composed from its parent's pose by its
-    // authored joint rotation, so each joint's anchors meet as the profile
-    // places them, whatever the authored poses leave between them.
-    const children: Set<string> = new Set(
-      body.profile.joints.map(
-        (joint: IAutoMoviePhysicalJoint): string => joint.child,
-      ),
-    );
-    const posed: Set<string> = new Set(
-      Object.keys(out).filter((bone: string): boolean => !children.has(bone)),
-    );
-    const authoredPoses: Record<string, IAutoMovieRigidTransform> =
-      Object.fromEntries(
-        Object.entries(goals).map(
-          ([bone, goal]: [string, IAutoMovieSamplePhysicalTarget.IResult]) => [
-            bone,
-            goal.pose,
-          ],
-        ),
-      );
-    for (
-      let pass: number = 0;
-      pass < body.profile.joints.length && posed.size < Object.keys(out).length;
-      ++pass
-    )
-      for (const joint of body.profile.joints) {
-        if (posed.has(joint.child) || !posed.has(joint.parent)) continue;
-        if (!authoredPoses[joint.parent] || !authoredPoses[joint.child]) continue;
-        const pose: IAutoMovieRigidTransform = AutoMovieEnginePhysicalSwingReference.compute({
-          joints: [joint],
-          base: out[joint.parent]!.pose,
-          actual: authoredPoses,
-          fit: authoredPoses,
-          share: 0,
-        })[joint.child]!;
-        out[joint.child] = { ...out[joint.child]!, pose };
-        posed.add(joint.child);
-      }
-    const limbs = (body.supportTracking?.pattern ?? body.balance?.pattern)?.limbs;
-    for (const limb of limbs ?? []) {
-      const place: IAutoMovieVector3 | undefined = sample.feet[limb.bone];
-      const joint: IAutoMoviePhysicalJoint | undefined = body.profile.joints.find(
-        (candidate: IAutoMoviePhysicalJoint): boolean =>
-          candidate.child === limb.chain[0],
-      );
-      if (!place || !joint || !out[joint.parent]) continue;
-      const endpoint: IAutoMovieVector3 = physicalSupportPoint(
-        goals[limb.bone]!.pose,
-        limb.localPoint,
-      );
-      const poses = (
-        source: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
-      ): Record<string, IAutoMovieRigidTransform> =>
-        Object.fromEntries(
-          Object.entries(source).map(
-            ([bone, goal]: [string, IAutoMovieSamplePhysicalTarget.IResult]) => [
-              bone,
-              goal.pose,
-            ],
-          ),
-        );
-      const fitted: { targets: Record<string, IAutoMovieRigidTransform> } =
-        AutoMovieEnginePhysicalSwingReference.pose({
-          profile: body.profile,
-          chain: limb.chain,
-          base: out[joint.parent]!.pose,
-          seed: poses(out),
-          authored: poses(goals),
-          goal: { x: place.x, y: endpoint.y, z: place.z },
-          ...(limb.localPoint ? { localPoint: limb.localPoint } : {}),
-          rotation: goals[limb.bone]!.pose.rotation,
-          iterations: AutoMovieEnginePhysicalSpanPose.ITERATIONS,
-          tolerance: AutoMovieEnginePhysicalSpanPose.TOLERANCE,
-        });
-      for (const [bone, pose] of Object.entries(fitted.targets))
+  export function preparePose(
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): (
+    goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+    sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample,
+  ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
+    const center: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalAuthoredCenter
+    > = AutoMovieEnginePhysics.preparePhysicalAuthoredCenter(body.profile);
+    const joints: readonly IOrderedJoint[] = orderJoints(body.profile.joints);
+    const limbs = prepareLimbs(body).map((limb) => ({
+      ...limb,
+      fit: AutoMovieEnginePhysicalSwingReference.preparePose({
+        profile: body.profile,
+        chain: limb.limb.chain,
+        ...(limb.limb.localPoint ? { localPoint: limb.limb.localPoint } : {}),
+        iterations: ITERATIONS,
+        tolerance: TOLERANCE,
+      }),
+    }));
+    return (
+      goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+      sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample,
+    ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> => {
+      const authored = center(goals);
+      const shift: IAutoMovieVector3 = {
+        x: sample.center.x - authored.center.x,
+        y: 0,
+        z: sample.center.z - authored.center.z,
+      };
+      const rate: IAutoMovieVector3 = {
+        x: sample.centerVelocity.x - authored.velocity.x,
+        y: 0,
+        z: sample.centerVelocity.z - authored.velocity.z,
+      };
+      const out: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+        Object.create(null);
+      for (const [bone, goal] of Object.entries(goals))
         out[bone] = {
-          pose,
-          velocity: goals[bone]?.velocity ?? { x: 0, y: 0, z: 0 },
-          angularVelocity: goals[bone]?.angularVelocity ?? { x: 0, y: 0, z: 0 },
+          pose: {
+            position: AutoMovieEngineVector3.add(goal.pose.position, shift),
+            rotation: goal.pose.rotation,
+          },
+          velocity: AutoMovieEngineVector3.add(goal.velocity, rate),
+          angularVelocity: goal.angularVelocity,
         };
-    }
-    return out;
-  }
 
-  /** Inputs for one disturbance pose. */
-  export interface IInput {
-    /** The body whose disturbance response is sampled. */
-    body: IAutoMoviePhysicalSimulationInput.IBody;
-    /** Sampled authored goals keyed by bone. */
-    goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>;
-    /** The current disturbance response sample. */
-    sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample;
+      // Every segment below the root composed from its parent's pose by its
+      // authored joint rotation, so each joint's anchors meet as the profile
+      // places them, whatever the authored poses leave between them.
+      const authoredPoses: Record<string, IAutoMovieRigidTransform> =
+        posesOf(goals);
+      const composed: boolean[] = [];
+      for (const [at, { joint, parent, compose }] of joints.entries()) {
+        const carrying: boolean =
+          parent < 0 ? goals[joint.parent] !== undefined : composed[parent]!;
+        composed[at] =
+          carrying &&
+          authoredPoses[joint.parent] !== undefined &&
+          authoredPoses[joint.child] !== undefined;
+        if (!composed[at]) continue;
+        const pose: IAutoMovieRigidTransform =
+          compose({
+            base: out[joint.parent]!.pose,
+            actual: authoredPoses,
+            fit: authoredPoses,
+            share: 0,
+          })[0]!;
+        out[joint.child] = { ...out[joint.child]!, pose };
+      }
+      for (const { limb, joint, endpoint, fit } of limbs) {
+        const place: IAutoMovieVector3 | undefined = Object.hasOwn(sample.feet, limb.bone)
+          ? sample.feet[limb.bone]
+          : undefined;
+        if (!place || !joint || !out[joint.parent]) continue;
+        const fitted: IPoseFitted = fit({
+          base: out[joint.parent]!.pose,
+          seed: posesOf(out),
+          authored: authoredPoses,
+          goal: {
+            x: place.x,
+            y: endpoint(goals[limb.bone]!.pose).y,
+            z: place.z,
+          },
+          rotation: goals[limb.bone]!.pose.rotation,
+        });
+        for (const [bone, pose] of Object.entries(fitted.targets))
+          out[bone] = {
+            pose,
+            velocity: goals[bone]?.velocity ?? { x: 0, y: 0, z: 0 },
+            angularVelocity: goals[bone]?.angularVelocity ?? {
+              x: 0,
+              y: 0,
+              z: 0,
+            },
+          };
+      }
+      return out;
+    };
   }
 
   /** The selection that makes every segment kinematic while a span plays. */
@@ -165,85 +143,153 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   export const TOLERANCE: number = 1e-4;
 
   /**
-   * The body's disturbance response at a time while it plays: after its first
-   * push and before it settles. The response is prepared once from the recorded
-   * inputs and held on the binding; a restore, which keeps only the inputs,
-   * prepares it once again.
+   * Prepare a body for its disturbance response at a time while it plays: after
+   * its first push and before it settles. The response is prepared once from
+   * the recorded inputs and held on the binding, the simulation's state; a
+   * restore, which keeps only the inputs, prepares it once again.
    *
    * @param bound The binding holding the prepared responses.
    * @param body The body.
-   * @param state Its recovery state, if any.
-   * @param seconds The substep's time, local seconds.
-   * @returns The response's sample while it plays, from the first substep its
-   *   body may be handed to authored poses (`admissible`), else undefined.
+   * @returns A reader of the body's recovery state, if any, and the substep's
+   *   time, local seconds: the response's sample while it plays, from the first
+   *   substep its body may be handed to authored poses (`prepareAdmissible`),
+   *   else undefined.
    */
-  export function play(
-    bound: Pick<Bound, "spans" | "segments">,
+  export function preparePlay(
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "spans" | "segments">,
     body: IBody,
+  ): (
     state: IAutoMoviePhysicalRecoveryState | undefined,
-    seconds: number,
+    t: number,
+  ) =>
+    | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
+    | undefined {
+    const at: number = bound.ids.indexOf(body.id);
+    const handable: () => boolean = prepareHandable(bound, body, at);
+    return (
+      state: IAutoMoviePhysicalRecoveryState | undefined,
+      t: number,
+    ):
+      | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
+      | undefined => {
+      const recorded: IAutoMoviePhysicalRecoveryState["span"] = state?.span;
+      if (!recorded || t <= recorded.time) return undefined;
+      let held = bound.spans[at];
+      if (held?.input !== recorded) {
+        held = prepareEntry(recorded);
+        bound.spans[at] = held;
+      }
+      if (held.handed || t >= held.span.end) return undefined;
+      if (!held.started) {
+        if (!handable()) return undefined;
+        held.started = true;
+      }
+      if (held.played?.time !== t)
+        held.played = { time: t, sample: held.span.sample(t) };
+      return held.played.sample;
+    };
+  }
+
+  /** Read the disturbance sample played by the pose tracker this substep. */
+  export function readPlayed(
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "spans">,
+    at: number,
+    t: number,
   ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample | undefined {
-    const recorded: IAutoMoviePhysicalRecoveryState["span"] = state?.span;
-    if (!recorded || !(seconds > recorded.seconds)) return undefined;
-    let held = bound.spans.get(body.id);
-    if (held?.input !== recorded) {
-      held = {
-        input: recorded,
-        span: preparePhysicalDisturbanceSpan(recorded),
-      };
-      bound.spans.set(body.id, held);
-    }
-    if (!(seconds < held.span.until)) return undefined;
-    if (!held.started) {
-      if (!handable(bound, body)) return undefined;
-      held.started = true;
-    }
-    return held.span.sample(seconds);
+    const played = bound.spans[at]?.played;
+    return played?.time === t ? played.sample : undefined;
+  }
+
+  /** Rebuild a recorded disturbance and restore its playback lifecycle. */
+  export function prepareEntry(
+    recorded: NonNullable<IAutoMoviePhysicalRecoveryState["span"]>,
+    started: boolean = false,
+    handed: boolean = false,
+  ): IAutoMovieEnginePhysicalBinding.ISpansEntry {
+    const { time, pushes, reactionDelay, ...setup } = recorded;
+    return {
+      input: recorded,
+      started,
+      handed,
+      span: AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan({
+        ...setup,
+        seconds: time,
+        ...(pushes === undefined
+          ? {}
+          : {
+              pushes: pushes.map(({ time: seconds, velocity }) => ({
+                seconds,
+                velocity,
+              })),
+            }),
+        ...(reactionDelay === undefined
+          ? {}
+          : { reactionSeconds: reactionDelay }),
+      }),
+    };
   }
 
   /**
-   * Whether a body's actual poses may be handed to authored ones: every joint's
-   * two anchors within the handoff's linear error of each other, the envelope
-   * an ownership return starts inside (`assertPhysicalReturnPath`). A joint
-   * with a missing pose is not judged.
+   * Prepare a body's joints for whether its actual poses may be handed to
+   * authored ones: every joint's two anchors within the handoff's linear error
+   * of each other, the envelope an ownership return starts inside
+   * (`prepareAssertPhysicalReturnPath`). A joint with a missing pose is not
+   * judged.
    *
-   * @param input The joints, the poses by bone, world, and the linear error,
-   *   metres.
-   * @returns Whether every judged joint is inside the envelope.
+   * @param joints The body's joints, each judged by its two anchors.
+   * @param bones The bones, in the order their poses are read in.
+   * @param limit The handoff's linear error, metres.
+   * @returns A reader of whether every judged joint is inside the envelope, from
+   *   the actual pose of each bone, world.
    */
-  export function admissible(input: {
-    joints: readonly IAutoMoviePhysicalJoint[];
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>;
-    limit: number;
-  }): boolean {
-    return input.joints.every((joint: IAutoMoviePhysicalJoint): boolean => {
-      const parent: IAutoMovieRigidTransform | undefined =
-        input.poses[joint.parent];
-      const child: IAutoMovieRigidTransform | undefined =
-        input.poses[joint.child];
-      if (!parent || !child) return true;
-      return (
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            physicalSupportPoint(parent, joint.parentFrame.position),
-            physicalSupportPoint(child, joint.childFrame.position),
-          ),
-        ) <= input.limit
-      );
-    });
+  export function prepareAdmissible(
+    joints: readonly IAutoMoviePhysicalJoint[],
+    bones: readonly string[],
+    limit: number,
+  ): (poses: readonly (IAutoMovieRigidTransform | undefined)[]) => boolean {
+    const anchors: readonly IJointAnchors[] = joints.map(
+      (joint: IAutoMoviePhysicalJoint): IJointAnchors => ({
+        parent: bones.indexOf(joint.parent),
+        child: bones.indexOf(joint.child),
+        parentAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.parentFrame.position,
+        ),
+        childAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.childFrame.position,
+        ),
+      }),
+    );
+    return (
+      poses: readonly (IAutoMovieRigidTransform | undefined)[],
+    ): boolean =>
+      anchors.every((joint: IJointAnchors): boolean => {
+        const parent: IAutoMovieRigidTransform | undefined =
+          poses[joint.parent];
+        const child: IAutoMovieRigidTransform | undefined = poses[joint.child];
+        if (!parent || !child) return true;
+        return (
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.subtract(
+              joint.parentAnchor(parent),
+              joint.childAnchor(child),
+            ),
+          ) <= limit
+        );
+      });
   }
 
-  /** What `play` reads of a body: its id, joints and handoff limits. */
-  export type IBody = Pick<
+  /** What `preparePlay` reads of a body: its id, joints and handoff limits. */
+  export interface IBody extends Pick<
     IAutoMoviePhysicalSimulationInput.IBody,
     "id" | "handoffLimits"
-  > & {
+  > {
+    /** The body's profile joints. */
     profile: Pick<IAutoMoviePhysicalSimulationInput.IBody["profile"], "joints">;
-  };
+  }
 
   /**
-   * The body's disturbance response handed back on the first substep after it
-   * settles: the recovery state adopts where the response left the body, its
+   * Prepare a body for its disturbance response handed back on the first substep
+   * after it settles: the recovery state adopts where the response left the body, its
    * centre of mass's shift from the authored one as the root's offset and each
    * foot's place less its authored endpoint as that foot's offset, the walking
    * state's plan, swing and seating cleared so the balance controller starts
@@ -251,74 +297,193 @@ export namespace AutoMovieEnginePhysicalSpanPose {
    *
    * @param bound The binding holding the prepared responses.
    * @param body The body.
-   * @param state Its recovery state, written in place.
-   * @param goals The authored goals now.
-   * @param seconds The substep's time, local seconds.
+   * @returns A reader of the body's recovery state, the simulation's, written in
+   *   place, the authored goals now and the substep's time, local seconds.
    */
-  export function hand(
-    bound: Bound,
+  export function prepareHand(
+    bound: IAutoMovieEnginePhysicalBinding,
     body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): (
     state: IAutoMoviePhysicalRecoveryState | undefined,
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
-    seconds: number,
-  ): void {
-    const held = bound.spans.get(body.id);
-    if (!state?.span || !held || held.input !== state.span || held.handed)
-      return;
-    if (seconds < held.span.until) return;
-    held.handed = true;
-    const last: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample = held.span.sample(
-      held.span.until,
-    );
-    const authored = AutoMovieEnginePhysics.physicalAuthoredCenter(body.profile, goals);
-    state.rootOffset = {
-      x: last.center.x - authored.center.x,
-      y: 0,
-      z: last.center.z - authored.center.z,
-    };
-    const offsets: Record<string, IAutoMovieVector3> = { ...state.offsets };
-    const limbs = (body.supportTracking?.pattern ?? body.balance?.pattern)
-      ?.limbs;
-    for (const limb of limbs ?? []) {
-      const place: IAutoMovieVector3 | undefined = last.feet[limb.bone];
-      const goal: IAutoMovieSamplePhysicalTarget.IResult | undefined =
-        goals[limb.bone];
-      if (!place || !goal) continue;
-      const endpoint: IAutoMovieVector3 = physicalSupportPoint(
-        goal.pose,
-        limb.localPoint,
-      );
-      offsets[limb.bone] = {
-        x: place.x - endpoint.x,
+    t: number,
+  ) => void {
+    const at: number = bound.ids.indexOf(body.id);
+    const center: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalAuthoredCenter
+    > = AutoMovieEnginePhysics.preparePhysicalAuthoredCenter(body.profile);
+    const limbs: readonly IPlacedLimb[] = prepareLimbs(body);
+    return (
+      state: IAutoMoviePhysicalRecoveryState | undefined,
+      goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+      t: number,
+    ): void => {
+      const held = bound.spans[at];
+      if (!state?.span || !held || held.input !== state.span || held.handed)
+        return;
+      if (t < held.span.end) return;
+      held.handed = true;
+      if (!held.started) return;
+      const last: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
+        held.span.sample(held.span.end);
+      const authored = center(goals);
+      state.rootOffset = {
+        x: last.center.x - authored.center.x,
         y: 0,
-        z: place.z - endpoint.z,
+        z: last.center.z - authored.center.z,
       };
-    }
-    state.offsets = offsets;
-    delete state.desired;
-    delete state.swing;
-    delete state.seating;
-    delete state.icp;
-    state.revision = (state.revision ?? 0) + 1;
+      const offsets: Record<string, IAutoMovieVector3> = Object.assign(
+        Object.create(null),
+        state.offsets,
+      );
+      for (const { limb, endpoint } of limbs) {
+        const place: IAutoMovieVector3 | undefined = Object.hasOwn(last.feet, limb.bone)
+          ? last.feet[limb.bone]
+          : undefined;
+        const goal: IAutoMovieSamplePhysicalTarget.IResult | undefined =
+          goals[limb.bone];
+        if (!place || !goal) continue;
+        const now: IAutoMovieVector3 = endpoint(goal.pose);
+        offsets[limb.bone] = { x: place.x - now.x, y: 0, z: place.z - now.z };
+      }
+      state.offsets = offsets;
+      state.desired = undefined;
+      state.swing = undefined;
+      state.seating = undefined;
+      state.icp = undefined;
+      state.revision = (state.revision ?? 0) + 1;
+    };
   }
+
   /*
-   * The body's actual poses judged by `admissible`.
+   * Prepare the body's actual poses to be judged by `prepareAdmissible`.
    */
-  function handable(bound: Pick<Bound, "segments">, body: IBody): boolean {
-    const segments = bound.segments?.get(body.id);
+  function prepareHandable(
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "segments">,
+    body: IBody,
+    at: number,
+  ): () => boolean {
+    const segments: readonly AutoMovieEngineXpbdBody[] | undefined =
+      bound.segments?.[at];
     const limit: number | undefined = body.handoffLimits?.maximumLinearError;
-    if (!segments || limit === undefined) return true;
-    return admissible({
-      joints: body.profile.joints,
-      poses: Object.fromEntries(
-        [...segments].map(
-          ([bone, rigid]): [string, IAutoMovieRigidTransform] => [
-            bone,
-            { position: rigid.translation(), rotation: rigid.rotation() },
-          ],
-        ),
-      ),
+    if (!segments || limit === undefined) return (): boolean => true;
+    const admissible: (
+      poses: readonly (IAutoMovieRigidTransform | undefined)[],
+    ) => boolean = prepareAdmissible(
+      body.profile.joints,
+      bound.bones[at]!,
       limit,
-    });
+    );
+    return (): boolean =>
+      admissible(
+        segments.map(
+          (rigid: AutoMovieEngineXpbdBody): IAutoMovieRigidTransform => ({
+            position: rigid.translation(),
+            rotation: rigid.rotation(),
+          }),
+        ),
+      );
+  }
+
+  /*
+   * A joint with its two anchors and the places of its two bones' poses.
+   */
+  interface IJointAnchors {
+    parent: number;
+    child: number;
+    parentAnchor: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+    childAnchor: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  }
+
+  /*
+   * A joint with the place, among the ordered joints, of the one that carries
+   * its parent; -1 where none does.
+   */
+  interface IOrderedJoint {
+    joint: IAutoMoviePhysicalJoint;
+    parent: number;
+    compose: ReturnType<typeof AutoMovieEnginePhysicalSwingReference.prepareCompute>;
+  }
+
+  /*
+   * A profile's joints, each after the one that carries its parent.
+   */
+  function orderJoints(
+    joints: readonly IAutoMoviePhysicalJoint[],
+  ): readonly IOrderedJoint[] {
+    const children: readonly string[] = joints.map(
+      (joint: IAutoMoviePhysicalJoint): string => joint.child,
+    );
+    const placed = joints.map((joint) => ({
+      joint,
+      carrier: children.indexOf(joint.parent),
+      child: children.indexOf(joint.child),
+    }));
+    const ordered: IOrderedJoint[] = [];
+
+    // The place each joint was given, by its own index.
+    const places: number[] = joints.map((): number => -1);
+    for (let pass: number = 0; pass < joints.length; ++pass)
+      for (const [index, { joint, carrier, child }] of placed.entries()) {
+        const listed: boolean = places[child]! >= 0;
+        if (listed || (carrier >= 0 && places[carrier]! < 0)) continue;
+        places[index] = ordered.length;
+        ordered.push({
+          joint,
+          parent: carrier < 0 ? -1 : places[carrier]!,
+          compose: AutoMovieEnginePhysicalSwingReference.prepareCompute([joint]),
+        });
+      }
+    return ordered;
+  }
+
+  /*
+   * A limb of the body's support pattern, with the joint its chain starts at and
+   * its endpoint at a pose of its bone.
+   */
+  interface IPlacedLimb {
+    limb: NonNullable<
+      NonNullable<
+        IAutoMoviePhysicalSimulationInput.IBody["supportTracking"]
+      >["pattern"]
+    >["limbs"][number];
+    joint: IAutoMoviePhysicalJoint | undefined;
+    endpoint: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  }
+
+  /*
+   * The limbs of a body's support pattern, none without one.
+   */
+  function prepareLimbs(
+    body: IAutoMoviePhysicalSimulationInput.IBody,
+  ): readonly IPlacedLimb[] {
+    const pattern = body.supportTracking?.pattern ?? body.balance?.pattern;
+    return (pattern?.limbs ?? []).map(
+      (limb: IPlacedLimb["limb"]): IPlacedLimb => ({
+        limb,
+        joint: body.profile.joints.find(
+          (candidate: IAutoMoviePhysicalJoint): boolean =>
+            candidate.child === limb.chain[0],
+        ),
+        endpoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          limb.localPoint,
+        ),
+      }),
+    );
+  }
+
+  /*
+   * The poses of goals by bone.
+   */
+  function posesOf(
+    goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+  ): Record<string, IAutoMovieRigidTransform> {
+    return Object.fromEntries(
+      Object.entries(goals).map(([bone, goal]) => [bone, goal.pose]),
+    );
+  }
+
+  interface IPoseFitted {
+    targets: Record<string, IAutoMovieRigidTransform>;
   }
 }

@@ -9,6 +9,11 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import {
+  type IPlacedShapeSupport,
+  preparePlaceShapeSupport,
+} from "./internal/placeShapeSupport";
+import { prepareReadShapeSupport } from "./internal/readShapeSupport";
 
 /**
  * One convex collider of the engine's extended position-based dynamics world
@@ -44,6 +49,18 @@ export class AutoMovieEngineXpbdCollider {
    * The shape's own box in its frame: centre and half-extents, metres.
    */
   private readonly box: AutoMovieEngineXpbdCollider.IBox;
+  /*
+   * The shape placed at a body's pose for its support readings.
+   */
+  private readonly place: (
+    pose: IAutoMovieRigidTransform,
+  ) => IPlacedShapeSupport;
+  /*
+   * The placed shape's support point.
+   */
+  private readonly read: (
+    placed: IPlacedShapeSupport,
+  ) => (direction: IAutoMovieVector3) => IAutoMovieVector3;
   /**
    * Create a collider on a body.
    *
@@ -69,6 +86,17 @@ export class AutoMovieEngineXpbdCollider {
     this.restitution = restitution;
     this.sensor = sensor;
     this.box = enclose(shape);
+    this.place = preparePlaceShapeSupport(shape);
+    this.read = prepareReadShapeSupport(shape);
+  }
+
+  /**
+   * Its support point at its body's present pose.
+   *
+   * @returns The world point farthest along a world direction, metres.
+   */
+  public support(): (direction: IAutoMovieVector3) => IAutoMovieVector3 {
+    return this.read(this.place(this.bodyPose()));
   }
 
   /**

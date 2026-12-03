@@ -50,14 +50,16 @@ export namespace AutoMovieEngineLoftStations {
       to,
     ];
     const out: number[] = [from];
-    const at = (s: number): Ring => AutoMovieEngineLoftChain.ring(chain, s, probes);
-    const split = (
+    function at(s: number): Ring {
+      return AutoMovieEngineLoftChain.ring(chain, s, probes);
+    }
+    function split(
       a: number,
       b: number,
       level: number,
       ra: Ring,
       rb: Ring,
-    ): void => {
+    ): void {
       if (level < depth) {
         const m: number = (a + b) / 2;
         const rm: Ring = at(m);
@@ -79,7 +81,7 @@ export namespace AutoMovieEngineLoftStations {
         }
       }
       out.push(b);
-    };
+    }
     let last: Ring = at(marks[0]!);
     for (let i: number = 1; i < marks.length; i++) {
       const next: Ring = at(marks[i]!);

@@ -34,7 +34,7 @@ export namespace IAutoMovieMotionHumanRelayPass {
      * The film second the baton reaches the outgoing hand; both roles give the
      * same one.
      */
-    at: number;
+    time: number;
 
     /**
      * The baton's subject id, worn on the incoming runner's passing hand; mimed

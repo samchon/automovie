@@ -5,10 +5,9 @@ import type {
   IAutoMovieHumanTrunkTape,
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
-
-import { AutoMovieHumanGlutealParent } from "./AutoMovieHumanGlutealParent";
 import { AutoMovieHumanTrunkTape } from "./AutoMovieHumanTrunkTape";
 import { AutoMovieHumanTrunkViewPart } from "./AutoMovieHumanTrunkViewPart";
+import { AutoMovieHumanGlutealCut } from "./AutoMovieHumanGlutealCut";
 
 /** Couple the unmeasured proximal legs to each actual trial/final trunk original before reading their common-plane tape cuts. */
 export namespace AutoMovieHumanTrunkLegs {
@@ -68,7 +67,7 @@ export namespace AutoMovieHumanTrunkLegs {
                 success: false,
                 reason: `The coupled leg original is unavailable: ${JSON.stringify(leg?.diagnostics ?? [])}`,
               }
-            : AutoMovieHumanGlutealParent.levelCutRecords(
+            : AutoMovieHumanGlutealCut.records(
                 leg.part,
                 site.y,
                 AutoMovieHumanTrunkTape.PHASES,

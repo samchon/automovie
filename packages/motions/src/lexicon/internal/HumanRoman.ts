@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -7,11 +10,10 @@ import type {
   IAutoMovieMotionHumanRoman,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
-import { humanRomanStance } from "./humanRomanStance";
+import { humanRomanStance, prepareHumanRomanStance } from "./humanRomanStance";
 
 /*
  * Roman riding (`IAutoMovieMotionHumanRoman`): each foot planted on its own
@@ -39,8 +41,8 @@ type Context = IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoman>;
 function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanRoman = context.params;
   const step: number = params.step ?? 0.6;
-  HumanBound.above("hold", params.hold, 0, "s");
-  HumanBound.least("step", step, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("step", step, 0, "s");
   const left: HumanMountedFrame.Reader = HumanMountedFrame(
     context.prop(params.left),
     params.left,
@@ -55,7 +57,7 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
   const [narrowest, widest] = humanRomanStance.span(m);
   const duration: number = step + params.hold;
   for (let k: number = 0; k <= 16; ++k) {
-    const film: number = context.start + step + (params.hold * k) / 16;
+    const film: number = context.offset + step + (params.hold * k) / 16;
     const span: number = AutoMovieEngineVector3.distance(
       left(film).position,
       right(film).position,
@@ -76,34 +78,40 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       });
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  // A stance that takes no time is the stance from the start.
+  const immediate: boolean = step === 0;
+  const stance: ReturnType<typeof prepareHumanRomanStance> =
+    prepareHumanRomanStance(m, entry);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const stand = (film: number): IAutoMovieMotionHumanPosture =>
-    humanRomanStance(m, entry, left(film), right(film));
+    stance(left(film), right(film));
   return {
-    duration,
-    events: [{ name: "standing", share: step / duration }],
+    end: duration,
+    events: [{ name: "standing", time: step }],
     contacts: [
       {
         part: "leftFoot",
         kind: "plant",
-        from: step / duration,
-        to: 1,
+        start: step / duration,
+        end: 1,
         support: { kind: "prop", subject: params.left },
       },
       {
         part: "rightFoot",
         kind: "plant",
-        from: step / duration,
-        to: 1,
+        start: step / duration,
+        end: 1,
         support: { kind: "prop", subject: params.right },
       },
     ],
     base: { kind: "standing" },
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.start + t;
-      return t >= step || step === 0
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const film: number = context.offset + clamped;
+      return immediate || clamped >= step
         ? stand(film)
-        : mixHumanPosture(entry, stand(film), AutoMovieEngineMotionSampling.minimumJerkShare(t / step));
+        : prepareMixHumanPosture(entry, stand(film))(share(clamped / step));
     },
   };
 }

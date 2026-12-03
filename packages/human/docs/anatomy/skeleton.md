@@ -110,8 +110,8 @@ From Gray 1918 surface anatomy ([gray-1918](../sources/gray-1918.md)), conventio
 - Segmental angles of the lumbar and thoracic curves: no source distributes measured total curvature across individual levels.
 - Posture in infants below 3 years, and transfer between the cited age and population groups.
 - Hara's equations need ASIS-to-medial-malleolus leg length, and ANSUR II has no iliospinale height, so the ASIS height must come from another source or a fitted offset from trochanterion and iliocristale heights.
-- Clavicle length and scapula dimensions. [Ludewig's adult shoulder measurements](../sources/ludewig-2009-shoulder-complex.md) cover scapulohumeral rhythm under their elevation protocol, not a growth course or the full hanging-to-T conversion.
-- Adult carrying angle and knee valgus by sex. [Kaewpornsawan's childhood carrying-angle measurements](../sources/kaewpornsawan-2018-carrying-angle.md) give the age course; holding the final child value in adults is an inference. Goldfarb 2012 reports a larger female carrying angle at abstract level.
+- Clavicle length and scapula dimensions. [Ludewig's adult shoulder measurements](../sources/ludewig-2009-shoulder-complex.md) cover scapulohumeral rhythm under their elevation protocol, not a growth path or the full hanging-to-T conversion.
+- Adult carrying angle and knee valgus by sex. [Kaewpornsawan's childhood carrying-angle measurements](../sources/kaewpornsawan-2018-carrying-angle.md) give the age path; holding the final child value in adults is an inference. Goldfarb 2012 reports a larger female carrying angle at abstract level.
 - Where the acromion and the shoulder joint centre move during abduction.
 
 ## Stickman skeleton

@@ -9,8 +9,8 @@ type Input = Parameters<
 >[0];
 
 /**
- * `createEllipticLoftAtlas` turns cubic ellipse profiles into an open
- * bicubic atlas whose patches share their boundary controls, outward facing.
+ * `createEllipticLoftAtlas` turns cubic ellipse profiles into an open bicubic
+ * atlas whose patches share their boundary controls, outward facing.
  *
  * Fixture: two 0.05 m spans of the constant ellipse of half axes 0.02 (x) and
  * 0.01 (z), analytic-cylinder domain, tolerance 1e-4. The cubic quarter arc
@@ -29,25 +29,31 @@ type Input = Parameters<
  * 5. A zero radius control, a gap between spans, a reversed interval, unequal z
  *    radii at the seam and a zero vertex budget are refused; one cell of budget
  *    realizes incomplete.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names angular and axial coefficient sharing, ellipse fit and normals, crease limits and incomplete work or refused recipes.
+ * @evidence contracts/development/testing.md#behavioral-verification Creates and realizes the two-span atlas, examining control IDs, retained metre vertices, crease normals, malformed spans and exhausted work.
+ * @evidence contracts/development/testing.md#independent-expectations Four quarter arcs cover every span. The independent cubic circle-arc bound scaled by 0.02 constrains radial error. A changed x-radius slope at the shared layer gives two normal limits.
  */
 export function test_engine_geometry_elliptic_loft_atlas(): void {
-  const make = (): Input => ({
-    loft: {
-      spans: [0, 1].map(
-        (i: number): IAutoMovieEllipticLoft["spans"][number] => ({
-          interval: { lowerY: i * 0.05, upperY: (i + 1) * 0.05 },
-          radiusX: [0.02, 0.02, 0.02, 0.02],
-          radiusZ: [0.01, 0.01, 0.01, 0.01],
-          centreX: [0, 0, 0, 0],
-          centreZ: [0, 0, 0, 0],
-        }),
-      ),
-    },
-    topologyDomain: "analytic-cylinder",
-    tolerance: 0.0001,
-    maxCells: 20_000,
-    maxVertices: 30_000,
-  });
+  function make(): Input {
+    return {
+      loft: {
+        spans: [0, 1].map(
+          (i: number): IAutoMovieEllipticLoft["spans"][number] => ({
+            interval: { lowerY: i * 0.05, upperY: (i + 1) * 0.05 },
+            radiusX: [0.02, 0.02, 0.02, 0.02],
+            radiusZ: [0.01, 0.01, 0.01, 0.01],
+            centreX: [0, 0, 0, 0],
+            centreZ: [0, 0, 0, 0],
+          }),
+        ),
+      },
+      topologyDomain: "analytic-cylinder",
+      tolerance: 0.0001,
+      maxCells: 20_000,
+      maxVertices: 30_000,
+    };
+  }
   const result: ReturnType<
     typeof AutoMovieEngineGeometry.createEllipticLoftAtlas
   > = AutoMovieEngineGeometry.createEllipticLoftAtlas(make());

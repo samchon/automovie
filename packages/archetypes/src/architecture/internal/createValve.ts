@@ -1,7 +1,11 @@
-import { AutoMovieArchetypeValve } from "../AutoMovieArchetypeValve";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeValve } from "../AutoMovieArchetypeValve";
+import { ValveRecipe } from "./ValveRecipe";
 
 /*
  * A gate valve on a pipe, opened and closed by its handwheel.
@@ -25,20 +29,24 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createValve(
   params: AutoMovieArchetypeValve.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeValve.Affordance, AutoMovieArchetypeValve.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeValve.Affordance,
+  AutoMovieArchetypeValve.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension>(
       "valve",
-      AutoMovieArchetypeValve.UNITS,
+      ValveRecipe.UNITS,
       seed,
       params,
     );
-  const model: {
-    name: AutoMovieArchetypeValve.Model | undefined;
-    figures: Readonly<Partial<Record<AutoMovieArchetypeValve.Dimension, number>>>;
-  } = draw.model<AutoMovieArchetypeValve.Model>("model", params.model, AutoMovieArchetypeValve.MODELS);
+  const model: ICreateValveModel = draw.model<AutoMovieArchetypeValve.Model>(
+    "model",
+    params.model,
+    ValveRecipe.MODELS,
+  );
   const d: Record<AutoMovieArchetypeValve.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeValve.BANDS),
+    ...draw.dimensions(ValveRecipe.BANDS),
     bore: model.figures.bore!,
     height: model.figures.height!,
     wheel: model.figures.wheel!,
@@ -52,30 +60,40 @@ export function createValve(
     name: `gate valve ${model.name}`,
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const E: typeof ESTIMATES = ESTIMATES;
   const bore: number = d.bore;
   const axis: number = bore / 2;
   const height: number = axis + d.height;
   const radius: number = d.wheel / 2;
   const iron: string = "#4d5357";
-  const run: number = E.run * d.height;
-  builder.rod("pipe", bore / 2, v(-run, axis, 0), v(run, axis, 0), {
-    color: iron,
-    surface: "steel",
-  });
+  const run: number = ESTIMATES.run * d.height;
+  builder.rod(
+    "pipe",
+    bore / 2,
+    AutoMovieEngineVector3.create(-run, axis, 0),
+    AutoMovieEngineVector3.create(run, axis, 0),
+    {
+      color: iron,
+      surface: "steel",
+    },
+  );
   builder.rod(
     "bonnet",
-    (E.body * bore) / 2,
-    v(0, axis, 0),
-    v(0, height / 2, 0),
+    (ESTIMATES.body * bore) / 2,
+    AutoMovieEngineVector3.create(0, axis, 0),
+    AutoMovieEngineVector3.create(0, height / 2, 0),
     {
       color: iron,
     },
   );
-  builder.rod("stem", E.rim / 2, v(0, height / 2, 0), v(0, height, 0), {
-    color: "#b9bec4",
-  });
+  builder.rod(
+    "stem",
+    ESTIMATES.rim / 2,
+    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieEngineVector3.create(0, height, 0),
+    {
+      color: "#b9bec4",
+    },
+  );
   const side: number = radius * Math.SQRT1_2;
   const corners: readonly (readonly [number, number])[] = [
     [side, side],
@@ -88,9 +106,9 @@ export function createValve(
     const [bx, bz]: readonly [number, number] = corners[(k + 1) % 4]!;
     builder.rod(
       `rim-${k + 1}`,
-      E.rim / 2,
-      v(ax, height, az),
-      v(bx, height, bz),
+      ESTIMATES.rim / 2,
+      AutoMovieEngineVector3.create(ax, height, az),
+      AutoMovieEngineVector3.create(bx, height, bz),
       {
         color: "#c8102e",
       },
@@ -99,7 +117,9 @@ export function createValve(
   builder.affordance({
     id: "wheel",
     kind: "wheel",
-    frame: AutoMovieArchetypeFrame.upright(v(0, height, 0)),
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, height, 0),
+    ),
     extent: null,
     grip: "power",
     radius,
@@ -113,8 +133,19 @@ export function createValve(
  * valve as a share of the height; `rim`, the handwheel rim's thickness; `body`,
  * the bonnet's diameter as a share of the bore.
  */
-const ESTIMATES: Readonly<{ run: number; rim: number; body: number }> = {
+const ESTIMATES: Readonly<IEstimates> = {
   run: 0.5,
   rim: 0.02,
   body: 1.4,
 };
+
+interface ICreateValveModel {
+  name: AutoMovieArchetypeValve.Model | undefined;
+  figures: Readonly<Partial<Record<AutoMovieArchetypeValve.Dimension, number>>>;
+}
+
+interface IEstimates {
+  run: number;
+  rim: number;
+  body: number;
+}

@@ -14,7 +14,7 @@ export namespace IAutoMovieCreateCompiledSlotSummary {
    * retains positive-infinite minima, negative-infinite maxima and a zero
    * centroid; it is not a valid finite population summary.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Synchronously fold one borrowed finite world-space position in metres.
      * Its components are read immediately and no point reference is retained;
@@ -29,5 +29,5 @@ export namespace IAutoMovieCreateCompiledSlotSummary {
      * accumulator after taking ownership.
      */
     finish: () => IAutoMoviePlacementSummary;
-  };
+  }
 }

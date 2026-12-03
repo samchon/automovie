@@ -2,18 +2,17 @@ import { AutoMovieEngineResolve } from "@automovie/engine";
 import { IAutoMovieDriver, IAutoMovieProfile } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-const profileWith: (
-  drivers: IAutoMovieDriver[],
-  limits?: IAutoMovieProfile["limits"],
-) => IAutoMovieProfile = (
+function profileWith(
   drivers: IAutoMovieDriver[],
   limits: IAutoMovieProfile["limits"] = [],
-): IAutoMovieProfile => ({
-  id: "p",
-  name: "p",
-  drivers,
-  limits,
-});
+): IAutoMovieProfile {
+  return {
+    id: "p",
+    name: "p",
+    drivers,
+    limits,
+  };
+}
 
 /**
  * Profile semantic keys enumerate node references from limits and drivers in
@@ -27,14 +26,11 @@ const profileWith: (
  * 3. Ik contributes chain + goal + a non-null pole node; a null pole (or null pole
  *    node) contributes nothing extra.
  * 4. Driven contributes only its node-kind output/source channels.
- * 5. Spring contributes chain + a non-null center; a null center adds nothing.
- * 6. Duplicates across limits and drivers fold to first-reference order.
+ * 5. Duplicates across limits and drivers fold to first-reference order.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Calls profileSemanticKeys on authored limit/driver records and checks exact first-reference key order, duplicate removal and null-reference omission.
  * @evidence contracts/development/testing.md#independent-expectations The literal node references in limit and each supported driver determine the ordered a-through-m list; pointers have global addresses and contribute no boneMap key, independently of walker output.
- * @evidence contracts/development/testing.md#distinguishing-cases All current driver field families, repeated keys and null pole/center distinguish complete enumeration from an indiscriminate field scan; concrete remapping belongs to bind-profile cases.
- * @evidence contracts/development/testing.md#execution-ownership The named test_resolve_profile_keys entry directly executes portable synchronous reference enumeration, without a scene registry, process or GPU.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Limits contribute node-channel keys; pointer channels contribute nothing.).
+ * @evidence contracts/development/common.md#meaningful-documentation Limits and each driver family contribute node identities in first-reference order. Pointer channels, null optional references and duplicate keys exercise omission and deduplication.
  */
 export function test_resolve_profile_keys(): void {
   const keys: string[] = AutoMovieEngineResolve.profileSemanticKeys(
@@ -84,14 +80,13 @@ export function test_resolve_profile_keys(): void {
           clamp: false,
         },
         {
-          type: "spring",
+          type: "ik",
+          solver: "ccd",
           chain: ["l", "a"],
-          stiffness: 1,
-          drag: 0.5,
-          gravityPower: 0,
-          gravityDir: { x: 0, y: -1, z: 0 },
-          hitRadius: 0,
-          center: "m",
+          goal: "m",
+          pole: null,
+          iterations: 4,
+          influence: 1,
         },
       ],
       [
@@ -144,17 +139,7 @@ export function test_resolve_profile_keys(): void {
         iterations: null,
         influence: 1,
       },
-      {
-        type: "spring",
-        chain: ["l"],
-        stiffness: 1,
-        drag: 0.5,
-        gravityPower: 0,
-        gravityDir: { x: 0, y: -1, z: 0 },
-        hitRadius: 0,
-        center: null,
-      },
     ]),
   );
-  TestValidator.equals("null pole/center add nothing", nulls, ["e", "g", "l"]);
+  TestValidator.equals("null poles add nothing", nulls, ["e", "g"]);
 }

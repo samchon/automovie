@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -13,6 +13,11 @@ import { TestValidator } from "@nestia/e2e";
  *    occluded fraction 1/4. Valid pixels take precedence over witnesses.
  * 3. Negative or inconsistent counts fall back to available witnesses and an empty
  *    witness set leaves the occlusion unmeasured.
+ * 4. A negative ray count establishes no grade.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Distinguishes excluded framing, accepted native counts, sparse witnesses and negative counts.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public classifier with literal counts, witnesses and thresholds. It reads the emitted outcome and starts no scene or renderer.
+ * @evidence contracts/development/testing.md#independent-expectations Six of eight pixels yield a fraction of one quarter. A negative count cannot denote a ray sample count.
  */
 export function test_engine_validation_classify_camera_inspection(): void {
   const witnesses: IAutoMovieCameraInspection.IWitnesses = {
@@ -34,7 +39,11 @@ export function test_engine_validation_classify_camera_inspection(): void {
       (
         framing: IAutoMovieCameraInspection.Framing,
       ): IAutoMovieCameraInspection.IResult =>
-        AutoMovieEngineValidation.classifyAutoMovieCameraInspection({ framing, pixels, witnesses }),
+        AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
+          framing,
+          pixels,
+          witnesses,
+        }),
     ),
     exclusions.map(
       (
@@ -47,7 +56,7 @@ export function test_engine_validation_classify_camera_inspection(): void {
   );
   TestValidator.equals(
     "valid pixels take precedence over witnesses without an admitted limit",
-    AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+    AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
       framing: "crosses-side",
       pixels,
       witnesses,
@@ -60,29 +69,36 @@ export function test_engine_validation_classify_camera_inspection(): void {
   TestValidator.equals(
     "a blocked-only and a clear-only witness can each describe sparse evidence",
     [
-      AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "possible",
         pixels: { isolated: 8, visible: -1 },
         witnesses,
       }),
-      AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "possible",
         pixels: { isolated: 8, visible: 9 },
         witnesses: { blocked: 1, clear: 0 },
       }),
-      AutoMovieEngineValidation.classifyAutoMovieCameraInspection({
+      AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection({
         framing: "possible",
         witnesses: { blocked: 0, clear: 0 },
       }),
     ].map(
       (
         result: IAutoMovieCameraInspection.IResult,
-      ): IAutoMovieCameraInspection.Occlusion => result.occlusion,
+      ): IAutoMovieCameraInspection.IOcclusion => result.occlusion,
     ),
     [
       { status: "witnesses", samples: witnesses },
       { status: "witnesses", samples: { blocked: 1, clear: 0 } },
       { status: "unmeasured" },
     ],
+  );
+  const classify = AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection;
+  TestValidator.equals(
+    "negative ray counts establish no grade",
+    classify({ framing: "possible", witnesses: { blocked: -1, clear: 2 } })
+      .occlusion.status,
+    "unmeasured",
   );
 }

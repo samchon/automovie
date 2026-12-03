@@ -6,37 +6,26 @@ export namespace IAutoMovieAnalyzeDaylight {
    * Measure one workplane under one declared instant, one set of shades and one
    * set of luminaires.
    *
-   * The governing model is stated and bounded rather than implied:
+   * - Beam illuminance `DNI * max(0, dot(n, s))`, zeroed when a solid stops the
+   * ray to the sun. - Sky illuminance `DHI * V`, where `V` is the unobstructed,
+   * above-reference-ground fraction of a cosine-weighted hemisphere. An
+   * unobstructed up-facing plane has `V = 1`; tilted or shaded planes keep
+   * sampling error. - Each luminaire adds `I * max(0, dot(n, d)) / r^2`, zeroed
+   * behind a solid. - Ground-reflected light is not modelled; that metric is
+   * `unsupported`.
    *
-   * - Beam illuminance is `DNI * max(0, dot(n, s))`, zeroed when any solid stops
-   *   the ray to the sun;
-   * - Sky illuminance is the isotropic vault `DHI * V`, where `V` is the fraction
-   *   of a cosine-weighted hemisphere that reaches the sky unobstructed and
-   *   above the reference ground. An unobstructed ground-facing-up plane has
-   *   V=1; tilted or shaded planes retain sampling error;
-   * - Each luminaire contributes `I * max(0, dot(n, d)) / r^2`, zeroed when a
-   *   solid stands between the fitting and the point;
-   * - Ground-reflected light is **not** modelled, and says so as an `unsupported`
-   *   metric rather than being quietly folded into the sky term.
-   *
-   * Anything the solver cannot answer is reported rather than approximated. A
-   * sky model it does not implement returns an `unsupported` run; a study with
-   * neither a sun nor a fitting returns `not-run`; a contrast ratio over a
-   * plane with a dark point returns a gap, because `max / 0` is not a large
-   * number, it is not a number.
-   *
-   * Settings text covers the declared study fields and preserves list order;
-   * equivalent covered JSON values repeat the digest, while ignored fields,
-   * signed zero and possible hash collisions limit identity claims.
+   * Unanswerable quantities are reported, not approximated: an unimplemented
+   * sky model gives an `unsupported` run, neither a sun nor a fitting gives
+   * `not-run`, and a contrast ratio over a plane with a dark point is a gap.
+   * Settings text preserves list order; ignored fields, signed zero and hash
+   * collisions limit identity claims.
    *
    * The cosine-weighted sky estimate is exact only for an unobstructed plane
-   * whose hemisphere lies wholly above the reference ground; a tilted or shaded
-   * plane's sky term depends on `diffuseSamples`. This identity is
-   * mathematical: binary64 light products and summation can overflow, and
-   * nonfinite computed metrics throw even when scalar inputs were admitted.
+   * whose hemisphere lies wholly above the reference ground; otherwise the sky
+   * term depends on `diffuseSamples`.
    */
-  export type IProps = {
+  export interface IProps {
     /** Study to measure; validated in full before any ray is cast. */
     request: IAutoMovieDaylightRequest;
-  };
+  }
 }

@@ -21,7 +21,7 @@ export namespace IAutoMovieBuiltEnvironmentPlacementOverlap {
    * can over-admit actual geometry, and a population box can also include gaps
    * between members; `overlapping` is a bounds finding under those premises.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed common building frame and geometry declarations for both
      * operands.
@@ -39,5 +39,5 @@ export namespace IAutoMovieBuiltEnvironmentPlacementOverlap {
      * a null basis.
      */
     right: IAutoMovieBuiltPlacementBodyLocator;
-  };
+  }
 }

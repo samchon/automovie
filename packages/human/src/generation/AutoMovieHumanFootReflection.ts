@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanLimbFrame } from "./AutoMovieHumanLimbFrame";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * The declared reflection from the left foot's construction to the right's:
@@ -27,7 +27,7 @@ export namespace AutoMovieHumanFootReflection {
       frame: AutoMovieHumanLimbFrame.mirror(s.frame),
       ring: s.ring.map(
         (_: AutoMovieVector3Tuple, m: number): AutoMovieVector3Tuple =>
-          G.sided(s.ring[(n - m) % n]!, -1),
+          AutoMovieHumanFootGeometry.sided(s.ring[(n - m) % n]!, -1),
       ),
     };
   }
@@ -42,8 +42,8 @@ export namespace AutoMovieHumanFootReflection {
       : [...list]
           .reverse()
           .map((a: [number, number]): [number, number] => [
-            G.wrap(G.TWO_PI - a[1]),
-            G.wrap(G.TWO_PI - a[0]),
+            AutoMovieHumanFootGeometry.wrap(AutoMovieHumanFootGeometry.TWO_PI - a[1]),
+            AutoMovieHumanFootGeometry.wrap(AutoMovieHumanFootGeometry.TWO_PI - a[0]),
           ]);
   }
 }

@@ -3,23 +3,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype, AutoMovieArchetypeCourse } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import type { AutoMovieArchetypeQuadrupedJoints } from "../AutoMovieArchetypeQuadrupedJoints";
-import { EquineFootwork } from "./EquineFootwork";
 import { QuadrupedCorner } from "../quadruped/QuadrupedCorner";
-import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
+import type { QuadrupedJoints } from "../quadruped/QuadrupedJoints";
 import { QuadrupedTail } from "../quadruped/QuadrupedTail";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
+import { EquineFootwork } from "./EquineFootwork";
 
 /*
  * A quadruped ride's techniques and terrain, prepared once for its route: the
  * admitted equine footwork, the authored footing, each hoof's foothold kept
  * clear of the footing's concave edges by its own pastern (`QuadrupedCorner`),
- * each hoof's goal under the techniques (`EquineFootwork.limbGoal`), and the
+ * each hoof's goal under the techniques (`EquineFootwork.prepareLimbGoal`), and the
  * tail carried over the footing a bank technique meets (`QuadrupedTail`).
  */
 export namespace EquineRideTerrain {
@@ -46,15 +46,12 @@ export namespace EquineRideTerrain {
       >
     >;
     /*
-     * A hoof's goal at a film second under the techniques, from its gait's goal
-     * in the body's placement.
+     * Each hoof's goal at a film second under the techniques, from its gait's
+     * goal in the body's placement.
      */
-    goal: (
-      limb: AutoMovieArchetypeQuadrupedBody.Limb,
-      seconds: number,
-      goal: QuadrupedRidePose.IGoal,
-      placement: IAutoMovieTransform,
-    ) => QuadrupedRidePose.IGoal;
+    goal: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineFootwork.LimbGoal>
+    >;
     /*
      * A posed model with its tail carried over the footing, when a bank
      * technique meets a face.
@@ -69,8 +66,8 @@ export namespace EquineRideTerrain {
    * Prepare a ride's techniques and terrain.
    * Parameter animal: The source animal in its neutral pose.
    * Parameter species: The animal's species.
-   * Parameter course: The ride's course.
-   * Parameter plan: The course plan.
+   * Parameter trajectory: The ride's trajectory.
+   * Parameter plan: The trajectory plan.
    * Parameter gait: The ride's fixed gait, if any.
    * Parameter rig: The animal's admitted joints.
    * Returns: The terrain.
@@ -80,14 +77,15 @@ export namespace EquineRideTerrain {
   export function prepare<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
-    rig: ReturnType<typeof AutoMovieArchetypeQuadrupedJoints.read>,
+    rig: ReturnType<typeof QuadrupedJoints.read>,
+    fixedFooting: boolean,
   ): ITerrain<Id, D> {
     const footwork: EquineFootwork.IPlan = EquineFootwork.prepare(
       species.archetype,
-      course,
+      trajectory,
       plan,
       gait,
       {
@@ -108,13 +106,14 @@ export namespace EquineRideTerrain {
     const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
       AutoMovieArchetypeQuadrupedFooting.prepare(
         species.archetype,
-        course.footing,
+        trajectory.footing,
         footwork.slide !== undefined,
+        animal,
       );
-    const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(course.footing);
-    const mover = (
+    const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(trajectory.footing);
+    function mover(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    ): ((point: IAutoMovieVector3) => IAutoMovieVector3) => {
+    ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
       const chain: readonly IAutoMovieVector3[] = rig.limbs[limb];
       const pastern: number = Math.hypot(
         chain[4]!.x - chain[3]!.x,
@@ -123,10 +122,29 @@ export namespace EquineRideTerrain {
       );
       return (point: IAutoMovieVector3): IAutoMovieVector3 =>
         corner(point, pastern);
-    };
+    }
+    function prepareGoal(
+      limb: AutoMovieArchetypeQuadrupedBody.Limb,
+    ): EquineFootwork.LimbGoal {
+      return EquineFootwork.prepareLimbGoal(
+        footwork,
+        limb.endsWith("Fore"),
+        rig.limbs[limb][4]!,
+        rig.limbs[limb][0]!,
+        ground,
+        fixedFooting,
+      );
+    }
     const banked: boolean =
       ground !== undefined &&
       footwork.bank.length + footwork.scramble.length > 0;
+    const carry:
+      | ((
+          model: AutoMovieArchetype<Id, D>,
+          placement: IAutoMovieTransform,
+        ) => AutoMovieArchetype<Id, D>)
+      | undefined =
+      banked ? QuadrupedTail.prepareCarry(animal, species, ground!) : undefined;
     return {
       footwork,
       ground,
@@ -136,28 +154,18 @@ export namespace EquineRideTerrain {
         leftHind: mover("leftHind"),
         rightHind: mover("rightHind"),
       },
-      goal: (
-        limb: AutoMovieArchetypeQuadrupedBody.Limb,
-        seconds: number,
-        goal: QuadrupedRidePose.IGoal,
-        placement: IAutoMovieTransform,
-      ): QuadrupedRidePose.IGoal =>
-        EquineFootwork.limbGoal(
-          footwork,
-          seconds,
-          limb.endsWith("Fore"),
-          rig.limbs[limb][4]!,
-          rig.limbs[limb][0]!,
-          goal,
-          placement,
-          ground,
-        ),
+      goal: {
+        leftFore: prepareGoal("leftFore"),
+        rightFore: prepareGoal("rightFore"),
+        leftHind: prepareGoal("leftHind"),
+        rightHind: prepareGoal("rightHind"),
+      },
       tail: (
         model: AutoMovieArchetype<Id, D>,
         placement: IAutoMovieTransform,
       ): AutoMovieArchetype<Id, D> =>
         banked
-          ? QuadrupedTail.carry(animal, species, model, placement, ground!)
+          ? carry!(model, placement)
           : model,
     };
   }

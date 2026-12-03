@@ -1,6 +1,7 @@
-import { AutoMovieArchetypeBand, type IAutoMovieArchetypeBand } from "../../core";
-import { ADA_RANGES } from "./ADA_RANGES";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeAppliance } from "../AutoMovieArchetypeAppliance";
+import { ADA_RANGES } from "./ADA_RANGES";
 import { ApplianceBandsData } from "./internal/ApplianceBandsData";
 
 /*
@@ -10,7 +11,9 @@ export const APPLIANCE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeAppliance.Kind,
     Readonly<
-      Partial<Record<AutoMovieArchetypeAppliance.Dimension, IAutoMovieArchetypeBand>>
+      Partial<
+        Record<AutoMovieArchetypeAppliance.Dimension, IAutoMovieArchetypeBand>
+      >
     >
   >
 > = {
@@ -28,10 +31,20 @@ export const APPLIANCE_BANDS: Readonly<
       ADA_RANGES.hardware.high,
       `${ADA_RANGES.hardware.source}; a cabinet's pulls share door hardware's range within ${ADA_RANGES.reach.source}`,
     ),
-    mass: AutoMovieArchetypeBand.of("kg", 62, 82, `${ApplianceBandsData.FRIDGE}; ${ApplianceBandsData.TALL}`, true),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      62,
+      82,
+      `${ApplianceBandsData.FRIDGE}; ${ApplianceBandsData.TALL}`,
+      true,
+    ),
   },
   cooker: {
-    height: AutoMovieArchetypeBand.metres(0.85, 0.92, ApplianceBandsData.COOKERS),
+    height: AutoMovieArchetypeBand.metres(
+      0.85,
+      0.92,
+      ApplianceBandsData.COOKERS,
+    ),
     width: AutoMovieArchetypeBand.metres(0.6, 0.6, ApplianceBandsData.COOKERS),
     depth: AutoMovieArchetypeBand.metres(
       0.6,
@@ -48,12 +61,36 @@ export const APPLIANCE_BANDS: Readonly<
     ),
   },
   microwave: {
-    height: AutoMovieArchetypeBand.metres(0.26, 0.26, ApplianceBandsData.MICROWAVE),
-    width: AutoMovieArchetypeBand.metres(0.442, 0.442, ApplianceBandsData.MICROWAVE),
-    depth: AutoMovieArchetypeBand.metres(0.345, 0.345, ApplianceBandsData.MICROWAVE),
-    cavityHeight: AutoMovieArchetypeBand.metres(0.18, 0.18, ApplianceBandsData.MICROWAVE),
-    cavityWidth: AutoMovieArchetypeBand.metres(0.28, 0.28, ApplianceBandsData.MICROWAVE),
-    cavityDepth: AutoMovieArchetypeBand.metres(0.3, 0.3, ApplianceBandsData.MICROWAVE),
+    height: AutoMovieArchetypeBand.metres(
+      0.26,
+      0.26,
+      ApplianceBandsData.MICROWAVE,
+    ),
+    width: AutoMovieArchetypeBand.metres(
+      0.442,
+      0.442,
+      ApplianceBandsData.MICROWAVE,
+    ),
+    depth: AutoMovieArchetypeBand.metres(
+      0.345,
+      0.345,
+      ApplianceBandsData.MICROWAVE,
+    ),
+    cavityHeight: AutoMovieArchetypeBand.metres(
+      0.18,
+      0.18,
+      ApplianceBandsData.MICROWAVE,
+    ),
+    cavityWidth: AutoMovieArchetypeBand.metres(
+      0.28,
+      0.28,
+      ApplianceBandsData.MICROWAVE,
+    ),
+    cavityDepth: AutoMovieArchetypeBand.metres(
+      0.3,
+      0.3,
+      ApplianceBandsData.MICROWAVE,
+    ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       12.2,
@@ -69,7 +106,11 @@ export const APPLIANCE_BANDS: Readonly<
       `${ApplianceBandsData.WASHER}; Bosch WAN28108GB at 848 mm, a search result only`,
       true,
     ),
-    width: AutoMovieArchetypeBand.metres(0.598, 0.598, ApplianceBandsData.WASHER),
+    width: AutoMovieArchetypeBand.metres(
+      0.598,
+      0.598,
+      ApplianceBandsData.WASHER,
+    ),
     depth: AutoMovieArchetypeBand.metres(0.59, 0.59, ApplianceBandsData.WASHER),
     door: AutoMovieArchetypeBand.metres(
       0.459,

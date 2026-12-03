@@ -1,14 +1,8 @@
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 
 /**
- * A mutual action: one thing two or more people do together, such as a
- * handshake, a handover or a lift, stated once for all of them.
- *
- * It names the roles and says which action each role performs for the shared
- * parameters and the cast. The roles' actions are ordinary laws that read one
- * meeting record, so the contact is planned once from where every role stands
- * and no role chases another. `AutoMovieMotionHumanChain.mutual` joins the cast's chains
- * through it.
+ * A shared action such as a handshake, a handover or a lift. It names the
+ * cast's roles and chooses the ordinary action each role performs.
  */
 export interface IAutoMovieMotionHumanMutual<
   Params = object,
@@ -21,16 +15,13 @@ export interface IAutoMovieMotionHumanMutual<
   roles: readonly Role[];
 
   /**
-   * The action one role performs.
+   * The action a role performs for the shared parameters and cast.
    *
-   * @param role The role.
+   * @param role The performer’s role.
    * @param params The shared parameters.
    * @param cast Who performs each role, by subject id.
-   * @param anchor The joined action's anchor, when the author gave one: each
-   *   role's action is anchored `${anchor}.${role}`, so a role can name
-   *   another's instants (a catch reads its throw). Absent when the author gave
-   *   none.
-   * @returns The action's name and its own parameters.
+   * @param anchor The joined action's optional anchor. A role's action uses
+   *   `${anchor}.${role}` so one role can name another's events.
    */
   act(
     role: Role,
@@ -40,17 +31,11 @@ export interface IAutoMovieMotionHumanMutual<
   ): IAutoMovieMotionHumanMutual.IAct;
 }
 
-/**
- * Contracts used by AutoMovieMotionHumanChain.mutual, AutoMovieMotionHumanMutual.handshake,
- * AutoMovieMotionHumanMutual.highFive, AutoMovieMotionHumanMutual.handOver.
- */
+/** Result of selecting one mutual role's action. */
 export namespace IAutoMovieMotionHumanMutual {
-  /** One role's action. */
+  /** The selected ordinary action and its parameters. */
   export interface IAct {
-    /** The action: a vocabulary name or a registered one. */
     name: AutoMovieMotionHumanActionKey;
-
-    /** Its parameters. */
     params: object;
   }
 }

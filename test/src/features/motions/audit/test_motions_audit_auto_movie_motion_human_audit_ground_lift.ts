@@ -1,9 +1,7 @@
-﻿import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditGround
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
@@ -26,20 +24,25 @@ const ROUNDING: number = 1e-9;
  *
  * The body is built whole (`humanFixtureBody`): the contact is the foot's
  * lowest sole socket on the displayed bones.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names two lifted floor plants, a lift matching a tread height and an excluded prop support.
+ * @evidence contracts/development/testing.md#behavioral-verification Queries AuditGround.lift with stored-body plants and three authored support cases, comparing returned vertical distances.
+ * @evidence contracts/development/testing.md#independent-expectations Raising 0.03 m versus 0.01 m gives a 0.02 m difference. Raising both the body and its declared ground by 0.1 m preserves their relative height, while the prop supplies no stationary plane.
  */
 export async function test_motions_audit_auto_movie_motion_human_audit_ground_lift(): Promise<void> {
   // Reads the body's foot sole geometry (`HumanFoot.sockets`); the parameter is the whole body record, which has no stored or partial typed form without a cast.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const lift = (
+  function lift(
     y: number,
     contacts: ReturnType<typeof auditStanceMotion.plants>,
-  ): number =>
-    AutoMovieMotionHumanAuditGround.lift(
+  ): number {
+    return AutoMovieMotionHumanAuditGround.lift(
       auditStanceMotion(body, { shift: () => ({ x: 0, y, z: 0 }), contacts }),
       "a",
       body,
       4,
     ).value;
+  }
   const floor: ReturnType<typeof auditStanceMotion.plants> =
     auditStanceMotion.plants();
   TestValidator.predicate(

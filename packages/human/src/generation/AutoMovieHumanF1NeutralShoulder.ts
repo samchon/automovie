@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -137,7 +137,7 @@ export namespace AutoMovieHumanF1NeutralShoulder {
     const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
     return stations.flatMap((s: number): AutoMovieVector3Tuple[] => {
       const point: (phase: number) => AutoMovieVector3Tuple =
-        AutoMovieEngineLoftChain.sampler(chain, s);
+        AutoMovieEngineLoftPoint.sampler(chain, s);
       return Array.from(
         { length: PHASES },
         (_: unknown, k: number): AutoMovieVector3Tuple =>

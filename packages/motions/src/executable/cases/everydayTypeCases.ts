@@ -1,6 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanChain,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
@@ -9,8 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { HumanTypingPassage } from "../../compose/internal/HumanTypingPassage";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { seated } from "../../everyday/internal/seated";
-import { typeText } from "../../everyday/internal/typeText";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -30,10 +34,12 @@ export function everydayTypeCases(
   const out: IMotionCaptureCase[] = [];
   const within = everydayVerdicts.within;
   const { figure } = everydayCaseKit;
-  const one = (
-    chain: IAutoMovieMotionHumanChain,
+  function one(
+    chain: AutoMovieMotionHumanChain,
     props: readonly IAutoMovieMotionHumanProp[] = [],
-  ): IAutoMovieMotionHumanPerformance => everydayCaseKit.one(c, chain, props);
+  ): IAutoMovieMotionHumanPerformance.IView {
+    return everydayCaseKit.one(c, chain, props);
+  }
   // Seated at a desk: the keyboard at seated elbow height ahead of the
   // shoulders by the forearm (ANSI/HFES 100-2007 posture), the desk top
   // under it; and standing at a standing desk at standing elbow height.
@@ -41,24 +47,31 @@ export function everydayTypeCases(
     at: {
       x: 0,
       y: seated.popliteal(body),
-      z: body.rest.get("leftFoot")!.z - 0.1,
+      z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
     },
     yaw: 0,
     depth: 0.45,
   };
-  const sitting: IAutoMovieMotionHumanPerformance = one(
-    AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
-  );
-  const held = sitting.posture("a", sitting.duration);
+  const sittingChain: AutoMovieMotionHumanChain =
+    AutoMovieMotionHumanChain.subject("a").play({
+      name: "sit",
+      template: AutoMovieMotionHumanEveryday.sit,
+      params: { seat, hold: 0.2 },
+    });
+  const sitting: IAutoMovieMotionHumanPerformance.IView = one(sittingChain);
+  const held = sitting.posture("a")(sitting.end);
   const reach: number = body.measure.forearm + 0.5 * body.measure.hand;
-  const setups: [string, IAutoMovieMotionHumanChain, IAutoMovieVector3][] = [
+  const setups: [string, AutoMovieMotionHumanChain, IAutoMovieVector3][] = [
     [
       "seated",
-      AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
+      sittingChain,
       {
         x: 0,
         y: held.root.y + body.measure.shoulderHeight - body.measure.upperArm,
-        z: held.root.z + body.rest.get("rightUpperArm")!.z + reach,
+        z:
+          held.root.z +
+          body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
+          reach,
       },
     ],
     [
@@ -67,15 +80,19 @@ export function everydayTypeCases(
       {
         x: 0,
         y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
-        z: body.rest.get("rightUpperArm")!.z + reach,
+        z: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z + reach,
       },
     ],
   ];
   for (const [label, start, at] of setups) {
     const keyboard: IAutoMovieMotionHumanTypeText.IBoard = { at, yaw: 0 };
     const text: string = "hello world";
-    const performance: IAutoMovieMotionHumanPerformance = one(
-      start.typeText({ keyboard: "keyboard", text }),
+    const performance: IAutoMovieMotionHumanPerformance.IView = one(
+      start.play({
+        name: "typeText",
+        template: AutoMovieMotionHumanEveryday.typeText,
+        params: { keyboard: "keyboard", text },
+      }),
       [everydayTypeCaseBoard(at)],
     );
     const segment = performance.segments("a").at(-1)!;
@@ -86,23 +103,28 @@ export function everydayTypeCases(
     );
     let worst: IEverydayTypeCasesWorst = { miss: 0, letter: "" };
     let dips: number[] = [];
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const tips: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof HumanHand.prepareFrame>
+    > = {
+      left: HumanHand.prepareFrame(body, "left", "indexTip", "point"),
+      right: HumanHand.prepareFrame(body, "right", "indexTip", "point"),
+    };
     [...text].forEach((letter: string, i: number): void => {
       const t: number =
-        segment.start + segment.plan.events[i]!.share * segment.plan.duration;
-      const k = typeText.key(letter);
-      const tip: IAutoMovieVector3 = HumanHand.frame(
-        body,
-        performance.bones("a", t),
-        k.side,
-        "indexTip",
-        "point",
-      ).point;
+        segment.offset + segment.motion.events[i]!.time;
+      const k = HumanTypingPassage.key(letter);
+      const tip: IAutoMovieVector3 = tips[k.side](bonesOf(t)).point;
       const target: IAutoMovieVector3 = {
         x: keyboard.at.x + k.at.x,
-        y: keyboard.at.y - typeText.TRAVEL,
+        y: keyboard.at.y - HumanTypingPassage.TRAVEL,
         z: keyboard.at.z + k.at.z,
       };
-      const miss: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(tip, target));
+      const miss: number = AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(tip, target),
+      );
       if (miss > worst.miss) worst = { miss, letter };
       dips.push(keyboard.at.y - tip.y);
     });
@@ -141,8 +163,8 @@ export function everydayTypeCases(
     out.push({
       name: `everyday-type-${label}${suffix}`,
       times: [0, 2, 4, 6, 8].map((i: number) => ({
-        seconds:
-          segment.start + segment.plan.events[i]!.share * segment.plan.duration,
+        time:
+          segment.offset + segment.motion.events[i]!.time,
         label: `press ${text[i]}`,
       })),
       performers: [figure(performance, "a", man)],

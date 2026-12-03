@@ -7,22 +7,22 @@
  * moveit/moveit moveit_kinematics/kdl_kinematics_plugin/src/
  * kdl_kinematics_plugin.cpp, BSD-3-Clause); here the other seeds are the
  * caller's own, so the search stays deterministic.
- * Parameter given: The caller's configuration, each arm's coordinates; none when
- * absent.
  * Parameter guesses: The goal arms' coordinates, each arm's; none when an arm has
  * none.
  * Parameter rest: Each arm's rest coordinates.
- * Returns: The starts in the order they are tried, fresh copies.
+ * Returns: The reader of the starts in the order they are tried, fresh copies,
+ * from the caller's configuration, each arm's coordinates; none when absent.
  */
-export function HumanArmSeedStarts(
-  given: readonly (readonly number[])[] | undefined,
+export function prepareHumanArmSeedStarts(
   guesses: readonly (readonly number[])[] | undefined,
   rest: readonly (readonly number[])[],
-): number[][][] {
-  const copy: (q: readonly (readonly number[])[]) => number[][] = (
-    q: readonly (readonly number[])[],
-  ): number[][] => q.map((v: readonly number[]): number[] => [...v]);
-  return [
+): (given: readonly (readonly number[])[] | undefined) => number[][][] {
+  function copy(q: readonly (readonly number[])[]): number[][] {
+    return q.map((v: readonly number[]): number[] => [...v]);
+  }
+  return (
+    given: readonly (readonly number[])[] | undefined,
+  ): number[][][] => [
     ...(given === undefined ? [] : [copy(given)]),
     ...(guesses === undefined ? [] : [copy(guesses)]),
     copy(rest),

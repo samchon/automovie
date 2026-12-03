@@ -1,17 +1,24 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanAcrobatics } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { GymnasticsFlight } from "../../../../../packages/motions/src/sport/internal/GymnasticsFlight";
 
 /**
- * A gymnast rises and returns to the launch height under constant gravity.
+ * Check ballistic positions, landing and the descending crossing of a raised
+ * surface.
  *
  * Scenarios:
  *
- * 1. Choosing the launch speed for one second of ascent fixes the apex and the
- *    two-second landing.
+ * 1. With one second of ascent, sample 21 points through flight, including
+ *    apex at 1 s and return to launch height at 2 s.
+ * 2. A raised surface at three quarters of apex height gives the descending
+ *    crossing at 1.5 s. A surface above the apex gives no crossing.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish equality of launch and landing heights from a chosen descent root.
+ * @evidence contracts/development/testing.md#behavioral-verification Public flight functions are called with fixed three-axis velocity and two raised surfaces.
+ * @evidence contracts/development/testing.md#independent-expectations Horizontal position is linear. The height curve around its known apex is `g * (t - 1) ** 2 / 2` below the apex.
  */
 export function test_motions_next_acrobatics_window(): void {
   descendingCrossing();
@@ -21,14 +28,13 @@ export function test_motions_next_acrobatics_window(): void {
     y: AutoMovieEngineGravity.STANDARD,
     z: 3,
   };
-  const apex: IAutoMovieVector3 =
-    AutoMovieMotionHumanAcrobatics.GymnasticsFlight.at(from, velocity, 1);
-  const landing: IAutoMovieVector3 =
-    AutoMovieMotionHumanAcrobatics.GymnasticsFlight.at(from, velocity, 2);
+  const at: (t: number) => IAutoMovieVector3 =
+    GymnasticsFlight.prepareAt(from, velocity);
+  const apex: IAutoMovieVector3 = at(1);
+  const landing: IAutoMovieVector3 = at(2);
   for (let index = 0; index <= 20; index++) {
     const t: number = index / 10;
-    const point: IAutoMovieVector3 =
-      AutoMovieMotionHumanAcrobatics.GymnasticsFlight.at(from, velocity, t);
+    const point: IAutoMovieVector3 = at(t);
     const belowApex: number = (AutoMovieEngineGravity.STANDARD / 2) * (t - 1) ** 2;
     TestValidator.predicate(
       `free-flight position in metres at ${t}s`,
@@ -60,7 +66,7 @@ export function test_motions_next_acrobatics_window(): void {
 function descendingCrossing(): void {
   const speed: number = AutoMovieEngineGravity.STANDARD;
   const descent: number | null =
-    AutoMovieMotionHumanAcrobatics.GymnasticsFlight.fall(
+    GymnasticsFlight.fall(
       0,
       speed,
       (3 * speed) / 8,
@@ -71,7 +77,7 @@ function descendingCrossing(): void {
   );
   TestValidator.equals(
     "above apex",
-    AutoMovieMotionHumanAcrobatics.GymnasticsFlight.fall(0, speed, speed),
+    GymnasticsFlight.fall(0, speed, speed),
     null,
   );
 }

@@ -1,13 +1,14 @@
-import { AutoMovieRenderInspectionPath } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
+
+import { matchInspectionPath } from "../../../../../packages/render/src/scene/inspection/internal/matchInspectionPath";
 
 /**
  * `matchInspectionPath` matches an object path against a pattern.
  *
  * A pattern of one name matches that name at any depth and so does everything
  * below it; a pattern of several names is anchored at the root and also covers
- * what lies below; `*` stands for any run of characters inside one name and `**`
- * for any number of whole names.
+ * what lies below; `*` stands for any run of characters inside one name and
+ * `**` for any number of whole names.
  *
  * Scenarios:
  *
@@ -15,6 +16,10 @@ import { TestValidator } from "@nestia/e2e";
  * 2. A multi-name pattern is anchored at the root and covers descendants.
  * 3. `*` matches within a name only, and `**` spans names.
  * 4. An empty pattern is refused, and the empty path matches no name.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases define single-name searches, anchored paths, segment globbing, and invalid or empty inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that inspection paths distinguish partial names from whole segments, preserve descendant matches, apply the two wildcard widths, and refuse an empty pattern.
+ * @evidence contracts/development/testing.md#independent-expectations Compares hand-selected literal paths and patterns with explicit positive and negative outcomes.
  */
 export function test_render_scene_match_inspection_path(): void {
   const cases: [string, string, boolean][] = [
@@ -34,10 +39,10 @@ export function test_render_scene_match_inspection_path(): void {
   for (const [path, pattern, expected] of cases)
     TestValidator.equals(
       `${path} ~ ${pattern}`,
-      AutoMovieRenderInspectionPath.matchPath(path, pattern),
+      matchInspectionPath(path, pattern),
       expected,
     );
   TestValidator.error("empty pattern", (): void => {
-    AutoMovieRenderInspectionPath.matchPath("a", "");
+    matchInspectionPath("a", "");
   });
 }

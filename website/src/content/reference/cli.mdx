@@ -4,7 +4,7 @@ title: CLI
 
 # CLI
 
-The `automovie` package provides one command. `create` and `add` install the scaffold; `capture`, `inspect`, `render` and `review` are the hosts that draw, serve, export and record a production.
+The `automovie` package provides the production command. `create` and `add` write the scaffold. `capture`, `inspect`, `render` and `review` draw, serve, export and record a production, `test` runs its tests and `build` bundles its page.
 
 ```text
 npx automovie create <directory> [--workspace] [--name <name>] [--force]
@@ -14,6 +14,11 @@ automovie capture --file <video> [--out <dir>] [<request>]
 automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
 automovie render --module <file> [--subject <name>] [--props <json>] [--out <dir>] [--backend software|gpu]
 automovie review --url <inspector address> --seconds <s> [--out <dir>]
+automovie test [--include <term...>] [--exclude <term...>]
+automovie build
+automovie physics <input-module.ts> <output.amphys> [maximum-bytes]
+automovie motion-take <save|open|branch> <source-module> <artifact> [output-seconds] [entry] [before|after]
+automovie candidate <open|present|request|complete|rate> [options]
 ```
 
 `automovie --help` prints this usage and `automovie --version` the installed version.
@@ -26,7 +31,7 @@ automovie review --url <inspector address> --seconds <s> [--out <dir>]
 
 `add` runs at a workspace root and writes a production into `movies/shorts/<name>` or `movies/series/<name>`. A short runs brief → screenplay, and a series the long route. It fills missing dependency entries in `pnpm-workspace.yaml` and keeps existing pins and overrides. Run `pnpm install` again to link the production.
 
-`create` and `add` refuse a non-empty target unless `--force` is given, which replaces files at the same paths and keeps every other file.
+`create` and `add` refuse a non-empty target unless `--force` is given. With it, they replace only AutoMovie's shipped instructions, `AGENTS.md` and `.agents/`, and write missing files. Every other existing file, such as `vite.config.ts`, `package.json` or `PROJECT.md`, belongs to the project and is kept. An existing `pnpm-workspace.yaml` gains only the catalog entries it lacks.
 
 ## capture
 
@@ -38,11 +43,29 @@ automovie review --url <inspector address> --seconds <s> [--out <dir>]
 
 ## render
 
-`render` runs in a production. It draws every frame of one subject, `--subject` or the module's only one, through the same draw page and function as `capture`, and encodes them once with FFmpeg into `film.mp4` with `render-report.json` beside it. The output goes into `--out`, or `media/automovie/<subject>/videos` by default. Of the request keys it takes only `--subject`.
+`render` runs in a production. It draws every frame of one subject, `--subject` or the module's only one, through the same draw page and function as `capture`, and encodes them once with FFmpeg into `film.mp4` with `render-report.json` beside it. An attempt an audit blocks keeps the previous `film.mp4` and leaves its own encoded file beside the report as `film.blocked.mp4`, named by the report's `candidate`, to watch the refused cut; it is never delivered, and the next published or failed attempt removes it. The output goes into `--out`, or `media/automovie/<subject>/videos` by default. Of the request keys it takes only `--subject`.
 
 ## review
 
 `review` records real-time playback of the running inspector page at `--url`, for `--seconds` of wall time after pressing its Play button. It writes a video and `playback.json` of the readings and page errors into `--out`, or `media/automovie/review` by default. It exits 1 when the page reported a script error.
+
+## test
+
+`test` runs in a production. It runs every exported `test_` function in the `test_*.ts` files under `test/features/`, one at a time. Files run in path order and tests in name order. It prints `PASS` or `FAIL` with milliseconds for each test, then the totals.
+
+`--include` and `--exclude` select files by basename substring and may repeat. It exits 1 when a test fails or a file fails to import. It refuses an empty suite, an invalid or unmatched selection, and selected files that export no test function.
+
+## build
+
+`build` runs in a production and bundles its page with the production's own Vite, as `vite build` would: Vite reads the production's `vite.config.ts`, `index.html`, `public` folder and output folder. Over that configuration it sets only what the published SDK needs, the same options the capture draw page builds with: target ES2022 and every CommonJS module wrapped (`build.commonjsOptions.strictRequires`). The production's `vite.config.ts` needs no AutoMovie setting. `build` takes no arguments.
+
+## Production utilities
+
+`physics` calls the production module's `createPhysicalInput()` export and writes a precomputed playback archive with a JSON record beside it.
+
+`motion-take` saves, opens or branches a take against the production's authored source and installed dependencies. It prints the take as JSON.
+
+`candidate` records or summarizes delivery candidates in `docs/acceptance`.
 
 ## Options
 
@@ -52,7 +75,7 @@ These options belong to the commands themselves; every other option of `capture`
 | --- | --- |
 | `--workspace` | `create`: a pnpm workspace root instead of a single production |
 | `--name` | `create`, `add`: the package name |
-| `--force` | `create`, `add`: install into a non-empty directory, replacing same-path files |
+| `--force` | `create`, `add`: install into a non-empty directory, replacing only AutoMovie's `AGENTS.md` and `.agents/` and keeping every other existing file |
 | `--module` | `capture`, `inspect`, `render`: the module whose `subjects(props)` the page draws |
 | `--props` | `capture`, `inspect`, `render`: a JSON file the module's `subjects` is called with, `null` by default |
 | `--file` | `capture`: an encoded video file instead of a subject |
@@ -61,6 +84,8 @@ These options belong to the commands themselves; every other option of `capture`
 | `--out` | `capture`, `render`, `review`: the output folder |
 | `--url` | `review`: the running inspector page's address |
 | `--seconds` | `review`: wall-clock seconds of playback recorded |
+| `--include` | `test`: run only files whose basename contains a term |
+| `--exclude` | `test`: skip files whose basename contains a term |
 
 ## Request keys
 
@@ -102,13 +127,14 @@ A production's `package.json` wraps the commands:
 | --- | --- |
 | `pnpm run lint` | TypeScript and source correctness |
 | `pnpm run evidence` | The evidence graph |
-| `pnpm test` | The exported `test_*` functions under `test/features` |
+| `pnpm test` | `automovie test`: the `test_*` functions under `test/features` |
 | `pnpm run format` | Source formatting |
 | `pnpm run dev` | The inspector page on `127.0.0.1:5173` |
-| `pnpm run build` | A bundle of the inspector page |
+| `pnpm run build` | `automovie build`: a bundle of the inspector page |
 | `pnpm run capture` | `automovie capture --module src/subjects.ts` |
 | `pnpm run render` | `automovie render --module src/subjects.ts` |
 | `pnpm run review` | `automovie review` |
 | `pnpm run review:setup` | `playwright-core install ffmpeg chromium-headless-shell` |
-| `pnpm run physics` | A simulated performance computed once into an archive |
-| `pnpm run motion:take` | Saving, opening or branching a registered take |
+| `pnpm run physics` | `automovie physics` |
+| `pnpm run motion:take` | `automovie motion-take` |
+| `pnpm run candidate` | `automovie candidate` |

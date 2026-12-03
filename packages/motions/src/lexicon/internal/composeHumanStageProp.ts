@@ -1,10 +1,10 @@
 import type {
   IAutoMovieChain,
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanStageFight,
   IAutoMovieMotionHumanStageProp,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { flinch } from "../../reaction/internal/flinch";
 import { HumanStageProp } from "./HumanStageProp";
 
 /*
@@ -21,29 +21,38 @@ import { HumanStageProp } from "./HumanStageProp";
  * For a blank cue, a self-response or an invalid delay.
  */
 export function composeHumanStageProp(
-  performer: IAutoMovieMotionHumanChainCore,
+  performer: AutoMovieMotionHumanChainCore,
   beat: IAutoMovieMotionHumanStageProp,
   cue: string,
-  response?: IAutoMovieMotionHumanStageFight.IResponse,
+  response?: IResponse,
 ): IAutoMovieChain {
   if (cue.trim() === "") throw new Error("Name the visual prop beat");
   if (response !== undefined) {
     if (performer.subject === response.performer.subject)
       throw new Error("A stage prop response needs a different performer");
     const delay: number = response.delay ?? 0;
-    if (!(delay >= 0))
-      throw new Error("Give the stage response a finite nonnegative delay");
+    if (delay < 0)
+      throw new Error("Give the stage response a nonnegative delay");
   }
 
-  const lead: IAutoMovieMotionHumanChainCore = performer.registered(
-    HumanStageProp.name,
-    beat,
-    cue,
-  );
+  const lead: AutoMovieMotionHumanChainCore = performer.play({
+    name: "stageProp",
+    template: HumanStageProp,
+    params: beat,
+    anchor: cue,
+  });
   if (response === undefined) return lead;
   return lead.with(
     response.performer
-      .act("flinch", {}, `${cue}.response`)
+      .play({ name: "flinch", template: flinch, params: {}, anchor: `${cue}.response` })
       .sync({ of: cue, event: "stroke", offset: response.delay ?? 0 }),
   );
+}
+
+/*
+ * The second performer's answer: their chain and the seconds after the cue.
+ */
+interface IResponse {
+  performer: AutoMovieMotionHumanChainCore;
+  delay?: number;
 }

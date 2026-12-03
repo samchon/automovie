@@ -44,7 +44,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             hand: "left",
             prop: "tennis-ball",
             at: { x: -0.81, y: 1.28, z: 0.55 },
-            flightSeconds: 0.85,
+            flightDuration: 0.85,
           },
           { anchor: "tennis-feed" },
         ),
@@ -174,7 +174,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "at-bat",
       title: "At bat",
       summary:
-        "A pitcher throws overarm and then underarm, the batter swings, checks a swing and bunts, the catcher crouches and catches in the gloved hand, a fielder takes a grounder.",
+        "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
       setting: "sport",
       roles: { pit: "pitcher", bat: "batter", cat: "catcher", fie: "fielder" },
       needs: [],
@@ -184,26 +184,45 @@ export const SCENES_GAMES: readonly IScene[] = [
     "baseball",
     [
       person("pit", "m2", 0, 6, 180, [
-        act("stand", { hold: 1.6 }),
-        act("pitch", { target: at("cat", "palmLeft") }, { anchor: "pit" }),
-        act("underarmPitch", { target: at("cat", "palmLeft") }),
-      ]),
-      person("bat", "m1", 0.9, 0.7, 270, [
-        act("battingStance"),
-        act("batSwing"),
-        act("checkSwing"),
-        act("bunt"),
-      ]),
-      person("cat", "f2", 0, 0, 0, [
-        act("catcherCrouch", { hold: 1 }),
-        act("gloveCatch", { partner: "pit", hand: "left", ball: "baseball" }),
-      ]),
-      person("fie", "f1", 3, 8, 200, [
+        act("pickUp", { prop: "baseball", handle: "grip", lift: 0.1 }),
         act("stand", { hold: 1 }),
-        act("fieldGrounder"),
+        act(
+          "pitch",
+          { target: at("cat", "palmLeft"), prop: "baseball" },
+          { anchor: "pit" },
+        ),
+      ]),
+      // A right-handed batter faces the plate from its first-base side, the
+      // bat taken up from beside his back foot.
+      person("bat", "m1", 0.9, 0.7, 270, [
+        act("pickUp", {
+          prop: "bat",
+          handle: "grip",
+          lift: 0.05,
+          use: { tip: "strike", line: "along" },
+        }),
+        act("battingStance"),
+        act(
+          "baseballHit",
+          {
+            tool: "bat",
+            ball: "baseball",
+            target: { kind: "point", frame: "world", at: { x: -8, y: 0, z: 25 } },
+            speed: 38,
+          },
+          { anchor: "hit", sync: { of: "pit", event: "stroke", offset: -0.3 } },
+        ),
+      ]),
+      person("cat", "f2", 0, 0, 0, [act("catcherCrouch", { hold: 4 })]),
+      person("fie", "f1", -3, 10, 200, [
+        act("stand", { hold: 1 }),
+        act("fieldGrounder", {}, { sync: { of: "hit", event: "stroke", offset: 0.4 } }),
       ]),
     ],
-    [object("baseball", "createBall", "baseball", 0.22, 5.8)],
+    [
+      object("baseball", "createBall", "baseball", 0.22, 5.8),
+      object("bat", "createBaseballBat", undefined, 1.2, 0.95),
+    ],
   ),
   scene(
     {
@@ -217,18 +236,21 @@ export const SCENES_GAMES: readonly IScene[] = [
     },
     "volleyball",
     [
+      // Volleyball's own ready stance, hands apart and open (`ballSport`
+      // `ready`), each held as long as the racket's ready position it
+      // replaces took in all, so the digs and sets keep their timing.
       person("v1", "f1", -1, -1, 0, [
-        act("readyPosition", { hold: 0.3 }),
+        act("ballSport", { kind: "ready", hold: 0.8 }),
         act("volleyDig", {}, { anchor: "vb-dig1" }),
-        act("readyPosition", { hold: 0.35 }),
+        act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig2" }),
-        act("readyPosition", { hold: 0.35 }),
+        act("ballSport", { kind: "ready", hold: 0.85 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
-        act("readyPosition", { hold: 0.9 }),
+        act("ballSport", { kind: "ready", hold: 1.4 }),
         act("fistPump", { count: 2 }),
       ]),
       person("v2", "f2", 0, 0, 0, [
-        act("readyPosition", { hold: 0.3 }),
+        act("ballSport", { kind: "ready", hold: 0.8 }),
         act("stand", { hold: 1.5 }),
         act(
           "volleySet",
@@ -259,15 +281,15 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("stand", { hold: 0.3 }),
-        act("readyPosition", { hold: 0.2 }),
+        act("ballSport", { kind: "ready", hold: 0.7 }),
         act("victory"),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
         act("bounce", { count: 5 }),
         act("stand", { hold: 1.5 }),
         act(
-          "spike",
-          {},
+          "ballSport",
+          { kind: "volleyballSpike" },
           {
             anchor: "vb-spike1",
             sync: { of: "vb-set1", event: "stroke", offset: 0.65 },
@@ -277,8 +299,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("bounce", { count: 2 }),
         act("stand", { hold: 1.5 }),
         act(
-          "spike",
-          {},
+          "ballSport",
+          { kind: "volleyballSpike" },
           {
             anchor: "vb-spike2",
             sync: { of: "vb-set2", event: "stroke", offset: 0.65 },
@@ -288,8 +310,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("bounce", { count: 2 }),
         act("stand", { hold: 1.5 }),
         act(
-          "spike",
-          {},
+          "ballSport",
+          { kind: "volleyballSpike" },
           {
             anchor: "vb-spike3",
             sync: { of: "vb-set3", event: "stroke", offset: 0.65 },
@@ -398,37 +420,61 @@ export const SCENES_GAMES: readonly IScene[] = [
       id: "golf",
       title: "Golf",
       summary:
-        "One golfer tees off; another reads the green, putts and takes the ball from the cup.",
+        "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
       setting: "sport",
       roles: { g1: "golfer", g2: "golfer" },
       needs: [],
     },
     "golf",
     [
-      person("g1", "m1", -1, -1.4, 90, [
-        act("walk", { to: to(-1, 0), face: 90 }),
-        act("crouch", { hold: 0.3 }),
-        act("golfAddress"),
-        act("golfSwing"),
-        act("look", {
-          target: { kind: "point", frame: "world", at: { x: 30, y: 12, z: 0 } },
-          duration: 1.4,
+      // A right-hander faces +Z across the line, the target to his left
+      // (+X); the ball sits off his left heel.
+      person("g1", "m1", -1, 0, 0, [
+        act("pickUp", {
+          prop: "driver",
+          handle: "grip",
+          lift: 0.05,
+          use: { tip: "head", line: "along" },
         }),
-        act("crouch", { hold: 0.3 }),
-        act("walk", { to: to(-1, -1) }),
-      ]),
-      person("g2", "f1", 1, 1, 90, [
-        act("crouch", { depth: "full", hold: 0.8 }),
-        act("golfAddress"),
-        act("putt"),
-        act("look", {
-          target: { kind: "point", frame: "world", at: { x: 3.5, y: 0, z: 1 } },
-          duration: 1,
+        act("racket", { kind: "golfAddress", implement: "driver", hold: 0.8 }),
+        act("golfDrive", {
+          tool: "driver",
+          ball: "golfBall",
+          target: { kind: "point", frame: "world", at: { x: 60, y: 0, z: 0.6 } },
+          speed: 70,
         }),
-        act("walk", { to: to(3.2, 1) }),
-        act("crouch", { depth: "full", hold: 0.2 }),
-        act("walk", { to: to(2.8, 2.1) }),
+        act("look", {
+          target: { kind: "point", frame: "world", at: { x: 40, y: 15, z: 0.6 } },
+          duration: 1.6,
+        }),
       ]),
+      // On the green she crouches behind the ball to read the line, then
+      // addresses it and rolls it into the cup.
+      person("g2", "f1", 2.35, 1.1, 0, [
+        act("pickUp", {
+          prop: "putter",
+          handle: "grip",
+          lift: 0.05,
+          use: { tip: "head", line: "along" },
+        }),
+        act("crouch", { depth: "full", hold: 1.2 }),
+        act("racket", { kind: "golfAddress", implement: "putter", hold: 0.6 }),
+        act("golfPutt", {
+          tool: "putter",
+          ball: "puttBall",
+          target: { kind: "prop", subject: "green", point: "cup" },
+          speed: 1.4,
+        }),
+        act("look", { target: { kind: "prop", subject: "green", point: "cup" }, duration: 1.5 }),
+      ]),
+    ],
+    [
+      // Each club stands on its sole beside its golfer's right foot.
+      object("driver", "createGolfClub", "driver", -1.35, 0.25),
+      object("golfBall", "createBall", "golf", -0.92, 0.62, 0, 0.0214),
+      { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5), fixed: true },
+      object("putter", "createGolfClub", "putter", 2.05, 1.2),
+      object("puttBall", "createBall", "golf", 2.4, 1.5, 0, 0.0214),
     ],
   ),
   scene(
@@ -567,7 +613,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(1, 0) },
           {
             anchor: "rl-leg1",
-            over: [act("relayIncoming", { partner: "r2", at: 4.3 })],
+            over: [act("relayIncoming", { partner: "r2", time: 4.3 })],
           },
         ),
         act("jog", { to: to(2.5, -1.4), face: 90 }),
@@ -583,7 +629,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(2, 0.6) },
           {
             sync: { of: "rl-leg1", event: "start" },
-            over: [act("relayOutgoing", { partner: "r1", at: 4.3 })],
+            over: [act("relayOutgoing", { partner: "r1", time: 4.3 })],
           },
         ),
         act(
@@ -591,7 +637,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(10, 0.6) },
           {
             anchor: "rl-leg2",
-            over: [act("relayIncoming", { partner: "r3", at: 6.5 })],
+            over: [act("relayIncoming", { partner: "r3", time: 6.5 })],
           },
         ),
         act("jog", { to: to(11.5, 2), face: 90 }),
@@ -607,7 +653,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(11, 0) },
           {
             sync: { of: "rl-leg2", event: "start" },
-            over: [act("relayOutgoing", { partner: "r2", at: 6.5 })],
+            over: [act("relayOutgoing", { partner: "r2", time: 6.5 })],
           },
         ),
         act(
@@ -615,7 +661,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(19, 0) },
           {
             anchor: "rl-leg3",
-            over: [act("relayIncoming", { partner: "r4", at: 8.7 })],
+            over: [act("relayIncoming", { partner: "r4", time: 8.7 })],
           },
         ),
         act("jog", { to: to(20.5, -1.4), face: 90 }),
@@ -631,7 +677,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(26, 0.6) },
           {
             sync: { of: "rl-leg3", event: "start" },
-            over: [act("relayOutgoing", { partner: "r3", at: 8.7 })],
+            over: [act("relayOutgoing", { partner: "r3", time: 8.7 })],
           },
         ),
         act("fistPump", { count: 2 }),

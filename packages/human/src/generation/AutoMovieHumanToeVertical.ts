@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -263,7 +264,7 @@ function read(
   source: IAutoMovieViewOutline.IOutline,
   station: number,
 ): IAutoMovieViewOutline.IReading {
-  const valueResult = AutoMovieEngineViewOutline.at(source, station);
+  const valueResult = AutoMovieEngineViewOutlineRead.at(source, station);
   if (!valueResult.success) throw new Error(valueResult.reason);
   return valueResult.value;
 }

@@ -1,45 +1,56 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { HumanArmDifferential } from "./HumanArmDifferential";
-import { HumanArmGeometry } from "./HumanArmGeometry";
+import { prepareSolveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
+import { prepareDecodeHumanArm } from "./decodeHumanArm";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
-import { HumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
-import { HumanArmTrajectoryModel as M } from "./HumanArmTrajectoryModel";
+import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryTerms } from "./HumanArmTrajectoryTerms";
-import { HumanArmTrajectoryTravel } from "./HumanArmTrajectoryTravel";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { preparePinnedHumanArmContact } from "./HumanArmTrajectoryContactCircle";
+import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in
- * both time directions. Uses the original course's physical limits, including
- * its time-dependent pace, for the final whole-course admission.
+ * both time directions. Uses the original trajectory's physical limits, including
+ * its time-dependent pace, for the final whole-trajectory admission. Every frame
+ * it replaces keeps the hand's frame its site asks, a preferred rotation no
+ * worse than the trajectory it repairs (`keeps`); where none can, the trajectory is
+ * left to the solve, which weighs the preference.
  * Parameter held: The waypoint indices of the original hold.
- * Parameter course: The original course and its prepared canonical problem.
+ * Parameter trajectory: The original trajectory and its prepared canonical problem.
  * Parameter tempo: The explicit replan's duration multiplier.
- * Returns: The new admitted course when continuation finds one.
+ * Returns: The new admitted trajectory when continuation finds one.
  */
 export function HumanArmTrajectoryContactContinuation(
   held: readonly number[],
-  course: HumanArmTrajectoryLaid.IAdmitted,
+  trajectory: HumanArmTrajectoryLaid.IAdmitted,
   tempo?: number,
 ): HumanArmTrajectoryLaid.IAdmitted {
-  const previous: M.IEvaluation | undefined = course.read.evaluation;
-  if (course.admitted || previous === undefined) return course;
+  const evaluated: HumanArmTrajectoryModel.IEvaluation | undefined = trajectory.read.evaluation;
+  if (trajectory.admitted || evaluated === undefined) return trajectory;
+  // Bound after narrowing: the hoisted helpers below read it.
+  const previous: HumanArmTrajectoryModel.IEvaluation = evaluated;
   // Interior-only failures already have two fixed boundaries for the
   // trajectory owner's local splice. Reconstruct an endpoint branch only
   // when one of the held endpoints actually belongs to a failed interval.
   if (!previous.failing[held[0]!] && !previous.failing[held[held.length - 1]!])
-    return course;
-  const c: M.IContext = course.read.context;
+    return trajectory;
+  const c: HumanArmTrajectoryModel.IContext = trajectory.read.context;
   let first: number = 0;
   let length: number = 0;
   let run: number = 0;
@@ -50,55 +61,93 @@ export function HumanArmTrajectoryContactContinuation(
       length = run;
     }
   }
-  if (length === 0 || length === held.length) return course;
-  const x: number[][][] = course.read.x.map((arm: number[][]): number[][] => [
-    ...arm,
-  ]);
-  const canonical: HumanArmTrajectory.IProblem = course.read.problem;
+  if (length === 0 || length === held.length) return trajectory;
+  // A frame this continuation replaces keeps the hand's frame its site asks.
+  // A declared freedom holds it to `T.TURN` past the free turns
+  // (`HumanArmTrajectoryContactCircle.pinned`). A rotation asked without one
+  // is the objective's preference (`HUMAN_ARM_TRAJECTORY_ROTATION`), which
+  // the readmission does not weigh, so a replaced frame turns the hand no
+  // farther off it than the trajectory it repairs did there: a path change is
+  // kept only where it is valid and no costlier than what it replaces (OMPL
+  // `PathSimplifier::perturbPath` and `shortcutPath`, github.com/ompl/ompl
+  // src/ompl/geometric/src/PathSimplifier.cpp lines 573-603 and 402-425 at
+  // commit 8aac764d8497befd46c85908a9708999807b2926, BSD-3-Clause), read
+  // frame by frame as the objective reads the turn.
+  const rotationLimits: (ReturnType<typeof prepareKeeps> | undefined)[][] =
+    c.setups.map((): (ReturnType<typeof prepareKeeps> | undefined)[] => []);
+  function keeps(a: number, k: number, q: readonly number[]): boolean {
+    return (rotationLimits[a]![k] ??= prepareKeeps(
+      c,
+      a,
+      k,
+      trajectory.read.x[a]![k]!,
+    ))(q);
+  }
+  const ranged: readonly ReturnType<
+    typeof HumanArmTrajectoryModel.prepareRanged
+  >[] = c.setups.map(
+    (
+      _: IAutoMovieMotionHumanArmGeometry.ISetup,
+      a: number,
+    ): ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =>
+      HumanArmTrajectoryModel.prepareRanged(c, a),
+  );
+  const canonical: HumanArmTrajectory.IProblem = trajectory.read.problem;
 
   // Retain the original geometry and allowances at each physical instant.
-  const subcontext = (frames: readonly number[], still: boolean): M.IContext =>
-    HumanArmTrajectoryContext.window(c, frames, still) ??
-    course.read.of(
-      {
-        ...canonical,
-        still,
-        times: frames.map((i: number): number => c.times[i]!),
-        bases: frames.map((i: number) => canonical.bases[i]!),
-        arms: canonical.arms.map(
-          (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
-            ...arm,
-            sites: frames.map((i: number) => arm.sites[i]),
-          }),
-        ),
-      },
-      c,
+  function subcontext(frames: readonly number[], still: boolean): HumanArmTrajectoryModel.IContext {
+    return (
+      windowHumanArmTrajectoryContext(c, frames, still) ??
+      trajectory.read.of(
+        {
+          ...canonical,
+          still,
+          times: frames.map((i: number): number => c.times[i]!),
+          bases: frames.map((i: number) => canonical.bases[i]!),
+          arms: canonical.arms.map(
+            (arm: HumanArmTrajectory.IArm): HumanArmTrajectory.IArm => ({
+              ...arm,
+              sites: frames.map((i: number) => arm.sites[i]),
+            }),
+          ),
+        },
+        c,
+      )
     );
-  const follow = (
+  }
+  function follow(
+    x: number[][][],
     boundary: number,
     terminal: number,
     other: number,
-  ): number | undefined => {
-    if (boundary === terminal) return boundary;
+  ): IFollowed | undefined {
+    if (boundary === terminal) return { join: boundary, x };
     const direction: number = Math.sign(boundary - terminal);
-    const point: M.IContext = subcontext(
+    const point: HumanArmTrajectoryModel.IContext = subcontext(
       [Math.max(0, terminal - 1), terminal, Math.min(c.n - 1, terminal + 1)],
       true,
     );
     const members: number[][][] = [];
     for (let a: number = 0; a < x.length; ++a) {
-      const choices: number[][] = [];
+      // An end the earlier reading admits keeps its own pose first: the
+      // transport beyond it is the one the action's pace was measured on
+      // (`HumanArmTrajectoryLaid.readmit` keeps that pace). Another member
+      // of its component lays another transport over the same seconds, and
+      // one longer than the original moves faster than that pace, which the
+      // readmission refuses (Hollerbach and Flash 1982: a longer path at
+      // the same pace takes longer).
+      const choices: number[][] =
+        previous.failing[terminal] || !keeps(a, terminal, x[a]![terminal]!)
+          ? []
+          : [[...x[a]![terminal]!]];
+      const circle: ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =
+        prepareHumanArmTrajectoryContactCircle(c, a, terminal);
       for (const reference of [
         x[a]![boundary]!,
         x[a]![terminal]!,
         c.rest[a]!,
       ]) {
-        for (const q of HumanArmTrajectoryContactCircle(
-          c,
-          a,
-          terminal,
-          reference,
-        ))
+        for (const q of circle(reference))
           if (
             !choices.some((known: number[]): boolean =>
               known.every((v: number, d: number): boolean => v === q[d]),
@@ -113,21 +162,33 @@ export function HumanArmTrajectoryContactContinuation(
       { length: Math.abs(boundary - terminal) + 1 },
       (_: unknown, i: number): number => terminal + i * direction,
     );
-    const curveContext: M.IContext = subcontext(frames, false);
-    curveContext.times = frames.map(
-      (k: number): number => direction * (c.times[k]! - c.times[terminal]!),
-    );
-    curveContext.speed = (seconds: number): number =>
-      c.speed(c.times[terminal]! + direction * seconds);
-    const intervals: M.IContext[] = Array.from(
+    // The span on its own clock, run from the terminal whichever way it goes.
+    const origin: number = c.times[terminal]!;
+    const along: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate({
+        ...subcontext(frames, false),
+        times: frames.map(
+          (k: number): number => direction * (c.times[k]! - origin),
+        ),
+        speed: (t: number): number => c.speed(origin + direction * t),
+      });
+    const ending: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate(point);
+    const curveTo: ReturnType<typeof prepareEndpointCurve> =
+      prepareEndpointCurve(c, x, frames);
+    const intervals: IInterval[] = Array.from(
       { length: (other - terminal) * direction },
-      (_: unknown, i: number): M.IContext => {
+      (_: unknown, i: number): IInterval => {
         const from: number = terminal + i * direction;
         const k: number = from + direction;
-        const local: M.IContext = subcontext([from, k], false);
-        local.times = [0, Math.abs(c.times[k]! - c.times[from]!)];
-        local.speed = (): number => c.speed((c.times[k]! + c.times[from]!) / 2);
-        return local;
+        const next: number = k + direction;
+        const pace: number = c.speed((c.times[k]! + c.times[from]!) / 2);
+        const local: HumanArmTrajectoryModel.IContext = {
+          ...subcontext([from, k], false),
+          times: [0, Math.abs(c.times[k]! - c.times[from]!)],
+          speed: (): number => pace,
+        };
+        return { local, from, k, next, circles: [] };
       },
     );
     // Each disconnected component gets an independent continuation.
@@ -137,35 +198,38 @@ export function HumanArmTrajectoryContactContinuation(
         q,
         point.back[a]!,
       ]);
-      if (M.evaluate(point, at).worst.value > M.TOLERANCE) continue;
+      if (ending(at).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       // Try a Hermite span with the original adjoining physical rates.
       // Exact frame sites and swept intervals decide how much can be taken
       // directly; only the remainder needs scored swivels or a local solve.
-      const curve: number[][][] = endpointCurve(c, x, end, frames);
-      const inspected: M.IEvaluation = M.evaluate(curveContext, curve);
-      const firstFailure: number = frames.findIndex(
-        (_: number, i: number): boolean =>
-          inspected.failing[i]! ||
-          curve.some((arm: number[][], a: number): boolean => {
-            const q: number[] = arm[i]!;
-            return M.ranged(c, a, q).some(
-              (angle: number, d: number): boolean => angle !== q[d],
-            );
-          }),
-      );
-      const prefix: number =
-        firstFailure < 0 ? frames.length : Math.max(1, firstFailure);
+      const curve: number[][][] = curveTo(end);
+      const inspected: HumanArmTrajectoryModel.IEvaluation = along(curve);
+      // A frame of a held contact keeps the hand's frame its site asks
+      // (`keeps`), or the span fails there.
+      let passed: number = 0;
+      while (
+        passed < frames.length &&
+        !inspected.failing[passed] &&
+        curve.every((arm: number[][], a: number): boolean => {
+          const q: number[] = arm[passed]!;
+          return (
+            ranged[a]!(q).every(
+              (angle: number, d: number): boolean => angle === q[d],
+            ) && keeps(a, frames[passed]!, q)
+          );
+        })
+      )
+        ++passed;
+      const prefix: number = Math.max(1, passed);
       for (const count of prefix === 1 ? [1] : [prefix, 1]) {
         const path: number[][][] = curve.map((arm: number[][]): number[][] =>
           arm.slice(0, count),
         );
-        if (count === frames.length) {
-          path.forEach((arm: number[][], a: number): void => {
-            for (let i: number = 0; i + 1 < count; ++i)
-              x[a]![frames[i]!] = arm[i]!;
-          });
-          return boundary;
-        }
+        if (count === frames.length)
+          return {
+            join: boundary,
+            x: replaced(x, path, terminal, direction, count - 1),
+          };
         let join: number | undefined;
         let best: number = Infinity;
         let approach: number = 0;
@@ -174,8 +238,14 @@ export function HumanArmTrajectoryContactContinuation(
           direction * (k - other) <= 0;
           k += direction
         ) {
-          const from: number = k - direction;
-          const local: M.IContext = intervals[(from - terminal) * direction]!;
+          const interval: IInterval =
+            intervals[(k - terminal) * direction - 1]!;
+          // Every branch that reaches this step reads the same geometry and
+          // clock with its own coordinates.
+          const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+            (interval.evaluate ??= prepareHumanArmTrajectoryEvaluate(interval.local));
+          const fastest: ReturnType<typeof prepareFastest> =
+            (interval.fastest ??= prepareFastest(c, interval.from, interval.k));
           const last: number[][] = path.map(
             (arm: number[][]): number[] => arm[arm.length - 1]!,
           );
@@ -183,23 +253,26 @@ export function HumanArmTrajectoryContactContinuation(
             (q: number[], a: number): number[][] => [q, x[a]![k]!],
           );
           if (direction * (k - boundary) >= 0) {
-            const meeting: M.IEvaluation = M.evaluate(local, joined);
-            if (meeting.worst.value <= M.TOLERANCE) {
-              const speed: number = fastest(c, from, k, meeting.placed);
+            const meeting: HumanArmTrajectoryModel.IEvaluation =
+              evaluate(joined);
+            if (meeting.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+              const speed: number = fastest(meeting.placed);
               if (speed < best) {
                 best = speed;
                 join = k;
               }
               // A join no faster than either adjacent natural step introduces
               // no new speed peak. Otherwise keep searching the admitted span
-              // for the lowest-speed admissible seam.
-              const next: number = k + direction;
-              const departure: number =
+              // for the lowest-speed admissible seam. The original path's
+              // speed as it leaves the step's end.
+              const next: number = interval.next;
+              const departure: number = (interval.departure ??=
                 next >= 0 && next < c.n
-                  ? fastest(
+                  ? prepareFastest(
                       c,
                       k,
                       next,
+                    )(
                       previous.placed.map(
                         (
                           arm: IAutoMovieMotionHumanArmGeometry.IPlaced[],
@@ -209,172 +282,389 @@ export function HumanArmTrajectoryContactContinuation(
                         ],
                       ),
                     )
-                  : 0;
+                  : 0);
               if (speed <= Math.max(approach, departure)) break;
             }
           }
-          const seed: number[][][] = last.map(
-            (q: number[], a: number): number[][] => {
-              const circle: number[] | undefined =
-                HumanArmTrajectoryContactCircle(c, a, k, q, from)[0];
-              if (circle !== undefined) return [q, circle];
-              const site: M.ISite | undefined = c.sites[a]![k];
-              if (site === undefined || site.on !== undefined)
-                return [q, x[a]![k]!];
-              const placed: ReturnType<typeof HumanArmGeometry.placed> =
-                HumanArmGeometry.placed(
-                  c.setups[a]!,
-                  c.frames[a]![k]!,
-                  q,
-                  false,
-                );
-              const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-                site.point,
-                HumanArmTrajectoryPairs.pad(placed, site.contact),
-              );
-              const step: number[] = HumanArmDifferential.step(
+          // A held contact whose frame no clear swivel keeps ends the
+          // continuation there: no other step may turn the hand off it.
+          const seeds: ISeed[] = last.map((q: number[], a: number): ISeed => {
+            const circles: ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =
+              (interval.circles[a] ??= prepareHumanArmTrajectoryContactCircle(
+                c,
+                a,
+                k,
+                interval.from,
+              ));
+            const circle: number[] | undefined = circles(q)[0];
+            if (circle !== undefined)
+              return { pair: [q, circle], unpinned: false };
+            const site: HumanArmTrajectoryModel.ISite | undefined =
+              c.sites[a]![k];
+            if (site === undefined || site.on !== undefined)
+              return { pair: [q, x[a]![k]!], unpinned: false };
+            const steps: NonNullable<IInterval["freeSiteSteps"]> =
+              (interval.freeSiteSteps ??= []);
+            const step: ReturnType<typeof prepareFreeSiteStep> =
+              (steps[a] ??= prepareFreeSiteStep(
                 c.setups[a]!,
                 c.frames[a]![k]!,
-                q,
-                site.contact,
-                error,
-              );
-              return [
-                q,
-                M.ranged(
-                  c,
-                  a,
-                  q.map((v: number, d: number): number => v + step[d]!),
-                ),
-              ];
-            },
+                site,
+                ranged[a]!,
+              ));
+            return {
+              pair: [q, step(q)],
+              unpinned: site.rotation !== undefined,
+            };
+          });
+          if (seeds.some(({ unpinned }: ISeed): boolean => unpinned)) break;
+          const seed: number[][][] = seeds.map(
+            ({ pair }: ISeed): number[][] => pair,
           );
           let tracked: number[][][] = seed;
-          let measured: M.IEvaluation = M.evaluate(local, seed);
-          if (measured.worst.value > M.TOLERANCE) {
-            const fit: ReturnType<typeof HumanArmOptimiser.optimise> =
-              HumanArmOptimiser.optimise(local, seed);
-            if (fit.evaluation.worst.value > M.TOLERANCE) break;
+          let measured: HumanArmTrajectoryModel.IEvaluation = evaluate(seed);
+          if (measured.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+            const optimise: ReturnType<typeof HumanArmOptimiser.prepareOptimise> =
+              (interval.optimise ??= HumanArmOptimiser.prepareOptimise(interval.local));
+            const fit: HumanArmOptimiser.IOptimised = optimise(seed);
+            if (fit.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) break;
             tracked = fit.x;
             measured = fit.evaluation;
           }
-          approach = fastest(c, from, k, measured.placed);
+          // A swivel or a local solve may trade the hand's frame; a held
+          // contact's frame it turns off (`keeps`) ends the span.
+          if (
+            tracked.some(
+              (arm: number[][], a: number): boolean =>
+                !keeps(a, k, arm[1]!),
+            )
+          )
+            break;
+          approach = fastest(measured.placed);
           tracked.forEach((arm: number[][], a: number): void => {
             path[a]!.push(arm[1]!);
           });
         }
-        if (join !== undefined) {
-          const count: number = Math.abs(join - terminal);
-          path.forEach((arm: number[][], a: number): void => {
-            for (let j: number = 0; j < count; ++j)
-              x[a]![terminal + j * direction] = arm[j]!;
-          });
-          return join;
-        }
+        if (join !== undefined)
+          return {
+            join,
+            x: replaced(
+              x,
+              path,
+              terminal,
+              direction,
+              Math.abs(join - terminal),
+            ),
+          };
       }
     }
     return undefined;
-  };
+  }
   const last: number = first + length - 1;
-  const joined: number | undefined = follow(first, held[0]!, last);
-  if (
-    joined === undefined ||
-    follow(last, held[held.length - 1]!, joined) === undefined
-  )
-    return course;
+  const joined: IFollowed | undefined = follow(
+    trajectory.read.x,
+    first,
+    held[0]!,
+    last,
+  );
+  const traced: IFollowed | undefined =
+    joined === undefined
+      ? undefined
+      : follow(joined.x, last, held[held.length - 1]!, joined.join);
+  if (traced === undefined) return trajectory;
   const candidate: HumanArmTrajectoryLaid.IAdmitted =
     HumanArmTrajectoryLaid.readmit(
-      course,
-      x.map((arm: number[][], a: number) =>
-        arm.map(
+      trajectory,
+      traced.x.map((arm: number[][], a: number) => {
+        const decode: ReturnType<typeof prepareDecodeHumanArm> =
+          prepareDecodeHumanArm(c.setups[a]!);
+        return arm.map(
           (
             q: number[],
             k: number,
           ): IAutoMovieMotionHumanArmClearance.IArm | undefined =>
             k >= held[0]! && k <= held[held.length - 1]!
-              ? HumanArmGeometry.arm(c.setups[a]!, q)
+              ? decode(q)
               : undefined,
-        ),
-      ),
+        );
+      }),
       tempo,
     );
-  return candidate.admitted ? candidate : course;
+  return candidate.admitted ? candidate : trajectory;
+}
+
+/*
+ * A trajectory with one end's component followed into it.
+ */
+interface IFollowed {
+  /*
+   * The waypoint it meets the trajectory at.
+   */
+  join: number;
+
+  /*
+   * Each arm's coordinates at each waypoint.
+   */
+  x: number[][][];
+}
+
+/*
+ * One frame step of a followed span.
+ */
+interface IInterval {
+  /*
+   * The step's own context, which its reading and a local solve read.
+   */
+  local: HumanArmTrajectoryModel.IContext;
+
+  /*
+   * The waypoint the step starts at.
+   */
+  from: number;
+
+  /*
+   * The waypoint it ends at.
+   */
+  k: number;
+
+  /*
+   * The waypoint after it, along the span.
+   */
+  next: number;
+
+  /*
+   * Readers bound on first use with this step's fixed geometry and clock.
+   */
+  evaluate?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>;
+  fastest?: ReturnType<typeof prepareFastest>;
+  circles: (ReturnType<typeof prepareHumanArmTrajectoryContactCircle> | undefined)[];
+  freeSiteSteps?: (ReturnType<typeof prepareFreeSiteStep> | undefined)[];
+  optimise?: ReturnType<typeof HumanArmOptimiser.prepareOptimise>;
+
+  /*
+   * The speed of the original trajectory as it leaves this step's end.
+   */
+  departure?: number;
+}
+
+/*
+ * An arm's seed over one frame step.
+ */
+interface ISeed {
+  /*
+   * Its coordinates at the step's start and end.
+   */
+  pair: number[][];
+
+  /*
+   * Whether no clear swivel keeps its held contact's frame.
+   */
+  unpinned: boolean;
+}
+
+/*
+ * A trajectory's coordinates with a path's first rows in their places, from its
+ * terminal on.
+ */
+function replaced(
+  x: readonly (readonly (readonly number[])[])[],
+  path: readonly (readonly number[][])[],
+  terminal: number,
+  direction: number,
+  count: number,
+): number[][][] {
+  return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
+    arm.map((q: readonly number[], k: number): number[] => {
+      const j: number = (k - terminal) * direction;
+      return j >= 0 && j < count ? path[a]![j]! : [...q];
+    }),
+  );
+}
+
+/**
+ * Bind the differential seed for a free site on one interval's frame.
+ * Each candidate provides its own coordinates for the wrist and Jacobian.
+ */
+function prepareFreeSiteStep(
+  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  { point, contact }: Pick<HumanArmTrajectoryModel.ISite, "point" | "contact">,
+  ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged>,
+): (q: readonly number[]) => number[] {
+  const resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>> =
+    prepareResolveHumanArmChain(setup)(frame);
+  const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
+    HumanArmTrajectoryPairs.preparePad(contact);
+  const stepAt: ReturnType<ReturnType<typeof prepareSolveHumanArmDifferentialStep>> =
+    prepareSolveHumanArmDifferentialStep(setup, contact)(frame);
+  return (q: readonly number[]): number[] => {
+    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      pad(resolve(q)),
+    );
+    const step: number[] = stepAt(q, error);
+    return ranged(q.map((v: number, d: number): number => v + step[d]!));
+  };
+}
+
+/*
+ * Whether a frame's coordinates keep the hand's frame its site asks, or turn it
+ * no farther off than the ones they replace.
+ */
+function prepareKeeps(
+  c: HumanArmTrajectoryModel.IContext,
+  a: number,
+  k: number,
+  before: readonly number[],
+): (q: readonly number[]) => boolean {
+  const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
+  if (
+    site === undefined ||
+    site.on !== undefined ||
+    site.rotation === undefined
+  )
+    return (): boolean => true;
+  if (site.freedom !== undefined) return preparePinnedHumanArmContact(c, a, k);
+  const turned: ReturnType<typeof prepareTurned> = prepareTurned(
+    c,
+    a,
+    k,
+    site.rotation,
+  );
+  const most: number =
+    (before.length === 0 ? 0 : turned(before)) + AutoMovieEngineRomTolerance;
+  return (q: readonly number[]): boolean => turned(q) <= most;
+}
+
+/*
+ * How far, degrees, an arm's hand at a frame turns off the rotation its site
+ * asks.
+ */
+function prepareTurned(
+  c: HumanArmTrajectoryModel.IContext,
+  a: number,
+  k: number,
+  rotation: IAutoMovieQuaternion,
+): (q: readonly number[]) => number {
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
+  const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
+  const resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>> =
+    prepareResolveHumanArmChain(setup)(frame);
+  return (q: readonly number[]): number =>
+    HumanArmTrajectoryPairs.angle(resolve(q).hand, rotation);
 }
 
 /*
  * Sample one Hermite segment, matching the source's adjacent coordinate rates
  * in seconds.
  */
-function endpointCurve(
-  c: M.IContext,
+function prepareEndpointCurve(
+  c: HumanArmTrajectoryModel.IContext,
   x: readonly number[][][],
-  endpoint: readonly number[][],
   frames: readonly number[],
-): number[][][] {
+): (endpoint: readonly number[][]) => number[][][] {
   const left: number = frames[0]!;
   const right: number = frames[frames.length - 1]!;
   const direction: number = Math.sign(right - left);
   const prior: number = Math.max(0, Math.min(c.n - 1, left - direction));
   const before: number = Math.max(0, right - 1);
   const after: number = Math.min(c.n - 1, right + 1);
-  const span: number = c.times[right]! - c.times[left]!;
-  return x.map((arm: number[][], a: number): number[][] => {
-    const q: number[] = endpoint[a]!;
-    const r: number[] = arm[right]!;
-    const startRate: number[] = q.map((_: number, d: number): number =>
-      left === prior
-        ? 0
-        : (arm[left]![d]! - arm[prior]![d]!) /
-          (c.times[left]! - c.times[prior]!),
+  const start: number = c.times[left]!;
+  const span: number = c.times[right]! - start;
+  const us: readonly number[] = frames.map(
+    (k: number): number => (c.times[k]! - start) / span,
+  );
+  const ends: readonly ICurveEnd[] = x.map(
+    (arm: number[][]): ICurveEnd => ({
+      row: arm[right]!,
+      startRates: arm[left]!.map((angle: number, d: number): number =>
+        left === prior
+          ? 0
+          : (angle - arm[prior]![d]!) / (start - c.times[prior]!),
+      ),
+      endRates: arm[right]!.map(
+        (_: number, d: number): number =>
+          (arm[after]![d]! - arm[before]![d]!) /
+          (c.times[after]! - c.times[before]!),
+      ),
+    }),
+  );
+  return (endpoint: readonly number[][]): number[][][] =>
+    ends.map(
+      ({ row, startRates, endRates }: ICurveEnd, a: number): number[][] => {
+        const q: number[] = endpoint[a]!;
+        return us.map((u: number, i: number): number[] =>
+          i === 0
+            ? q
+            : i === us.length - 1
+              ? row
+              : q.map((angle: number, d: number): number =>
+                  AutoMovieEngineMath.prepareCubicHermiteValue(
+                    angle,
+                    startRates[d]!,
+                    row[d]!,
+                    endRates[d]!,
+                    span,
+                  )(u),
+                ),
+        );
+      },
     );
-    const endRate: number[] = r.map(
-      (_: number, d: number): number =>
-        (arm[after]![d]! - arm[before]![d]!) /
-        (c.times[after]! - c.times[before]!),
-    );
-    return frames.map((k: number): number[] => {
-      if (k === left) return q;
-      if (k === right) return r;
-      const share: number = (c.times[k]! - c.times[left]!) / span;
-      return q.map((angle: number, d: number): number =>
-        AutoMovieEngineMath.cubicHermiteValue(
-          angle,
-          startRate[d]!,
-          r[d]!,
-          endRate[d]!,
-          span,
-          share,
-        ),
-      );
-    });
-  });
+}
+
+/*
+ * One arm's fixed end of a curve and the rates it runs between.
+ */
+interface ICurveEnd {
+  /*
+   * The arm's coordinates where the curve ends.
+   */
+  row: number[];
+
+  /*
+   * Its rates where the curve starts, units a second.
+   */
+  startRates: readonly number[];
+
+  /*
+   * Its rates where the curve ends.
+   */
+  endRates: readonly number[];
 }
 
 /*
  * Peak native probe speed across one tested transition in either direction.
  */
-function fastest(
-  c: M.IContext,
+function prepareFastest(
+  c: HumanArmTrajectoryModel.IContext,
   from: number,
   to: number,
+): (
   placed: readonly (readonly IAutoMovieMotionHumanArmGeometry.IPlaced[])[],
-): number {
-  let distance: number = 0;
-  placed.forEach(
-    (
-      arm: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
-      a: number,
-    ): void => {
-      for (const probe of HumanArmTrajectoryTerms.SPEED) {
-        const delta: IAutoMovieVector3 = HumanArmTrajectoryTravel.step(
-          c.frames[a]![from]!,
-          c.frames[a]![to]!,
-          arm[0]!.probes[probe]![0],
-          arm[1]!.probes[probe]![0],
+) => number {
+  const duration: number = Math.abs(c.times[to]! - c.times[from]!);
+  const steps: readonly ReturnType<typeof prepareReadHumanArmTravelStep>[] =
+    c.frames.map(
+      (
+        arm: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
+      ): ReturnType<typeof prepareReadHumanArmTravelStep> =>
+        prepareReadHumanArmTravelStep(arm[from]!, arm[to]!),
+    );
+  return (
+    placed: readonly (readonly IAutoMovieMotionHumanArmGeometry.IPlaced[])[],
+  ): number => {
+    let distance: number = 0;
+    for (let a: number = 0; a < placed.length; ++a)
+      for (const probe of HUMAN_ARM_TRAJECTORY_SPEED)
+        distance = Math.max(
+          distance,
+          AutoMovieEngineVector3.length(
+            steps[a]!(
+              placed[a]![0]!.probes[probe]![0],
+              placed[a]![1]!.probes[probe]![0],
+            ),
+          ),
         );
-        distance = Math.max(distance, AutoMovieEngineVector3.length(delta));
-      }
-    },
-  );
-  return distance / Math.abs(c.times[to]! - c.times[from]!);
+    return distance / duration;
+  };
 }

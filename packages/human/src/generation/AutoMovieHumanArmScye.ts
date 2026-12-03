@@ -58,7 +58,8 @@ export namespace AutoMovieHumanArmScye {
 
     const phases: number[] = split.arcs.flatMap(
       ([from, to]: [number, number]): number[] => {
-        const span: number = to >= from ? to - from : to + TWO_PI - from;
+        const span: number =
+          to >= from ? to - from : to + AutoMovieHumanHandVector.TWO_PI - from;
         return Array.from(
           { length: SAMPLES },
           (_: unknown, i: number): number => from + (span * i) / SAMPLES,
@@ -73,15 +74,18 @@ export namespace AutoMovieHumanArmScye {
       number,
       AutoMovieVector3Tuple[]
     >();
-    function row(
-      run: number,
-    ): AutoMovieVector3Tuple[] {
+    function row(run: number): AutoMovieVector3Tuple[] {
       let found: AutoMovieVector3Tuple[] | undefined = rows.get(run);
       if (found === undefined)
         rows.set(
           run,
-          (found = AutoMovieEngineLoftChain.ring(shoulders, bottom - run, phases).map(
-            (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => sided(p, sign),
+          (found = AutoMovieEngineLoftChain.ring(
+            shoulders,
+            bottom - run,
+            phases,
+          ).map(
+            (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+              AutoMovieHumanHandSide.sided(p, sign),
           )),
         );
       return found;
@@ -98,9 +102,9 @@ export namespace AutoMovieHumanArmScye {
       (j: IAutoMovieHumanLimbRootStrip.IJet): AutoMovieVector3Tuple => j.point,
     );
     const centre: AutoMovieVector3Tuple = [
-      mean(ring, 0),
-      mean(ring, 1),
-      mean(ring, 2),
+      AutoMovieHumanHandVector.mean(ring, 0),
+      AutoMovieHumanHandVector.mean(ring, 1),
+      AutoMovieHumanHandVector.mean(ring, 2),
     ];
     const radius: number =
       ring.reduce(
@@ -126,8 +130,3 @@ export namespace AutoMovieHumanArmScye {
    */
   const SAMPLES: number = 128;
 }
-
-const { mean, TWO_PI }: typeof AutoMovieHumanHandVector =
-  AutoMovieHumanHandVector;
-
-const { sided }: typeof AutoMovieHumanHandSide = AutoMovieHumanHandSide;

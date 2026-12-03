@@ -47,7 +47,7 @@ export function stampDrawLegend(
   const blockHeight: number = Math.min(height, legend.length * side);
 
   // The corner whose block hides the fewest pixels unlike that corner's own pixel.
-  const corners: { left: number; top: number; x: number; y: number }[] = [
+  const corners: IStampDrawLegendCorner[] = [
     { left: 0, top: height - blockHeight, x: 0, y: height - 1 },
     {
       left: width - blockWidth,
@@ -58,7 +58,7 @@ export function stampDrawLegend(
     { left: width - blockWidth, top: 0, x: width - 1, y: 0 },
     { left: 0, top: 0, x: 0, y: 0 },
   ];
-  let best: { left: number; top: number } = corners[0]!;
+  let best: IStampDrawLegendBest = corners[0]!;
   let fewest: number = Number.POSITIVE_INFINITY;
   for (const corner of corners) {
     const reference: number = (corner.y * width + corner.x) * 4;
@@ -112,3 +112,15 @@ export function stampDrawLegend(
  * padding above and below, as the label stamp draws it.
  */
 const ROW: number = 9;
+
+interface IStampDrawLegendCorner {
+  left: number;
+  top: number;
+  x: number;
+  y: number;
+}
+
+interface IStampDrawLegendBest {
+  left: number;
+  top: number;
+}

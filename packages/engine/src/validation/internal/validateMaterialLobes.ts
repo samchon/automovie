@@ -1,22 +1,21 @@
 import type {
-  IAutoMovieMaterial,
-  IAutoMovieModelPart,
   IAutoMovieValidateMaterialLobes,
   IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
+import { IAutoMovieMaterial, IAutoMovieModelPart } from "@automovie/interface";
+import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
-import { validateColor } from "./validateColor";
-
-/*
+/**
  * Admit the optional anisotropy, sheen and specular-intensity lobes of one
- * material: record shapes, `[0, 1]` strengths and roughness, a finite rotation
- * and a linear sheen colour.
+ * material: record shapes, `[0, 1]` strengths and roughness, a rotation and a
+ * linear sheen colour.
  *
  * Absent lobes are left alone, because omission is the renderer's neutral
- * response. The anisotropy direction image is admitted with every other binding
- * by `materialTextureSlots`, and a part citing an anisotropic material must be
- * a mesh carrying UV0, because the highlight direction is measured in that
- * tangent frame and tessellated primitives emit no texture coordinates.
+ * response. The anisotropy direction image is admitted with every other
+ * binding by `materialTextureSlots`, and a part citing an anisotropic
+ * material must be a mesh carrying UV0, because the highlight direction is
+ * measured in that tangent frame and tessellated primitives emit no texture
+ * coordinates.
  */
 export function validateMaterialLobes(
   props: IAutoMovieValidateMaterialLobes.IProps,
@@ -58,7 +57,7 @@ export function validateMaterialLobes(
   }
   const sheen: IAutoMovieMaterial["sheen"] = material.sheen;
   if (sheen !== undefined) {
-    validateColor(sheen.color, `${path}.sheen.color`, collector);
+    AutoMovieEngineValidation.validateColor(sheen.color, `${path}.sheen.color`, collector);
     collector.range(
       `${path}.sheen.roughness`,
       sheen.roughness,

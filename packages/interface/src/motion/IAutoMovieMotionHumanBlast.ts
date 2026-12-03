@@ -29,7 +29,7 @@ export namespace IAutoMovieMotionHumanBlast {
     point: IAutoMovieVector3;
 
     /** Film second it bursts, or a named instant of an action or a cue track. */
-    at: AutoMovieMotionHumanScheduledInstant;
+    time: AutoMovieMotionHumanScheduledInstant;
 
     /** How far it reaches, metres; positive. */
     radius: number;

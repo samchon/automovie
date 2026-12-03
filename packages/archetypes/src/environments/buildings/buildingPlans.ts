@@ -49,7 +49,7 @@ export function buildingPlans(
     const height: number = positive(level.height ?? 2.8, `${path}.height`);
     if (previous !== undefined && elevation < minimum)
       throw new Error(
-        `${path}.elevation must be finite and clear the previous storey and both slabs`,
+        `${path}.elevation must clear the previous storey and both slabs`,
       );
     const names: Set<string> = new Set();
     const rooms: buildingPlans.IRoom[] = [];
@@ -232,21 +232,25 @@ export namespace buildingPlans {
   /*
    * Closed internal choice of interior building or facade mass.
    */
-  export type IPlan =
-    | {
-        readonly kind: "facade";
-        readonly region: IRegion;
-        readonly height: number;
-        readonly color: string;
-      }
-    | {
-        readonly kind: "plan";
-        readonly levels: readonly ILevel[];
-        readonly stairs: readonly IStair[];
-        readonly wall: number;
-        readonly slab: number;
-        readonly color: string;
-      };
+  export type IPlan = IPlanFacade | IPlanShape;
+
+  /** The `kind: "facade"` variant of `IPlan`. */
+  export interface IPlanFacade {
+    readonly kind: "facade";
+    readonly region: IRegion;
+    readonly height: number;
+    readonly color: string;
+  }
+
+  /** The `kind: "plan"` variant of `IPlan`. */
+  export interface IPlanShape {
+    readonly kind: "plan";
+    readonly levels: readonly ILevel[];
+    readonly stairs: readonly IStair[];
+    readonly wall: number;
+    readonly slab: number;
+    readonly color: string;
+  }
 }
 
 /*
@@ -263,7 +267,8 @@ function prepareStair(
   const lower: buildingPlans.ILevel | undefined = levels[lowerIndex];
   const upper: buildingPlans.ILevel | undefined = levels[lowerIndex + 1];
   const room: buildingPlans.IRoom | undefined = lower?.rooms.find(
-    (candidate: buildingPlans.IRoom): boolean => candidate.id === stair.from.room,
+    (candidate: buildingPlans.IRoom): boolean =>
+      candidate.id === stair.from.room,
   );
   const landing: buildingPlans.IRoom | undefined = upper?.rooms.find(
     (candidate: buildingPlans.IRoom): boolean => candidate.id === stair.to.room,
@@ -319,15 +324,16 @@ function addCut(
   /*
    * Convert one stored canonical ring back to the compact plan input.
    */
-  const ring = (
+  function ring(
     points: readonly IAutoMovieProfilePoint[],
-  ): IAutoMovieArchetypeEnvironmentBuildingPoint[] =>
-    points.map(
+  ): IAutoMovieArchetypeEnvironmentBuildingPoint[] {
+    return points.map(
       ({ x, y }): IAutoMovieArchetypeEnvironmentBuildingPoint => ({
         x,
         z: y,
       }),
     );
+  }
   return draftRegion(
     {
       type: "polygon",
@@ -341,10 +347,10 @@ function addCut(
 }
 
 /*
- * Admit a strictly positive finite metre dimension and retain its value.
+ * Admit a strictly positive metre dimension and retain its value.
  */
 function positive(value: number, path: string): number {
-  if (value <= 0) throw new Error(`${path} must be positive and finite`);
+  if (value <= 0) throw new Error(`${path} must be positive`);
   return value;
 }
 
@@ -423,7 +429,9 @@ function draftRegion(
 /*
  * Map local XZ metres to planar XY metres for triangulation.
  */
-function planPoint(point: IAutoMovieArchetypeEnvironmentBuildingPoint): IAutoMovieProfilePoint {
+function planPoint(
+  point: IAutoMovieArchetypeEnvironmentBuildingPoint,
+): IAutoMovieProfilePoint {
   return { x: point.x, y: point.z };
 }
 
@@ -507,8 +515,9 @@ function separated(
     /*
      * Project relative to the edge origin to preserve local precision.
      */
-    const project = (p: IAutoMovieProfilePoint): number =>
-      (p.x - a.x) * x + (p.y - a.y) * y;
+    function project(p: IAutoMovieProfilePoint): number {
+      return (p.x - a.x) * x + (p.y - a.y) * y;
+    }
     const u: number[] = first.map(project);
     const v: number[] = second.map(project);
     return (

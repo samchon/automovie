@@ -11,20 +11,18 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../internal/nclose";
 import { throwsError } from "../internal/throwsError";
 
-const ptr: (p: string) => IAutoMovieChannel = (
-  p: string,
-): IAutoMovieChannel => ({
-  kind: "pointer",
-  pointer: p,
-  valueType: "scalar",
-});
+function ptr(p: string): IAutoMovieChannel {
+  return {
+    kind: "pointer",
+    pointer: p,
+    valueType: "scalar",
+  };
+}
 
-const seed: (
+function seed(
   entries: [string, IAutoMovieChannel, number[]][],
-) => Map<string, IAutoMovieSampledChannel> = (
-  entries: [string, IAutoMovieChannel, number[]][],
-): Map<string, IAutoMovieSampledChannel> =>
-  new Map(
+): Map<string, IAutoMovieSampledChannel> {
+  return new Map(
     entries.map(
       ([k, channel, value]: [string, IAutoMovieChannel, number[]]): [
         string,
@@ -32,34 +30,32 @@ const seed: (
       ] => [k, { channel, value }],
     ),
   );
+}
 
-const driven: (
-  over: Partial<IAutoMovieDrivenDriver>,
-) => IAutoMovieDrivenDriver = (
-  over: Partial<IAutoMovieDrivenDriver>,
-): IAutoMovieDrivenDriver => ({
-  type: "driven",
-  output: ptr("/out"),
-  source: ptr("/in"),
-  inRange: { from: 50, to: 60 },
-  outRange: { from: 500, to: 600 },
-  clamp: true,
-  ...over,
-});
+function driven(over: Partial<IAutoMovieDrivenDriver>): IAutoMovieDrivenDriver {
+  return {
+    type: "driven",
+    output: ptr("/out"),
+    source: ptr("/in"),
+    inRange: { from: 50, to: 60 },
+    outRange: { from: 500, to: 600 },
+    clamp: true,
+    ...over,
+  };
+}
 
-const curve: (over?: Partial<IAutoMovieDrivenCurve>) => {
+function curve(over: Partial<IAutoMovieDrivenCurve> = {}): {
   points: IAutoMovieDrivenCurvePoint[];
-} = (
-  over: Partial<IAutoMovieDrivenCurve> = {},
-): { points: IAutoMovieDrivenCurvePoint[] } =>
-  ({
+} {
+  return {
     points: [
       { source: 0, output: 0 },
       { source: 7, output: 10 },
       { source: 10, output: 100 },
     ],
     ...over,
-  }) satisfies IAutoMovieDrivenCurve;
+  } satisfies IAutoMovieDrivenCurve;
+}
 
 /** Preserve scalar width while comparing its value numerically. */
 function scalarMatches(actual: number[], expected: number): boolean {
@@ -81,20 +77,15 @@ function scalarMatches(actual: number[], expected: number): boolean {
  *
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates actual nonlinear driven channels through resolveDrivers; verifies curve interpolation/endpoint/default behavior and authoring refusal.
  * @evidence contracts/development/testing.md#independent-expectations At source 8.5 the authored (7,10)-(10,100) segment is halfway, so output is 55; source outside 0..10 holds the corresponding endpoint and missing source selects the first point. Strictly increasing points are an independent curve admission requirement.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers interior/below/above/missing source, a null curve, an empty point list and duplicate source neighbors; linear range-driven behavior belongs to the separate driven driver test.
- * @evidence contracts/development/testing.md#execution-ownership The exported test_resolve_driven_curve owns synchronous portable sampled-map cases through the real driver seam, without consumer installation, Human assets, native host or replaced globals.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Piecewise interpolation and endpoint holds use curve points, ignoring).
+ * @evidence contracts/development/common.md#meaningful-documentation Interior, endpoint and unsampled source cases exercise the authored curve. Empty and nonincreasing points are refused.
  */
 export function test_resolve_driven_curve(): void {
-  const run: (d: IAutoMovieDrivenDriver, src?: number) => number[] = (
-    d: IAutoMovieDrivenDriver,
-    src?: number,
-  ): number[] => {
+  function run(d: IAutoMovieDrivenDriver, src?: number): number[] {
     const sampled: Map<string, IAutoMovieSampledChannel> =
       src === undefined ? seed([]) : seed([["ptr:/in", ptr("/in"), [src]]]);
     AutoMovieEngineResolve.resolveDrivers([d], sampled, new Map());
     return sampled.get("ptr:/out")!.value;
-  };
+  }
 
   const curl: IAutoMovieDrivenDriver = driven({ curve: curve() });
   TestValidator.predicate(

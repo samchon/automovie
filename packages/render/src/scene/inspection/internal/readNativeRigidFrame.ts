@@ -2,7 +2,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 /*
- * Read a positively oriented rigid basis from an admitted finite affine matrix.
+ * Read a positively oriented rigid basis from an admitted affine matrix.
  * Scale is discarded only when the original basis can be reconstructed from
  * positive axes and an orthonormal rotation at the supplied tolerance.
  */
@@ -16,10 +16,10 @@ export function readNativeRigidFrame(
   const scale = new Vector3();
   matrix.decompose(position, rotation, scale);
   if (
-    !(scale.x > 0) ||
-    !(scale.y > 0) ||
-    !(scale.z > 0) ||
-    !(Math.abs(rotation.length() - 1) <= tolerance)
+    scale.x <= 0 ||
+    scale.y <= 0 ||
+    scale.z <= 0 ||
+    Math.abs(rotation.length() - 1) > tolerance
   )
     return undefined;
   const reconstructed = new Matrix4().compose(position, rotation, scale);
@@ -27,12 +27,10 @@ export function readNativeRigidFrame(
     for (let row = 0; row < 3; ++row) {
       const column = axis * 4 + row;
       if (
-        !(
-          Math.abs(
-            matrix.elements[column]! / length -
-              reconstructed.elements[column]! / length,
-          ) <= tolerance
-        )
+        Math.abs(
+          matrix.elements[column]! / length -
+            reconstructed.elements[column]! / length,
+        ) > tolerance
       )
         return undefined;
     }

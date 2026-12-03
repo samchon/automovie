@@ -18,6 +18,10 @@ import { namedFacts, throwsError } from "../../internal/predicates";
  *    source and refuses by cue identity.
  * 2. Empty spans or sources, negative starts or offsets and a cue past the film
  *    end retain their refusals.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify invalid source and film spans, empty sources and negative start or trim fields. Refusal diagnostics identify the authored cue.
+ * @evidence contracts/development/testing.md#behavioral-verification The test gives the public mixer one modified cue at a time over resident PCM and checks the error text for each addressed field.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture's complete two-frame source admits a two-frame trim at zero offset. Shifting that two-frame trim one frame exceeds the source. Empty lengths, negative coordinates and film overrun each violate a separate interval premise.
  */
 export function test_engine_film_production_sound_cue_admission(): void {
   const {
@@ -58,7 +62,7 @@ export function test_engine_film_production_sound_cue_admission(): void {
    * Mix the isolated cue patch and require the authored cue identity and
    * whole-frame-span refusal.
    */
-  const refused: (
+  function refused(
     cue: Parameters<
       (props: {
         sourceDurationFrames?: number;
@@ -68,12 +72,9 @@ export function test_engine_film_production_sound_cue_admission(): void {
         gain?: number;
       }) => IAutoMovieProductionSoundPlan
     >[0],
-    assets?: Float32Array,
-  ) => boolean = (
-    cue: Parameters<typeof plan>[0],
     assets: Float32Array = source,
-  ): boolean =>
-    throwsError(
+  ): boolean {
+    return throwsError(
       (): IAutoMovieRenderedProductionSound =>
         AutoMovieEngineSound.renderProductionSound({
           plan: plan(cue),
@@ -81,6 +82,7 @@ export function test_engine_film_production_sound_cue_admission(): void {
         }),
       ['cue "bed"', "positive whole-frame span"],
     );
+  }
 
   TestValidator.equals(
     "a cue that contradicts its source or its film is refused by name",

@@ -25,6 +25,10 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    e^(omega t), lies on the region.
  * 5. With 0.5 s left and the capture point at (0, -0.5) every prediction is out of
  *    reach: the region is empty and its area zero.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines the reachable swing-side fan and its intersection with capture predictions over remaining swing time.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a region on a rectangular left foot for capture inside, instantaneous placement, visible corner predictions and a divergent unreachable point.
+ * @evidence contracts/development/testing.md#independent-expectations The 0.6 m reach and side limit y ≤ -0.05 bound the fan. cop + (ξ − cop)e^(ωt) predicts each visible corner, and no reachable points gives zero area.
  */
 export function test_engine_physics_physical_one_step_capture_region(): void {
   const foot: Polygon.IPoint[] = Polygon.hull([
@@ -34,21 +38,21 @@ export function test_engine_physics_physical_one_step_capture_region(): void {
     { x: -0.1, y: 0.05 },
   ]);
   const omega: number = 3.2;
-  const region = (
+  function region(
     capture: Polygon.IPoint,
     remaining: number,
-  ): Polygon.IPoint[] =>
-    Region.compute({
+  ): Polygon.IPoint[] {
+    return Region.prepareCompute({
       support: "left",
-      remaining,
-      capture,
-      omega,
-      foot,
       footWidth: 0.1,
       range: 0.6,
-    });
-  const on = (polygon: readonly Polygon.IPoint[], p: Polygon.IPoint): boolean =>
-    Polygon.signedDistance(polygon, p) <= PhysicalTolerance.ACCUMULATED;
+    })(foot)({ remaining, capture, omega });
+  }
+  function on(polygon: readonly Polygon.IPoint[], p: Polygon.IPoint): boolean {
+    return (
+      Polygon.prepareSignedDistance(polygon)(p) <= PhysicalTolerance.ACCUMULATED
+    );
+  }
 
   // 1. The fan opens right of a left foot, within the range.
   const fan: Polygon.IPoint[] = Region.reachable("left", 0.1, 0.6);

@@ -32,22 +32,20 @@ const SIGNIFICANT: number = 1e-3;
  * 4. Released: during a hip strategy about x, the hip turns back a pelvis's roll
  *    but leaves its pitch, and asks its own spin along x (design-4017-edge,
  *    E2).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines reference roles for posture, world pelvis and latched foot, including deliberate hip-strategy release.
+ * @evidence contracts/development/testing.md#behavioral-verification Derives stance motor targets for different knee states, a pitched pelvis, a leaning shank and a released hip axis.
+ * @evidence contracts/development/testing.md#independent-expectations Declared posture fixes knee rotation independently of its actual angle. The hip's torque opposes the 0.3 rad pelvis pitch, while the latched foot preserves its world rotation.
  */
 export function test_engine_physics_physical_stance_joint_target(): void {
   const findings: string[] = [];
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    20,
-  );
-  const goalThigh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    -15,
-  );
-  const goalShank: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    20,
-  );
+  const frame: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20);
+  const goalThigh: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-15);
+  const goalShank: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20);
   const goal = {
     parent: goalThigh,
     child: goalShank,
@@ -55,19 +53,24 @@ export function test_engine_physics_physical_stance_joint_target(): void {
     childSpin: zero,
   };
 
+  const targetFor = AutoMovieEnginePhysicalStanceJointTarget.prepareCompute({
+    parentFrame: frame,
+    childFrame: frame,
+  });
+
   // 1. The knee keeps the goal posture.
   const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.multiply(goalThigh, frame)),
     AutoMovieEngineQuaternion.multiply(goalShank, frame),
   );
   for (const knee of [10, 70]) {
-    const target: IAutoMovieQuaternion = AutoMovieEnginePhysicalStanceJointTarget.compute({
+    const target: IAutoMovieQuaternion = targetFor({
       role: "posture",
-      parentFrame: frame,
-      childFrame: frame,
       actual: {
         parent: goalThigh,
-        child: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, knee),
+        child: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+          knee,
+        ),
         parentSpin: zero,
         childSpin: zero,
       },
@@ -79,18 +82,14 @@ export function test_engine_physics_physical_stance_joint_target(): void {
 
   // 2. The hip holds the pelvis at its intended world orientation.
   const intended: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    (0.3 * 180) / Math.PI,
-  );
-  const thigh: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    -10,
-  );
-  const hip: IAutoMovieQuaternion = AutoMovieEnginePhysicalStanceJointTarget.compute({
+  const pitched: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      (0.3 * 180) / Math.PI,
+    );
+  const thigh: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-10);
+  const hip: IAutoMovieQuaternion = targetFor({
     role: "hip",
-    parentFrame: frame,
-    childFrame: frame,
     actual: {
       parent: pitched,
       child: thigh,
@@ -111,7 +110,7 @@ export function test_engine_physics_physical_stance_joint_target(): void {
     findings.push(
       `the hip target leaves the pelvis at ${JSON.stringify(pelvis)}`,
     );
-  const command = AutoMovieEnginePhysics.physicalJointMotorCommand({
+  const command = AutoMovieEnginePhysics.preparePhysicalJointMotorCommand({
     joint: {
       id: "hip",
       parent: "pelvis",
@@ -128,15 +127,18 @@ export function test_engine_physics_physical_stance_joint_target(): void {
         channel: axis,
       })),
     } satisfies IAutoMoviePhysicalJoint,
+    timestep: 1 / 960,
+  })({
     current: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(AutoMovieEngineQuaternion.multiply(pitched, frame)),
+      AutoMovieEngineQuaternion.inverse(
+        AutoMovieEngineQuaternion.multiply(pitched, frame),
+      ),
       AutoMovieEngineQuaternion.multiply(thigh, frame),
     ),
     target: hip,
     velocity: zero,
     targetVelocity: zero,
     strength: 1,
-    timestep: 1 / 960,
   });
   // The motor's torque on the pelvis is minus its axes' speeds in the
   // joint frame turned into the world: it must oppose the pelvis's +x pitch.
@@ -155,19 +157,13 @@ export function test_engine_physics_physical_stance_joint_target(): void {
     );
 
   // 3. The planted foot holds its latched world orientation.
-  const latched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    5,
-  );
+  const latched: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(5);
   for (const lean of [-12, 18]) {
-    const shank: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      lean,
-    );
-    const ankle: IAutoMovieQuaternion = AutoMovieEnginePhysicalStanceJointTarget.compute({
+    const shank: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(lean);
+    const ankle: IAutoMovieQuaternion = targetFor({
       role: "planted",
-      parentFrame: frame,
-      childFrame: frame,
       actual: {
         parent: shank,
         child: shank,
@@ -192,14 +188,14 @@ export function test_engine_physics_physical_stance_joint_target(): void {
   // turns back the roll only, the error's twist about x removed; the spin
   // asked along x is the pelvis's own, 2 rad/s, and none across it.
   const rolled: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, (0.1 * 180) / Math.PI),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      (0.1 * 180) / Math.PI,
+    ),
     pitched,
   );
   const axis: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const released = AutoMovieEnginePhysicalStanceJointTarget.compute({
+  const released = targetFor({
     role: "hip",
-    parentFrame: frame,
-    childFrame: frame,
     actual: {
       parent: rolled,
       child: thigh,

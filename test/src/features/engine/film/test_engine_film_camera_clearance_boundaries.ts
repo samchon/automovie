@@ -1,4 +1,7 @@
-import { AutoMovieEngineViolationCollector, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCameraClearance,
+  AutoMovieEngineViolationCollector,
+} from "@automovie/engine";
 import {
   IAutoMovieCamera,
   IAutoMovieCameraClearanceEvaluation,
@@ -27,7 +30,12 @@ import { nclose, throwsError } from "../../internal/predicates";
  * 3. Two contacted obstacles whose ids differ in letter case are reported in
  *    UTF-16 code-unit order, which a locale collation reverses.
  * 4. A zero-duration take has one fixed-clock instant. Nonfinite clock input
- *    reports its own field before sampling, including during a zero-duration take.
+ *    reports its own field before sampling, including during a zero-duration
+ *    take.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name an existing collector finding, an absent staged camera, code-unit order and zero- or invalid-clock behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles coverage reports against the prepared scene and checks changes in the collector. It evaluates direct contacts and clock boundary values and compares ordered obstacle identities and diagnostic paths.
+ * @evidence contracts/development/testing.md#independent-expectations The initial collector item belongs to another stage, so a clear take contributes no finding. The missing camera is known by its absent scene ID. The literal case-differing keys define UTF-16 order independently of locale, and duration zero has exactly one fixed instant.
  */
 export function test_engine_film_camera_clearance_boundaries(): void {
   const hero: IAutoMovieCamera = {
@@ -53,15 +61,15 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     lights: [],
     nodes: [],
   };
-  const compile = (
+  function compile(
     out: IAutoMovieViolationCollector,
     coverage: Parameters<
-      typeof AutoMovieEngineFilm.compileCameraClearanceReports
+      typeof AutoMovieEngineCameraClearance.compileCameraClearanceReports
     >[0]["coverage"] = [],
     duration: number = 1,
     sampleRate: number = 4,
-  ): IAutoMovieCameraClearanceReport[] | undefined =>
-    AutoMovieEngineFilm.compileCameraClearanceReports({
+  ): IAutoMovieCameraClearanceReport[] | undefined {
+    return AutoMovieEngineCameraClearance.compileCameraClearanceReports({
       scene,
       hero: { camera: hero, motion: null },
       coverage,
@@ -72,8 +80,10 @@ export function test_engine_film_camera_clearance_boundaries(): void {
       runtime: { revision: "r", currentRevision: "r", sampleRate },
       out,
     });
+  }
 
-  const foreign: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const foreign: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   foreign.push("type", "$input.elsewhere", "an earlier stage's refusal", null);
   const reports: IAutoMovieCameraClearanceReport[] | undefined =
     compile(foreign);
@@ -88,7 +98,8 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     [["clear"], 1],
   );
 
-  const ghost: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const ghost: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   let thrown: boolean = false;
   try {
     compile(ghost, [
@@ -112,7 +123,8 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     [],
     0,
   )?.[0];
-  const badRate: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
+  const badRate: IAutoMovieViolationCollector =
+    new AutoMovieEngineViolationCollector();
   TestValidator.predicate(
     "a valid single instant is preserved and an infinite rate is addressed",
     instant?.status === "clear" &&
@@ -134,7 +146,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     max: { x: 1, y: 1, z: 1 },
   };
   type ISample = Parameters<
-    typeof AutoMovieEngineFilm.evaluateCameraClearance
+    typeof AutoMovieEngineCameraClearance.evaluateCameraClearance
   >[0]["samples"][number];
   const evaluation: IAutoMovieCameraClearanceEvaluation = {
     camera: "camera-main",
@@ -158,7 +170,7 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     ),
   };
   const ordered: IAutoMovieCameraClearanceReport =
-    AutoMovieEngineFilm.evaluateCameraClearance(evaluation);
+    AutoMovieEngineCameraClearance.evaluateCameraClearance(evaluation);
   TestValidator.equals(
     "findings follow code-unit order",
     ordered.findings.map(
@@ -166,15 +178,39 @@ export function test_engine_film_camera_clearance_boundaries(): void {
     ),
     ["B-post", "a-post"],
   );
+  function approach(y: number): IAutoMovieCameraClearanceReport {
+    return AutoMovieEngineCameraClearance.evaluateCameraClearance({
+      ...evaluation,
+      envelope: {
+        body: { center: { x: 0, y: 0, z: 0 }, radius: 0.125 },
+        parentRig: null,
+      },
+      samples: [-2, -1.125].map(
+        (x: number, time: number): ISample => ({
+          time,
+          camera: { ...identity, translation: { x, y, z: 0 } },
+          obstacles: [{ node: "post", bounds: post }],
+        }),
+      ),
+    });
+  }
+  TestValidator.predicate(
+    "camera endpoint touch counts, and a parallel outside slab misses",
+    approach(0).findings.length === 1 && approach(1.25).findings.length === 0,
+  );
   TestValidator.predicate(
     "the evaluator refuses nonfinite duration and rate on their own fields",
     throwsError(
-      () => AutoMovieEngineFilm.evaluateCameraClearance({ ...evaluation, duration: Infinity }),
+      () =>
+        AutoMovieEngineCameraClearance.evaluateCameraClearance({
+          ...evaluation,
+          duration: Infinity,
+        }),
       "$input.duration",
     ) &&
       throwsError(
         () =>
-          AutoMovieEngineFilm.evaluateCameraClearance({
+          AutoMovieEngineCameraClearance.evaluateCameraClearance({
             ...evaluation,
             duration: 0,
             sampleRate: Infinity,

@@ -3,10 +3,10 @@ import type {
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
 
+import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 import { planDeliveryAudioDecode } from "./planDeliveryAudioDecode";
 import { readDeliveryAudioTrack } from "./readDeliveryAudioTrack";
-import { runFfmpeg } from "../../ffmpeg/internal/runFfmpeg";
 
 /*
  * Audits audio from the same encoded artifact as the video decode. Uses
@@ -29,9 +29,10 @@ export async function runDeliveryAudioDecode(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
-): Promise<IAutoMovieDeliveryContentAudit.Stream> {
+): Promise<IAutoMovieDeliveryContentAudit.IStream> {
   const track = await readDeliveryAudioTrack(path, streamIndex);
-  if (track.status === "uncovered") return track;
+  if (!track.success)
+    return { success: false, type: "uncovered", reason: track.reason };
   return decodeDeliveryAudio(
     binary,
     planDeliveryAudioDecode(path),

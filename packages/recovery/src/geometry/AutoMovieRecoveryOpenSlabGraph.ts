@@ -5,23 +5,26 @@ import type {
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
 
-import { AutoMovieRecoverySlabGraph as G } from "./AutoMovieRecoverySlabGraph";
+import { AutoMovieRecoverySlabGraph } from "./AutoMovieRecoverySlabGraph";
 
-/** Observe ordinary open-arc transport without exporting source addresses. */
+/** Observes ordinary open-arc transport between saved cuts. */
 export namespace AutoMovieRecoveryOpenSlabGraph {
   /**
-   * Prepare boundary incidence once and observe critical-free ordinary open
-   * pairs. Binary64 zero-area checks and combinatorial paths do not certify
-   * embedding. Source winding conflicts warn separately from undirected sheet
-   * admission. The producer must supply every critical-event face as a defect;
-   * this helper alone does not certify a height-product structure from endpoint
-   * counts.
+   * Prepares one immutable source for open-slab incidence queries.
+   *
+   * Supply aligned source positions and scalar heights in millimetres with
+   * idempotent canonical addresses for exact aliases. The returned query
+   * borrows those arrays. Provide complete, ordered original face candidates
+   * and the support of every known defect or critical event in the slab.
+   * Returned ordinary pairs refer to saved arc ordinals and record reversal.
+   * Winding warnings and unsupported groups have separate outputs. The
+   * admission uses binary64 triangle tests and combinatorial incidence.
    */
   export function prepare(
-    source: IAutoMovieRecoveryOpenSlabGraph.Source,
+    source: IAutoMovieRecoveryOpenSlabGraph.ISource,
   ): (
-    input: IAutoMovieRecoveryOpenSlabGraph.Query,
-  ) => IAutoMovieRecoveryOpenSlabGraph.Result {
+    input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+  ) => IAutoMovieRecoveryOpenSlabGraph.IResult {
     const size: number = source.vertices.length;
     if (source.canon.length !== size || source.heights.length !== size)
       throw new Error("Open slab source arrays must align");
@@ -30,7 +33,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
       const c: number = source.canon[i]!;
       if (p.length !== 3 || c < 0 || c >= size || source.canon[c] !== c)
         throw new Error(
-          "Open slab source needs finite positions and idempotent canonical addresses",
+          "Open slab source needs positions and idempotent canonical addresses",
         );
     }
     for (let i: number = 0; i < size; i++) {
@@ -44,22 +47,22 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
           "Open slab aliases must have identical positions and scalar heights",
         );
     }
-    const sheet: ReturnType<IAutoMovieRecoverySlabGraph.Prepare> =
-      G.prepare(source);
+    const sheet: (
+      input: Omit<
+        IAutoMovieRecoverySlabGraph.IObserveInput,
+        "triangles" | "canon" | "heights"
+      >,
+    ) => IAutoMovieRecoverySlabConnectivityGroup[] = AutoMovieRecoverySlabGraph.prepare(source);
     const invalid: Set<number> = new Set();
     const invalidVertices: Set<number> = new Set();
     const invalidEdges: Set<string> = new Set();
     const winding: Set<number> = new Set();
-    const edges: Map<
-      string,
-      { a: number; b: number; faces: number[]; sign: number }
-    > = new Map();
+    const edges: Map<string, IPrepareEdgesEntry> = new Map();
     const links: Map<number, Map<number, Set<number>>> = new Map();
     const faces: Map<string, number> = new Map();
-    const edgeKey: (a: number, b: number) => string = (
-      a: number,
-      b: number,
-    ): string => (a < b ? `${a},${b}` : `${b},${a}`);
+    function edgeKey(a: number, b: number): string {
+      return a < b ? `${a},${b}` : `${b},${a}`;
+    }
     for (let ti: number = 0; ti < source.triangles.length; ti++) {
       const triangle: readonly number[] = source.triangles[ti]!;
       const ids: number[] = triangle.map(
@@ -98,7 +101,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
             faces: [],
             sign: 0,
           });
-        const edge: NonNullable<ReturnType<typeof edges.get>> = edges.get(key)!;
+        const edge: IPrepareEdgesEntry = edges.get(key)!;
         edge.faces.push(ti);
         edge.sign += at < next ? 1 : at > next ? -1 : 0;
         if (!links.has(at)) links.set(at, new Map());
@@ -137,7 +140,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
       )
         invalidVertices.add(vertex);
     }
-    const boundary: { a: number; b: number; face: number; key: string }[] = [];
+    const boundary: IPrepareBoundaryItem[] = [];
     const byFace: Map<number, number[]> = new Map();
     for (const [key, edge] of edges)
       if (edge.faces.length === 1) {
@@ -147,10 +150,10 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
         boundary.push({ a: edge.a, b: edge.b, face, key });
       }
     return (
-      input: IAutoMovieRecoveryOpenSlabGraph.Query,
-    ): IAutoMovieRecoveryOpenSlabGraph.Result => {
-      if (!(input.beforeMm < input.afterMm))
-        throw new Error("Open slab bounds must be finite and increasing");
+      input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+    ): IAutoMovieRecoveryOpenSlabGraph.IResult => {
+      if (input.beforeMm >= input.afterMm)
+        throw new Error("Open slab bounds must be increasing");
       const active: number[] = [];
       const localInvalid: Set<number> = new Set();
       let previous: number = -1,
@@ -165,10 +168,8 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
           (i: number): number => source.heights[i]!,
         );
         if (
-          !(
-            Math.max(...heights) > input.beforeMm &&
-            Math.min(...heights) < input.afterMm
-          )
+          Math.max(...heights) <= input.beforeMm ||
+          Math.min(...heights) >= input.afterMm
         )
           continue;
         if (invalid.has(face)) localInvalid.add(face);
@@ -206,7 +207,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
         (_: number, i: number): number => i,
       );
       const rank: Uint8Array = new Uint8Array(active.length);
-      const root: (i: number) => number = (i: number): number => {
+      function root(i: number): number {
         let r: number = i;
         while (parent[r] !== r) r = parent[r]!;
         while (parent[i] !== i) {
@@ -215,22 +216,19 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
           i = next;
         }
         return r;
-      };
-      const join: (a: number, b: number) => void = (
-        a: number,
-        b: number,
-      ): void => {
+      }
+      function join(a: number, b: number): void {
         let u: number = root(a),
           v: number = root(b);
         if (u === v) return;
         if (rank[u]! < rank[v]!) [u, v] = [v, u];
         parent[v] = u;
         if (rank[u] === rank[v]) rank[u] = rank[u]! + 1;
-      };
+      }
       const vertexOwner: Map<number, number> = new Map();
       const nodes: [string, string][] = [];
       const contacts: Map<string, number[]> = new Map();
-      const ends: { side: "before" | "after"; slot: number }[] = [];
+      const ends: IPrepareEnd[] = [];
       for (let slot: number = 0; slot < active.length; slot++) {
         const edge: (typeof boundary)[number] = boundary[active[slot]!]!;
         const pair: string[] = [];
@@ -256,13 +254,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
         }
         nodes.push([pair[0]!, pair[1]!]);
       }
-      const components: {
-        faces: Set<number>;
-        degrees: Map<string, number>;
-        edges: number;
-        before: number;
-        after: number;
-      }[] = [];
+      const components: IPrepareComponent[] = [];
       const ordinal: Map<number, number> = new Map();
       for (let slot: number = 0; slot < active.length; slot++) {
         const r: number = root(slot);
@@ -298,13 +290,10 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
             (degree: number): boolean => degree === 1,
           ).length === 2,
       );
-      const endpoint: (
+      function endpoint(
         end: IAutoMovieRecoveryOpenArcIncidence["ends"][number],
         side: "before" | "after",
-      ) => number | undefined = (
-        end: IAutoMovieRecoveryOpenArcIncidence["ends"][number],
-        side: "before" | "after",
-      ): number | undefined => {
+      ): number | undefined {
         if (
           ![end.a, end.b].every(
             (i: number): boolean => i >= 0 && i < size && source.canon[i] === i,
@@ -320,7 +309,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
           ),
         );
         return found.size === 1 ? found.values().next().value : undefined;
-      };
+      }
       const groups: IAutoMovieRecoverySlabConnectivityGroup[] = sheet({
         beforeMm: input.beforeMm,
         afterMm: input.afterMm,
@@ -339,7 +328,7 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
             component.faces,
         ),
       });
-      const result: IAutoMovieRecoveryOpenSlabGraph.Result = {
+      const result: IAutoMovieRecoveryOpenSlabGraph.IResult = {
         pairs: [],
         unresolved: [],
         diagnostics: orientationWarnings
@@ -412,11 +401,38 @@ export namespace AutoMovieRecoveryOpenSlabGraph {
       }
       result.pairs.sort(
         (
-          a: IAutoMovieRecoveryOpenSlabGraph.Result["pairs"][number],
-          b: IAutoMovieRecoveryOpenSlabGraph.Result["pairs"][number],
+          a: IAutoMovieRecoveryOpenSlabGraph.IResult["pairs"][number],
+          b: IAutoMovieRecoveryOpenSlabGraph.IResult["pairs"][number],
         ): number => a.before - b.before || a.after - b.after,
       );
       return result;
     };
+  }
+
+  interface IPrepareEdgesEntry {
+    a: number;
+    b: number;
+    faces: number[];
+    sign: number;
+  }
+
+  interface IPrepareBoundaryItem {
+    a: number;
+    b: number;
+    face: number;
+    key: string;
+  }
+
+  interface IPrepareEnd {
+    side: "before" | "after";
+    slot: number;
+  }
+
+  interface IPrepareComponent {
+    faces: Set<number>;
+    degrees: Map<string, number>;
+    edges: number;
+    before: number;
+    after: number;
   }
 }

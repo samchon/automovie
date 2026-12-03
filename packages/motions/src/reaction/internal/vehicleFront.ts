@@ -1,10 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * A moving car's front as a struck or diving pedestrian meets it, read in the
  * car's own frame (its front toward `+Z`, `+Y` up): the leading face, the top
  * of its leading edge, the bumper's lower face, the half width and the bonnet's
- * length and the roof's height, and the car's course read off the prop's frame
+ * length and the roof's height, and the car's trajectory read off the prop's frame
  * at a film second.
  *
  * The front is the collider that reaches furthest forward together with every
@@ -31,7 +35,7 @@ export namespace vehicleFront {
   export const BAND: number = 0.15;
 
   /*
-   * The step the course is searched at for the contact, seconds: a 120 Hz scan,
+   * The step the trajectory is searched at for the contact, seconds: a 120 Hz scan,
    * refined by bisection.
    */
   export const STEP: number = 1 / 120;
@@ -98,21 +102,20 @@ export namespace vehicleFront {
 
   /*
    * Read a car's front.
-   * Parameter context: The action's context.
+   * Parameter reader: The resolved car.
    * Parameter vehicle: The car's subject id.
    * Parameter edge: The affordance at the top of its leading edge, when named.
    * Returns: The front.
-   * When the car has no colliders, no course, or no
+   * When the car has no colliders, no trajectory, or no
    * affordance of that name.
    */
   export function read(
-    context: IAutoMovieMotionHumanActionContext,
+    reader: IAutoMovieMotionHumanPropReader,
     vehicle: string,
     edge?: string,
   ): IFront {
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(vehicle);
     if (reader.prop.motion === undefined)
-      throw refusal(vehicle, `${vehicle} has no course; it never moves`);
+      throw refusal(vehicle, `${vehicle} has no trajectory; it never moves`);
     const shapes: readonly IAutoMoviePhysicalShape[] | undefined =
       reader.prop.shapes;
     if (shapes === undefined || shapes.length === 0)
@@ -126,7 +129,7 @@ export namespace vehicleFront {
     };
     const bounds: IAutoMoviePhysicalShapeBounds.IResult[] = shapes.map(
       (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShapeBounds.IResult =>
-        AutoMovieEnginePhysics.physicalShapeBounds(still, shape),
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(still),
     );
     const foremost: number = Math.max(
       ...bounds.map(
@@ -183,19 +186,21 @@ export namespace vehicleFront {
   }
 
   /*
-   * A world point in a car frame.
+   * Prepare a world point in a car frame.
    * Parameter frame: The car's world frame.
-   * Parameter point: World metres.
-   * Returns: Car-frame metres.
+   * Returns: The reader of car-frame metres by a world point, metres.
    */
-  export function local(
+  export function prepareLocal(
     frame: IAutoMovieRigidTransform,
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      frame.rotation,
     );
+    return (point: IAutoMovieVector3): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, frame.position),
+      );
   }
 
   /*
@@ -215,33 +220,34 @@ export namespace vehicleFront {
   }
 
   /*
-   * The car's velocity at a film second.
+   * Prepare the car's velocity by a film second.
    * Parameter reader: The car.
-   * Parameter seconds: Film seconds.
-   * Returns: World metres per second.
+   * Returns: The reader of the velocity, world metres per second, by film
+   * seconds.
    */
-  export function velocity(
+  export function prepareVelocity(
     reader: IAutoMovieMotionHumanPropReader,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        reader.frame(seconds + DT).position,
-        reader.frame(seconds - DT).position,
-      ),
-      1 / (2 * DT),
-    );
+  ): (t: number) => IAutoMovieVector3 {
+    const rate: number = 1 / (2 * DT);
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          reader.frame(t + DT).position,
+          reader.frame(t - DT).position,
+        ),
+        rate,
+      );
   }
 
   /*
    * The first film second the car's leading face reaches the legs, within its
-   * width, on its course.
+   * width, on its trajectory.
    * Parameter reader: The car.
    * Parameter front: The car's front.
    * Parameter legs: Where the legs stand.
    * Parameter from: The first film second searched.
    * Parameter to: The last film second searched.
-   * Returns: The contact's film second, or undefined when the course never
+   * Returns: The contact's film second, or undefined when the trajectory never
    * meets the legs.
    */
   export function contact(
@@ -251,14 +257,7 @@ export namespace vehicleFront {
     from: number,
     to: number,
   ): number | undefined {
-    const met: (seconds: number) => boolean = (seconds: number): boolean => {
-      const q: IAutoMovieVector3 = local(reader.frame(seconds), legs.hips);
-      return (
-        q.z - legs.depth <= front.front &&
-        q.z + legs.depth >= front.front - front.length &&
-        Math.abs(q.x) <= front.half + legs.spread
-      );
-    };
+    const met: (t: number) => boolean = prepareMet(reader, front, legs);
     if (met(from)) return from;
     let before: number = from;
     for (let t: number = from + STEP; t <= to + 1e-9; t += STEP) {
@@ -279,18 +278,49 @@ export namespace vehicleFront {
   }
 
   /*
+   * Prepare whether the car's leading face meets the legs by a film second.
+   * Parameter reader: The car.
+   * Parameter front: The car's front.
+   * Parameter legs: Where the legs stand.
+   * Returns: The reader of whether the legs are met, by film seconds.
+   */
+  function prepareMet(
+    reader: IAutoMovieMotionHumanPropReader,
+    front: IFront,
+    legs: ILegs,
+  ): (t: number) => boolean {
+    const behind: number = front.front - front.length;
+    const across: number = front.half + legs.spread;
+    return (t: number): boolean => {
+      const frame: IAutoMovieRigidTransform = reader.frame(t);
+      const q: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame.rotation),
+        AutoMovieEngineVector3.subtract(legs.hips, frame.position),
+      );
+      return (
+        q.z - legs.depth <= front.front &&
+        q.z + legs.depth >= behind &&
+        Math.abs(q.x) <= across
+      );
+    };
+  }
+
+  /*
    * The vehicle laws' refusal of a car.
    * Parameter vehicle: The car's subject id.
    * Parameter reason: Why.
    * Returns: The refusal.
    */
-  export function refusal(vehicle: string, reason: string): AutoMovieMotionHumanRefusal {
+  export function refusal(
+    vehicle: string,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "vehicle",
       value: vehicle,
       reason,
-      fix: "drive the car's course through the pedestrian within the horizon, and brake it after the hit",
+      fix: "drive the car's trajectory through the pedestrian within the horizon, and brake it after the hit",
     });
   }
 }

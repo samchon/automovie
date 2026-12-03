@@ -1,27 +1,32 @@
-import { AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineRomTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmCourse } from "../../compose/internal/AutoMovieMotionHumanArmCourse";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { HumanBalance } from "../../everyday/internal/HumanBalance";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*
  * An operated mechanism's balance correction, written with the reach's lean: a
  * hip correction moves the root along the facing onto the feet's support
- * (`HumanPhysics.supportOffset`), a trunk correction tilts the lumbar spine
+ * (`HumanPhysics.prepareSupportOffset`), a trunk correction tilts the lumbar spine
  * over it (`prepareHumanTrunkBalance`). Either is solved at its knots, the
  * clock's instants within the window among them, on the posture it corrects
- * (the base under the lean) and read from their course
+ * (the base under the lean) and read from their trajectory
  * (`prepareHumanPostureCorrection`), so a read resolves no posture.
  * Parameter body: The body.
  * Parameter window: The balance window.
@@ -33,7 +38,7 @@ import { HumanFrame } from "../../posture/internal/HumanFrame";
  */
 export function operateCorrection(
   body: IAutoMovieMotionHumanBody,
-  window: NonNullable<HumanPhysics.Window>,
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
   base: IAutoMovieMotionHumanActionPlan,
   clock: IAutoMovieMotionClock,
   duration: number,
@@ -41,59 +46,67 @@ export function operateCorrection(
 ): IAutoMovieMotionHumanPrimitive {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
-  const exact = (
+  const support: ReturnType<typeof prepareHumanBalanceSupport> | undefined =
+    window.by === "trunk" ? undefined : prepareHumanBalanceSupport(body);
+  const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
+    HumanPhysics.prepareWeightAt(window);
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
+  function exact(
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const weight: number = HumanPhysics.weightAt(window, seconds);
+    t: number,
+  ): IAutoMovieMotionHumanPosture {
+    const weight: number = weightAt(t);
     if (weight === 0) return posture;
     if (trunk !== undefined) return trunk(posture, weight);
-    const direction: IAutoMovieVector3 = HumanFrame.forward(posture.yaw);
-    const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
-      HumanBalance.support(body, posture),
+    const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
+    const shift: HumanPhysics.SupportOffset = supportOffset(
+      support!(posture),
       direction,
     );
     return shift === null || shift === 0
       ? posture
       : {
           ...posture,
-          root: AutoMovieEngineVector3.addScaled(posture.root, direction, shift * weight),
+          root: AutoMovieEngineVector3.addScaled(
+            posture.root,
+            direction,
+            shift * weight,
+          ),
         };
-  };
-  const course: ReturnType<typeof prepareHumanPostureCorrection> =
+  }
+  const trajectory: ReturnType<typeof prepareHumanPostureCorrection> =
     prepareHumanPostureCorrection(
-      (seconds: number): IAutoMovieMotionHumanPosture => {
-        const below: IAutoMovieMotionHumanPosture = base.posture(seconds);
-        return reachLean?.write(below, seconds) ?? below;
+      (t: number): IAutoMovieMotionHumanPosture => {
+        const below: IAutoMovieMotionHumanPosture = base.posture(t);
+        return reachLean?.write(below, t) ?? below;
       },
       window,
       clock.instants.map(
         (instant: IAutoMovieMotionClock["instants"][number]): number =>
-          instant.seconds,
+          instant.time,
       ),
       exact,
       {
-        root: HumanBalance.TOLERANCE,
+        root: HUMAN_BALANCE_TOLERANCE,
         angle: AutoMovieEngineRomTolerance,
-        step: AutoMovieMotionHumanArmCourse.STEP,
+        step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );
   return {
     ...reachLean,
     channels: reachLean?.channels ?? [window.by === "trunk" ? "trunk" : "root"],
-    from: reachLean?.from ?? Math.max(0, window.from),
-    to: reachLean?.to ?? Math.min(duration, window.to),
+    start: reachLean?.start ?? Math.max(0, window.start),
+    end: reachLean?.end ?? Math.min(duration, window.end),
     write: (
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[3],
-      projection?: Parameters<IAutoMovieMotionHumanPrimitive["write"]>[4],
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture =>
-      course(
-        reachLean?.write(posture, seconds, before, resolution, projection) ??
-          posture,
-        seconds,
+      trajectory(
+        reachLean?.write(posture, t, before, projection) ?? posture,
+        t,
       ),
   };
 }

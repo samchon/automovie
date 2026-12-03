@@ -1,10 +1,21 @@
 import type { IAutoMovieConstructionPointSeed } from "../construction/IAutoMovieConstructionPointSeed";
 import type { IAutoMovieConstructionPortLoop } from "../construction/IAutoMovieConstructionPortLoop";
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieSolidSurface } from "../construction/IAutoMovieSolidSurface";
 import type { IAutoMovieViewAxis } from "../construction/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type {
+  IAutoMovieHumanF1NativeRootInspected,
+} from "./IAutoMovieHumanF1NativeRootInspected";
+import type {
+  IAutoMovieHumanF1NativeRootProjectedResidual,
+} from "./IAutoMovieHumanF1NativeRootProjectedResidual";
+import type {
+  IAutoMovieHumanF1NativeRootUnavailable,
+} from "./IAutoMovieHumanF1NativeRootUnavailable";
+import type {
+  IAutoMovieHumanF1NativeRootUnavailableProjection,
+} from "./IAutoMovieHumanF1NativeRootUnavailableProjection";
 
 /** Native root controls, original-source calibration and inspection data. */
 export namespace IAutoMovieHumanF1NativeRoot {
@@ -65,14 +76,14 @@ export namespace IAutoMovieHumanF1NativeRoot {
   }
 
   /** The metric object of {@link IOriginal}. */
-  export type IOriginalMetric = {
+  export interface IOriginalMetric {
     /** Named original material station, mm; never inferred from the frame. */
     station: number;
     /** Bare source depth at that site, mm, positive. */
     depth: number;
     /** Bare source breadth at that site, mm, positive. */
     breadth: number;
-  };
+  }
 
   /** Original source calibration shared by one native-root preparation. */
   export interface ICalibration {
@@ -200,23 +211,35 @@ export namespace IAutoMovieHumanF1NativeRoot {
     qualification: string;
   }
 
-  export type ISeedTransportControl = {
+  /** One control of a cutter search with its world residual. */
+  export interface ISeedTransportControl {
+    /** Original cutter coordinate `[station mm, phase radians]`. */
     original: [number, number];
+
+    /** Transported cutter coordinate `[station mm, phase radians]`. */
     actual: [number, number];
+
+    /** Point the control should reach, world mm. */
     target: AutoMovieVector3Tuple;
+
+    /** Point the control reaches, world mm. */
     point: AutoMovieVector3Tuple;
+
+    /** `point` minus `target`, world mm. */
     residual: AutoMovieVector3Tuple;
+
+    /** Original root clock of the control, radians; null for a derived seed. */
     sourceClock: number | null;
-  };
+  }
 
   /** One root's candidate source axes and deferred resolution. */
   export interface IPrepared {
     /**
-     * Range-independent complete candidate course with the original oriented
+     * Range-independent complete candidate path with the original oriented
      * section bases.
      */
     axis: IAutoMovieViewAxis.IAxis;
-    /** Same explicit affine candidate policy for dependent cutter courses. */
+    /** Same explicit affine candidate policy for dependent cutter paths. */
     cutterAxis: (axis: IAutoMovieViewAxis.IAxis) => IAutoMovieViewAxis.IAxis;
     /**
      * Generate actual radial/phase controls once from the supplied complete
@@ -252,89 +275,55 @@ export namespace IAutoMovieHumanF1NativeRoot {
    * A signed residual projected on a regular source normal and tangent plane,
    * or an explicit unavailable reason.
    */
-  export type IProjection = IProjectedResidual | IUnavailableProjection;
+  export type IProjection = IAutoMovieHumanF1NativeRootProjectedResidual | IAutoMovieHumanF1NativeRootUnavailableProjection;
 
-  export type IProjectedResidual = {
-    normal: number;
-    tangent: AutoMovieVector3Tuple;
-  };
+  /** Target residuals of the final source at one root column, world mm. */
+  export interface IInspectedFinalResidual {
+    /** Parent point minus its target, world mm. */
+    eC: AutoMovieVector3Tuple;
 
-  export type IUnavailableProjection = {
-    unavailable: string;
-  };
+    /** Final child point minus its target, world mm. */
+    eQ: AutoMovieVector3Tuple;
 
-  /** A root inspection column with source jets and residuals available. */
-  export interface IInspected extends IRootRow {
-    /** The full source2 capabilities used by this row are available. */
-    success: true;
-    /** New target-curve clock2, distinct from physical source derivatives. */
-    targetClock2: IInspectedTargetClock2;
-    /** Emitted rail station minus the raw desired native station, mm. */
-    railReclockStationResidualMm: number;
-    /**
-     * Residual normal/tangent parts at their own actual parent/candidate/final
-     * source.
-     */
-    normalAndTangent: IInspectedNormalAndTangent;
-    /** Actual complete parent physical2 in station-mm/phase-radian coordinates. */
-    physicalParent2: IAutoMovieSolidSurface.IJet;
-    /**
-     * Actual complete provisional candidate physical2 in the same coordinate
-     * units.
-     */
-    physicalCandidate2: IAutoMovieSolidSurface.IJet;
-    /**
-     * Actual complete final source physical2; unavailable orders are not
-     * filled.
-     */
-    physicalFinal2: IAutoMovieSolidSurface.IJet;
-    /** Final minus candidate, by physical derivative order and its own units. */
-    protectedSourceSigned: IAutoMovieSolidSurface.IJet;
-    /** Target residuals of the provisional candidate, world mm. */
-    candidateResidual: IInspectedCandidateResidual;
-    /** Target residuals of the actual final source, world mm. */
-    finalResidual: IInspectedFinalResidual;
-    /**
-     * Actual physical versus new-target/normalized-operator derivative
-     * conventions.
-     */
-    units: string;
+    /** `eQ` minus `eC`, world mm. */
+    pairedGap: AutoMovieVector3Tuple;
   }
 
-  /** The finalResidual object of {@link IInspected}. */
-  export type IInspectedFinalResidual = {
+  /** Target residuals of the candidate source at one root column, world mm. */
+  export interface IInspectedCandidateResidual {
+    /** Parent point minus its target, world mm. */
     eC: AutoMovieVector3Tuple;
-    eQ: AutoMovieVector3Tuple;
-    pairedGap: AutoMovieVector3Tuple;
-  };
 
-  /** The candidateResidual object of {@link IInspected}. */
-  export type IInspectedCandidateResidual = {
-    eC: AutoMovieVector3Tuple;
+    /** Candidate child point minus its target, world mm. */
     eQ: AutoMovieVector3Tuple;
-    pairedGap: AutoMovieVector3Tuple;
-  };
 
-  /** The normalAndTangent object of {@link IInspected}. */
-  export type IInspectedNormalAndTangent = {
+    /** `eQ` minus `eC`, world mm. */
+    pairedGap: AutoMovieVector3Tuple;
+  }
+
+  /** Residuals split on each source's own normal and tangent plane. */
+  export interface IInspectedNormalAndTangent {
+    /** Parent residual `eC` on the parent source. */
     parent: IProjection;
+
+    /** Candidate residual `eQ` on the candidate source. */
     candidate: IProjection;
+
+    /** Final residual `eQ` on the final source. */
     final: IProjection;
-  };
+  }
 
-  /** The targetClock2 object of {@link IInspected}. */
-  export type IInspectedTargetClock2 = { parent: IClockJet; child: IClockJet };
+  /** Target curve jets at a column's original root clock. */
+  export interface IInspectedTargetClock2 {
+    /** Jet of the parent's target curve. */
+    parent: IClockJet;
 
-  /** A root inspection column whose physical source derivatives are unavailable. */
-  export interface IUnavailable extends IRootRow {
-    /** Missing physical source2 remains explicit. */
-    success: false;
-    /** Original reader/admission failure, without a fabricated zero derivative. */
-    unavailable: string;
+    /** Jet of the child's target curve. */
+    child: IClockJet;
   }
 
   /** The closed outcome of reading one emitted root column. */
-  export type IInspection = IInspected | IUnavailable;
+  export type IInspection = IAutoMovieHumanF1NativeRootInspected | IAutoMovieHumanF1NativeRootUnavailable;
 
   /**
    * Original elliptic-radius level controls for one root, with observed radial

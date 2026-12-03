@@ -1,21 +1,31 @@
 import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { type AutoMovieArchetype, AutoMovieArchetypeFrame, AutoMovieArchetypeRefusal, type AutoMovieArchetypeRide } from "../core";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
-import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
-import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { EquineHeadClearance } from "./equine/EquineHeadClearance";
-import { EquineHeadCourse } from "./equine/EquineHeadCourse";
-import { EquineHeadReach } from "./equine/EquineHeadReach";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
+import { EquineExpressionPose } from "./equine/EquineExpressionPose";
+import { prepareEquineHeadClearance } from "./equine/EquineHeadClearance";
+import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
+import { EquineHeadReach } from "./equine/EquineHeadReach";
+import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches
@@ -25,26 +35,24 @@ import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
  *
  * The layer is a pose layer in the motion skill's sense: it samples the base
  * ride and re-poses only the neck and head, the ears, the jaw and the tail
- * through the animal's rig (`EquineExpressionPose`), so the base's stride,
- * hooves, trunk, tack and contacts are kept exactly and its timing and instants
- * are kept. Each held cue blends in and out on a minimum-jerk share over its
- * `ease`; outside every cue a sample is the base ride's own. On the head
- * channel a cue that starts where the one before it ends blends from that cue's
- * turns rather than from rest, and the one before holds until it hands over; a
- * reach given another body to go around plans its neck and head course around
- * that body's bars (`EquineHeadCourse`), refusing when none clears. A muzzle
- * reach solves the neck and head in closed form (`EquineHeadReach`), a suckling
- * foal's with its poll bent down so it reaches up under the belly, its head
- * first dipped low and then raised to the udder (`EquineHeadReach.dipping`,
- * `rising`), against the target read at that sample, in the horse's current
- * frame, so a moving partner is tracked; a target out of reach, or one the head
- * or neck could only reach through a forelimb (`EquineHeadClearance`), is
- * refused. A carriage pitches the neck and head by authored angles
- * (`EquineHeadReach.pitched`); a curled upper lip turns about its root and a
- * slack lower lip drops the jaw a little; a shake rolls the neck about its own
- * bar. Each vocalization adds exactly one mark, `vocal:<call>`, to the instants
- * and to `marks`, and each skin twitch one instant `twitch:<region>`; each
- * reach adds `<act>On` and `<act>Off` where it is fully held.
+ * through the animal's rig, so the base's stride, hooves, trunk, tack and
+ * contacts are kept exactly and its timing and instants are kept. Each held cue
+ * blends in and out on a minimum-jerk share over its `ease`; outside every cue
+ * a sample is the base ride's own. On the head channel a cue that starts where
+ * the one before it ends blends from that cue's turns rather than from rest,
+ * and the one before holds until it hands over; a reach given another body to
+ * go around plans its neck and head trajectory around that body's bars, refusing
+ * when none clears. A muzzle reach solves the neck and head in closed form, a
+ * suckling foal's with its poll bent down so it reaches up under the belly, its
+ * head first dipped low and then raised to the udder, against the target read
+ * at that sample, in the horse's current frame, so a moving partner is tracked;
+ * a target out of reach, or one the head or neck could only reach through a
+ * forelimb, is refused. A carriage pitches the neck and head by authored
+ * angles; a curled upper lip turns about its root and a slack lower lip drops
+ * the jaw a little; a shake rolls the neck about its own bar. Each vocalization
+ * adds exactly one mark, `vocal:<call>`, to the instants and to `marks`, and
+ * each skin twitch one instant `twitch:<region>`; each reach adds `<act>On` and
+ * `<act>Off` where it is fully held.
  */
 export namespace AutoMovieArchetypeEquineExpression {
   /**
@@ -77,7 +85,8 @@ export namespace AutoMovieArchetypeEquineExpression {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
   ): IRide<Id, D> {
-    const species: AutoMovieArchetypeQuadruped.ISpecies = AutoMovieArchetypeQuadruped.species(animal);
+    const species: AutoMovieArchetypeQuadruped.ISpecies =
+      AutoMovieArchetypeQuadruped.species(animal);
     if (species.nodding !== AutoMovieArchetypeQuadruped.BRIDLED)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
@@ -92,49 +101,27 @@ export namespace AutoMovieArchetypeEquineExpression {
       animal.archetype,
       cues,
     );
-    const rest: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Bone,
-      IAutoMovieTransform
-    > = AutoMovieEngineKinematics.prepareArticulatedRig(
-      AutoMovieArchetypeQuadrupedSkeleton.of(animal),
-    ).read();
-    const nodding: ReadonlySet<string> = new Set(species.nodding);
-    const neckContacts: ReadonlySet<string> = new Set(
-      species.noddingContacts ?? [],
-    );
-    const prepared: EquineExpressionPose.IPrepared = {
-      trunk: rest.get("trunk")!.rotation,
-      head: rest.get("head")!.rotation,
-      parts: Object.fromEntries(
-        animal.parts.map(
-          (
-            part: IAutoMovieModelPart,
-          ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [
-            part.id,
-            nodding.has(part.id) ? "head" : "trunk",
-          ],
-        ),
-      ),
-      contacts: Object.fromEntries(
-        animal.affordances.map(
-          (
-            contact: IAutoMovieAffordance,
-          ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [
-            contact.id,
-            neckContacts.has(contact.id) ? "neck" : "trunk",
-          ],
-        ),
-      ),
-    };
+    const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
+      prepareQuadrupedFrames(animal, AutoMovieArchetypeQuadrupedSkeleton.BONES);
+    const rest: readonly IAutoMovieTransform[] = framesOf(animal);
+    const prepared: EquineExpressionPose.IPrepared =
+      EquineExpressionPose.prepare(
+        animal,
+        species.nodding,
+        species.noddingContacts ?? [],
+        rest,
+      );
     const head: IAutoMovieModelPart = animal.parts.find(
       (part: IAutoMovieModelPart): boolean => part.id === "head",
     )!;
+    if (
+      head.geometry.type !== "primitive" ||
+      head.geometry.shape.type !== "capsule"
+    )
+      throw new Error("the equine head is not a capsule");
     const muzzle: number =
-      head.geometry.type === "primitive" &&
-      head.geometry.shape.type === "capsule"
-        ? head.geometry.shape.height + head.geometry.shape.radius
-        : NaN;
-    const radius = (id: string): number => {
+      head.geometry.shape.height + head.geometry.shape.radius;
+    function radius(id: string): number {
       const part: IAutoMovieModelPart = animal.parts.find(
         (each: IAutoMovieModelPart): boolean => each.id === id,
       )!;
@@ -143,8 +130,8 @@ export namespace AutoMovieArchetypeEquineExpression {
           part.geometry.shape.type === "cylinder")
         ? part.geometry.shape.radius
         : 0;
-    };
-    const radii: EquineHeadCourse.IRadii = {
+    }
+    const radii: EquineHeadTrajectory.IRadii = {
       neck: radius("neck"),
       head: radius("head"),
     };
@@ -158,12 +145,61 @@ export namespace AutoMovieArchetypeEquineExpression {
           cue.kind === "carriage",
       )
       .sort((p: Heading, q: Heading): number => p.from - q.from);
+    const clearReach: ReturnType<typeof prepareEquineHeadClearance> | undefined =
+      heads.some((cue: Heading): boolean => cue.kind === "reach")
+        ? prepareEquineHeadClearance(animal)
+        : undefined;
+
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const pose: ReturnType<typeof EquineExpressionPose.preparePose> =
+      EquineExpressionPose.preparePose(prepared);
+    const inverseTrunk: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(prepared.trunk);
+    const still: EquineHeadReach.ITurn = EquineHeadTrajectory.rest();
+
+    // Each cue's envelope and its authored carriage, resolved once.
+    const channelsOf: readonly IChannel[] = held.map(
+      (cue: Held): IChannel => ({
+        cue,
+        envelope: EquineExpressionAdmission.prepareEnvelope(cue),
+        ear:
+          cue.kind === "ear"
+            ? EquineExpressionConstants.EARS[cue.carriage]
+            : undefined,
+        raise:
+          cue.kind === "tail"
+            ? EquineExpressionConstants.TAILS[cue.carriage]
+            : undefined,
+      }),
+    );
+
+    // Each head cue's target, resolved once, and the cue that holds a second.
+    const aimed: readonly IAim[] = heads.map(
+      (cue: Heading): IAim => ({
+        cue,
+        aim:
+          cue.kind === "carriage"
+            ? undefined
+            : EquineExpressionAdmission.prepareTarget(cue),
+      }),
+    );
+    const turning: (t: number) => IHeadWindow | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+        heads.map(
+          (cue: Heading, index: number): IHeadWindow => ({
+            start: cue.from,
+            end: cue.to,
+            index,
+          }),
+        ),
+      );
 
     /*
      * The layered sample at a film second.
      */
-    const at = (seconds: number): AutoMovieArchetypeRide.ISample<Id, D> => {
-      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
       const channels: EquineExpressionPose.IChannels = {
         ears: {},
         jaw: 0,
@@ -171,12 +207,14 @@ export namespace AutoMovieArchetypeEquineExpression {
         roll: 0,
         tail: { raise: 0, swing: 0 },
       };
-      const index: number = heads.findIndex(
-        (cue: Heading): boolean => seconds > cue.from && seconds < cue.to,
-      );
-      const turning: Heading | undefined = heads[index];
-      for (const cue of held) {
-        const share: number = EquineExpressionAdmission.envelope(cue, seconds);
+      // A head cue holds the seconds strictly inside both of its ends.
+      const window: IHeadWindow | undefined = turning(t);
+      const index: number =
+        window !== undefined && t > window.start ? window.index : -1;
+      const heading: IAim | undefined = aimed[index];
+      for (const each of channelsOf) {
+        const cue: Held = each.cue;
+        const share: number = each.envelope(t);
         if (share === 0) continue;
         if (
           cue.kind === "attend" ||
@@ -186,39 +224,56 @@ export namespace AutoMovieArchetypeEquineExpression {
           continue;
         else if (cue.kind === "ear")
           channels.ears[cue.side] = {
-            direction: EARS[cue.carriage],
+            direction: each.ear!,
             share,
           };
         else if (cue.kind === "jaw")
           channels.jaw +=
             share *
             (cue.action === "open"
-              ? OPEN_DEGREES
+              ? EquineExpressionConstants.OPEN_DEGREES
               : cue.action === "yawn"
-                ? YAWN_DEGREES
-                : (CHEW_DEGREES / 2) *
-                  (1 - Math.cos(2 * Math.PI * CHEW_HZ * (seconds - cue.from))));
+                ? EquineExpressionConstants.YAWN_DEGREES
+                : (EquineExpressionConstants.CHEW_DEGREES / 2) *
+                  (1 -
+                    Math.cos(
+                      2 *
+                        Math.PI *
+                        EquineExpressionConstants.CHEW_HZ *
+                        (t - cue.from),
+                    )));
         else if (cue.kind === "lip") {
-          if (cue.action === "curl") channels.lip = share * CURL_DEGREES;
-          else channels.jaw += share * SLACK_DEGREES;
+          if (cue.action === "curl")
+            channels.lip = share * EquineExpressionConstants.CURL_DEGREES;
+          else channels.jaw += share * EquineExpressionConstants.SLACK_DEGREES;
         } else if (cue.kind === "shake")
           channels.roll =
             share *
-            SHAKE.degrees *
-            Math.sin(2 * Math.PI * SHAKE.hertz * (seconds - cue.from));
+            EquineExpressionConstants.SHAKE.degrees *
+            Math.sin(
+              2 *
+                Math.PI *
+                EquineExpressionConstants.SHAKE.hertz *
+                (t - cue.from),
+            );
         else
           channels.tail = {
-            raise: share * TAILS[cue.carriage],
+            raise: share * each.raise!,
             swing:
               cue.carriage === "swish"
                 ? share *
-                  SWISH.degrees *
-                  Math.sin(2 * Math.PI * SWISH.hertz * (seconds - cue.from))
+                  EquineExpressionConstants.SWISH.degrees *
+                  Math.sin(
+                    2 *
+                      Math.PI *
+                      EquineExpressionConstants.SWISH.hertz *
+                      (t - cue.from),
+                  )
                 : 0,
           };
       }
       if (
-        turning === undefined &&
+        heading === undefined &&
         channels.jaw === 0 &&
         channels.lip === 0 &&
         channels.roll === 0 &&
@@ -227,88 +282,81 @@ export namespace AutoMovieArchetypeEquineExpression {
         Object.keys(channels.ears).length === 0
       )
         return base;
-      const current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      > = AutoMovieEngineKinematics.prepareArticulatedRig(
-        AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
-      ).read();
-      if (turning !== undefined)
+      const current: readonly IAutoMovieTransform[] = framesOf(base.archetype);
+      const target: IAutoMovieVector3 | undefined = heading?.aim === undefined
+        ? undefined
+        : EquineExpressionAdmission.local(base, heading.aim(t));
+      if (heading !== undefined)
         channels.head = {
-          turn: course(base, current, index, seconds),
+          turn: trajectory(base, barsOf(current), target, index, t),
           share: 1,
         };
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
-        EquineExpressionPose.pose(base, current, prepared, channels);
-      if (turning?.kind === "reach")
-        EquineHeadClearance(
-          animal.archetype,
-          posed.archetype,
-          EquineExpressionAdmission.local(
-            base,
-            EquineExpressionAdmission.target(turning, seconds),
-          ),
-        );
-      return { ...posed, course: base.course };
-    };
+        pose(base, current, channels);
+      if (heading?.cue.kind === "reach")
+        clearReach!(posed.archetype, target!);
+      return { ...posed, trajectory: base.trajectory };
+    }
 
     /*
      * The head channel's turns at a second: the active cue's full turns, eased
-     * in along a course from rest, or from an adjacent cue's turns that it
+     * in along a trajectory from rest, or from an adjacent cue's turns that it
      * takes over, and eased out to rest unless an adjacent cue takes over; a
-     * reach around another body plans its course around it
-     * (`EquineHeadCourse`).
+     * reach around another body plans its trajectory around it
+     * (`EquineHeadTrajectory`).
      */
-    function course(
+    function trajectory(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      bars: EquineHeadReach.IBars,
+      target: IAutoMovieVector3 | undefined,
       index: number,
-      seconds: number,
+      t: number,
     ): EquineHeadReach.ITurn {
-      const cue: Heading = heads[index]!;
-      const before: Heading | undefined = heads[index - 1];
-      const after: Heading | undefined = heads[index + 1];
-      const rising: number = (seconds - cue.from) / cue.ease;
+      const aim: IAim = aimed[index]!;
+      const cue: Heading = aim.cue;
+      const before: IAim | undefined = aimed[index - 1];
+      const after: IAim | undefined = aimed[index + 1];
+      const rising: number = (t - cue.from) / cue.ease;
       const falling: number =
-        after !== undefined && after.from === cue.to
+        after !== undefined && after.cue.from === cue.to
           ? Infinity
-          : (cue.to - seconds) / cue.ease;
-      const goal: EquineHeadReach.ITurn = turn(base, current, cue, seconds);
+          : (cue.to - t) / cue.ease;
+      const goal: EquineHeadReach.ITurn = turn(bars, cue, target);
       if (rising >= 1 && falling >= 1) return goal;
       const start: EquineHeadReach.ITurn =
-        rising < falling && before !== undefined && before.to === cue.from
-          ? turn(base, current, before, seconds)
-          : EquineHeadCourse.rest();
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        rising < falling && before !== undefined && before.cue.to === cue.from
+          ? turn(
+              bars,
+              before.cue,
+              before.aim === undefined
+                ? undefined
+                : EquineExpressionAdmission.local(base, before.aim(t)),
+            )
+          : still;
+      const share: number = jerk.share(
         Math.max(0, Math.min(1, rising, falling)),
       );
-      const path: EquineHeadCourse.IPath =
+      const path: EquineHeadTrajectory.TurnReader =
         cue.kind === "reach" && cue.around !== undefined
-          ? EquineHeadCourse.plan(
-              barsOf(current),
+          ? EquineHeadTrajectory.plan(
+              bars,
               radii,
               start,
               goal,
-              obstacles(base, cue.around.at(seconds)),
+              obstacles(base, cue.around.at(t)),
             )
-          : { direct: true, via: start };
-      return EquineHeadCourse.shown(path, start, goal, share);
+          : EquineHeadTrajectory.prepareLeg(start, goal);
+      return path(share);
     }
 
     /*
      * The current neck and head bars.
      */
     function barsOf(
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      current: readonly (IAutoMovieTransform | undefined)[],
     ): EquineHeadReach.IBars {
-      const neck: IAutoMovieTransform = current.get("neck")!;
-      const poll: IAutoMovieTransform = current.get("head")!;
+      const neck: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!;
+      const poll: IAutoMovieTransform = current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!;
       return {
         root: neck.translation,
         neck: neck.rotation,
@@ -316,8 +364,8 @@ export namespace AutoMovieArchetypeEquineExpression {
         head: poll.rotation,
         muzzle,
         body: AutoMovieEngineQuaternion.multiply(
-          current.get("trunk")!.rotation,
-          AutoMovieEngineQuaternion.inverse(prepared.trunk),
+          current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
+          inverseTrunk,
         ),
       };
     }
@@ -328,32 +376,73 @@ export namespace AutoMovieArchetypeEquineExpression {
     function obstacles(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
       other: AutoMovieArchetypeRide.IPose<string, string>,
-    ): EquineHeadCourse.IObstacle[] {
+    ): EquineHeadTrajectory.IObstacle[] {
       return other.archetype.parts.flatMap(
-        (part: IAutoMovieModelPart): EquineHeadCourse.IObstacle[] => {
+        (part: IAutoMovieModelPart): EquineHeadTrajectory.IObstacle[] => {
+          const barrel: QuadrupedBarrel.IBar | undefined =
+            other.archetype.record?.kind === "quadruped"
+              ? QuadrupedBarrel.find(other.archetype, part.id)
+              : undefined;
+          if (barrel !== undefined) {
+            const inverse: IAutoMovieTransform["rotation"] =
+              AutoMovieEngineQuaternion.inverse(base.placement.rotation);
+            const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+              other.placement,
+              barrel.frame,
+            );
+            return [
+              {
+                kind: "solid",
+                id: part.id,
+                shape: {
+                  id: part.id,
+                  material: "obstacle",
+                  kind: "hull",
+                  points: QuadrupedBarrel.points(barrel.section, barrel.length),
+                  transform: {
+                    position: EquineExpressionAdmission.local(
+                      base,
+                      world.translation,
+                    ),
+                    rotation: AutoMovieEngineQuaternion.multiply(
+                      inverse,
+                      world.rotation,
+                    ),
+                  },
+                },
+              },
+            ];
+          }
           const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
           if (
-            part.transform === undefined ||
             part.transform === null ||
             geometry.type !== "primitive" ||
             (geometry.shape.type !== "capsule" &&
               geometry.shape.type !== "cylinder")
           )
             return [];
-          const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            part.transform.rotation,
-            { x: 0, y: geometry.shape.height / 2, z: 0 },
-          );
-          const end = (sign: number): IAutoMovieVector3 =>
-            EquineExpressionAdmission.local(
+          const half: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, {
+              x: 0,
+              y: geometry.shape.height / 2,
+              z: 0,
+            });
+          function end(sign: number): IAutoMovieVector3 {
+            return EquineExpressionAdmission.local(
               base,
               AutoMovieArchetypeFrame.point(
                 other.placement,
-                AutoMovieEngineVector3.addScaled(part.transform!.translation, half, sign),
+                AutoMovieEngineVector3.addScaled(
+                  part.transform!.translation,
+                  half,
+                  sign,
+                ),
               ),
             );
+          }
           return [
             {
+              kind: "bar",
               id: part.id,
               from: end(-1),
               to: end(1),
@@ -368,25 +457,19 @@ export namespace AutoMovieArchetypeEquineExpression {
      * The full turns of a head-channel cue at a second.
      */
     function turn(
-      base: AutoMovieArchetypeRide.ISample<Id, D>,
-      current: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Bone,
-        IAutoMovieTransform
-      >,
+      bars: EquineHeadReach.IBars,
       cue: Heading,
-      seconds: number,
+      target: IAutoMovieVector3 | undefined,
     ): EquineHeadReach.ITurn {
-      const bars: EquineHeadReach.IBars = barsOf(current);
       if (cue.kind === "carriage")
-        return EquineHeadReach.pitched(bars, ...CARRIAGES[cue.carriage]);
-      const point: IAutoMovieVector3 = EquineExpressionAdmission.local(
-        base,
-        EquineExpressionAdmission.target(cue, seconds),
-      );
-      if (cue.kind === "attend") return EquineHeadReach.face(bars, point);
+        return EquineHeadReach.pitched(
+          bars,
+          ...EquineExpressionConstants.CARRIAGES[cue.carriage],
+        );
+      if (cue.kind === "attend") return EquineHeadReach.face(bars, target!);
       return EquineHeadReach.reach(
         bars,
-        point,
+        target!,
         cue.gap,
         animal.archetype,
         cue.act === "suckle",
@@ -410,7 +493,7 @@ export namespace AutoMovieArchetypeEquineExpression {
           cue: AutoMovieArchetypeEquineExpressionCue.IVocalize,
         ): AutoMovieArchetypeEquineExpressionCue.IMark => ({
           call: cue.call,
-          seconds: cue.at,
+          time: cue.at,
           label: `vocal:${cue.call}`,
         }),
       )
@@ -418,39 +501,39 @@ export namespace AutoMovieArchetypeEquineExpression {
         (
           p: AutoMovieArchetypeEquineExpressionCue.IMark,
           q: AutoMovieArchetypeEquineExpressionCue.IMark,
-        ): number => p.seconds - q.seconds,
+        ): number => p.time - q.time,
       );
     const instants: Instant[] = [
       ...ride.instants,
       ...marks.map(
         (mark: AutoMovieArchetypeEquineExpressionCue.IMark): Instant => ({
-          seconds: mark.seconds,
+          time: mark.time,
           label: mark.label,
         }),
       ),
       ...cues.flatMap(
         (cue: AutoMovieArchetypeEquineExpressionCue.Cue): Instant[] =>
           cue.kind === "twitch"
-            ? [{ seconds: cue.at, label: `twitch:${cue.region}` }]
+            ? [{ time: cue.at, label: `twitch:${cue.region}` }]
             : [],
       ),
       ...held.flatMap((cue: Held): Instant[] =>
         cue.kind === "reach"
           ? [
-              { seconds: cue.from + cue.ease, label: `${cue.act}On` },
-              { seconds: cue.to - cue.ease, label: `${cue.act}Off` },
+              { time: cue.from + cue.ease, label: `${cue.act}On` },
+              { time: cue.to - cue.ease, label: `${cue.act}Off` },
             ]
           : [],
       ),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: ride.duration,
       instants,
       marks,
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -458,9 +541,32 @@ export namespace AutoMovieArchetypeEquineExpression {
       },
     };
   }
-}
 
-const { CHEW_HZ, CHEW_DEGREES, OPEN_DEGREES, YAWN_DEGREES, SLACK_DEGREES, CURL_DEGREES, SHAKE, CARRIAGES, SWISH, EARS, TAILS } = EquineExpressionConstants;
+  /*
+   * A held cue with its envelope and its authored carriage, resolved once.
+   */
+  interface IChannel {
+    cue: Held;
+    envelope: (t: number) => number;
+    ear: IAutoMovieVector3 | undefined;
+    raise: number | undefined;
+  }
+
+  /*
+   * A head cue with the reader of its target, when it faces one.
+   */
+  interface IAim {
+    cue: Heading;
+    aim: ((t: number) => IAutoMovieVector3) | undefined;
+  }
+
+  /*
+   * A head cue's window and its place in the time-ordered head cues.
+   */
+  interface IHeadWindow extends AutoMovieEngineKeyframeSearch.IInterval {
+    index: number;
+  }
+}
 type Held = EquineExpressionConstants.Held;
 type Heading = EquineExpressionConstants.Heading;
 

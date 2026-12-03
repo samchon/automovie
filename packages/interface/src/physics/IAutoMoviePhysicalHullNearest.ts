@@ -12,7 +12,7 @@ export namespace IAutoMoviePhysicalHullNearest {
    * queries use the nearest face; outside edge queries use the direction toward
    * the query, with a face-normal fallback near zero distance.
    */
-  export type IResult = {
+  export interface IResult {
     /** Signed surface separation in metres; negative inside the convex hull. */
     distance: number;
 
@@ -24,5 +24,5 @@ export namespace IAutoMoviePhysicalHullNearest {
      * normal, so do not mutate it.
      */
     normal: IAutoMovieVector3;
-  };
+  }
 }

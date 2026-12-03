@@ -9,12 +9,11 @@ import { escapeWebVttText } from "./escapeWebVttText";
  * empty class span `<c></c>`, which keeps a visible line without writing a
  * blank line that would end the cue block.
  */
-export const serializeWebVttCueTextImplementation: (value: string) => string = (
-  value: string,
-): string =>
-  canonicalizeCaptionText(value)
+export function serializeWebVttCueTextImplementation(value: string): string {
+  return canonicalizeCaptionText(value)
     .split("\n")
     .map((line: string): string =>
       line.length === 0 ? "<c></c>" : escapeWebVttText(line),
     )
     .join("\n");
+}

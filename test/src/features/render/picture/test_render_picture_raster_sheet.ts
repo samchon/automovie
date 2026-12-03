@@ -26,38 +26,42 @@ import { TestValidator } from "@nestia/e2e";
  * 6. Finishing an empty sheet, adding to a full sheet, a zero, negative or
  *    fractional capacity, column count or cell size, and a sheet above 64
  *    megapixels are refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Lays out row-major cells, averages source pixels, paints captions and returns an independent filled extent.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds sheets with known colors, an alternating source, partial capacities and invalid dimensions or occupancy.
+ * @evidence contracts/development/testing.md#independent-expectations Three 8-pixel cells span 24 pixels and each caption row is 21 pixels tall. The explicit colors and alternating 0/200 values independently pin placement and mean 100.
  */
 export function test_render_picture_raster_sheet(): void {
-  const picture = (
+  function picture(
     width: number,
     height: number,
     red: (x: number) => number,
-  ): IAutoMovieRasterImage => {
+  ): IAutoMovieRasterImage {
     const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
     for (let y: number = 0; y < height; y++)
       for (let x: number = 0; x < width; x++)
         pixels.set([red(x), 40, 80, 255], (y * width + x) * 4);
     return { width, height, pixels };
-  };
-  const flat = (red: number): IAutoMovieRasterImage =>
-    picture(8, 12, (): number => red);
-  const at = (image: IAutoMovieRasterImage, x: number, y: number): number[] =>
-    Array.from(
+  }
+  function flat(red: number): IAutoMovieRasterImage {
+    return picture(8, 12, (): number => red);
+  }
+  function at(image: IAutoMovieRasterImage, x: number, y: number): number[] {
+    return Array.from(
       image.pixels.subarray(
         (y * image.width + x) * 4,
         (y * image.width + x) * 4 + 4,
       ),
     );
-  const size = (image: IAutoMovieRasterImage): number[] => [
-    image.width,
-    image.height,
-    image.pixels.length,
-  ];
-  const filled = (
+  }
+  function size(image: IAutoMovieRasterImage): number[] {
+    return [image.width, image.height, image.pixels.length];
+  }
+  function filled(
     capacity: number,
     columns: number,
     count: number,
-  ): AutoMovieRenderRasterSheet => {
+  ): AutoMovieRenderRasterSheet {
     const sheet: AutoMovieRenderRasterSheet = new AutoMovieRenderRasterSheet(
       capacity,
       columns,
@@ -66,7 +70,7 @@ export function test_render_picture_raster_sheet(): void {
     );
     for (let i: number = 0; i < count; i++) sheet.add(flat(10 * (i + 1)), "1");
     return sheet;
-  };
+  }
 
   // 1. A full sheet, cell by cell.
   const full: IAutoMovieRasterImage = filled(6, 3, 6).finish();

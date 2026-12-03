@@ -1,14 +1,14 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
-import { AutoMovieRenderFilmResponseShaders } from "../AutoMovieRenderFilmResponseShaders";
 import type { AutoMovieRenderFilmAlpha } from "../AutoMovieRenderFilmAlpha";
+import { AutoMovieRenderFilmResponseShaders } from "../AutoMovieRenderFilmResponseShaders";
+import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../IAutoMovieRenderFilmResponseRenderer";
+import { AutoMovieFilmMediumPassData } from "./internal/AutoMovieFilmMediumPassData";
 import { buildMediumShader } from "./internal/buildMediumShader";
 import { collectMediumLights } from "./internal/collectMediumLights";
 import { readSceneMedium } from "./internal/readSceneMedium";
-import { AutoMovieFilmMediumPassData } from "./internal/AutoMovieFilmMediumPassData";
 
 /*
  * The film response stage's participating-medium pass: march the scene's
@@ -82,48 +82,14 @@ export class AutoMovieFilmMediumPass {
    * March the scene's medium over `linear`, in place, when the scene carries
    * one; the renderer's target is restored before returning or throwing.
    */
-  public apply(props: {
-    /*
-     * The renderer, whose shadow maps the scene's render just drew.
-     */
-    renderer: IAutoMovieRenderFilmResponseRenderer;
-
-    /*
-     * The scene, carrying its medium.
-     */
-    scene: THREE.Scene;
-
-    /*
-     * The camera the linear target was drawn through.
-     */
-    camera: THREE.Camera;
-
-    /*
-     * The linear target with its depth texture.
-     */
-    linear: THREE.WebGLRenderTarget;
-
-    /*
-     * The accumulation sample index, 0 for a single draw.
-     */
-    index: number;
-
-    /*
-     * How the picture's alpha is kept; absent marches an opaque picture, as
-     * `buildMediumShader` states for each.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }): void {
-    const medium: IAutoMovieMedium | null = readSceneMedium(
-      props.scene,
-    );
+  public apply(props: AutoMovieFilmMediumPass.IApplyProps): void {
+    const medium: IAutoMovieMedium | null = readSceneMedium(props.scene);
     if (medium === null) return;
     const { renderer, linear, camera }: typeof props = props;
-    const lights: collectMediumLights.ILight[] =
-      collectMediumLights(
-        props.scene,
-        renderer.shadowMap.enabled === true,
-      );
+    const lights: collectMediumLights.ILight[] = collectMediumLights(
+      props.scene,
+      renderer.shadowMap.enabled === true,
+    );
     const signature: string = lights
       .map(
         (light: collectMediumLights.ILight): string =>
@@ -150,25 +116,23 @@ export class AutoMovieFilmMediumPass {
       uShift: { value: (props.index * AutoMovieFilmMediumPassData.GOLDEN) % 1 },
       uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
     };
-    lights.forEach(
-      (light: collectMediumLights.ILight, i: number): void => {
-        uniforms[`uColor${i}`] = { value: light.color };
-        uniforms[`uPosition${i}`] = { value: light.position };
-        uniforms[`uDirection${i}`] = { value: light.direction };
-        uniforms[`uRange${i}`] = { value: light.range };
-        uniforms[`uCone${i}`] = { value: light.cone };
-        uniforms[`uAcross${i}`] = { value: light.across };
-        uniforms[`uUp${i}`] = { value: light.up };
-        if (light.shadow !== null) {
-          uniforms[`uShadow${i}`] = { value: light.shadow.map };
-          uniforms[`uShadowMatrix${i}`] = { value: light.shadow.matrix };
-          uniforms[`uBias${i}`] = { value: light.shadow.bias };
-          uniforms[`uNearFar${i}`] = {
-            value: new THREE.Vector2(light.shadow.near, light.shadow.far),
-          };
-        }
-      },
-    );
+    lights.forEach((light: collectMediumLights.ILight, i: number): void => {
+      uniforms[`uColor${i}`] = { value: light.color };
+      uniforms[`uPosition${i}`] = { value: light.position };
+      uniforms[`uDirection${i}`] = { value: light.direction };
+      uniforms[`uRange${i}`] = { value: light.range };
+      uniforms[`uCone${i}`] = { value: light.cone };
+      uniforms[`uAcross${i}`] = { value: light.across };
+      uniforms[`uUp${i}`] = { value: light.up };
+      if (light.shadow !== null) {
+        uniforms[`uShadow${i}`] = { value: light.shadow.map };
+        uniforms[`uShadowMatrix${i}`] = { value: light.shadow.matrix };
+        uniforms[`uBias${i}`] = { value: light.shadow.bias };
+        uniforms[`uNearFar${i}`] = {
+          value: new THREE.Vector2(light.shadow.near, light.shadow.far),
+        };
+      }
+    });
 
     // The renderer keeps the uniform record a program was compiled with, so a
     // reused program's values are written into that record.
@@ -242,5 +206,42 @@ export class AutoMovieFilmMediumPass {
       depthBuffer: false,
     });
     return this.target_;
+  }
+}
+
+/** Named shapes of `AutoMovieFilmMediumPass`. */
+export namespace AutoMovieFilmMediumPass {
+  /** The `props` argument of `AutoMovieFilmMediumPass.apply`. */
+  export interface IApplyProps {
+    /*
+     * The renderer, whose shadow maps the scene's render just drew.
+     */
+    renderer: IAutoMovieRenderFilmResponseRenderer;
+
+    /*
+     * The scene, carrying its medium.
+     */
+    scene: THREE.Scene;
+
+    /*
+     * The camera the linear target was drawn through.
+     */
+    camera: THREE.Camera;
+
+    /*
+     * The linear target with its depth texture.
+     */
+    linear: THREE.WebGLRenderTarget;
+
+    /*
+     * The accumulation sample index, 0 for a single draw.
+     */
+    index: number;
+
+    /*
+     * How the picture's alpha is kept; absent marches an opaque picture, as
+     * `buildMediumShader` states for each.
+     */
+    alpha?: AutoMovieRenderFilmAlpha;
   }
 }

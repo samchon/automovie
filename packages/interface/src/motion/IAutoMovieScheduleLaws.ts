@@ -42,6 +42,15 @@ export interface IAutoMovieScheduleLaws {
     context: IAutoMovieScheduleAlignment,
   ): number;
 
+  /**
+   * An earlier closing film second accepted by a later placement.
+   *
+   * Return undefined to keep the entry's scheduled end. Otherwise give a
+   * second from its start through its scheduled end. Anchor reads use this
+   * end to decide which events played, including an event at the cut.
+   */
+  realizedEnd?(entry: IAutoMovieScheduleEntry): number | undefined;
+
   /** Duration and contact of an intent. */
   timing(
     intent: IAutoMovieIntent,
@@ -49,17 +58,12 @@ export interface IAutoMovieScheduleLaws {
   ): IAutoMovieIntentTiming;
 
   /**
-   * The share of an intent's duration at which a `proximity` cut happens, found
+   * The ratio of an intent's duration at which a `proximity` cut happens, found
    * from the production's motion, or undefined when it never does.
    */
   until?(
     intent: IAutoMovieIntent,
-    placed: {
-      /** Proposed start in film seconds. */
-      start: number;
-      /** Full uncut duration in seconds. */
-      duration: number;
-    },
+    placed: IAutoMovieScheduleLaws.IUntilPlaced,
     context: IAutoMovieScheduleContext,
   ): number | undefined;
 
@@ -82,4 +86,15 @@ export interface IAutoMovieScheduleLaws {
     entry: IAutoMovieScheduleEntry,
     context: IAutoMovieScheduleContext,
   ): unknown;
+}
+
+/** Named shapes of `IAutoMovieScheduleLaws`. */
+export namespace IAutoMovieScheduleLaws {
+  /** The `placed` argument of `IAutoMovieScheduleLaws.until`. */
+  export interface IUntilPlaced {
+    /** Proposed start in film seconds. */
+    start: number;
+    /** Full uncut duration in seconds. */
+    duration: number;
+  }
 }

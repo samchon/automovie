@@ -24,6 +24,9 @@ export interface IAutoMovieMotionHumanBowViolinParams {
    */
   direction?: "down" | "up";
 
-  /** Time on the string, in seconds. Defaults to one second. */
+  /**
+   * Positive seconds on the string, from `contact` to `lift`. Defaults to one
+   * second. The performer can vary how they lift clear after this interval.
+   */
   duration?: number;
 }

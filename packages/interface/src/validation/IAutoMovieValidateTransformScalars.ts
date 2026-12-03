@@ -15,7 +15,7 @@ export namespace IAutoMovieValidateTransformScalars {
    * Collector or input-access exceptions propagate without rolling back prior
    * findings. This operation returns no admitted transform or boolean.
    */
-  export type IProps = {
+  export interface IProps {
     /** TRS value with translation, rotation and scale fields. */
     transform: IAutoMovieTransform;
 
@@ -36,5 +36,5 @@ export namespace IAutoMovieValidateTransformScalars {
      * methods receive synchronous appends, and thrown errors propagate.
      */
     collector: IAutoMovieViolationAppendRotationSink;
-  };
+  }
 }

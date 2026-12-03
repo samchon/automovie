@@ -74,16 +74,16 @@ export namespace AutoMovieHumanF1Divide {
   /**
    * A parent's section plane where its children part from it.
    *
-   * @evidence contracts/development/design.md#principled-representation A point of the parent's course and the course's direction there.
+   * @evidence contracts/development/design.md#principled-representation A point of the parent's path and the path's direction there.
    * @evidence contracts/development/design.md#minimal-and-owned-surface Read by `create` alone.
    * @evidence contracts/development/design.md#prohibited-design-shortcuts The plane is the parent's own section plane, not a second plane authored beside it.
    * @evidence contracts/development/common.md#meaningful-documentation Members state units.
    */
   export interface IEnd {
-    /** The course's point, mm. */
+    /** The path's point, mm. */
     point: V;
 
-    /** The course's direction there, toward the children. */
+    /** The path's direction there, toward the children. */
     normal: V;
   }
 
@@ -124,10 +124,10 @@ export namespace AutoMovieHumanF1Divide {
     /** How far from the centre the surface divides skin, mm: the ball about the joint that holds its landmarks. */
     reach: number;
 
-    /** The part's course from the centre on, mm: the joint centres it runs through, at least two; it runs on straight past the last. */
-    course: V[];
+    /** The part's path from the centre on, mm: the joint centres it runs through, at least two; it runs on straight past the last. */
+    path: V[];
 
-    /** How far from that course the part's own skin stands at most, mm: past the ball the surface divides within this of the course. */
+    /** How far from that path the part's own skin stands at most, mm: past the ball the surface divides within this of the path. */
     tube: number;
 
     /** The part's name. */
@@ -143,7 +143,7 @@ export namespace AutoMovieHumanF1Divide {
    * @evidence contracts/development/common.md#meaningful-documentation Members state units and order.
    */
   export interface IInput {
-    /** The armscye's landmark surface about the shoulder joint, with the arm's course. */
+    /** The armscye's landmark surface about the shoulder joint, with the arm's path. */
     armscye: ILandmarked;
 
     /** The breast's surface on the chest; absent on a figure without a breast family. */
@@ -202,13 +202,13 @@ export namespace AutoMovieHumanF1Divide {
    */
   export function create(input: IInput): ISurface[] {
     const { parts } = input;
-    // A landmark surface divides inside the ball about its joint and, past it, inside the tube about its part's course.
-    function tubed(p: V, course: readonly V[]): number {
+    // A landmark surface divides inside the ball about its joint and, past it, inside the tube about its part's path.
+    function tubed(p: V, path: readonly V[]): number {
       let least: number = Infinity;
-      for (let i: number = 0; i + 1 < course.length; ++i) {
-        const [a, e]: V[] = [course[i]!, sub(course[i + 1]!, course[i]!)];
+      for (let i: number = 0; i + 1 < path.length; ++i) {
+        const [a, e]: V[] = [path[i]!, sub(path[i + 1]!, path[i]!)];
         // The last stretch runs on past its end: the part's skin goes on to its tip along it.
-        const t: number = Math.max(0, Math.min(i + 2 === course.length ? Infinity : 1, dot(sub(p, a!), e!) / (dot(e!, e!) || 1)));
+        const t: number = Math.max(0, Math.min(i + 2 === path.length ? Infinity : 1, dot(sub(p, a!), e!) / (dot(e!, e!) || 1)));
         least = Math.min(least, Math.hypot(p[0] - a![0] - t * e![0], p[1] - a![1] - t * e![1], p[2] - a![2] - t * e![2]));
       }
       return least;
@@ -220,7 +220,7 @@ export namespace AutoMovieHumanF1Divide {
       near,
       far: [surface.part],
       side: surface.side,
-      within: (p: V): boolean => Math.hypot(...sub(p, surface.centre)) < surface.reach || tubed(p, surface.course) < surface.tube,
+      within: (p: V): boolean => Math.hypot(...sub(p, surface.centre)) < surface.reach || tubed(p, surface.path) < surface.tube,
       anchor: surface.centre,
       reach: surface.reach,
     });

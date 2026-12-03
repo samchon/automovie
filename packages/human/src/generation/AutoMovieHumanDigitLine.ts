@@ -41,6 +41,7 @@ export namespace AutoMovieHumanDigitLine {
       total += leg.length;
       joints.push(total);
     }
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
     function heading(s: number): AutoMovieVector3Tuple {
       let d: AutoMovieVector3Tuple = legs[0]!.direction;
       for (let i: number = 0; i + 1 < legs.length; i++) {
@@ -91,13 +92,6 @@ export namespace AutoMovieHumanDigitLine {
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const l: number = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
-}
-
-/*
- * Smoothstep clamped to [0, 1].
- */
-function smooth(x: number): number {
-  return AutoMovieEngineEnvelope.smooth(x);
 }
 
 /*

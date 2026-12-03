@@ -1,16 +1,16 @@
 import type * as THREE from "three";
 
+import { AutoMovieRenderSceneResource } from "../AutoMovieRenderSceneResource";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
-import { reportResourceRetirement } from "./reportResourceRetirement";
 
 /*
  * Release owned tier geometry, material objects and every declared gait table.
  * Host-owned promoted heroes and model input declarations are never disposed.
  * Shared material identities are released once across the supplied tiers.
  */
-export const disposeFormationRepresentations: (
+export function disposeFormationRepresentations(
   representations: Iterable<IFormationTierRepresentation>,
-) => void = (representations: Iterable<IFormationTierRepresentation>): void => {
+): void {
   const geometries: Set<THREE.BufferGeometry> = new Set<THREE.BufferGeometry>();
   const shadows: Set<NonNullable<IFormationTierRepresentation["shadows"]>> =
     new Set<NonNullable<IFormationTierRepresentation["shadows"]>>();
@@ -24,7 +24,7 @@ export const disposeFormationRepresentations: (
       for (const take of representation.cycle.takes.values())
         textures.add(take.texture);
   }
-  reportResourceRetirement([
+  AutoMovieRenderSceneResource.reportRetirement([
     ...[...geometries].map(
       (geometry: THREE.BufferGeometry): (() => void) =>
         (): void =>
@@ -48,4 +48,4 @@ export const disposeFormationRepresentations: (
           texture.dispose(),
     ),
   ]);
-};
+}

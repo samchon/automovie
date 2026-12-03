@@ -1,128 +1,141 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core/index";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 import { AutoMovieArchetypeUmbrellaData } from "./internal/AutoMovieArchetypeUmbrellaData";
 
 /** Constructs the umbrella archetype from its recipe. */
 export namespace AutoMovieArchetypeUmbrella {
-/**
- * A stick umbrella, open over the head or closed and carried.
- *
- * It stands along `+Y` from the bottom of its handle at the origin to the
- * ferrule's tip at its closed length. `grip` is the straight handle a hand
- * closes round, taken from `-Z`. Open, its canopy is a disc of the open
- * diameter whose top is the shaft's top, and `canopy` is the canopy's top,
- * facing up, where the rain falls; closed, it is the shaft and the handle with
- * its ribs furled along the shaft, and declares no canopy: its `runner` slides
- * up the shaft and swings the ribs out through their stretchers
- * (`AutoMovieArchetypeUmbrellaRunner`), so an act opens it. A folding umbrella
- * is not made: no maker read gives its shaft's open length.
- *
- * @param params Whether it is open, its model, and any dimension the author
- *   fixes.
- * @param seed The seed that picks the model when none is given and draws every
- *   dimension left free inside its band; absent, the first model and the middle
- *   of each band.
- * @returns The umbrella.
- * @throws {AutoMovieArchetypeRefusal} For a model BLUNT's comparison does not
- *   list, or a fixed dimension outside its band.
- */
-export function create(
-  params: AutoMovieArchetypeUmbrella.IParams = {},
-  seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeUmbrella.Affordance, AutoMovieArchetypeUmbrella.Dimension> {
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension>(
-      "umbrella",
-      AutoMovieArchetypeUmbrella.UNITS,
-      seed,
-      params,
-    );
-  const drawn: Partial<Record<AutoMovieArchetypeUmbrella.Dimension, number>> =
-    draw.dimensions(AutoMovieArchetypeUmbrella.BANDS);
-  // The umbrella is one of BLUNT's two models whole.
-  const model: {
-    name: AutoMovieArchetypeUmbrella.Model | undefined;
-    figures: AutoMovieArchetypeUmbrella.Figures;
-  } = draw.model<AutoMovieArchetypeUmbrella.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeUmbrella.MODELS,
-  );
-  const d: Record<AutoMovieArchetypeUmbrella.Dimension, number> = {
-    length: model.figures.length!,
-    canopy: model.figures.canopy!,
-    mass: model.figures.mass!,
-    gripDiameter: drawn.gripDiameter!,
-  };
-  const builder: AutoMovieArchetypeBuilder<
+  /**
+   * A stick umbrella, open over the head or closed and carried.
+   *
+   * It stands along `+Y` from the bottom of its handle at the origin to the
+   * ferrule's tip at its closed length. `grip` is the straight handle a hand
+   * closes round, taken from `-Z`. Open, its canopy is a disc of the open
+   * diameter whose top is the shaft's top, and `canopy` is the canopy's top,
+   * facing up, where the rain falls; closed, it is the shaft and the handle
+   * with its ribs furled along the shaft, and declares no canopy: its `runner`
+   * slides up the shaft and swings the ribs out through their stretchers
+   * (`AutoMovieArchetypeUmbrellaRunner`), so an act opens it. A folding
+   * umbrella is not made: no maker read gives its shaft's open length.
+   *
+   * @param params Whether it is open, its model, and any dimension the author
+   *   fixes.
+   * @param seed The seed that picks the model when none is given and draws
+   *   every dimension left free inside its band; absent, the first model and
+   *   the middle of each band.
+   * @returns The umbrella.
+   * @throws {AutoMovieArchetypeRefusal} For a model BLUNT's comparison does not
+   *   list, or a fixed dimension outside its band.
+   */
+  export function create(
+    params: AutoMovieArchetypeUmbrella.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
     AutoMovieArchetypeUmbrella.Affordance,
     AutoMovieArchetypeUmbrella.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    id: params.id,
-    name: params.open === true ? "open umbrella" : "umbrella",
-    draw,
-  });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const handle: number = AutoMovieArchetypeUmbrella.HANDLE;
-  builder.rod("handle", d.gripDiameter / 2, v(0, 0, 0), v(0, handle, 0), {
-    color: "#3a2a1e",
-  });
-  builder.rod(
-    "shaft",
-    AutoMovieArchetypeUmbrella.SHAFT,
-    v(0, handle, 0),
-    v(0, d.length, 0),
-    {
-      color: "#2c2f33",
-    },
-  );
-  builder.affordance({
-    id: "grip",
-    kind: "handle",
-    symmetry: "round",
-    frame: AutoMovieArchetypeFrame.facing(
-      v(0, handle / 2, 0),
-      v(0, 0, -1),
-      v(0, 1, 0),
-    ),
-    extent: null,
-    grip: "power",
-    aperture: d.gripDiameter,
-    length: handle,
-  });
-  if (params.open !== true)
-    AutoMovieArchetypeUmbrellaRunner.furl(builder, d.length, d.canopy);
-  if (params.open === true) {
-    // The canopy under the shaft's top, the full open diameter across.
-    const top: number = d.length;
+  > {
+    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension> =
+      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension>(
+        "umbrella",
+        AutoMovieArchetypeUmbrella.UNITS,
+        seed,
+        params,
+      );
+    const drawn: Partial<Record<AutoMovieArchetypeUmbrella.Dimension, number>> =
+      draw.dimensions(AutoMovieArchetypeUmbrella.BANDS);
+    // The umbrella is one of BLUNT's two models whole.
+    const model: ICreateModel = draw.model<AutoMovieArchetypeUmbrella.Model>(
+      "model",
+      params.model,
+      AutoMovieArchetypeUmbrella.MODELS,
+    );
+    const d: Record<AutoMovieArchetypeUmbrella.Dimension, number> = {
+      length: model.figures.length!,
+      canopy: model.figures.canopy!,
+      mass: model.figures.mass!,
+      gripDiameter: drawn.gripDiameter!,
+    };
+    const builder: AutoMovieArchetypeBuilder<
+      AutoMovieArchetypeUmbrella.Affordance,
+      AutoMovieArchetypeUmbrella.Dimension
+    > = new AutoMovieArchetypeBuilder({
+      material: "composite",
+      acoustic: "metal",
+      id: params.id,
+      name: params.open === true ? "open umbrella" : "umbrella",
+      draw,
+    });
     builder.rod(
-      "canopy",
-      d.canopy / 2,
-      v(0, top - AutoMovieArchetypeUmbrella.CANOPY, 0),
-      v(0, top, 0),
-      { color: "#1f2a44", density: 0.1 },
+      "handle",
+      d.gripDiameter / 2,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeUmbrella.HANDLE, 0),
+      {
+        color: "#3a2a1e",
+      },
+    );
+    builder.rod(
+      "shaft",
+      AutoMovieArchetypeUmbrella.SHAFT,
+      AutoMovieEngineVector3.create(0, AutoMovieArchetypeUmbrella.HANDLE, 0),
+      AutoMovieEngineVector3.create(0, d.length, 0),
+      {
+        color: "#2c2f33",
+      },
     );
     builder.affordance({
-      id: "canopy",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(v(0, top, 0)),
+      id: "grip",
+      kind: "handle",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(
+          0,
+          AutoMovieArchetypeUmbrella.HANDLE / 2,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(0, 1, 0),
+      ),
       extent: null,
-      width: d.canopy,
-      depth: d.canopy,
+      grip: "power",
+      aperture: d.gripDiameter,
+      length: AutoMovieArchetypeUmbrella.HANDLE,
     });
+    if (params.open !== true)
+      AutoMovieArchetypeUmbrellaRunner.furl(builder, d.length, d.canopy);
+    if (params.open === true) {
+      // The canopy under the shaft's top, the full open diameter across.
+      const top: number = d.length;
+      builder.rod(
+        "canopy",
+        d.canopy / 2,
+        AutoMovieEngineVector3.create(
+          0,
+          top - AutoMovieArchetypeUmbrella.CANOPY,
+          0,
+        ),
+        AutoMovieEngineVector3.create(0, top, 0),
+        { color: "#1f2a44", density: 0.1 },
+      );
+      builder.affordance({
+        id: "canopy",
+        kind: "surface",
+        frame: AutoMovieArchetypeFrame.upright(
+          AutoMovieEngineVector3.create(0, top, 0),
+        ),
+        extent: null,
+        width: d.canopy,
+        depth: d.canopy,
+      });
+    }
+    return builder.build(d.mass);
   }
-  return builder.build(d.mass);
-}
 
   /**
    * The shaft's radius, metres: a construction estimate that no act reads and
@@ -193,7 +206,13 @@ export function create(
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
 
-  /** The stick umbrellas read: BLUNT's Classic and Exec. */
+  /**
+   * BLUNT's stick umbrellas read:
+   *
+   * - `classic`: the Classic, 84 cm long with a 120 cm canopy, 660 g; the
+   *   default.
+   * - `exec`: the Exec, 95.5 cm long with a 138 cm canopy, 910 g.
+   */
   export type Model = "classic" | "exec";
 
   /**
@@ -211,6 +230,16 @@ export function create(
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieArchetypeBand>>
   > = {
-    gripDiameter: AutoMovieArchetypeBand.metres(0.03, 0.04, AutoMovieArchetypeUmbrellaData.POWER, true),
+    gripDiameter: AutoMovieArchetypeBand.metres(
+      0.03,
+      0.04,
+      AutoMovieArchetypeUmbrellaData.POWER,
+      true,
+    ),
   };
+
+  interface ICreateModel {
+    name: AutoMovieArchetypeUmbrella.Model | undefined;
+    figures: AutoMovieArchetypeUmbrella.Figures;
+  }
 }

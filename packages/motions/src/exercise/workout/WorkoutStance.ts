@@ -22,7 +22,7 @@ import { WorkoutKind } from "./WorkoutKind";
  * when absent, and the bearing feet are then held where they stand.
  * Returns: The kind.
  */
-export function WorkoutStance(
+function standingKind(
   pin: readonly AutoMovieHumanoidBone[],
   supports: readonly IAutoMovieMotionHumanWorkoutKind.ISupport[],
   enter: number,
@@ -50,6 +50,9 @@ export function WorkoutStance(
  * stances whose angles are solved on the body so both feet reach the floor.
  */
 export namespace WorkoutStance {
+  /* A standing workout kind over its pinned bones and supports (`standingKind`). */
+  export const kind: typeof standingKind = standingKind;
+
   /*
    * Both feet bear.
    */
@@ -74,21 +77,18 @@ export namespace WorkoutStance {
   ];
 
   /*
-   * Standing, as the step every repetition returns to (`recover`, `stood`).
+   * Prepare standing, as the step every repetition returns to (`recover`,
+   * `stood`).
    * Parameter body: The body.
-   * Parameter seconds: Seconds taken to return to it.
-   * Returns: The step.
+   * Returns: The reader of the step by the seconds taken to return to it.
    */
-  export function rest(
+  export function prepareRest(
     body: IAutoMovieMotionHumanBody,
-    seconds: number,
-  ): IAutoMovieMotionHumanWorkoutKind.IStep {
-    return WorkoutKind.step(
-      ExerciseKey.standing(body),
-      seconds,
-      "recover",
-      "stood",
-    );
+  ): (duration: number) => IAutoMovieMotionHumanWorkoutKind.IStep {
+    const standing: IAutoMovieMotionHumanExerciseKey.IKey =
+      ExerciseKey.standing(body);
+    return (duration: number): IAutoMovieMotionHumanWorkoutKind.IStep =>
+      WorkoutKind.step(standing, duration, "recover", "stood");
   }
 
   /*
@@ -149,8 +149,7 @@ export namespace WorkoutStance {
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const front: number = split(body, back);
     const pitch: number = trunk.pitch ?? 0;
-    return ExerciseKey.from(
-      body,
+    return ExerciseKey.prepareFrom(body)(
       trunk,
       arms,
       { hip: pitch - back, ankle: back },

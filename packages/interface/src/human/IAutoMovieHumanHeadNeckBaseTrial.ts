@@ -77,7 +77,7 @@ export namespace IAutoMovieHumanHeadNeckBaseTrial {
    * greatest width and the neck/shoulder inflection. Here the posterior
    * quarter-depth plane is a declared caliper proxy; its posterior orientation
    * is an authoring choice, not the report's specified direction or a measured
-   * clinical landmark. Actual greatest width, ridge anatomy and whole course
+   * clinical landmark. Actual greatest width, ridge anatomy and whole path
    * still require observation. The plane intersects this same native family at
    * the public side height. No f1 tape residual, reference coordinate or
    * finished curve chooses it.

@@ -5,9 +5,9 @@ import type {
   IAutoMovieRationalBernsteinVector64,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBernsteinAlgebra64 as B } from "./AutoMovieEngineBernsteinAlgebra64";
-import { AutoMovieEngineBernsteinSubdivision64 as D } from "./AutoMovieEngineBernsteinSubdivision64";
-import { AutoMovieEngineCurveMath64 as V } from "./AutoMovieEngineCurveMath64";
+import { AutoMovieEngineBernsteinAlgebra64 } from "./AutoMovieEngineBernsteinAlgebra64";
+import { AutoMovieEngineBernsteinSubdivision64 } from "./AutoMovieEngineBernsteinSubdivision64";
+import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
 
 /**
  * Rational Bernstein quotients N/Q, including the four existing quotient
@@ -27,8 +27,8 @@ export namespace AutoMovieEngineBernsteinRational64 {
   export function thirdsR(
     r: IAutoMovieRationalBernsteinVector64,
   ): IAutoMovieRationalBernsteinVector64[] {
-    const ns: AutoMovieBernsteinPolynomial64[] = D.thirds(r.numerator),
-      qs: number[][] = D.thirdsS(r.denominator);
+    const ns: AutoMovieBernsteinPolynomial64[] = AutoMovieEngineBernsteinSubdivision64.thirds(r.numerator),
+      qs: number[][] = AutoMovieEngineBernsteinSubdivision64.thirdsS(r.denominator);
     return ns.map(
       (
         n: AutoMovieBernsteinPolynomial64,
@@ -45,18 +45,18 @@ export namespace AutoMovieEngineBernsteinRational64 {
     t: number,
     derivative: boolean = false,
   ): AutoMovieVector3Tuple {
-    const n: AutoMovieVector3Tuple = B.value(r.numerator, t),
-      q: number = B.scalar(r.denominator, t);
-    if (!(q > 0)) throw new Error("Nonpositive actual rational denominator");
+    const n: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(r.numerator, t),
+      q: number = AutoMovieEngineBernsteinAlgebra64.scalar(r.denominator, t);
+    if (q <= 0) throw new Error("Nonpositive actual rational denominator");
     return derivative
-      ? V.scale(
-          V.sub(
-            V.scale(B.value(B.tangent(r.numerator), t), q),
-            V.scale(n, B.scalar(B.dScalar(r.denominator), t)),
+      ? AutoMovieEngineCurveMath64.scale(
+          AutoMovieEngineCurveMath64.sub(
+            AutoMovieEngineCurveMath64.scale(AutoMovieEngineBernsteinAlgebra64.value(AutoMovieEngineBernsteinAlgebra64.tangent(r.numerator), t), q),
+            AutoMovieEngineCurveMath64.scale(n, AutoMovieEngineBernsteinAlgebra64.scalar(AutoMovieEngineBernsteinAlgebra64.dScalar(r.denominator), t)),
           ),
           1 / (q * q),
         )
-      : V.scale(n, 1 / q);
+      : AutoMovieEngineCurveMath64.scale(n, 1 / q);
   }
   /**
    * Evaluate a scalar quotient or its derivative; a nonpositive denominator
@@ -67,12 +67,12 @@ export namespace AutoMovieEngineBernsteinRational64 {
     t: number,
     derivative: boolean = false,
   ): number {
-    const n: number = B.scalar(r.numerator, t),
-      q: number = B.scalar(r.denominator, t);
-    if (!(q > 0)) throw new Error("Nonpositive scalar denominator");
+    const n: number = AutoMovieEngineBernsteinAlgebra64.scalar(r.numerator, t),
+      q: number = AutoMovieEngineBernsteinAlgebra64.scalar(r.denominator, t);
+    if (q <= 0) throw new Error("Nonpositive scalar denominator");
     return derivative
-      ? (B.scalar(B.dScalar(r.numerator), t) * q -
-          n * B.scalar(B.dScalar(r.denominator), t)) /
+      ? (AutoMovieEngineBernsteinAlgebra64.scalar(AutoMovieEngineBernsteinAlgebra64.dScalar(r.numerator), t) * q -
+          n * AutoMovieEngineBernsteinAlgebra64.scalar(AutoMovieEngineBernsteinAlgebra64.dScalar(r.denominator), t)) /
           (q * q)
       : n / q;
   }
@@ -86,7 +86,7 @@ export namespace AutoMovieEngineBernsteinRational64 {
     da: number,
     db: number,
   ): IAutoMovieRationalBernsteinScalar64 {
-    if (!(a > 0 && b > 0))
+    if (a <= 0 || b <= 0)
       throw new Error("Positive transition endpoints required");
     const p: number = da > 0 ? 2 * a : da < 0 ? a / 2 : a,
       q: number = db > 0 ? b / 2 : db < 0 ? 2 * b : b;

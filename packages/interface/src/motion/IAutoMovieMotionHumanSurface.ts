@@ -1,5 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide";
+import type { IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide";
+import type { IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide } from "./IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide";
+import type { IAutoMovieMotionHumanSurfaceSnowGlide } from "./IAutoMovieMotionHumanSurfaceSnowGlide";
 
 /**
  * Authoring inputs for the surface motion laws. A glide shapes a travel path
@@ -156,26 +160,11 @@ export namespace IAutoMovieMotionHumanSurface {
    * A bilateral snow glide on an authored plane containing the entered support.
    * The author stages the boots on the slope before entering.
    */
-  export interface ISnowGlideParams extends IGlideParams {
-    /** An alpine change between opposing ski edges during the glide. */
-    edgeTransfer?: ISkiEdgeTransfer;
-
-    /** A Nordic pole stroke and its opposite ski kick. */
-    nordic?: INordicStroke;
-
-    /**
-     * Descent angle in degrees along the entry heading, in [-20, 20]. Absent is
-     * level.
-     */
-    grade?: number;
-
-    /**
-     * Scene subject id of the slope the skis glide on, whose surface descends
-     * at `grade`; required with a nonzero grade, and absent on level snow,
-     * where the skis bear on the ground.
-     */
-    slope?: string;
-  }
+  export type ISnowGlideParams =
+    | IAutoMovieMotionHumanSurfaceSnowGlide
+    | IAutoMovieMotionHumanSurfaceSavedPlainSnowGlide
+    | IAutoMovieMotionHumanSurfaceSavedAlpineSnowGlide
+    | IAutoMovieMotionHumanSurfaceSavedNordicSnowGlide;
 
   /** One selected set of ski edges and the opposite set after an unweighting. */
   export interface ISkiEdgeTransfer {
@@ -186,7 +175,7 @@ export namespace IAutoMovieMotionHumanSurface {
     next: IBladeEdge;
 
     /** Second when the skis pass through flat between the edges. */
-    at: number;
+    time: number;
 
     /** Maximum opposite chest twist relative to the carried pelvis, degrees. */
     counter: number;
@@ -244,6 +233,7 @@ export namespace IAutoMovieMotionHumanSurface {
      */
     onto?: string;
   }
+
   /**
    * A ride on an externally animated board after both feet are on its deck,
    * such as a skateboard, an escalator tread or a walkway band, optionally with
@@ -315,4 +305,20 @@ export namespace IAutoMovieMotionHumanSurface {
    * both palms before a foot lands.
    */
   export type SurfboardTransfer = "overlap" | "flight";
+
+  /** The fields every snow glide shares. */
+  export interface ISnowGlideBase extends IGlideParams {
+    /**
+     * Descent angle in degrees along the entry heading, in [-20, 20]. Absent is
+     * level.
+     */
+    grade?: number;
+
+    /**
+     * Scene subject id of the slope the skis glide on, whose surface descends
+     * at `grade`; required with a nonzero grade, and absent on level snow,
+     * where the skis bear on the ground.
+     */
+    slope?: string;
+  }
 }

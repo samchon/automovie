@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineLoftChain,
   AutoMovieEngineConstruction,
+  AutoMovieEngineLoftPoint,
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
@@ -61,8 +61,8 @@ namespace FamilyConicTree {
       for (const s of stations)
         for (let j: number = 0; j < 90; ++j) {
           const phi: number = (2 * Math.PI * j) / 90;
-          const p: number[] = AutoMovieEngineLoftChain.point(one.chain, s, phi);
-          const q: number[] = AutoMovieEngineLoftChain.point(two.chain, s, -phi);
+          const p: number[] = AutoMovieEngineLoftPoint.point(one.chain, s, phi);
+          const q: number[] = AutoMovieEngineLoftPoint.point(two.chain, s, -phi);
           worst = Math.max(
             worst,
             Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! + q[2]!),

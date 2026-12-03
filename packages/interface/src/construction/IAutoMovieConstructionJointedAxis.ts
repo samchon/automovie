@@ -5,11 +5,11 @@ import type { IAutoMovieConstructionAxisRoll } from "./IAutoMovieConstructionAxi
  * A jointed axis: straight along each segment between consecutive centres, and
  * at each interior centre a turn from one segment's direction to the next about
  * their common normal, spread over the stated half length on either side by the
- * quintic smoothstep of the turn angle, so the course is C2. Its material frame
+ * quintic smoothstep of the turn angle, so the path is C2. Its material frame
  * has no additional spin unless roll explicitly requests one.
  *
- * The station is the arclength of that course from the first centre. A turn
- * cuts its corner: the course passes inside the interior centre by the turn's
+ * The station is the arclength of that path from the first centre. A turn
+ * cuts its corner: the path passes inside the interior centre by the turn's
  * sagitta, while every section outside the turns lies square to its own
  * segment, as a limb's sections lie square to its bone. The chart axis `u`
  * starts as `up` with its part along the first segment removed and turns with
@@ -21,15 +21,15 @@ import type { IAutoMovieConstructionAxisRoll } from "./IAutoMovieConstructionAxi
  * consumes no half arclength and has zero set-back, including when its caller
  * supplied a positive half length.
  *
- * Engine admission: at least two finite centres with finite positive
- * consecutive separations and no opposite consecutive segments; one finite
- * nonnegative half length per interior centre, strictly positive for a nonzero
- * turn; the set-backs on each segment summing to less than its length; finite
- * `up` with finite norm and a normal projection longer than 1e-9 of that norm.
- * The last condition is the existing numerical direction-conditioning policy,
- * which also refuses some finite nonparallel inputs; it is not an anatomical or
- * exact-zero rule. A small nonzero bend angle is retained rather than treated
- * as straight by a tolerance.
+ * Engine admission: at least two centres with positive consecutive separations
+ * and no opposite consecutive segments; one finite nonnegative half length per
+ * interior centre, strictly positive for a nonzero turn; the set-backs on each
+ * segment summing to less than its length; finite `up` with finite norm and a
+ * normal projection longer than 1e-9 of that norm. The last condition is the
+ * existing numerical direction-conditioning policy, which also refuses some
+ * nonparallel inputs; it is not an anatomical or exact-zero rule. A small
+ * nonzero bend angle is retained rather than treated as straight by a
+ * tolerance.
  */
 export interface IAutoMovieConstructionJointedAxis {
   /** Discriminator. */

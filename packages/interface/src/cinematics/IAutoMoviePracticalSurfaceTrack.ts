@@ -15,11 +15,17 @@ export interface IAutoMoviePracticalSurfaceTrack {
    * following shot authors its own opening key, including when it continues the
    * last material from this shot.
    */
-  keys: readonly {
+  keys: readonly IAutoMoviePracticalSurfaceTrack.IKey[];
+}
+
+/** Named shapes of `IAutoMoviePracticalSurfaceTrack`. */
+export namespace IAutoMoviePracticalSurfaceTrack {
+  /** One element of `keys` of `IAutoMoviePracticalSurfaceTrack`. */
+  export interface IKey {
     /** Finite shot-local seconds in the half-open interval [0, duration). */
     time: number;
 
     /** Model-scoped material id applied from this key until the next key. */
     material: string;
-  }[];
+  }
 }

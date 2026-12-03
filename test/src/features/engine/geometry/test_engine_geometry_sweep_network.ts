@@ -12,8 +12,8 @@ import { sweepHoledNetwork } from "../../internal/sweepHoledNetwork";
 import { sweepManifold } from "../../internal/sweepManifold";
 
 /**
- * `sampleSurfaceNetwork` samples a surface network into a cage that is
- * a closed 2-manifold except at its declared rings, at every tier.
+ * `sampleSurfaceNetwork` samples a surface network into a cage that is a closed
+ * 2-manifold except at its declared rings, at every tier.
  *
  * Scenarios:
  *
@@ -26,11 +26,15 @@ import { sweepManifold } from "../../internal/sweepManifold";
  * 3. Reshaping the branched body (breadth 1.15, branch 0.9) keeps every face, UV
  *    face, corner and ring of the cage at the lowest and high tiers while its
  *    target points move by more than 1e-3.
- * 4. The branched body, built mirror-symmetric across x = 0, samples at every
- *    tier to targets and controls whose mirror images are again targets and
- *    controls within 1e-9, through one involution that carries every face to a
- *    face of opposite winding: points shared by strips of different spacing
- *    are where an order-dependent rule would break it.
+ * 4. The branched body, built mirror-symmetric across x = 0, samples at every tier
+ *    to targets and controls whose mirror images are again targets and controls
+ *    within 1e-9, through one involution that carries every face to a face of
+ *    opposite winding: points shared by strips of different spacing are where
+ *    an order-dependent rule would break it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names manifold cage and ring rules, undeclared mouth, geometry-only reshape and mirrored incidence across tiers.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples bottle, holed and branched surface networks and checks actual edges, vertices, UV topology and reflected controls.
+ * @evidence contracts/development/testing.md#independent-expectations Each interior oriented edge must have its reverse and each single incidence must lie on a declared ring. Symmetric input requires a reflected involution that reverses face winding.
  */
 export function test_engine_geometry_sweep_network(): void {
   const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];
@@ -43,7 +47,9 @@ export function test_engine_geometry_sweep_network(): void {
     for (const tier of tiers)
       TestValidator.equals(
         `${name} ${tier}`,
-        sweepManifold(AutoMovieEngineSweep.sampleSurfaceNetwork({ network, tier })),
+        sweepManifold(
+          AutoMovieEngineSweep.sampleSurfaceNetwork({ network, tier }),
+        ),
         {
           wound: true,
           twoFaced: true,
@@ -54,8 +60,9 @@ export function test_engine_geometry_sweep_network(): void {
   const open: IAutoMovieSurfaceNetwork = { ...sweepBottle(), rings: [] };
   TestValidator.equals(
     "undeclared opening",
-    sweepManifold(AutoMovieEngineSweep.sampleSurfaceNetwork({ network: open, tier: "low" }))
-      .boundaryIsRings,
+    sweepManifold(
+      AutoMovieEngineSweep.sampleSurfaceNetwork({ network: open, tier: "low" }),
+    ).boundaryIsRings,
     false,
   );
   const edges: AutoMovieSurfaceTier[] = ["lowest", "high"];
@@ -64,13 +71,14 @@ export function test_engine_geometry_sweep_network(): void {
     breadth: 1.15,
     branch: 0.9,
   });
-  const topology = (cage: IAutoMovieSurfaceCage): string =>
-    JSON.stringify([
+  function topology(cage: IAutoMovieSurfaceCage): string {
+    return JSON.stringify([
       cage.cage.faces,
       cage.cage.uvFaces,
       cage.corners,
       cage.rings,
     ]);
+  }
   for (const tier of edges) {
     const a: IAutoMovieSurfaceCage = AutoMovieEngineSweep.sampleSurfaceNetwork({
       network: body,
@@ -90,43 +98,66 @@ export function test_engine_geometry_sweep_network(): void {
   }
 
   // 4.
-  const canonical = (q: number[]): string => {
+  function canonical(q: number[]): string {
     const k: number = q.indexOf(Math.min(...q));
     return [0, 1, 2, 3].map((i: number): number => q[(k + i) % 4]!).join(",");
-  };
-  const mirror = (points: ArrayLike<number>): number[] | null => {
-    const grid = (x: number, y: number, z: number): string =>
-      `${Math.round(x * 1e7)},${Math.round(y * 1e7)},${Math.round(z * 1e7)}`;
+  }
+  function mirror(points: ArrayLike<number>): number[] | null {
+    function grid(x: number, y: number, z: number): string {
+      return `${Math.round(x * 1e7)},${Math.round(y * 1e7)},${Math.round(z * 1e7)}`;
+    }
     const at: Map<string, number> = new Map();
     for (let i: number = 0; i < points.length / 3; ++i)
       at.set(grid(points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!), i);
     const map: number[] = [];
     for (let i: number = 0; i < points.length / 3; ++i) {
-      const j: number | undefined = at.get(grid(-points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!));
+      const j: number | undefined = at.get(
+        grid(-points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!),
+      );
       if (j === undefined) return null;
       map.push(j);
     }
     return map;
-  };
-  const mirrored = (points: ArrayLike<number>, map: number[]): boolean =>
-    map.every(
+  }
+  function mirrored(points: ArrayLike<number>, map: number[]): boolean {
+    return map.every(
       (j: number, i: number): boolean =>
         Math.abs(points[3 * j]! + points[3 * i]!) <= 1e-9 &&
         Math.abs(points[3 * j + 1]! - points[3 * i + 1]!) <= 1e-9 &&
         Math.abs(points[3 * j + 2]! - points[3 * i + 2]!) <= 1e-9,
     );
-  for (const tier of ["lowest", "low", "medium", "high"] satisfies AutoMovieSurfaceTier[]) {
-    const cage: IAutoMovieSurfaceCage = AutoMovieEngineSweep.sampleSurfaceNetwork({ network: sweepBranchedBody(), tier });
+  }
+  for (const tier of [
+    "lowest",
+    "low",
+    "medium",
+    "high",
+  ] satisfies AutoMovieSurfaceTier[]) {
+    const cage: IAutoMovieSurfaceCage =
+      AutoMovieEngineSweep.sampleSurfaceNetwork({
+        network: sweepBranchedBody(),
+        tier,
+      });
     const map: number[] | null = mirror(cage.targets);
     if (map === null) throw new Error(`${tier}: a target has no mirror`);
     const faces: Set<string> = new Set(cage.cage.faces.map(canonical));
-    TestValidator.predicate(`${tier} mirrored targets`, mirrored(cage.targets, map));
-    TestValidator.predicate(`${tier} mirrored controls`, mirrored(cage.cage.positions, map));
+    TestValidator.predicate(
+      `${tier} mirrored targets`,
+      mirrored(cage.targets, map),
+    );
+    TestValidator.predicate(
+      `${tier} mirrored controls`,
+      mirrored(cage.cage.positions, map),
+    );
     TestValidator.predicate(
       `${tier} mirrored faces`,
       map.every((j: number, i: number): boolean => map[j] === i) &&
         cage.cage.faces.every((q: number[]): boolean =>
-          faces.has(canonical([q[3]!, q[2]!, q[1]!, q[0]!].map((v: number): number => map[v]!))),
+          faces.has(
+            canonical(
+              [q[3]!, q[2]!, q[1]!, q[0]!].map((v: number): number => map[v]!),
+            ),
+          ),
         ),
     );
   }

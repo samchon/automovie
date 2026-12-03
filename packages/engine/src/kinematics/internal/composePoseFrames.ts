@@ -5,16 +5,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { recoverRotation } from "../../math/internal/readRotatedVector";
+
 /*
- * Compose every bone's frame of one rooted rig from its articulations, in
- * place, on numeric tables: one parent-first pass with no name lookup and no
+ * Prepare one rooted rig for the composition of every bone's frame from its
+ * articulations, on numeric tables: one parent-first pass with no name lookup and no
  * record made.
  *
  * A bone's local rotation is its rest rotation times its articulation; its
  * world rotation is its parent's world rotation times that; and its world
  * position is its parent's world position plus the parent-rotated rest offset.
- * A bone with no parent stands under the given root. The rows are parent first,
- * so a parent's frame is complete when its child reads it. Scale is not read.
+ * A bone with no parent stands under the given root. The rows are in depth-first
+ * pre-order, which is parent first, so a parent's frame is complete when its
+ * child reads it, and a bone's subtree is the contiguous rows its span names
+ * (`ITables.spans`). Scale is not read.
  * Nothing is admitted or normalized: the articulations and the root are what an
  * admission wrote, and a component that is not a number propagates as
  * arithmetic gives it.
@@ -23,116 +27,128 @@ import type {
  * and `Vector3.add`, in their grouping, so a frame has the components the
  * record forms of the same operands give.
  * Parameter tables: The rig's rows (`composePoseFrames.tables`).
- * Parameter articulations: Each bone's rest-relative articulation, four numbers a
- * bone (x, y, z, w) in the rig's row order.
- * Parameter rootRotation: The rotation the rootless bones stand under.
- * Parameter rootTranslation: Their origin, model metres.
- * Parameter frames: The workspace the frames are written to
- * (`composePoseFrames.frames`).
- * Parameter from: The first row composed; 0 when absent. The rows before it must
- * already hold this pose's frames.
- * Parameter indices: Optional parent-first row selection. When supplied, from and
- * to index this selection, and each selected parent must already be composed
- * or precede its child.
- * Parameter to: The row after the last composed; every row when absent. A prefix of
- * the rows is complete in itself, since every row's ancestors come before
- * it.
+ * Parameter indices: Optional parent-first row selection; each selected row's
+ * parent must be selected before it. Every row when absent.
+ * Returns: A reader of the pose's frames from each bone's rest-relative
+ * articulation, four numbers a bone (x, y, z, w) in the rig's row order, the
+ * rotation the rootless bones stand under and their origin, model metres.
  */
-export function composePoseFrames(
+export function prepareComposePoseFrames(
   tables: composePoseFrames.ITables,
+  indices?: readonly number[],
+): (
   articulations: Float64Array,
   rootRotation: IAutoMovieQuaternion,
   rootTranslation: IAutoMovieVector3,
-  frames: composePoseFrames.IFrames,
-  from: number = 0,
-  to: number = tables.count,
-  indices?: readonly number[],
-): void {
+) => composePoseFrames.IFrames {
   const parents: Int32Array = tables.parents;
   const rests: Float64Array = tables.rests;
   const offsets: Float64Array = tables.offsets;
-  const local: Float64Array = frames.local;
-  const world: Float64Array = frames.rotation;
-  const place: Float64Array = frames.position;
-  const rootX: number = rootRotation.x;
-  const rootY: number = rootRotation.y;
-  const rootZ: number = rootRotation.z;
-  const rootW: number = rootRotation.w;
-  const originX: number = rootTranslation.x;
-  const originY: number = rootTranslation.y;
-  const originZ: number = rootTranslation.z;
-  for (let ordinal: number = from; ordinal < to; ++ordinal) {
-    const index: number = indices === undefined ? ordinal : indices[ordinal]!;
-    const q: number = 4 * index;
-    const v: number = 3 * index;
+  const count: number = indices === undefined ? tables.count : indices.length;
+  return (
+    articulations: Float64Array,
+    rootRotation: IAutoMovieQuaternion,
+    rootTranslation: IAutoMovieVector3,
+  ): composePoseFrames.IFrames => {
+    const local: Float64Array = new Float64Array(4 * tables.count);
+    const world: Float64Array = new Float64Array(4 * tables.count);
+    const place: Float64Array = new Float64Array(3 * tables.count);
+    const rootX: number = rootRotation.x;
+    const rootY: number = rootRotation.y;
+    const rootZ: number = rootRotation.z;
+    const rootW: number = rootRotation.w;
+    const originX: number = rootTranslation.x;
+    const originY: number = rootTranslation.y;
+    const originZ: number = rootTranslation.z;
+    for (let ordinal: number = 0; ordinal < count; ++ordinal) {
+      const index: number = indices === undefined ? ordinal : indices[ordinal]!;
+      const q: number = 4 * index;
+      const v: number = 3 * index;
 
-    // local = rest x articulation
-    const ax: number = rests[q]!;
-    const ay: number = rests[q + 1]!;
-    const az: number = rests[q + 2]!;
-    const aw: number = rests[q + 3]!;
-    const bx: number = articulations[q]!;
-    const by: number = articulations[q + 1]!;
-    const bz: number = articulations[q + 2]!;
-    const bw: number = articulations[q + 3]!;
-    const lx: number = aw * bx + ax * bw + ay * bz - az * by;
-    const ly: number = aw * by - ax * bz + ay * bw + az * bx;
-    const lz: number = aw * bz + ax * by - ay * bx + az * bw;
-    const lw: number = aw * bw - ax * bx - ay * by - az * bz;
-    local[q] = lx;
-    local[q + 1] = ly;
-    local[q + 2] = lz;
-    local[q + 3] = lw;
+      // local = rest x articulation
+      const ax: number = rests[q]!;
+      const ay: number = rests[q + 1]!;
+      const az: number = rests[q + 2]!;
+      const aw: number = rests[q + 3]!;
+      const bx: number = articulations[q]!;
+      const by: number = articulations[q + 1]!;
+      const bz: number = articulations[q + 2]!;
+      const bw: number = articulations[q + 3]!;
+      const lx: number = aw * bx + ax * bw + ay * bz - az * by;
+      const ly: number = aw * by - ax * bz + ay * bw + az * bx;
+      const lz: number = aw * bz + ax * by - ay * bx + az * bw;
+      const lw: number = aw * bw - ax * bx - ay * by - az * bz;
+      local[q] = lx;
+      local[q + 1] = ly;
+      local[q + 2] = lz;
+      local[q + 3] = lw;
 
-    // The parent's frame, or the root for a bone without one.
-    const parent: number = parents[index]!;
-    let px: number = rootX;
-    let py: number = rootY;
-    let pz: number = rootZ;
-    let pw: number = rootW;
-    let ox: number = originX;
-    let oy: number = originY;
-    let oz: number = originZ;
-    if (parent >= 0) {
-      const pq: number = 4 * parent;
-      const pv: number = 3 * parent;
-      px = world[pq]!;
-      py = world[pq + 1]!;
-      pz = world[pq + 2]!;
-      pw = world[pq + 3]!;
-      ox = place[pv]!;
-      oy = place[pv + 1]!;
-      oz = place[pv + 2]!;
+      // The parent's frame, or the root for a bone without one.
+      const parent: number = parents[index]!;
+      let px: number = rootX;
+      let py: number = rootY;
+      let pz: number = rootZ;
+      let pw: number = rootW;
+      let ox: number = originX;
+      let oy: number = originY;
+      let oz: number = originZ;
+      if (parent >= 0) {
+        const pq: number = 4 * parent;
+        const pv: number = 3 * parent;
+        px = world[pq]!;
+        py = world[pq + 1]!;
+        pz = world[pq + 2]!;
+        pw = world[pq + 3]!;
+        ox = place[pv]!;
+        oy = place[pv + 1]!;
+        oz = place[pv + 2]!;
+      }
+
+      // world = parent x local
+      world[q] = pw * lx + px * lw + py * lz - pz * ly;
+      world[q + 1] = pw * ly - px * lz + py * lw + pz * lx;
+      world[q + 2] = pw * lz + px * ly - py * lx + pz * lw;
+      world[q + 3] = pw * lw - px * lx - py * ly - pz * lz;
+
+      // position = parent position + parent-rotated rest offset
+      const vx: number = offsets[v]!;
+      const vy: number = offsets[v + 1]!;
+      const vz: number = offsets[v + 2]!;
+      const tx: number = 2 * (py * vz - pz * vy);
+      const ty: number = 2 * (pz * vx - px * vz);
+      const tz: number = 2 * (px * vy - py * vx);
+      let rx: number = vx + pw * tx + (py * tz - pz * ty);
+      let ry: number = vy + pw * ty + (pz * tx - px * tz);
+      let rz: number = vz + pw * tz + (px * ty - py * tx);
+      if (!(Math.max(Math.abs(rx), Math.abs(ry), Math.abs(rz)) < Infinity)) {
+        const recovered: IAutoMovieVector3 | null = recoverRotation(
+          { x: px, y: py, z: pz, w: pw },
+          { x: vx, y: vy, z: vz },
+        );
+        if (recovered !== null) {
+          if (!(Math.abs(rx) < Infinity)) rx = recovered.x;
+          if (!(Math.abs(ry) < Infinity)) ry = recovered.y;
+          if (!(Math.abs(rz) < Infinity)) rz = recovered.z;
+        }
+      }
+      place[v] = ox + rx;
+      place[v + 1] = oy + ry;
+      place[v + 2] = oz + rz;
     }
-
-    // world = parent x local
-    world[q] = pw * lx + px * lw + py * lz - pz * ly;
-    world[q + 1] = pw * ly - px * lz + py * lw + pz * lx;
-    world[q + 2] = pw * lz + px * ly - py * lx + pz * lw;
-    world[q + 3] = pw * lw - px * lx - py * ly - pz * lz;
-
-    // position = parent position + parent-rotated rest offset
-    const vx: number = offsets[v]!;
-    const vy: number = offsets[v + 1]!;
-    const vz: number = offsets[v + 2]!;
-    const tx: number = 2 * (py * vz - pz * vy);
-    const ty: number = 2 * (pz * vx - px * vz);
-    const tz: number = 2 * (px * vy - py * vx);
-    const rx: number = vx + pw * tx + (py * tz - pz * ty);
-    const ry: number = vy + pw * ty + (pz * tx - px * tz);
-    const rz: number = vz + pw * tz + (px * ty - py * tx);
-    place[v] = ox + rx;
-    place[v + 1] = oy + ry;
-    place[v + 2] = oz + rz;
-  }
+    return { local, rotation: world, position: place };
+  };
 }
 
 /*
- * The tables, the workspace and the record view of composePoseFrames.
+ * The tables and the record view of prepareComposePoseFrames.
  */
 export namespace composePoseFrames {
   /*
-   * One rooted rig as numeric rows, parent first.
+   * One rooted rig as numeric rows in depth-first pre-order: every bone is
+   * followed by its whole subtree before its next sibling, so the rows are
+   * parent first and each subtree is one contiguous interval (the nested set
+   * of Godot's `Skeleton3D::_update_bone_nested_set`, scene/3d/skeleton_3d.cpp,
+   * MIT).
    */
   export interface ITables {
     /*
@@ -149,6 +165,12 @@ export namespace composePoseFrames {
      * Each bone's parent row, -1 for a bone without one.
      */
     parents: Int32Array;
+
+    /*
+     * Each bone's subtree span: the bone at row r and its descendants are
+     * exactly the rows [r, r + spans[r]).
+     */
+    spans: Int32Array;
 
     /*
      * Each bone's rest rotation in its parent's frame, four numbers a bone (x,
@@ -199,6 +221,11 @@ export namespace composePoseFrames {
     parent: number;
 
     /*
+     * The count of rows of this bone's subtree, itself included.
+     */
+    span: number;
+
+    /*
      * The rest translation in the parent's frame, metres.
      */
     translation: IAutoMovieVector3;
@@ -210,7 +237,7 @@ export namespace composePoseFrames {
   }
 
   /*
-   * A rig's tables, built from its parent-first nodes.
+   * A rig's tables, built from its nodes in depth-first pre-order.
    */
   export function tables(nodes: readonly INode[]): ITables {
     const count: number = nodes.length;
@@ -218,12 +245,14 @@ export namespace composePoseFrames {
       count,
       names: nodes.map((node: INode): AutoMovieHumanoidBone => node.name),
       parents: new Int32Array(count),
+      spans: new Int32Array(count),
       rests: new Float64Array(4 * count),
       offsets: new Float64Array(3 * count),
     };
     for (let index: number = 0; index < count; ++index) {
       const node: INode = nodes[index]!;
       built.parents[index] = node.parent;
+      built.spans[index] = node.span;
       built.rests[4 * index] = node.rotation.x;
       built.rests[4 * index + 1] = node.rotation.y;
       built.rests[4 * index + 2] = node.rotation.z;
@@ -236,17 +265,6 @@ export namespace composePoseFrames {
   }
 
   /*
-   * A fresh workspace for a rig of `count` bones.
-   */
-  export function frames(count: number): IFrames {
-    return {
-      local: new Float64Array(4 * count),
-      rotation: new Float64Array(4 * count),
-      position: new Float64Array(3 * count),
-    };
-  }
-
-  /*
    * The articulations of a rig at rest: the identity for every bone.
    */
   export function identities(count: number): Float64Array {
@@ -256,35 +274,35 @@ export namespace composePoseFrames {
   }
 
   /*
-   * One composed bone as a fresh public record, no value of which aliases the
-   * workspace or another record.
+   * Prepare a rig's names for one composed bone as a fresh public record, no
+   * value of which aliases the frames or another record.
    */
-  export function bone(
+  export function prepareBone(
     names: readonly AutoMovieHumanoidBone[],
-    frames: IFrames,
-    index: number,
-  ): IAutoMovieResolvedBone {
-    const q: number = 4 * index;
-    const v: number = 3 * index;
-    return {
-      bone: names[index]!,
-      localRotation: {
-        x: frames.local[q]!,
-        y: frames.local[q + 1]!,
-        z: frames.local[q + 2]!,
-        w: frames.local[q + 3]!,
-      },
-      worldRotation: {
-        x: frames.rotation[q]!,
-        y: frames.rotation[q + 1]!,
-        z: frames.rotation[q + 2]!,
-        w: frames.rotation[q + 3]!,
-      },
-      worldPosition: {
-        x: frames.position[v]!,
-        y: frames.position[v + 1]!,
-        z: frames.position[v + 2]!,
-      },
+  ): (frames: IFrames, index: number) => IAutoMovieResolvedBone {
+    return (frames: IFrames, index: number): IAutoMovieResolvedBone => {
+      const q: number = 4 * index;
+      const v: number = 3 * index;
+      return {
+        bone: names[index]!,
+        localRotation: {
+          x: frames.local[q]!,
+          y: frames.local[q + 1]!,
+          z: frames.local[q + 2]!,
+          w: frames.local[q + 3]!,
+        },
+        worldRotation: {
+          x: frames.rotation[q]!,
+          y: frames.rotation[q + 1]!,
+          z: frames.rotation[q + 2]!,
+          w: frames.rotation[q + 3]!,
+        },
+        worldPosition: {
+          x: frames.position[v]!,
+          y: frames.position[v + 1]!,
+          z: frames.position[v + 2]!,
+        },
+      };
     };
   }
 }

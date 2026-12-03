@@ -1,20 +1,22 @@
 # Evidence configuration
 
-Make `evidence.config.ts` select the work the commission has. The installed evidence package's README and types own its options, their spelling, its selectors and its annotations.
+Make `evidence.config.ts` select the work the commission has. The installed evidence package's types and JSDoc own its options, their spelling, its selectors and its annotations.
 
 ## Engineering
 
-Keep the default engineering claims: every source declaration and test answers the shared engineering checklists of the [development contracts](../contracts/development/SKILL.md), except that scenes, films and catalog cases document their realization under the composition, films and catalog contracts instead of common.
+Keep the default engineering claims: every source declaration and test answers the shared engineering checklists of the [development contracts](../contracts/development/SKILL.md). Scenes, films and catalog cases document their realization under the composition, films and catalog contracts instead of common.
 
-Enable entities, behaviors and composition when their folders get the first declaration unless the route opens them later.
+Enable `development.entities` and `development.behaviors` when their first declarations exist, unless the route opens them later.
 
-Composition checks screenplay scenes and films. Check playable scenes when [answering for composition](answering.md#film-composition). Select catalog Evidence when the production adopts a [separate review catalog](../motion/catalog-cases.md), which requires case sources, the review film and its acceptance record.
+Enable `development.composition` when the first [screenplay scene or film declaration](answering.md#film-composition) and its screenplay source exist.
+
+Use `development.catalog` for a [separate review catalog](../motion/catalog-cases.md). Provide its case sources, review film and acceptance record.
 
 ## Story
 
-Use the adopted [route](../story/workflow/routes.md#choosing-the-route) when it runs narrative passes. For [a screenplay without passes](../story/workflow/routes.md#who-writes-the-screenplay), use `narrative: { mode: "none" }` when configuring its film. With development composition enabled, code realizes the instructions as well as the screenplay. Omit `narrative` for a standalone asset.
+Use the adopted [route](../story/workflow/routes.md#choosing-the-route) when it runs narrative passes. For [a screenplay without passes](../story/workflow/routes.md#who-writes-the-screenplay), use `narrative: { mode: "none" }` when configuring its film. Set `screenplay: "fixed"` in that object for supplied text that must stay verbatim. The film claim checks its scene files without requiring section or beat headings. With development composition enabled, code realizes the instructions as well as the screenplay. Omit `narrative` for a standalone asset.
 
-Open the narrative stage on a finished draft. Follow the route for when to enable and disable it. A closed layer can be disabled without affecting subsequent layers.
+Set the finished draft's layer in `narrative.construction` to `"evidence"` for its Evidence pass. Set it to `"disabled"` once that pass is accepted. Later layers still use the closed manuscript as source material. A downstream pass can check discovery that governs its own scope. Close an explicitly enabled `index` stage with the outline. Research has its own selection.
 
 On the short narrative route, Evidence selects research when the first study appears in `docs/research/`. On other routes, enable research when the first study is written. Complete work is the default scope; a pilot follows [scope expansion](../story/correction/repair.md#scope-expansion).
 

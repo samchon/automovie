@@ -13,11 +13,7 @@ import { pattern, rectangle, zone } from "../internal/patternFixtures";
 import { namedFacts, nclose } from "../internal/predicates";
 
 /** One course of modules, laid only on the lattice row through the region. */
-const course: (
-  size: number,
-  grainDeg: number,
-  height: number,
-) => AutoMovieSurfacePatternGenerator =
+const course =
   (
     size: number,
     grainDeg: number,
@@ -92,9 +88,7 @@ const course: (
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs generateSurfacePattern and inspects laid outlines plus ordered overlap/joint/grain findings for overlapping courses, shared borders, triangular clipping, narrowed modules, and zone transitions.
  * @evidence contracts/development/testing.md#independent-expectations Authored 0.6 widths on a 0.5 pitch imply 0.1 penetration; the 0.98/0.94 course widths imply 0.04 gaps around the narrowed middle piece. Explicit clipped triangles, zero butt joint, 20 mm nominal, 90-degree grain turn, and named occurrence pairs supply independent numerical and identity oracles.
- * @evidence contracts/development/testing.md#distinguishing-cases Clipped shared-border pieces must avoid the uncut rectangles' false overlap; exact clip corners remain distinct and still report a nonzero nominal joint deviation. Nominal/narrow courses, joint-plus-grain ordering, cross-zone grain only, and null tolerance distinguish each scan policy.
- * @evidence contracts/development/testing.md#execution-ownership Uses synchronous authored records/generator callbacks and numerical engine output without a renderer, resources, clocks, global replacement, or additional host. The aligned cases do not prove exhaustive Euclidean neighbourhood detection or rendered surface quality.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Modules laid wider than their pitch overlap; every overlapping pair is).
+ * @evidence contracts/development/common.md#meaningful-documentation Overlaps, clipped shared borders, off-angle grain and widened joints produce distinct findings. A null grain tolerance disables its scan in the authored contrast.
  */
 export function test_architecture_surface_pattern_findings(): void {
   const overlapping: IAutoMovieSurfacePatternResult =
@@ -291,16 +285,12 @@ export function test_architecture_surface_pattern_findings(): void {
     },
   );
 
-  const onCorner: (
+  function onCorner(
     joint: number,
     jointTolerance: number,
     adjacency: number,
-  ) => IAutoMovieSurfacePatternResult = (
-    joint: number,
-    jointTolerance: number,
-    adjacency: number,
-  ): IAutoMovieSurfacePatternResult =>
-    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+  ): IAutoMovieSurfacePatternResult {
+    return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
       pattern: pattern({
         id: "corner",
         zones: [
@@ -351,6 +341,7 @@ export function test_architecture_surface_pattern_findings(): void {
         minimumPiece: 0.5,
       }),
     });
+  }
   const cornered: IAutoMovieSurfacePatternResult = onCorner(0, 0, 0);
   TestValidator.equals(
     "a corner landing exactly on a clip edge is kept once, not twice",
@@ -432,14 +423,11 @@ export function test_architecture_surface_pattern_findings(): void {
     { measured: true, limit: true },
   );
 
-  const run: (
+  function run(
     narrow: boolean,
     grainToleranceDeg: number | null,
-  ) => IAutoMovieSurfacePatternResult = (
-    narrow: boolean,
-    grainToleranceDeg: number | null,
-  ): IAutoMovieSurfacePatternResult =>
-    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+  ): IAutoMovieSurfacePatternResult {
+    return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
       pattern: pattern({
         id: "course",
         zones: [
@@ -490,6 +478,7 @@ export function test_architecture_surface_pattern_findings(): void {
         grainToleranceDeg,
       }),
     });
+  }
 
   const opened: IAutoMovieSurfacePatternResult = run(true, null);
   TestValidator.equals(
@@ -575,12 +564,10 @@ export function test_architecture_surface_pattern_findings(): void {
     { measured: true, limit: true, detail: true },
   );
 
-  const transition: (
+  function transition(
     grainToleranceDeg: number | null,
-  ) => IAutoMovieSurfacePatternResult = (
-    grainToleranceDeg: number | null,
-  ): IAutoMovieSurfacePatternResult =>
-    AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
+  ): IAutoMovieSurfacePatternResult {
+    return AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern({
       pattern: pattern({
         id: "transition",
         zones: [
@@ -602,6 +589,7 @@ export function test_architecture_surface_pattern_findings(): void {
         minimumPiece: 0.5,
       }),
     });
+  }
   const across: IAutoMovieSurfacePatternResult = transition(5);
   TestValidator.equals(
     "the grain turn is reported across the zone border and nowhere else",

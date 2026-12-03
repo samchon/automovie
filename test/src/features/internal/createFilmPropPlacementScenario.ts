@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineProp } from "@automovie/engine";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintViolation,
@@ -14,12 +14,21 @@ import {
 } from "./propPlacementFixtures";
 
 /**
- * Fresh original registry ownership for placement predicates; every mutation is isolated while validation laws remain in Engine.
+ * Fresh original registry ownership for placement predicates; every mutation is
+ * isolated while validation laws remain in Engine.
  *
- * Behavior: Builds the original slot ids and fresh registry mutation readers used by placement entries to observe real validatePropPlacements results and addressed refusals.
- * Expectation basis: Callers supply contract-derived paths/messages and literal expected predicates; this helper constructs inputs and reads results without deriving expected geometry from the validator.
- * Cases: Preserves isolated valid/violated/tolerated registry calls and all ten original slots; identity, geometry and adjacent-boundary case lists remain with their existing owners.
- * Execution: The existing owning entries call createFilmPropPlacementScenario during their portable in-memory cases and retain responsibility for assertion expectations and dynamically invoked predicates; this helper acquires no asset, process, renderer or GPU and keeps no completed-result cache.
+ * Behavior: Builds the original slot ids and fresh registry mutation readers
+ * used by placement entries to observe real validatePropPlacements results and
+ * addressed refusals. Expectation basis: Callers supply contract-derived
+ * paths/messages and literal expected predicates; this helper constructs inputs
+ * and reads results without deriving expected geometry from the validator.
+ * Cases: Preserves isolated valid/violated/tolerated registry calls and all ten
+ * original slots; identity, geometry and adjacent-boundary case lists remain
+ * with their existing owners. Execution: The existing owning entries call
+ * createFilmPropPlacementScenario during their portable in-memory cases and
+ * retain responsibility for assertion expectations and dynamically invoked
+ * predicates; this helper acquires no asset, process, renderer or GPU and keeps
+ * no completed-result cache.
  */
 export function createFilmPropPlacementScenario(): {
   validate: (
@@ -65,24 +74,30 @@ export function createFilmPropPlacementScenario(): {
   const CRATE: number = 8;
   const SCULPTURE: number = 9;
 
-  /** Run real placement validation against the supplied records or fresh original registry defaults. */
-  const validate: (
-    props?: IAutoMoviePropSpec[],
-    set?: IAutoMovieStageSetPiece[],
-    builtEnvironments?: IAutoMovieBuiltEnvironment[],
-  ) => IAutoMovieValidation = (
+  /**
+   * Run real placement validation against the supplied records or fresh
+   * original registry defaults.
+   */
+  function validate(
     props: IAutoMoviePropSpec[] = propRegistry(),
     set: IAutoMovieStageSetPiece[] = propSet(),
     builtEnvironments: IAutoMovieBuiltEnvironment[] = [propEnvironment()],
-  ): IAutoMovieValidation =>
-    AutoMovieEngineFilm.validatePropPlacements({ props, set, builtEnvironments });
+  ): IAutoMovieValidation {
+    return AutoMovieEngineProp.validatePropPlacements({
+      props,
+      set,
+      builtEnvironments,
+    });
+  }
 
   /**
-   * A mutated registry must fail at `path`, and with `message` when one is given.
+   * A mutated registry must fail at `path`, and with `message` when one is
+   * given.
    *
-   * The mutation runs against a fresh registry every time, so a case never inherits the damage of the one before it.
+   * The mutation runs against a fresh registry every time, so a case never
+   * inherits the damage of the one before it.
    */
-  const violated: (
+  function violated(
     mutate: (
       props: IAutoMoviePropSpec[],
       set: IAutoMovieStageSetPiece[],
@@ -90,15 +105,7 @@ export function createFilmPropPlacementScenario(): {
     ) => void,
     path: string,
     message?: string,
-  ) => boolean = (
-    mutate: (
-      props: IAutoMoviePropSpec[],
-      set: IAutoMovieStageSetPiece[],
-      environments: IAutoMovieBuiltEnvironment[],
-    ) => void,
-    path: string,
-    message?: string,
-  ): boolean => {
+  ): boolean {
     const props: IAutoMoviePropSpec[] = propRegistry();
     const set: IAutoMovieStageSetPiece[] = propSet();
     const environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()];
@@ -112,28 +119,22 @@ export function createFilmPropPlacementScenario(): {
           (message === undefined || item.expected.includes(message)),
       )
     );
-  };
+  }
 
   /** The same mutation, asserted to leave the registry valid. */
-  const tolerated: (
+  function tolerated(
     mutate: (
       props: IAutoMoviePropSpec[],
       set: IAutoMovieStageSetPiece[],
       environments: IAutoMovieBuiltEnvironment[],
     ) => void,
-  ) => boolean = (
-    mutate: (
-      props: IAutoMoviePropSpec[],
-      set: IAutoMovieStageSetPiece[],
-      environments: IAutoMovieBuiltEnvironment[],
-    ) => void,
-  ): boolean => {
+  ): boolean {
     const props: IAutoMoviePropSpec[] = propRegistry();
     const set: IAutoMovieStageSetPiece[] = propSet();
     const environments: IAutoMovieBuiltEnvironment[] = [propEnvironment()];
     mutate(props, set, environments);
     return validate(props, set, environments).success;
-  };
+  }
 
   return {
     validate,

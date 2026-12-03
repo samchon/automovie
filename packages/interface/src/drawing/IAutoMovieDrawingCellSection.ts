@@ -23,7 +23,7 @@ export namespace IAutoMovieDrawingCellSection {
    * plane validity and a finite orthonormal frame belong to the caller's
    * validated design/view; the section helper does not validate them.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Unrounded page-metre corners of the clipped working square. Empty means
      * no section; one/two-point or other degenerate results are not drawable
@@ -37,5 +37,5 @@ export namespace IAutoMovieDrawingCellSection {
      * section consumer omit this polygon.
      */
     bounded: boolean;
-  };
+  }
 }

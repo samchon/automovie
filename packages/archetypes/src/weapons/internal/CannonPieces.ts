@@ -1,11 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeUnits,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCannon } from "../AutoMovieArchetypeCannon";
 
 /*
@@ -42,28 +40,7 @@ export namespace CannonPieces {
    * Searched: the 1861 Ordnance Manual, Griffiths 1856, Douglas 1860, the 1852
    * and 1866 US Navy ordnance instructions (records-cannon.md).
    */
-  export const ESTIMATES: Readonly<{
-    tube: number;
-    trunnion: number;
-    carriage: Readonly<{
-      length: number;
-      width: number;
-      height: number;
-      trucks: number;
-    }>;
-    elevation: number;
-    depression: number;
-    vent: number;
-    mortar: number;
-    bed: number;
-    swivel: Readonly<{
-      pin: number;
-      arm: number;
-      spread: number;
-      tilt: number;
-      tiller: number;
-    }>;
-  }> = {
+  export const ESTIMATES: Readonly<IEstimates> = {
     tube: 2,
     trunnion: 0.1,
     carriage: { length: 1.8, width: 0.9, height: 0.6, trucks: 0.7 },
@@ -85,13 +62,18 @@ export namespace CannonPieces {
    * Parameter d: The cannon's dimensions.
    */
   export function swivel(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const e: typeof ESTIMATES.swivel = ESTIMATES.swivel;
-    const iron: { color: string } = { color: "#3f4246" };
+    const iron: ISwivelIron = { color: "#3f4246" };
     const length: number = d.length!;
     const outer: number = (d.bore! / 2) * ESTIMATES.tube;
     const axis: number = e.pin + e.arm;
-    builder.rod("pin", outer / 2, v(0, 0, 0), v(0, e.pin, 0), iron);
+    builder.rod(
+      "pin",
+      outer / 2,
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, e.pin, 0),
+      iron,
+    );
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
@@ -99,31 +81,31 @@ export namespace CannonPieces {
       builder.rod(
         `yoke-${side}`,
         outer / 4,
-        v(0, e.pin, 0),
-        v((sign * e.spread) / 2, axis, 0),
+        AutoMovieEngineVector3.create(0, e.pin, 0),
+        AutoMovieEngineVector3.create((sign * e.spread) / 2, axis, 0),
         iron,
       );
     builder.rod(
       "tube",
       outer,
-      v(0, axis, -length / 2),
-      v(0, axis, length / 2),
+      AutoMovieEngineVector3.create(0, axis, -length / 2),
+      AutoMovieEngineVector3.create(0, axis, length / 2),
       { color: "#8c6a3a" },
     );
     builder.rod(
       "tiller",
       outer / 3,
-      v(0, axis, -length / 2),
-      v(0, axis, -length / 2 - e.tiller),
+      AutoMovieEngineVector3.create(0, axis, -length / 2),
+      AutoMovieEngineVector3.create(0, axis, -length / 2 - e.tiller),
       { color: "#6b5a3e" },
     );
     builder.affordance({
       id: "traverse",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, e.pin, 0),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, e.pin, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: 180,
@@ -134,9 +116,9 @@ export namespace CannonPieces {
       id: "elevation",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis, 0),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, axis, 0),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       travel: e.tilt,
@@ -149,9 +131,9 @@ export namespace CannonPieces {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis, length / 2),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, axis, length / 2),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       rides: "elevation",
@@ -161,9 +143,13 @@ export namespace CannonPieces {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis + outer, -length / 2 + length * ESTIMATES.vent),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          axis + outer,
+          -length / 2 + length * ESTIMATES.vent,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       rides: "elevation",
@@ -173,9 +159,9 @@ export namespace CannonPieces {
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis, -length / 2 - e.tiller / 2),
-        v(0, 1, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, axis, -length / 2 - e.tiller / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",
@@ -200,24 +186,22 @@ export namespace CannonPieces {
    * Parameter d: The cannon's dimensions.
    */
   export function naval(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
-    const c: typeof ESTIMATES.carriage = e.carriage;
-    const iron: { color: string } = { color: "#3f4246" };
-    const wood: { color: string } = { color: "#6b5a3e" };
+    const c: typeof ESTIMATES.carriage = ESTIMATES.carriage;
+    const iron: INavalIron = { color: "#3f4246" };
+    const wood: INavalWood = { color: "#6b5a3e" };
     const fore: number = d.frontWheelDiameter! / 2;
     const hind: number = d.wheelDiameter! / 2;
     const deck: number = Math.max(fore, hind);
     const axis: number = deck + c.height;
     const length: number = d.length!;
-    const outer: number = (d.bore! / 2) * e.tube;
-    const trunnions: number = -length * e.trunnion;
-    const muzzle: number = trunnions + length / 2 + length * e.trunnion;
+    const outer: number = (d.bore! / 2) * ESTIMATES.tube;
+    const trunnions: number = -length * ESTIMATES.trunnion;
+    const muzzle: number = trunnions + length / 2 + length * ESTIMATES.trunnion;
     const breech: number = muzzle - length;
     builder.box(
       "carriage",
-      v(c.width, c.height, c.length),
-      v(0, deck + c.height / 2, 0),
+      AutoMovieEngineVector3.create(c.width, c.height, c.length),
+      AutoMovieEngineVector3.create(0, deck + c.height / 2, 0),
       wood,
     );
     for (const [side, sign] of [
@@ -227,30 +211,52 @@ export namespace CannonPieces {
       builder.rod(
         `truck-fore-${side}`,
         fore,
-        v((sign * c.width) / 2, fore, (c.length * c.trucks) / 2),
-        v(sign * (c.width / 2 + outer / 2), fore, (c.length * c.trucks) / 2),
+        AutoMovieEngineVector3.create(
+          (sign * c.width) / 2,
+          fore,
+          (c.length * c.trucks) / 2,
+        ),
+        AutoMovieEngineVector3.create(
+          sign * (c.width / 2 + outer / 2),
+          fore,
+          (c.length * c.trucks) / 2,
+        ),
         wood,
       );
       builder.rod(
         `truck-hind-${side}`,
         hind,
-        v((sign * c.width) / 2, hind, (-c.length * c.trucks) / 2),
-        v(sign * (c.width / 2 + outer / 2), hind, (-c.length * c.trucks) / 2),
+        AutoMovieEngineVector3.create(
+          (sign * c.width) / 2,
+          hind,
+          (-c.length * c.trucks) / 2,
+        ),
+        AutoMovieEngineVector3.create(
+          sign * (c.width / 2 + outer / 2),
+          hind,
+          (-c.length * c.trucks) / 2,
+        ),
         wood,
       );
     }
-    builder.rod("tube", outer, v(0, axis, breech), v(0, axis, muzzle), iron);
+    builder.rod(
+      "tube",
+      outer,
+      AutoMovieEngineVector3.create(0, axis, breech),
+      AutoMovieEngineVector3.create(0, axis, muzzle),
+      iron,
+    );
     builder.affordance({
       id: "elevation",
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis, trunnions),
-        v(-1, 0, 0),
-        v(0, 0, 1),
+        AutoMovieEngineVector3.create(0, axis, trunnions),
+        AutoMovieEngineVector3.create(-1, 0, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
-      travel: e.elevation,
-      reverse: e.depression,
+      travel: ESTIMATES.elevation,
+      reverse: ESTIMATES.depression,
       parts: ["tube"],
     });
     builder.affordance({
@@ -258,9 +264,9 @@ export namespace CannonPieces {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis, muzzle),
-        v(0, 0, 1),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, axis, muzzle),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       rides: "elevation",
@@ -270,9 +276,13 @@ export namespace CannonPieces {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, axis + outer, breech + length * e.vent),
-        v(0, 1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(
+          0,
+          axis + outer,
+          breech + length * ESTIMATES.vent,
+        ),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
       rides: "elevation",
@@ -285,15 +295,21 @@ export namespace CannonPieces {
    * Parameter d: The cannon's dimensions.
    */
   export function mortar(builder: Builder, d: Drawn): void {
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-    const e: typeof ESTIMATES = ESTIMATES;
     const width: number = d.bedWidth!;
-    const height: number = width * e.bed;
-    const pivot: IAutoMovieVector3 = v(0, height + width * e.mortar, 0);
+    const height: number = width * ESTIMATES.bed;
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      height + width * ESTIMATES.mortar,
+      0,
+    );
     const length: number = d.length!;
-    const outer: number = (d.bore! / 2) * e.tube;
+    const outer: number = (d.bore! / 2) * ESTIMATES.tube;
     const angle: number = MORTAR_ELEVATION * AutoMovieArchetypeUnits.DEGREE;
-    const along: IAutoMovieVector3 = v(0, Math.sin(angle), Math.cos(angle));
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+      0,
+      Math.sin(angle),
+      Math.cos(angle),
+    );
     const muzzle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pivot,
       AutoMovieEngineVector3.scale(along, length / 2),
@@ -302,15 +318,24 @@ export namespace CannonPieces {
       pivot,
       AutoMovieEngineVector3.scale(along, length / 2),
     );
-    builder.box("bed", v(width, height, d.bedLength!), v(0, height / 2, 0), {
-      color: "#6b5a3e",
-    });
+    builder.box(
+      "bed",
+      AutoMovieEngineVector3.create(width, height, d.bedLength!),
+      AutoMovieEngineVector3.create(0, height / 2, 0),
+      {
+        color: "#6b5a3e",
+      },
+    );
     builder.rod("tube", outer, breech, muzzle, { color: "#3f4246" });
     builder.affordance({
       id: "muzzle",
       kind: "socket",
       direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(muzzle, along, v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        muzzle,
+        along,
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
     });
     builder.affordance({
@@ -318,12 +343,57 @@ export namespace CannonPieces {
       kind: "socket",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(breech, AutoMovieEngineVector3.scale(along, length * e.vent)),
-        v(0, Math.cos(angle), -Math.sin(angle)),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.add(
+          breech,
+          AutoMovieEngineVector3.scale(along, length * ESTIMATES.vent),
+        ),
+        AutoMovieEngineVector3.create(0, Math.cos(angle), -Math.sin(angle)),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
+  }
+
+  /** The `carriage` of `ESTIMATES`. */
+  export interface IEstimatesCarriage {
+    length: number;
+    width: number;
+    height: number;
+    trucks: number;
+  }
+
+  /** The `swivel` of `ESTIMATES`. */
+  export interface IEstimatesSwivel {
+    pin: number;
+    arm: number;
+    spread: number;
+    tilt: number;
+    tiller: number;
+  }
+
+  /** The `ESTIMATES`. */
+  export interface IEstimates {
+    tube: number;
+    trunnion: number;
+    carriage: Readonly<IEstimatesCarriage>;
+    elevation: number;
+    depression: number;
+    vent: number;
+    mortar: number;
+    bed: number;
+    swivel: Readonly<IEstimatesSwivel>;
+  }
+
+  interface ISwivelIron {
+    color: string;
+  }
+
+  interface INavalIron {
+    color: string;
+  }
+
+  interface INavalWood {
+    color: string;
   }
 }
 
@@ -338,4 +408,6 @@ type Builder = AutoMovieArchetypeBuilder<
 /*
  * A cannon's drawn and read dimensions.
  */
-type Drawn = Readonly<Partial<Record<AutoMovieArchetypeCannon.Dimension, number>>>;
+type Drawn = Readonly<
+  Partial<Record<AutoMovieArchetypeCannon.Dimension, number>>
+>;

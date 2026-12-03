@@ -6,9 +6,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { adjacentFloat64 } from "../math/internal/adjacentFloat64";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstructionRelativeTolerance } from "./AutoMovieEngineConstructionRelativeTolerance";
-import { rootsViewPolynomial } from "./construction/internal/rootsViewPolynomial";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Explicit C2 source jets and sufficient scalar-range filtering of shared
@@ -246,7 +246,7 @@ export namespace AutoMovieEngineViewHermite {
         const scale: number = Math.max(...c.map(Math.abs));
         return scale === 0
           ? []
-          : rootsViewPolynomial(
+          : AutoMovieEngineConstruction.rootsViewPolynomial(
               c.map((v: number, j: number): number => (j + 1) * (v / scale)),
             ).map(
               (t: number): number =>
@@ -276,6 +276,8 @@ export namespace AutoMovieEngineViewHermite {
    * changed.
    */
   function lower(factor: number): number {
-    return factor === 0 ? 0 : adjacentFloat64(factor, false);
+    return factor === 0
+      ? 0
+      : AutoMovieEngineMath.adjacentFloat64(factor, false);
   }
 }

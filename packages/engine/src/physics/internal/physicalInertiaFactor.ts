@@ -8,8 +8,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * equilibration writes A=D C D with C's diagonal equal to one, then C=L L^T.
  * Every exactly independent coordinate uses its direct scalar division,
  * preserving representable counterspin cancellation without a square-root round
- * trip. Values are copied once. Nonfinite entries, nonpositive diagonal values
- * or Cholesky pivots return null, leaving the caller's established admission
+ * trip. Values are copied once. Nonpositive diagonal values or Cholesky
+ * pivots return null, leaving the caller's established admission
  * path. Solves and products use the tensor's frame and units, with fresh
  * outputs.
  */
@@ -27,13 +27,13 @@ export function physicalInertiaFactor(
   /*
    * Direct multiplication shares the same authoritative symmetric entries.
    */
-  const apply: (vector: IAutoMovieVector3) => IAutoMovieVector3 = (
-    vector: IAutoMovieVector3,
-  ): IAutoMovieVector3 => ({
-    x: xx * vector.x + xy * vector.y + xz * vector.z,
-    y: xy * vector.x + yy * vector.y + yz * vector.z,
-    z: xz * vector.x + yz * vector.y + zz * vector.z,
-  });
+  function apply(vector: IAutoMovieVector3): IAutoMovieVector3 {
+    return {
+      x: xx * vector.x + xy * vector.y + xz * vector.z,
+      y: xy * vector.x + yy * vector.y + yz * vector.z,
+      z: xz * vector.x + yz * vector.y + zz * vector.z,
+    };
+  }
   if (xy === 0 && xz === 0 && yz === 0)
     return {
       solve: (vector: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -69,9 +69,7 @@ export function physicalInertiaFactor(
   /*
    * Forward/back substitution lends no scratch or right-hand-side record.
    */
-  const solve: (vector: IAutoMovieVector3) => IAutoMovieVector3 = (
-    vector: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
+  function solve(vector: IAutoMovieVector3): IAutoMovieVector3 {
     const vx: number = vector.x;
     const vy: number = vector.y;
     const vz: number = vector.z;
@@ -86,7 +84,7 @@ export function physicalInertiaFactor(
       y: independentY ? vy / yy : by / dy,
       z: independentZ ? vz / zz : bz / dz,
     };
-  };
+  }
   return {
     solve,
     apply,

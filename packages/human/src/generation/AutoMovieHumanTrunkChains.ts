@@ -144,8 +144,9 @@ export namespace AutoMovieHumanTrunkChains {
         ? torso[vault]!
         : AutoMovieHumanShoulderRing.wall(shoulder, y),
     );
-    const upper: IAutoMovieLoftChain = family("upper", (y: number): number[] =>
-      AutoMovieHumanShoulderRing.controls(shoulder, y),
+    const upper: IAutoMovieLoftChain = family(
+      "upper",
+      AutoMovieHumanShoulderRing.prepareControls(shoulder),
     );
 
     return [

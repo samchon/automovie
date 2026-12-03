@@ -7,11 +7,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Physical balance behavior.
+ * Assesses a body over four fixed supports. Increasing forward speed from rest
+ * to 2 m/s and then 20 m/s passes through supported, recovery and unrecoverable
+ * states.
  *
- * Scenarios:
- *
- * 1. Exercise actual public inputs and compare physical quantities.
+ * @evidence contracts/development/common.md#meaningful-documentation Checks the supported, recovery and unrecoverable states for increasing forward velocity over four point supports.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls balance assessment directly at 0, 2 and 20 m/s using a rectangular stance, a 1 m center height and a 0.7 m step limit.
+ * @evidence contracts/development/testing.md#independent-expectations Zero speed leaves the capture point inside. The same geometry and finite reach admit recovery at 2 m/s and rule it out at 20 m/s.
  */
 export function test_engine_physics_physical_balance_layers(): void {
   const pattern: IAutoMovieFootfallPattern = supports(4);
@@ -22,20 +24,21 @@ export function test_engine_physics_physical_balance_layers(): void {
       points: [{ x: limb.offset.forward, y: 0, z: limb.offset.left }],
     }),
   );
-  const assess: (speed: number) => IAutoMoviePhysicalBalance.IResult = (
-    speed: number,
-  ): IAutoMoviePhysicalBalance.IResult =>
-    Balance.assess({
+  const read = Balance.prepareAssess({
+    gravity: 9.81,
+    pattern,
+    maximumStep: 0.7,
+    margin: 0.01,
+  });
+  function assess(speed: number): IAutoMoviePhysicalBalance.IResult {
+    return read({
       center: { x: 0, y: 1, z: 0 },
       velocity: { x: speed, y: 0, z: 0 },
-      gravity: 9.81,
       floor: 0,
       supports: contacts,
-      pattern,
-      maximumStep: 0.7,
-      margin: 0.01,
       unavailable: [],
     });
+  }
   TestValidator.predicate(
     "increasing disturbance changes recovery feasibility",
     (): boolean =>

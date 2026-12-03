@@ -2,6 +2,7 @@ import type {
   AutoMovieLightProperty,
   IAutoMovieLightChannelProperty,
 } from "@automovie/interface";
+
 import { LightChannelPropertiesData } from "./internal/LightChannelPropertiesData";
 
 /**
@@ -61,11 +62,9 @@ export const AutoMovieEngineLightChannelProperties: Readonly<
   },
   position: {
     valueType: "vec3",
-    // A place in the world has no documented range: the scene gate holds a
-    // light's translation to finiteness and nothing more, and the shared
-    // track-shape contract already refuses a non-finite keyframe. Stating the
-    // unbounded interval keeps this column honest rather than inventing a
-    // ceiling no artifact is held to.
+    // A place in the world has no documented range: the scene gate holds no
+    // bound on a light's translation, and stating the unbounded interval keeps
+    // this column honest rather than inventing a ceiling no artifact is held to.
     bounds: { min: -Infinity, max: Infinity, inclusiveMin: true },
     carries: (kind) => kind !== "directional",
     write: (override, value) => {

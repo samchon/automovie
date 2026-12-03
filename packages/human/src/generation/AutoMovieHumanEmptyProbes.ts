@@ -8,10 +8,10 @@ import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanEmptyProbeWalls } from "./conic/AutoMovieHumanEmptyProbeWalls";
 
 /**
- * Points a figure's skin must leave empty, read from its families' own courses
+ * Points a figure's skin must leave empty, read from its families' own paths
  * and sections without realizing a skin.
  *
- * A cutter's course runs through space the finished skin is cut away from, so
+ * A cutter's path runs through space the finished skin is cut away from, so
  * its middle station is a probe. Between two families whose walls face each
  * other across a gap, such as the two legs below the crotch or two neighbouring
  * fingers, the midpoint between their facing walls is a probe once those walls
@@ -19,7 +19,7 @@ import { AutoMovieHumanEmptyProbeWalls } from "./conic/AutoMovieHumanEmptyProbeW
  * the larger ring phase spacing of the two families there, since a ring's chord
  * strays from the wall it samples by less than one phase step. Wall points are
  * read on the families' original sections by `AutoMovieHumanEmptyProbeWalls`,
- * along the ray toward the other family's course, so the skin is measured
+ * along the ray toward the other family's path, so the skin is measured
  * against the construction's intent.
  *
  * Every point is millimetres in the families' frame (forward +X, up +Y, left
@@ -68,7 +68,7 @@ export namespace AutoMovieHumanEmptyProbes {
   /**
    * One side of a gap: a family as stored, or its twin across the median plane
    * `z = 0`, which the figure reflects and never fits on its own
-   * (`AutoMovieHumanConicLoft.mirror`), so the twin's course and walls are the
+   * (`AutoMovieHumanConicLoft.mirror`), so the twin's path and walls are the
    * stored family's reflected.
    */
   export interface ISide {
@@ -147,7 +147,7 @@ export namespace AutoMovieHumanEmptyProbes {
   }
 
   /**
-   * A cutter's probe: the origin of its course at the middle of its fields'
+   * A cutter's probe: the origin of its path at the middle of its fields'
    * station domain, from its first knot to its last.
    *
    * @param name The probe's name.
@@ -162,7 +162,7 @@ export namespace AutoMovieHumanEmptyProbes {
     return {
       type: "placed",
       name,
-      derivation: `the middle station ${round(station)} mm of the course of ${family.name}`,
+      derivation: `the middle station ${round(station)} mm of the path of ${family.name}`,
       point: [
         ...AutoMovieHumanConicLoft.axis(family).at(station).origin,
       ] as AutoMovieVector3Tuple,
@@ -171,8 +171,8 @@ export namespace AutoMovieHumanEmptyProbes {
 
   /**
    * The probe between two families that run side by side, at the middle of the
-   * shorter one's course: the midpoint between their facing walls, where the
-   * longer family's course comes nearest that station's course point.
+   * shorter one's path: the midpoint between their facing walls, where the
+   * longer family's path comes nearest that station's path point.
    *
    * @param name The probe's name.
    * @param a One family.
@@ -209,7 +209,7 @@ export namespace AutoMovieHumanEmptyProbes {
         station,
         { wall: long, reflected: false },
       );
-    const derivation: string = `between ${short.family.name} at the middle station ${round(station)} mm of its course and ${long.family.name} at ${round(gap.other)} mm, where its course comes nearest`;
+    const derivation: string = `between ${short.family.name} at the middle station ${round(station)} mm of its path and ${long.family.name} at ${round(gap.other)} mm, where its path comes nearest`;
     return gap.gap >= gap.required
       ? { type: "placed", name, derivation, point: gap.middle }
       : {
@@ -221,13 +221,13 @@ export namespace AutoMovieHumanEmptyProbes {
   }
 
   /**
-   * The probe between two sides that part along a course from a common root,
-   * such as the two legs below the crotch: at the station of `a`'s course
+   * The probe between two sides that part along a path from a common root,
+   * such as the two legs below the crotch: at the station of `a`'s path
    * nearest its first knot where the facing walls first stand the required gap
    * apart, the midpoint between them.
    *
    * @param name The probe's name.
-   * @param a The side whose course is walked from its first knot.
+   * @param a The side whose path is walked from its first knot.
    * @param b The other side.
    * @returns The probe, or the widest gap found when none is wide enough.
    */
@@ -236,13 +236,13 @@ export namespace AutoMovieHumanEmptyProbes {
       a.family.knots[0]!,
       a.family.knots.at(-1)!,
     ];
-    const derivation: string = `between ${label(a)} and ${label(b)}, walking ${label(a)}'s course from its first station ${round(first)} mm`;
+    const derivation: string = `between ${label(a)} and ${label(b)}, walking ${label(a)}'s path from its first station ${round(first)} mm`;
     if (first > last)
       return {
         type: "unplaced",
         name,
         derivation,
-        reason: "the course has no station",
+        reason: "the path has no station",
       };
     const aWall: AutoMovieHumanEmptyProbeWalls.IWall =
       AutoMovieHumanEmptyProbeWalls.prepare(a.family);
@@ -297,7 +297,7 @@ export namespace AutoMovieHumanEmptyProbes {
       derivation,
       reason:
         widest === null
-          ? "the course has no station"
+          ? "the path has no station"
           : `no station's walls stand far enough apart; the widest stand ${round(widest.gap)} mm apart against ${round(widest.required)} mm required`,
     };
   }
@@ -323,7 +323,7 @@ export namespace AutoMovieHumanEmptyProbes {
   }
 
   /*
-   * Station step, mm, at which a gap's walls are first sought along a course
+   * Station step, mm, at which a gap's walls are first sought along a path
    * before the qualifying station is bisected.
    */
   const STEP_MM: number = 1;

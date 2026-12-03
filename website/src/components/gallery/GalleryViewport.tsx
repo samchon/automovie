@@ -116,7 +116,7 @@ export function GalleryViewport(props: {
     };
   }, [request, onView]);
 
-  const key = (event: KeyboardEvent<HTMLCanvasElement>): void => {
+  function key(event: KeyboardEvent<HTMLCanvasElement>): void {
     const step: number = event.shiftKey ? 45 : 15;
     const moves: Record<string, [number, number, number]> = {
       ArrowLeft: [-step, 0, 1],
@@ -131,7 +131,7 @@ export function GalleryViewport(props: {
     if (move === undefined) return;
     event.preventDefault();
     stage.current?.orbit(...move);
-  };
+  }
 
   return (
     <section className="am-viewport-region" aria-label="3D view">

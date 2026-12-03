@@ -25,15 +25,28 @@ export namespace AutoMovieHumanUmbilicus {
   export function feature(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeature {
-    const R: number = AutoMovieHumanUmbilicalProfile.RADIUS;
-
     return {
       frame,
       height: (u: number, v: number): number =>
         AutoMovieHumanUmbilicalProfile.height(
-          AutoMovieHumanTrunkFeatureProfile.rho(u, v, R, R, R),
+          AutoMovieHumanTrunkFeatureProfile.rho(
+            u,
+            v,
+            AutoMovieHumanUmbilicalProfile.RADIUS,
+            AutoMovieHumanUmbilicalProfile.RADIUS,
+            AutoMovieHumanUmbilicalProfile.RADIUS,
+          ),
         ),
-      reach: { u: [-R, R], v: [-R, R] },
+      reach: {
+        u: [
+          -AutoMovieHumanUmbilicalProfile.RADIUS,
+          AutoMovieHumanUmbilicalProfile.RADIUS,
+        ],
+        v: [
+          -AutoMovieHumanUmbilicalProfile.RADIUS,
+          AutoMovieHumanUmbilicalProfile.RADIUS,
+        ],
+      },
       apex: [0, 0],
     };
   }
@@ -48,17 +61,21 @@ export namespace AutoMovieHumanUmbilicus {
    */
   export function create(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
-    base: IAutoMovieHumanTrunkReliefNet.Base,
+    base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    const R: number = AutoMovieHumanUmbilicalProfile.RADIUS;
-
     return AutoMovieHumanTrunkReliefNet.fromFeature(
       "trunk.umbilicus",
       feature(frame),
       {
-        stations: { start: frame.origin[1] - R, end: frame.origin[1] + R },
-        phases: { start: 2 * Math.PI - halfPhase, end: 2 * Math.PI + halfPhase },
+        stations: {
+          start: frame.origin[1] - AutoMovieHumanUmbilicalProfile.RADIUS,
+          end: frame.origin[1] + AutoMovieHumanUmbilicalProfile.RADIUS,
+        },
+        phases: {
+          start: 2 * Math.PI - halfPhase,
+          end: 2 * Math.PI + halfPhase,
+        },
         apex: { station: 0.5, phase: 0.5 },
       },
       base,

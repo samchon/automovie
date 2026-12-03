@@ -1,4 +1,4 @@
-import type { IAutoMovieSceneCollision as Collision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { findCollisionWitness } from "./findCollisionWitness";
@@ -7,31 +7,50 @@ import { findCollisionWitness } from "./findCollisionWitness";
  * Resolve one candidate pair of the Engine layer search into evidence.
  *
  * A permitted pair stays permitted. Exact shapes touching within the native
- * query's precision are clear. A confirmed exact pair keeps its measured
- * witness. Any other pair is decided by a drawn-surface witness, a complete
- * search proving clearance, an exhausted budget or an incomplete search.
+ * query's precision are clear. Two parts of one jointed body that meet within
+ * its give rest in contact: an exact pair no deeper than the give is clear, and
+ * a drawn-surface search finds a witness only beyond it. A confirmed exact pair
+ * otherwise keeps its measured witness. Any other pair is decided by a
+ * drawn-surface witness, a complete search proving clearance, an exhausted
+ * budget or an incomplete search.
  * Parameter props: The hit, the frame's parts and surfaces, the solid memo, the
- * named windows and the shared budget.
+ * named windows, the pair's give and the shared budget.
  * Returns: The resolution of the pair.
  */
 export function resolveCollisionHit(
   props: resolveCollisionHit.IProps,
 ): resolveCollisionHit.IResolution {
   const { hit } = props;
-  if (hit.status === "permitted") return { kind: "permitted" };
+  if (hit.status === "permitted") return { success: true, type: "permitted" };
   if (hit.status === "candidate" && hit.basis === "displayed")
-    return { kind: "clear" };
+    return { success: true, type: "clear" };
   if (hit.status === "confirmed")
-    return {
-      kind: "witness",
-      point: hit.point!,
-      separation: hit.separation!,
-    };
+    return hit.separation !== null && -hit.separation <= props.give
+      ? { success: true, type: "clear" }
+      : {
+          success: true,
+          type: "witness",
+          point: hit.point!,
+          separation: hit.separation!,
+        };
+  const named: findCollisionWitness.IProps["allowance"] = allowanceLaw(
+    props.allowances,
+    props.seconds,
+    hit,
+  );
   return findCollisionWitness({
     pair: hit,
     surfaces: props.surfaces,
     solidOf: props.solidOf,
-    allowance: allowanceLaw(props.allowances, props.seconds, hit),
+    allowance:
+      props.give > 0
+        ? (
+            mover: string,
+            moverJoint: string | undefined,
+            holderJoint: string | undefined,
+          ): number =>
+            Math.max(named(mover, moverJoint, holderJoint), props.give)
+        : named,
     budget: props.budget,
   });
 }
@@ -47,7 +66,7 @@ export namespace resolveCollisionHit {
     /*
      * The Engine search's observation of the pair.
      */
-    readonly hit: Collision.IFinding;
+    readonly hit: IAutoMovieSceneCollision.IFinding;
     /*
      * Lazy drawn surfaces by part.
      */
@@ -59,11 +78,17 @@ export namespace resolveCollisionHit {
     /*
      * The layer's named windows.
      */
-    readonly allowances: readonly Collision.IAllowance[];
+    readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
     /*
      * Layer-local seconds of the placement.
      */
     readonly seconds: number;
+    /*
+     * How far, metres, the pair may pass into each other and rest in contact:
+     * the give of the jointed body owning both parts
+     * (`collectCollisionParts.give`), zero for any other pair.
+     */
+    readonly give: number;
     /*
      * Comparisons and triangle visits the observation may still spend.
      */
@@ -73,9 +98,12 @@ export namespace resolveCollisionHit {
   /*
    * A permitted pair, or the witness search's outcome.
    */
-  export type IResolution =
-    | { readonly kind: "permitted" }
-    | findCollisionWitness.IOutcome;
+  export type IResolution = IPermitted | findCollisionWitness.IOutcome;
+
+  export interface IPermitted {
+    readonly success: true;
+    readonly type: "permitted";
+  }
 }
 
 /*
@@ -85,22 +113,25 @@ export namespace resolveCollisionHit {
  * windows that leave it unscoped.
  */
 function allowanceLaw(
-  allowances: readonly Collision.IAllowance[],
+  allowances: readonly IAutoMovieSceneCollision.IAllowance[],
   seconds: number,
-  pair: Pick<Collision.IFinding, "first" | "second">,
+  pair: Pick<IAutoMovieSceneCollision.IFinding, "first" | "second">,
 ): findCollisionWitness.IProps["allowance"] {
-  const active: Collision.IAllowance[] = allowances.filter(
-    (entry: Collision.IAllowance): boolean =>
+  const active: IAutoMovieSceneCollision.IAllowance[] = allowances.filter(
+    (entry: IAutoMovieSceneCollision.IAllowance): boolean =>
       seconds >= entry.startSeconds &&
       seconds < entry.endSeconds &&
       ((entry.first === pair.first && entry.second === pair.second) ||
         (entry.first === pair.second && entry.second === pair.first)),
   );
-  const admits = (
+  function admits(
     scope: readonly string[] | undefined,
     joint: string | undefined,
-  ): boolean =>
-    scope === undefined || (joint !== undefined && scope.includes(joint));
+  ): boolean {
+    return (
+      scope === undefined || (joint !== undefined && scope.includes(joint))
+    );
+  }
   return (
     mover: string,
     moverJoint: string | undefined,

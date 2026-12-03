@@ -4,7 +4,7 @@ import type { IAutoMovieRestFrame } from "../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieStagedSet } from "./IAutoMovieStagedSet";
+import type { IAutoMovieStagedSetSuccess } from "./IAutoMovieStagedSetSuccess";
 
 /**
  * Mutable motion table and borrowed rig context for world-aware stance
@@ -28,13 +28,13 @@ export namespace IAutoMoviePlantPerformShotStanceFeet {
    * host's own plant measurements are not shadowed. Actors are processed in
    * code-unit order of their ids, which is the order of the returned entries.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed validated stage. Actor placement must use unit scale and
      * yaw-only rotation for the world/model ground conversion; absent scene
      * space uses model y = 0 ground.
      */
-    staged: IAutoMovieStagedSet.ISuccess;
+    staged: IAutoMovieStagedSetSuccess;
     /**
      * Caller-owned mutable node-to-motion table. Eligible entries are replaced
      * with planted motions in code-unit actor-id order; untouched actors keep
@@ -77,5 +77,5 @@ export namespace IAutoMoviePlantPerformShotStanceFeet {
           | Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
           | undefined)
       | undefined;
-  };
+  }
 }

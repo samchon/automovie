@@ -10,16 +10,15 @@ import type { IAutoMovieHumanVisemeWeights } from "../human/IAutoMovieHumanVisem
 export interface IAutoMovieDialogueMouth {
   /**
    * Jaw opening in millimetres at the incisors, from the speaking line's own
-   * frame level: what the Human and the polygon man receive until viseme shapes
-   * resolve for them (#3185). Between 0 and the envelope jaw's maximum speech
-   * opening.
+   * frame level. The Human and the polygon man read it instead of viseme
+   * weights. Between 0 and the envelope jaw's maximum speech opening.
    */
   jaw: number;
 
   /**
    * MPEG-4 viseme weights, each in [0, 1] and summing to 1, for a VRM or
-   * imported model. A line with phoneme chunks gives its coarticulated visemes;
-   * a line without them gives `aa` at the jaw's fraction of the maximum speech
+   * imported model. A line with phoneme chunks gives its coarticulated visemes.
+   * A line without them gives `aa` at the jaw's fraction of the maximum speech
    * opening and `sil` for the rest.
    */
   visemes: IAutoMovieHumanVisemeWeights;

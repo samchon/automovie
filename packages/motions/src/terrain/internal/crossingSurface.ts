@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
  * The extent of a crossing's named top surface in the crossing's own frame: `x`
@@ -54,16 +54,15 @@ export namespace crossingSurface {
    * Read a named surface's extent.
    * Parameter context: The action's context, whose props are read at its start.
    * Parameter frame: The crossing frame.
-   * Parameter ref: The surface.
-   * Returns: Its extent.
+   * Returns: The reader of a surface's extent.
    * If the prop moves or the surface is missing,
    * undimensioned, sloped or skewed.
    */
-  export function read(
+  export function prepareRead(
     context: IAutoMovieMotionHumanActionContext,
-    frame: HumanFrame.IPrepared,
-    ref: IAutoMovieMotionHumanCrossing.ISurface,
-  ): IExtent {
+    frame: IHumanFramePrepared,
+  ): (ref: IAutoMovieMotionHumanCrossing.ISurface) => IExtent {
+    return (ref: IAutoMovieMotionHumanCrossing.ISurface): IExtent => {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(ref.prop);
     const prop: IAutoMovieMotionHumanProp = reader.prop;
     const surface: IAutoMovieAffordance | undefined = prop.affordances?.find(
@@ -82,7 +81,7 @@ export namespace crossingSurface {
         ref.point,
         "the crossing needs a fixed level and dimensioned surface",
       );
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       world.rotation,
       surface.frame.rotation,
@@ -114,6 +113,7 @@ export namespace crossingSurface {
       near: center.z - surface.depth / 2,
       far: center.z + surface.depth / 2,
       height: center.y,
+    };
     };
   }
 

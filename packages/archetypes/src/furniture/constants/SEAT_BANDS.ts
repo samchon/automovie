@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeUnits, type IAutoMovieArchetypeBand } from "../../core";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSeat } from "../AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../AutoMovieArchetypeTable";
 import { SeatBandsData } from "./internal/SeatBandsData";
-
 
 /*
  * The band of each free dimension of a seat, by kind, with the source it was
@@ -11,13 +11,19 @@ import { SeatBandsData } from "./internal/SeatBandsData";
 export const SEAT_BANDS: Readonly<
   Record<
     AutoMovieArchetypeSeat.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeSeat.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<Record<AutoMovieArchetypeSeat.Dimension, IAutoMovieArchetypeBand>>
+    >
   >
 > = {
   dining: {
     seatHeight: SeatBandsData.band(0.43, 0.457, SeatBandsData.LOUNGE),
     seatDepth: SeatBandsData.band(0.38, 0.48, SeatBandsData.DEPTH),
-    seatWidth: SeatBandsData.band(0.409, 17.7 * AutoMovieArchetypeUnits.INCH, SeatBandsData.WIDTH),
+    seatWidth: SeatBandsData.band(
+      0.409,
+      17.7 * AutoMovieArchetypeUnits.INCH,
+      SeatBandsData.WIDTH,
+    ),
     backHeight: SeatBandsData.band(0.36, 0.455, SeatBandsData.BACK),
     mass: SeatBandsData.mass(4, 7),
   },
@@ -66,8 +72,10 @@ export const SEAT_BANDS: Readonly<
   },
   barStool: {
     seatHeight: SeatBandsData.band(
-      AutoMovieArchetypeTable.BANDS.bar.height.maximum - 12 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeTable.BANDS.bar.height.maximum - 10 * AutoMovieArchetypeUnits.INCH,
+      AutoMovieArchetypeTable.BANDS.bar.height.maximum -
+        12 * AutoMovieArchetypeUnits.INCH,
+      AutoMovieArchetypeTable.BANDS.bar.height.maximum -
+        10 * AutoMovieArchetypeUnits.INCH,
       "a seat 10 to 12 in below the 42 in (1067 mm) bar counter of NKBA Kitchen Planning Guideline 9 (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf); the gap is trade convention, not read at a source",
       true,
     ),

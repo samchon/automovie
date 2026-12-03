@@ -5,9 +5,11 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  HumanLimbMirror
-} from "../../../../../packages/motions/src/posture/internal/HumanLimbMirror";
+import { mirrorHumanJoint } from "../../../../../packages/motions/src/posture/internal/mirrorHumanJoint";
+import { mirrorHumanLimb } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimb";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
+import { mirrorHumanSide } from "../../../../../packages/motions/src/posture/internal/mirrorHumanSide";
 import { TestValidator } from "@nestia/e2e";
 
 import { vclose } from "../../internal/vclose";
@@ -33,20 +35,25 @@ const ROUNDING: number = 1e-12;
  *    has its abduction and twist negated.
  * 3. A pose mirrored twice is the pose.
  * 4. The left arm and the right side swap.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines median-plane reflection of points, rotations and clinical pose ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Mirrors one goal and pose, repeats reflection and swaps bone and limb identifiers.
+ * @evidence contracts/development/testing.md#independent-expectations Lateral coordinates and yaw change sign. Sided joint records exchange names without angle changes, and applying the same reflection twice recovers the pose.
  */
 export function test_motions_posture_limb_mirror(): void {
   // 1. A goal.
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: 0.3, y: 1, z: 0.2 },
     bend: { x: 0.4, y: 1, z: -0.3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 30),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      30,
+    ),
     on: "leftLowerArm",
   };
-  const mirrored: IAutoMovieHumanLimbGoal = HumanLimbMirror.goal(goal);
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const mirrored: IAutoMovieHumanLimbGoal = mirrorHumanLimbGoal(goal);
+  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    -30,
-  );
+  )(-30);
   TestValidator.predicate(
     "the goal across the median plane",
     vclose(mirrored.point, { x: -0.3, y: 1, z: 0.2 }, 0) &&
@@ -63,13 +70,13 @@ export function test_motions_posture_limb_mirror(): void {
   );
 
   // 2. Joint records.
-  const forearm: IAutoMovieJointPose = HumanLimbMirror.joint({
+  const forearm: IAutoMovieJointPose = mirrorHumanJoint({
     bone: "leftLowerArm",
     flexion: 40,
     abduction: 5,
     twist: -20,
   });
-  const spine: IAutoMovieJointPose = HumanLimbMirror.joint({
+  const spine: IAutoMovieJointPose = mirrorHumanJoint({
     bone: "spine",
     flexion: 10,
     abduction: 6,
@@ -95,7 +102,7 @@ export function test_motions_posture_limb_mirror(): void {
   };
   TestValidator.equals(
     "mirrored twice, the pose",
-    HumanLimbMirror.pose(HumanLimbMirror.pose(pose)).joints,
+    mirrorHumanPose(mirrorHumanPose(pose)).joints,
     pose.joints,
   );
 
@@ -103,9 +110,9 @@ export function test_motions_posture_limb_mirror(): void {
   TestValidator.equals(
     "the other limb and side",
     [
-      HumanLimbMirror.limb("leftArm"),
-      HumanLimbMirror.limb("rightLeg"),
-      HumanLimbMirror.side("right"),
+      mirrorHumanLimb("leftArm"),
+      mirrorHumanLimb("rightLeg"),
+      mirrorHumanSide("right"),
     ],
     ["rightArm", "leftLeg", "left"],
   );

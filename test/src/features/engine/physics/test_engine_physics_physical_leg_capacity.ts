@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineXpbdBody,
   AutoMovieEnginePhysicalLegCapacity,
   AutoMovieEnginePhysicalStanceAllocation,
+  AutoMovieEngineXpbdBody,
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalJoint,
@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
 
 /**
@@ -27,17 +28,23 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    pressure a front edge at 0.4 (-0.2) + 0.6 (0.4) = 0.16; a command far
  *    ahead is allocated there, where the front foot's share is exactly 0.6,
  *    never more (MIT Cheetah-Software `maxForce`; Chen et al. 2022, `f_max`).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Documents directional Jacobian torque limits and the pressure region left by a capped front foot.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes capacity for known hip and knee geometry, then allocates across two finite foot patches under a front-load limit.
+ * @evidence contracts/development/testing.md#independent-expectations Lever and torque bounds give 500 N at the hip and 600 N at the knee, so the leg is limited to 500 N. The front pressure edge is 0.4(−0.2) + 0.6(0.4) = 0.16.
  */
 export function test_engine_physics_physical_leg_capacity(): void {
   const failures: string[] = [];
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const rigid = (
+  function rigid(
     position: IAutoMovieVector3,
-  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> => ({
-    translation: (): IAutoMovieVector3 => position,
-    rotation: (): IAutoMovieQuaternion => identity,
-  });
+  ): Pick<AutoMovieEngineXpbdBody, "translation" | "rotation"> {
+    return {
+      translation: (): IAutoMovieVector3 => position,
+      rotation: (): IAutoMovieQuaternion => identity,
+    };
+  }
 
   // 1. The bent leg's capacity.
   const segments: ReadonlyMap<
@@ -48,52 +55,60 @@ export function test_engine_physics_physical_leg_capacity(): void {
     ["thigh", rigid({ x: 0, y: 0.55, z: 0.3 })],
     ["shin", rigid({ x: 0, y: 0.1, z: 0.2 })],
   ]);
-  const joint = (
+  function joint(
     parent: string,
     child: string,
     reverse: number,
-  ): IAutoMoviePhysicalJoint => ({
-    id: child,
-    parent,
-    child,
-    parentFrame: { position: zero, rotation: identity },
-    childFrame: { position: zero, rotation: identity },
-    axes: [
-      {
-        axis: "x",
-        minimum: -Math.PI,
-        maximum: Math.PI,
-        stiffness: 0,
-        damping: 0,
-        maximumTorque: 100,
-        reverseTorque: reverse,
-        channel: "flexion",
-      },
-    ],
-  });
-  const profile: Pick<IAutoMoviePhysicalProfile, "joints"> = {
+  ): IAutoMoviePhysicalJoint {
+    return {
+      id: child,
+      parent,
+      child,
+      parentFrame: { position: zero, rotation: identity },
+      childFrame: { position: zero, rotation: identity },
+      axes: [
+        {
+          axis: "x",
+          minimum: -Math.PI,
+          maximum: Math.PI,
+          stiffness: 0,
+          damping: 0,
+          maximumTorque: 100,
+          reverseTorque: reverse,
+          channel: "flexion",
+        },
+      ],
+    };
+  }
+  const piece = PhysicalFixtures.sphere().segments[0]!;
+  const profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments"> = {
+    segments: Array.from(segments.keys(), (bone) => ({ ...piece, bone })),
     joints: [joint("pelvis", "thigh", 80), joint("thigh", "shin", 60)],
   };
-  const force: number = AutoMovieEnginePhysicalLegCapacity.compute({
+  const force: number = AutoMovieEnginePhysicalLegCapacity.prepareCompute({
     profile,
-    segments,
     chain: ["thigh", "shin"],
+  })({
+    segments: Array.from(segments.values()),
     point: { x: 0, y: 0.1, z: 0.2 },
   });
   if (!(Math.abs(force - 500) < PhysicalTolerance.ACCUMULATED))
     failures.push(`the bent leg holds ${force} N against 500`);
 
   // 2. A front foot bounded at 0.6 of the weight.
-  const strip = (back: number, front: number): IAutoMovieVector3[] => [
-    { x: -0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: back },
-    { x: 0.5, y: 0, z: front },
-    { x: -0.5, y: 0, z: front },
-  ];
-  const region: IAutoMovieVector3[] | undefined = AutoMovieEnginePhysicalLegCapacity.region([
-    { points: strip(0.2, 0.4), share: 0.6 },
-    { points: strip(-0.4, -0.2), share: 2 },
-  ]);
+  function strip(back: number, front: number): IAutoMovieVector3[] {
+    return [
+      { x: -0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: back },
+      { x: 0.5, y: 0, z: front },
+      { x: -0.5, y: 0, z: front },
+    ];
+  }
+  const region: IAutoMovieVector3[] | undefined =
+    AutoMovieEnginePhysicalLegCapacity.region([
+      { points: strip(0.2, 0.4), share: 0.6 },
+      { points: strip(-0.4, -0.2), share: 2 },
+    ]);
   if (!region) failures.push("a bounded front foot leaves no region");
   else {
     const front: number = Math.max(...region.map((p) => p.z));
@@ -105,14 +120,16 @@ export function test_engine_physics_physical_leg_capacity(): void {
       failures.push(
         `the region spans ${back} to ${front} against -0.4 to 0.16`,
       );
-    const allocated = AutoMovieEnginePhysicalStanceAllocation.allocate({
-      capture: { x: 0, y: 0, z: 0.1 },
-      reference: zero,
-      command: { x: 0, y: 0, z: 0.5 },
-      offset: zero,
-      shrunken: region,
-      support: region,
-    });
+    const allocated = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate()(
+      {
+        capture: { x: 0, y: 0, z: 0.1 },
+        reference: zero,
+        command: { x: 0, y: 0, z: 0.5 },
+        offset: zero,
+        shrunken: region,
+        support: region,
+      },
+    );
     const share: number = (allocated.pressure.z + 0.2) / (0.4 + 0.2);
     if (
       !(Math.abs(allocated.pressure.z - 0.16) < PhysicalTolerance.ROUNDING) ||

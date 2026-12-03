@@ -14,7 +14,7 @@ export namespace IAutoMovieAffordanceTravelRange {
    * supplied, otherwise zero, as the lower endpoint; all remaining finite upper
    * endpoints are travel or zero when absent.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Inclusive lower travel in the articulation's unit; null only for an
      * unbounded crank.
@@ -26,5 +26,5 @@ export namespace IAutoMovieAffordanceTravelRange {
      * zero except for the unbounded crank.
      */
     maximum: number | null;
-  };
+  }
 }

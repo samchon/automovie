@@ -51,7 +51,7 @@ export class AutoMovieViewerInspectorPlayhead {
    * It throws for a duration that is not positive.
    */
   public setDuration(durationSeconds: number): void {
-    if (!(durationSeconds > 0))
+    if (durationSeconds <= 0)
       throw new Error(
         `Inspector duration ${durationSeconds} is not a positive number of seconds`,
       );
@@ -66,8 +66,10 @@ export class AutoMovieViewerInspectorPlayhead {
    * jump.
    */
   public play(): void {
-    const { seconds, durationSeconds }: AutoMovieViewerInspectorPlayhead.ISnapshot =
-      this.snapshot_;
+    const {
+      seconds,
+      durationSeconds,
+    }: AutoMovieViewerInspectorPlayhead.ISnapshot = this.snapshot_;
     if (durationSeconds === 0) return;
     this.change(
       seconds >= durationSeconds
@@ -99,7 +101,7 @@ export class AutoMovieViewerInspectorPlayhead {
    * not positive.
    */
   public setRate(rate: number): void {
-    if (!(rate > 0))
+    if (rate <= 0)
       throw new Error(`Inspector rate ${rate} is not a positive number`);
     this.change({ rate });
   }
@@ -110,7 +112,7 @@ export class AutoMovieViewerInspectorPlayhead {
    */
   public advance(wallSeconds: number): void {
     const now: AutoMovieViewerInspectorPlayhead.ISnapshot = this.snapshot_;
-    if (!now.playing || !(wallSeconds > 0)) return;
+    if (!now.playing || wallSeconds <= 0) return;
     const seconds: number = now.seconds + wallSeconds * now.rate;
     this.change(
       seconds >= now.durationSeconds
@@ -122,7 +124,9 @@ export class AutoMovieViewerInspectorPlayhead {
   /*
    * Replace the snapshot when a member differs, then tell every listener.
    */
-  private change(patch: Partial<AutoMovieViewerInspectorPlayhead.ISnapshot>): void {
+  private change(
+    patch: Partial<AutoMovieViewerInspectorPlayhead.ISnapshot>,
+  ): void {
     const next: AutoMovieViewerInspectorPlayhead.ISnapshot = {
       ...this.snapshot_,
       ...patch,

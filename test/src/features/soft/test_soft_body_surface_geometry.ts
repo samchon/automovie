@@ -1,202 +1,169 @@
 import { AutoMovieEngineSoftBody } from "@automovie/engine";
-import {
+import type {
   IAutoMovieSoftBodyDomain,
+  IAutoMovieSoftBodyState,
   IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { namedFacts, nclose } from "../internal/predicates";
-import { exactValues, softPanel } from "../internal/softFixtures";
+import { nclose } from "../internal/nclose";
+import { softPanel } from "../internal/softPanel";
 
-/** A flat rug lying in the world `xz` plane. */
-const rug: (columns: number, rows: number) => IAutoMovieSoftBodyDomain = (
-  columns: number,
-  rows: number,
-): IAutoMovieSoftBodyDomain =>
-  softPanel({
-    columns,
-    rows,
-    axisU: { x: 1, y: 0, z: 0 },
-    axisV: { x: 0, y: 0, z: 1 },
-    overrides: { id: "rug" },
-  });
+/** Supply the particle snapshot directly at the geometry boundary. */
+function restSnapshot(domain: IAutoMovieSoftBodyDomain): IAutoMovieSoftBodyState {
+  return {
+    domain: domain.id,
+    state: null,
+    step: 0,
+    time: 0,
+    positions: domain.rest.slice(),
+    velocities: new Array<number>(domain.rest.length).fill(0),
+    maxSpeed: 0,
+    maxStrain: 0,
+    contacts: 0,
+  };
+}
 
 /**
- * The drawable panel is derived from the solved particles alone, and its
- * normals, UVs, indices and bounds are the hand-computable consequences of that
- * lattice.
- *
- * The renderer must stay a projection. If a viewer built its own cloth mesh it
- * would be a second opinion about where the fabric is, and a second opinion can
- * disagree with the solved field. This test checks selected derived attributes
- * through the mesh producer itself.
- *
- * The rug lies in the `xz` plane, where the quad `(c, r) → (c, r+1) → (c+1, r)`
- * has edge vectors `(0, 0, sv)` and `(su, 0, 0)`, whose cross product is `(0,
- * su·sv, 0)`: the surface faces `+y`, exactly, with no residual in the other
- * two components.
+ * Prepared surface extraction preserves particle order and derives fresh mesh
+ * attributes from each snapshot.
  *
  * Scenarios:
  *
- * 1. A 3×3 rug emits one vertex per particle, four quads, twenty-four indices, and
- *    vertex positions bit-identical to the solved particle array.
- * 2. Every normal of a flat rug is exactly `(0, 1, 0)`: the area-weighted sum
- *    normalizes to an exact axis rather than to a value merely close to one.
- * 3. UVs are the normalized lattice coordinates, with both extremes present and
- *    the interior at exactly one half.
- * 4. Bounds are the world extent of the drawn panel, and a hanging curtain's
- *    normals face `+z` rather than `+y`, which is what proves the derivation
- *    reads the lattice instead of assuming an orientation.
- * 5. A lattice one particle wide emits no triangle and reports `null` bounds: a
- *    single row of particles is a cord, not a surface. Its normals fall back to
- *    `(0, 1, 0)` rather than dividing by a zero-length accumulation.
- * 6. The mirror boundary — one particle deep rather than one wide — behaves the
- *    same way, and its UV rule degenerates on the other axis: the `u` extreme
- *    is still reached while every `v` is exactly zero.
+ * 1. A 3-by-3 rug emits four quads in row-major order, normalized UVs,
+ *    and +Y normals.
+ * 2. Reading a raised snapshot from the same preparation returns fresh
+ *    arrays and raises the bounds by one metre.
+ * 3. A hanging panel faces +Z and spans its authored XY extent.
+ * 4. One-column and one-row lattices retain vertices and UVs on the
+ *    surviving axis, with fallback normals, no triangles and null bounds.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Derives softBodySurfaceGeometry from step-zero solver states and checks vertex/index counts, exact rest positions, selected normalized UV coordinates, axial normals, curtain XY bounds, and triangle-free/null-bounds cord degeneracies. It does not inspect every emitted index or every bound component.
- * @evidence contracts/development/testing.md#independent-expectations A 3-by-3 lattice has 9 vertices and 4 quads with 6 indices each; normalized coordinates include 0, 1/2 and 1. The authored XZ winding has +Y cross products while the X/-Y curtain winding has +Z. Quarter-metre spacing gives curtain X [0,0.5] and Y [-0.5,0]. These are geometric hand expectations rather than snapshots of the producer.
- * @evidence contracts/development/testing.md#distinguishing-cases Flat and hanging panels distinguish orientation-dependent normals; one-column and one-row lattices distinguish both no-triangle boundaries and their UV axes. Deformed/nonzero-step surfaces, arbitrary numerical scales, singleton lattices and renderer adoption are outside this derivation test.
- * @evidence contracts/development/testing.md#execution-ownership The named test_soft_body_surface_geometry entry directly exercises portable CPU solver and mesh derivation with shared softPanel/exactValues fixtures; it starts no renderer and provides no visual proof or dynamically registered cases.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A 3×3 rug emits one vertex per particle, four quads, twenty-four indices, and).
+ * @evidence contracts/development/testing.md#behavioral-verification Supplies typed particle snapshots to the public prepared extractor and checks mesh topology, positions, normals, UVs, bounds and array ownership.
+ * @evidence contracts/development/testing.md#independent-expectations A 3-by-3 lattice has four quads and normalized grid coordinates 0, 1/2 and 1. The XZ and X/-Y windings give +Y and +Z normals. Quarter-metre spacing gives a half-metre extent on each nondegenerate panel axis.
+ * @evidence contracts/development/common.md#meaningful-documentation The panel orientations, raised snapshot and singleton axes identify which geometric attributes each scenario exercises.
  */
 export function test_soft_body_surface_geometry(): void {
-  const flat: IAutoMovieSoftBodyDomain = rug(3, 3);
-  const surface: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: flat,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(flat, 0),
+  const rug: IAutoMovieSoftBodyDomain = softPanel({
+    columns: 3,
+    rows: 3,
+    axisV: { x: 0, y: 0, z: 1 },
+    overrides: { id: "rug" },
   });
+  const snapshot: IAutoMovieSoftBodyState = restSnapshot(rug);
+  const extract: ReturnType<
+    typeof AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry
+  > = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(rug);
+  const surface: IAutoMovieSoftBodySurface = extract(snapshot);
+  TestValidator.equals("domain", surface.domain, "rug");
+  TestValidator.equals("step", surface.step, 0);
+  TestValidator.equals("skin", surface.mesh.skin, null);
   TestValidator.equals(
-    "one vertex per particle and two triangles per quad",
-    namedFacts([
-      ["vertices", (): boolean => surface.mesh.positions.length === 27],
-      ["indices", (): boolean => (surface.mesh.indices ?? []).length === 24],
-      [
-        "positions",
-        (): boolean => exactValues(surface.mesh.positions, flat.rest),
-      ],
-      ["step", (): boolean => surface.step === 0],
-      ["domain", (): boolean => surface.domain === "rug"],
-      ["skinless", (): boolean => surface.mesh.skin === null],
-    ]),
-    {
-      vertices: true,
-      indices: true,
-      positions: true,
-      step: true,
-      domain: true,
-      skinless: true,
-    },
+    "row-major triangle indices",
+    surface.mesh.indices,
+    [
+      0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5, 3, 6, 4, 4, 6, 7, 4, 7, 5, 5, 7,
+      8,
+    ],
   );
-
   TestValidator.predicate(
-    "a flat rug faces exactly +y",
-    (surface.mesh.normals ?? []).every(
-      (value: number, index: number): boolean =>
-        nclose(value, index % 3 === 1 ? 1 : 0, 0) &&
-        Object.is(value, index % 3 === 1 ? 1 : 0),
-    ),
+    "positions preserve particle order",
+    surface.mesh.positions.length === 27 &&
+      surface.mesh.positions.every((value, index) =>
+        nclose(value, snapshot.positions[index]!, 1e-12),
+      ),
+  );
+  TestValidator.predicate(
+    "rug normals face +Y",
+    surface.mesh.normals?.length === 27 &&
+      surface.mesh.normals.every((value, index) =>
+        nclose(value, index % 3 === 1 ? 1 : 0, 1e-12),
+      ),
+  );
+  const uvs: number[] = surface.mesh.uvs ?? [];
+  TestValidator.predicate(
+    "normalized UVs at the corner, centre and far corner",
+    uvs.length === 18 &&
+      nclose(uvs[0]!, 0, 1e-12) &&
+      nclose(uvs[1]!, 0, 1e-12) &&
+      nclose(uvs[8]!, 0.5, 1e-12) &&
+      nclose(uvs[9]!, 0.5, 1e-12) &&
+      nclose(uvs[16]!, 1, 1e-12) &&
+      nclose(uvs[17]!, 1, 1e-12),
   );
 
-  TestValidator.equals(
-    "UVs are the normalized lattice coordinates",
-    namedFacts([
-      [
-        "origin",
-        (): boolean => nclose((surface.mesh.uvs ?? [])[0] ?? NaN, 0, 0),
-      ],
-      [
-        "centre",
-        (): boolean => nclose((surface.mesh.uvs ?? [])[8] ?? NaN, 0.5, 0),
-      ],
-      ["far", (): boolean => nclose((surface.mesh.uvs ?? [])[17] ?? NaN, 1, 0)],
-      ["count", (): boolean => (surface.mesh.uvs ?? []).length === 18],
-    ]),
-    { origin: true, centre: true, far: true, count: true },
+  const raised: IAutoMovieSoftBodyState = {
+    ...snapshot,
+    positions: snapshot.positions.map((value, index) =>
+      index % 3 === 1 ? value + 1 : value,
+    ),
+  };
+  const lifted: IAutoMovieSoftBodySurface = extract(raised);
+  TestValidator.predicate(
+    "fresh arrays for each snapshot",
+    surface.mesh.positions !== snapshot.positions &&
+      lifted.mesh.positions !== raised.positions &&
+      lifted.mesh.positions !== surface.mesh.positions &&
+      lifted.mesh.normals !== surface.mesh.normals &&
+      lifted.mesh.uvs !== surface.mesh.uvs &&
+      lifted.mesh.indices !== surface.mesh.indices,
+  );
+  TestValidator.predicate(
+    "raised bounds follow the current snapshot",
+    surface.bounds !== null &&
+      lifted.bounds !== null &&
+      nclose(surface.bounds.min.y, 0, 1e-12) &&
+      nclose(surface.bounds.max.y, 0, 1e-12) &&
+      nclose(lifted.bounds.min.y, 1, 1e-12) &&
+      nclose(lifted.bounds.max.y, 1, 1e-12),
   );
 
   const curtain: IAutoMovieSoftBodyDomain = softPanel({
     columns: 3,
     rows: 3,
-    overrides: { id: "drape" },
   });
-  const hanging: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: curtain,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(curtain, 0),
-  });
-  TestValidator.equals(
-    "bounds are the world extent, and a hanging panel faces +z",
-    namedFacts([
-      ["minX", (): boolean => nclose(hanging.bounds?.min.x ?? NaN, 0)],
-      ["maxX", (): boolean => nclose(hanging.bounds?.max.x ?? NaN, 0.5)],
-      ["minY", (): boolean => nclose(hanging.bounds?.min.y ?? NaN, -0.5)],
-      ["maxY", (): boolean => nclose(hanging.bounds?.max.y ?? NaN, 0)],
-      [
-        "normals",
-        (): boolean =>
-          (hanging.mesh.normals ?? []).every(
-            (value: number, index: number): boolean =>
-              nclose(value, index % 3 === 2 ? 1 : 0, 0) &&
-              Object.is(value, index % 3 === 2 ? 1 : 0),
-          ),
-      ],
-    ]),
-    { minX: true, maxX: true, minY: true, maxY: true, normals: true },
+  const hanging: IAutoMovieSoftBodySurface =
+    AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(curtain)(
+      restSnapshot(curtain),
+    );
+  TestValidator.predicate(
+    "curtain boundaries and +Z normals",
+    hanging.bounds !== null &&
+      nclose(hanging.bounds.min.x, 0, 1e-12) &&
+      nclose(hanging.bounds.max.x, 0.5, 1e-12) &&
+      nclose(hanging.bounds.min.y, -0.5, 1e-12) &&
+      nclose(hanging.bounds.max.y, 0, 1e-12) &&
+      hanging.mesh.normals?.length === 27 &&
+      hanging.mesh.normals.every((value, index) =>
+        nclose(value, index % 3 === 2 ? 1 : 0, 1e-12),
+      ),
   );
 
-  const cord: IAutoMovieSoftBodyDomain = softPanel({
-    columns: 1,
-    rows: 4,
-    overrides: { id: "cord" },
-  });
-  const thread: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: cord,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(cord, 0),
-  });
-  TestValidator.equals(
-    "a one-particle-wide lattice is a cord, not a surface",
-    namedFacts([
-      ["indices", (): boolean => (thread.mesh.indices ?? []).length === 0],
-      ["bounds", (): boolean => thread.bounds === null],
-      ["vertices", (): boolean => thread.mesh.positions.length === 12],
-      [
-        "normals",
-        (): boolean =>
-          (thread.mesh.normals ?? []).every(
-            (value: number, index: number): boolean =>
-              nclose(value, index % 3 === 1 ? 1 : 0, 0) &&
-              Object.is(value, index % 3 === 1 ? 1 : 0),
+  for (const [columns, rows] of [[1, 4], [4, 1]] as const) {
+    const cord: IAutoMovieSoftBodyDomain = softPanel({ columns, rows });
+    const line: IAutoMovieSoftBodySurface =
+      AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(cord)(
+        restSnapshot(cord),
+      );
+    TestValidator.equals("cord indices", line.mesh.indices, []);
+    TestValidator.equals("cord bounds", line.bounds, null);
+    TestValidator.equals("cord position count", line.mesh.positions.length, 12);
+    TestValidator.predicate(
+      "cord normals fall back to +Y",
+      line.mesh.normals?.length === 12 &&
+        line.mesh.normals.every((value, index) =>
+          nclose(value, index % 3 === 1 ? 1 : 0, 1e-12),
+        ),
+    );
+    TestValidator.predicate(
+      "cord UVs vary only along the surviving axis",
+      line.mesh.uvs?.length === 8 &&
+        line.mesh.uvs.every((value, index) =>
+          nclose(
+            value,
+            index % 2 === (columns === 1 ? 1 : 0) ? Math.floor(index / 2) / 3 : 0,
+            1e-12,
           ),
-      ],
-      ["uvs", (): boolean => nclose((thread.mesh.uvs ?? [])[0] ?? NaN, 0, 0)],
-    ]),
-    { indices: true, bounds: true, vertices: true, normals: true, uvs: true },
-  );
-
-  const batten: IAutoMovieSoftBodyDomain = softPanel({
-    columns: 4,
-    rows: 1,
-    overrides: { id: "batten" },
-  });
-  const rail: IAutoMovieSoftBodySurface = AutoMovieEngineSoftBody.softBodySurfaceGeometry({
-    domain: batten,
-    state: AutoMovieEngineSoftBody.simulateSoftBody(batten, 0),
-  });
-  TestValidator.equals(
-    "a one-particle-deep lattice is the mirror boundary of the cord",
-    namedFacts([
-      ["indices", (): boolean => (rail.mesh.indices ?? []).length === 0],
-      ["bounds", (): boolean => rail.bounds === null],
-      ["u", (): boolean => nclose((rail.mesh.uvs ?? [])[6] ?? NaN, 1, 0)],
-      [
-        "v",
-        (): boolean =>
-          (rail.mesh.uvs ?? []).every(
-            (value: number, index: number): boolean =>
-              index % 2 === 0 || nclose(value, 0, 0),
-          ),
-      ],
-    ]),
-    { indices: true, bounds: true, u: true, v: true },
-  );
+        ),
+    );
+  }
 }

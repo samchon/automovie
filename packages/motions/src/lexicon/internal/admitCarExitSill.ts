@@ -11,7 +11,7 @@ import type { HumanMount } from "./HumanMount";
 
 /*
  * Admit a rear car exit's feet through the doorway: each ankle crosses the sill
- * where its straight course from the seated start to its landing meets the
+ * where its straight trajectory from the seated start to its landing meets the
  * opening's plane, both feet must start inside and land outside, and the
  * crossing ankles must keep the clearance from both jambs.
  * Parameter input: The seated feet, the landing posture, the opening, the clearance
@@ -24,12 +24,17 @@ export function admitCarExitSill(
   input: admitCarExitSill.IInput,
 ): admitCarExitSill.IAnkles {
   const { starts, landing, through, gap, outward, along } = input;
-  const acrossSill = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
+  function acrossSill(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const ankle: IAutoMovieVector3 = starts[side].ankle;
     const inside: number = -outward(ankle);
-    const landed: IAutoMovieVector3 = landing.limbs[`${side}Leg`]!.point;
-    return AutoMovieEngineVector3.lerp(ankle, landed, inside / (inside + outward(landed)));
-  };
+    const landed: IAutoMovieVector3 = (
+      side === "left" ? landing.limbs.leftLeg : landing.limbs.rightLeg
+    )!.point;
+    return AutoMovieEngineVector3.prepareLerp(
+      ankle,
+      landed,
+    )(inside / (inside + outward(landed)));
+  }
   if (outward(starts.left.ankle) >= 0 || outward(starts.right.ankle) >= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

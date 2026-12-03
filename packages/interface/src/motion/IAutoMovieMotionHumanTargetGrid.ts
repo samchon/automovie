@@ -1,4 +1,11 @@
-import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
+import type { AutoMovieMotionHumanTargetGridBase } from "./AutoMovieMotionHumanTargetGridBase";
+import type { IAutoMovieMotionHumanTargetGridBaseSource } from "./IAutoMovieMotionHumanTargetGridBaseSource";
+import type { IAutoMovieMotionHumanTargetGridBetween } from "./IAutoMovieMotionHumanTargetGridBetween";
+import type { IAutoMovieMotionHumanTargetGridExplicit } from "./IAutoMovieMotionHumanTargetGridExplicit";
+import type { IAutoMovieMotionHumanTargetGridNudged } from "./IAutoMovieMotionHumanTargetGridNudged";
+import type { IAutoMovieMotionHumanTargetGridSavedBetween } from "./IAutoMovieMotionHumanTargetGridSavedBetween";
+import type { IAutoMovieMotionHumanTargetGridSavedExplicit } from "./IAutoMovieMotionHumanTargetGridSavedExplicit";
+import type { IAutoMovieMotionHumanTargetGridSavedNudged } from "./IAutoMovieMotionHumanTargetGridSavedNudged";
 
 /**
  * The places of the air around a performer by name: the heights, lateral
@@ -34,87 +41,62 @@ export namespace IAutoMovieMotionHumanTargetGrid {
    * explicit share record with its source.
    */
   export type Place =
-    | IAutoMovieMotionHumanTarget.Name
-    | IAutoMovieMotionHumanTargetGrid.IGrid
-    | IAutoMovieMotionHumanTargetGrid.INudged
-    | IAutoMovieMotionHumanTargetGrid.IBetween
-    | IAutoMovieMotionHumanTargetGrid.IExplicit;
+    | AutoMovieMotionHumanTargetGridBase
+    | IAutoMovieMotionHumanTargetGridNudged
+    | IAutoMovieMotionHumanTargetGridBetween
+    | IAutoMovieMotionHumanTargetGridExplicit
+    | IAutoMovieMotionHumanTargetGridSavedNudged
+    | IAutoMovieMotionHumanTargetGridSavedBetween
+    | IAutoMovieMotionHumanTargetGridSavedExplicit;
 
-  /** A place of the air around the performer, by three names. */
-  export interface IGrid {
-    /** How high. */
-    height: IAutoMovieMotionHumanTargetGrid.Height;
-
-    /** How far to the acting hand's side. */
-    lateral: IAutoMovieMotionHumanTargetGrid.Lateral;
-
-    /** How far ahead. */
-    distance: IAutoMovieMotionHumanTargetGrid.Distance;
-
-    /** Which way the place faces; back at the performer when absent. */
-    facing?: "performer" | "up";
-  }
+  /** A tagged place on any of the three rungs. */
+  export type IPlaceSource =
+    | IAutoMovieMotionHumanTargetGridBaseSource
+    | IAutoMovieMotionHumanTargetGridNudged
+    | IAutoMovieMotionHumanTargetGridBetween
+    | IAutoMovieMotionHumanTargetGridExplicit;
 
   /**
    * A height of the standing body, read from its measure: the floor, six
    * joints, the crown, and `overhead`, where a raised hand stands.
    */
-  export type Height = (readonly [
-    "floor",
-    "knee",
-    "hip",
-    "waist",
-    "chest",
-    "shoulder",
-    "neck",
-    "eye",
-    "crown",
-    "overhead",
-  ])[number];
+  export type Height =
+    | "floor"
+    | "knee"
+    | "hip"
+    | "waist"
+    | "chest"
+    | "shoulder"
+    | "neck"
+    | "eye"
+    | "crown"
+    | "overhead";
 
   /** How far to the acting hand's side of the midline. */
-  export type Lateral = (readonly [
-    "centre",
-    "inside",
-    "shoulder",
-    "outside",
-  ])[number];
+  export type Lateral = "centre" | "inside" | "shoulder" | "outside";
 
   /** How far ahead of the root's vertical axis. */
-  export type Distance = (readonly ["close", "near", "mid", "far"])[number];
+  export type Distance = "close" | "near" | "mid" | "far";
 
-  /** A named place with a nudge. */
-  export interface INudged {
-    /** The place nudged. */
-    at:
-      | IAutoMovieMotionHumanTarget.Name
-      | IAutoMovieMotionHumanTargetGrid.IGrid;
-
-    /** The nudge. */
-    nudge: IAutoMovieMotionHumanTargetGrid.INudge;
+  /** Excludes `height`, `lateral`, `distance` and `facing`. */
+  export interface IWithoutGrid {
+    height?: never;
+    lateral?: never;
+    distance?: never;
+    facing?: never;
   }
 
-  /** A place a share of the way from one named place to another. */
-  export interface IBetween {
-    /** The two places. */
-    between: readonly [
-      IAutoMovieMotionHumanTarget.Name | IAutoMovieMotionHumanTargetGrid.IGrid,
-      IAutoMovieMotionHumanTarget.Name | IAutoMovieMotionHumanTargetGrid.IGrid,
-    ];
-
-    /** How far from the first to the second, in [0, 1]. */
-    share: number;
-
-    /** A nudge of the place between; none when absent. */
-    nudge?: IAutoMovieMotionHumanTargetGrid.INudge;
+  /** Excludes `at`, `between`, `share` and `nudge`. */
+  export interface IWithoutAdjustment {
+    at?: never;
+    between?: never;
+    share?: never;
+    nudge?: never;
   }
 
-  /** A place stated as its share record, with where the shares come from. */
-  export interface IExplicit {
-    /** The share record. */
-    explicit: IAutoMovieMotionHumanTarget.IDefault;
-
-    /** A citation, or `provisional: <capture case name>`. */
-    source: string;
+  /** Excludes `explicit` and `source`. */
+  export interface IWithoutExplicit {
+    explicit?: never;
+    source?: never;
   }
 }

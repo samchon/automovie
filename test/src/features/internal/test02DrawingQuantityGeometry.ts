@@ -13,7 +13,10 @@ import { TestValidator } from "@nestia/e2e";
 import { drawingCell, drawingView } from "./drawingFixtures";
 import { namedFacts, nclose } from "./predicates";
 
-/** Original quantity-report scenarios 6 and 7, preserving authored cell probes and section observations. */
+/**
+ * Original quantity-report scenarios 6 and 7, preserving authored cell probes
+ * and section observations.
+ */
 export function test02DrawingQuantityGeometry(
   environment: IAutoMovieBuiltEnvironment,
   unboundedCell: (
@@ -21,18 +24,16 @@ export function test02DrawingQuantityGeometry(
   ) => IAutoMovieBuiltEnvironment,
 ): void {
   // 6. Cell volume.
-  const box: (
+  function box(
     min: [number, number, number],
     max: [number, number, number],
-  ) => IAutoMovieHalfSpacePlane[] = (
-    min: [number, number, number],
-    max: [number, number, number],
-  ): IAutoMovieHalfSpacePlane[] =>
-    drawingCell(
+  ): IAutoMovieHalfSpacePlane[] {
+    return drawingCell(
       "probe",
       { x: min[0], y: min[1], z: min[2] },
       { x: max[0], y: max[1], z: max[2] },
     ).planes;
+  }
   TestValidator.equals(
     "a convex cell's volume is the volume of the solid it bounds",
     namedFacts([

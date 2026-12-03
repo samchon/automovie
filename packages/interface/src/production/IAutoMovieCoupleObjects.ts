@@ -14,34 +14,34 @@ import type { IAutoMovieStagedSet } from "./IAutoMovieStagedSet";
 export namespace IAutoMovieCoupleObjects {
   /**
    * Bake the object couplings a shot carries, the per-beat `attachTo` handoffs
-   * and the persistent staged `mounts` (#674), into follow clips once the
-   * parents' poses have compiled.
+   * and the persistent staged `mounts`, into follow clips once the parents'
+   * poses have compiled.
    *
    * `attachTo`, already validated by `performShot`'s action scan, rides the
-   * child on the parent's bone in scene space and emits the grab, attach,
-   * detach and release {@link handoffEvents}. Each staged mount descends through
-   * the same baker, {@link compileAttach}, spanning the whole shot, so a rider
-   * rides every beat without re-issuing `attachTo`; an explicit `attachTo` for
-   * the same child this shot replaces its mount, and a mount emits no handoff
-   * events because it is standing scene state. A mount's parent rig and bone
-   * are validated here, since staging placed the parent without skeletons, and
-   * returned as violations.
+   * child on the parent's bone in scene space. It emits the grab, attach,
+   * detach and release {@link handoffEvents}. Each staged mount descends
+   * through the same baker, {@link compileAttach}, spanning the whole shot. A
+   * rider therefore rides every beat without re-issuing `attachTo`. An explicit
+   * `attachTo` for the same child this shot replaces its mount. A mount emits
+   * no handoff events because it is standing scene state. A mount's parent rig
+   * and bone are validated here, since staging placed the parent without
+   * skeletons, and returned as violations.
    *
-   * Couplings chain (#1140): a parent that is itself a coupled child this shot,
-   * such as a rider mounted on an animal and carrying a pole, is baked first,
-   * and its riders compose onto its baked frame per sample through any depth.
-   * That frame is read from all of the parent's baked clips through
-   * {@link bakedTransformFromClipsAt}, the channel authority playback uses, so
-   * before the parent's first coupling starts its riders follow its staged
-   * placement and across a handoff they follow whichever coupling is in effect.
-   * A coupling cycle has no world composition, so its members are reported in
-   * one violation and never baked.
+   * Couplings chain. A parent that is itself a coupled child this shot is baked
+   * first, such as a rider mounted on an animal and carrying a pole. Its riders
+   * compose onto its baked frame per sample through any depth. That frame is
+   * read from all of the parent's baked clips through
+   * {@link prepareBakedTransformFromClipsAt}, the channel authority playback uses.
+   * Before the parent's first coupling starts, its riders follow its staged
+   * placement. Across a handoff, they follow whichever coupling is in effect. A
+   * coupling cycle has no world composition, so its members are reported in one
+   * violation and never baked.
    *
-   * Returns the baked clips in bake order, parents before riders, with a
-   * child's attach clips in start order and repeats suffixed
-   * `attach:<child>:2`, ...; the handoff events; and the violations.
+   * Returns the baked clips, the handoff events and the violations. Clips come
+   * in bake order, parents before riders. A child's attach clips come in start
+   * order, with repeats suffixed `attach:<child>:2`, and so on.
    */
-  export type IProps = {
+  export interface IProps {
     /** Validated `attachTo` jobs of this shot. */
     attachments: readonly IAutoMovieAttachJob[];
 
@@ -66,8 +66,8 @@ export namespace IAutoMovieCoupleObjects {
 
     /**
      * Synchronous per-parent clinical axis lookup. Missing callback or
-     * undefined answer uses AutoMovieEngineHumanoidJointAxes; returned records are borrowed
-     * and exceptions propagate.
+     * undefined answer uses AutoMovieEngineHumanoidJointAxes; returned records
+     * are borrowed and exceptions propagate.
      */
     jointAxes?: (
       node: string,
@@ -87,12 +87,11 @@ export namespace IAutoMovieCoupleObjects {
       | undefined;
 
     /**
-     * Finite positive shot duration in seconds, admitted by performShot. Mounts
-     * span [0, duration]; explicit attachment ends are clipped to this
-     * boundary.
+     * Positive shot duration in seconds, admitted by performShot. Mounts span
+     * [0, duration]; explicit attachment ends are clipped to this boundary.
      */
     duration: number;
-  };
+  }
 
   /**
    * Caller-owned coupling artifacts and diagnostics. Parent clips precede their
@@ -100,7 +99,7 @@ export namespace IAutoMovieCoupleObjects {
    * input order breaking ties. Failed mounts and cycle members are omitted
    * while their violations remain.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New mutable follow-clip array in parent-before-child bake order, with
      * shot-local keys and scene-world child transforms. Repeated attachment ids
@@ -119,5 +118,5 @@ export namespace IAutoMovieCoupleObjects {
      * still be present.
      */
     violations: IAutoMovieConstraintViolation[];
-  };
+  }
 }

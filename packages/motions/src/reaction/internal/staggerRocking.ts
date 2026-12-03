@@ -1,6 +1,9 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -9,89 +12,107 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { walkReach } from "../../actions/internal/walkReach";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import type { StaggerFeet } from "./StaggerFeet";
 import { staggerKnots } from "./staggerKnots";
-import type { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "./staggerRecover";
+import { walkReachWeight } from "../../compose/locomotion/walkReach";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
+import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
- * Write the recovery's feet, knee poles and trunk on the pose that follows the
- * pendulum. During the reaction the feet turn off the exact entry rocker
- * without lifting its bearing point. An incoming ankle uses the same contact
- * offset at the end of swing as at the first stance instant, and the
+ * Prepare to write the recovery's feet, knee poles and trunk on the pose that
+ * follows the pendulum. During the reaction the feet turn off the exact entry
+ * rocker without lifting its bearing point. An incoming ankle uses the same
+ * contact offset at the end of swing as at the first stance instant, and the
  * touchdown's knee solution guides both sides of that join.
  * Parameter body: The body whose knee and rocker geometry the recovery reads.
  * Parameter entered: The displayed entry and its actual feet.
  * Parameter recovery: The admitted landing events and feet.
- * Parameter landing: One scoped reference per actual touchdown, after plan
- * construction.
+ * Parameter landing: One scoped reference per actual touchdown, by the step's
+ * place among the recovery's steps, none while they are not yet read.
  * Returns: The current posture writer.
  */
-export function staggerRocking(
+export function prepareStaggerRocking(
   body: IAutoMovieMotionHumanActionContext["body"],
   entered: IAutoMovieMotionHumanActionContext["entry"],
   recovery: staggerRecover.IRecovery,
-  landing: ReadonlyMap<staggerRecover.IStep, IAutoMovieHumanLimbReference>,
-): (frame: IFrame) => IAutoMovieMotionHumanPosture {
+): (
+  landing: readonly (IAutoMovieHumanLimbReference | undefined)[],
+) => (frame: IFrame) => IAutoMovieMotionHumanPosture {
   const entry: IAutoMovieMotionHumanPosture = entered.posture;
-  const entryLegs: IAutoMovieMotionHumanPosture["limbs"] = entry.limbs;
-  const latest: staggerRecover.IStep[] = recovery.steps.slice().reverse();
+  const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
+    prepareHumanTrunkPosePivot(body);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const entryFeet: ReturnType<typeof StrikingTarget.feet> =
     StrikingTarget.feet(entered);
-  return ({
+  const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
+    left: staggerRecover.prepareFoot(recovery.steps, "left"),
+    right: staggerRecover.prepareFoot(recovery.steps, "right"),
+  };
+  const poles: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof staggerKnots.prepareKneePole>
+  > = {
+    left: staggerKnots.prepareKneePole(body, "left"),
+    right: staggerKnots.prepareKneePole(body, "right"),
+  };
+  const toes: Record<AutoMovieHumanSide, number> = {
+    left: entry.joints.leftToes?.[0] ?? 0,
+    right: entry.joints.rightToes?.[0] ?? 0,
+  };
+  const entryLegs: Record<
+    AutoMovieHumanSide,
+    IAutoMovieMotionHumanPosture["limbs"]["leftLeg"]
+  > = { left: entry.limbs.leftLeg, right: entry.limbs.rightLeg };
+  return (landing: readonly (IAutoMovieHumanLimbReference | undefined)[]) => ({
     posture,
     solved,
     root,
-    seconds,
+    t,
     reacting,
   }: IFrame): IAutoMovieMotionHumanPosture => {
     const {
       feet: scheduled,
       settled,
+      stances,
       reached,
       trunk,
       ease,
     }: ReturnType<StaggerFeet["solve"]> = solved;
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    const toe: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number => {
-      const angle: number = entry.joints[`${side}Toes`]?.[0] ?? 0;
-      return angle + (reached[side].toes - angle) * reacting;
-    };
-    for (const side of ["left", "right"] as const) {
-      const key: AutoMovieHumanLimb = `${side}Leg`;
-
+    function toe(side: AutoMovieHumanSide): number {
+      return toes[side] + (reached[side].toes - toes[side]) * reacting;
+    }
+    function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
       // The knee points over the foot's own heading.
-      const knee: IAutoMovieVector3 = staggerKnots.kneePole(
-        body,
+      const knee: IAutoMovieVector3 = poles[side](
         root,
         settled.yaw,
-        side,
-        HumanFoot.heading(reached[side].rotation),
+        humanFootHeading(reached[side].rotation),
       );
 
       // Keep the exact foot rocker and its matching toe articulation.
       // Only the knee pole can blend from the entry without moving the
       // lowest socket. The fitting branch then follows each landing key.
-      const entered: IAutoMovieMotionHumanPosture["limbs"][typeof key] =
-        entryLegs[key];
-      const step: staggerRecover.IStep | undefined = latest.find(
-        (candidate: staggerRecover.IStep): boolean =>
-          candidate.side === side && candidate.start < seconds,
-      );
+      const place: number | undefined = schedule[side].started(t);
+      const step: staggerRecover.IStep | undefined =
+        place === undefined ? undefined : recovery.steps[place];
       const bearing: boolean = scheduled[side].swing === undefined;
-      const socket: IAutoMovieVector3 = settled.contacts[side];
-      const proximity: number = walkReach.weight(scheduled[side]);
+      const socket: IAutoMovieVector3 = stances[side].contact;
+      const proximity: number = walkReachWeight(scheduled[side]);
+      const enteredBend: IAutoMovieVector3 | undefined = entryLegs[side]?.bend;
       const goal: IAutoMovieHumanLimbGoal = {
         point: reached[side].ankle,
         bend:
-          step === undefined && ease < 1 && entered?.bend !== undefined
-            ? AutoMovieEngineVector3.lerp(entered.bend, knee, ease)
+          step === undefined && ease < 1 && enteredBend !== undefined
+            ? AutoMovieEngineVector3.add(
+                enteredBend,
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.subtract(knee, enteredBend),
+                  ease,
+                ),
+              )
             : knee,
         rotation: reached[side].rotation,
         ...(bearing ? { planted: true } : {}),
@@ -104,42 +125,49 @@ export function staggerRocking(
       };
       if (reacting < 1 && bearing) {
         const foot: IAutoMovieMotionHumanFoot.IPlacement = entryFeet[side];
-        const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          AutoMovieEngineVector3.add(
-            foot.ankle,
-            AutoMovieEngineQuaternion.rotateVector(foot.rotation, socket),
-          ),
-          AutoMovieEngineVector3.add(
-            goal.point,
-            AutoMovieEngineQuaternion.rotateVector(reached[side].rotation, socket),
-          ),
-          reacting,
+        const start: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          foot.ankle,
+          AutoMovieEngineQuaternion.rotateVector(foot.rotation, socket),
         );
-        goal.rotation = AutoMovieEngineQuaternion.slerp(
+        const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          goal.point,
+          AutoMovieEngineQuaternion.rotateVector(reached[side].rotation, socket),
+        );
+        const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          start,
+          AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.subtract(end, start),
+            reacting,
+          ),
+        );
+        goal.rotation = AutoMovieEngineQuaternion.prepareSlerp(
           foot.rotation,
           reached[side].rotation,
-          reacting,
-        );
+        )(reacting);
         goal.point = AutoMovieEngineVector3.subtract(
           at,
           AutoMovieEngineQuaternion.rotateVector(goal.rotation, socket),
         );
       }
       const reference: IAutoMovieHumanLimbReference | undefined =
-        step === undefined ? undefined : landing.get(step);
+        place === undefined ? undefined : landing[place];
       if (reference !== undefined && step !== undefined)
         goal.reference = {
           ...reference,
-          weight: AutoMovieEngineMotionSampling.minimumJerkShare(
-            (seconds - step.start) / (step.land - step.start),
+          weight: share(
+            (t - step.start) / (step.land - step.start),
           ),
         };
-      limbs[key] = goal;
+      return goal;
     }
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+      ...posture.limbs,
+      leftLeg: leg("left"),
+      rightLeg: leg("right"),
+    };
     // The trunk tilts about the hips against the fall (`staggerLean`),
     // so the legs stay on their feet.
-    return AutoMovieMotionHumanLean.pivot(
-      body,
+    return pivot(
       {
         ...posture,
         root,
@@ -164,6 +192,6 @@ interface IFrame {
   posture: IAutoMovieMotionHumanPosture;
   solved: ReturnType<StaggerFeet["solve"]>;
   root: IAutoMovieVector3;
-  seconds: number;
+  t: number;
   reacting: number;
 }

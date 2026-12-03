@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstructionProfilePhase } from "./AutoMovieEngineConstructionProfilePhase";
-import { constructionProfileSurface } from "./construction/internal/constructionProfileSurface";
 import { AutoMovieEngineConstructionProfileTopology } from "./AutoMovieEngineConstructionProfileTopology";
 import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * Evaluate original piecewise sections through the existing surface/atlas
@@ -31,8 +31,15 @@ import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissio
  */
 export namespace AutoMovieEngineConstructionProfile {
   /**
-   * Prepare immutable original owners; malformed domains/references throw
-   * before publication.
+   * Prepare the original curves and regions on their retained station and clock
+   * intervals. The result copies the declaration and borrows the live source
+   * functions. The physical millimetre span and original clock intervals must
+   * be finite and increasing. Guide clocks must lie on their named pieces.
+   *
+   * @param source Pure profile declaration and the original function owners.
+   * @returns Prepared atlas, charts and profile readers.
+   * @throws AutoMovieEngineLoftAdmissionError for malformed domains, guide
+   *   clocks or unavailable source references.
    */
   export function create(
     source: IAutoMovieConstructionProfileSource,
@@ -42,14 +49,14 @@ export namespace AutoMovieEngineConstructionProfile {
     );
     if (
       !definition.name ||
-      !interval(definition.domain) ||
+      !interval([1000 * definition.domain[0], 1000 * definition.domain[1]]) ||
       definition.plane !== source.plane.id ||
       !definition.revisions.source ||
       !definition.revisions.constraints ||
       !definition.revisions.topology
     )
-      fail(
-        "The original profile has no finite retained domain or matching plane owner.",
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "The original profile has no retained domain or matching plane owner.",
       );
     AutoMovieEngineConstructionProfileTopology.admit(definition, source);
     const records: Piece[] = [];
@@ -70,7 +77,9 @@ export namespace AutoMovieEngineConstructionProfile {
           loop.surfaceOrientation !== -1) ||
         (loop.kind !== "outer" && loop.kind !== "hole")
       )
-        fail("The original profile has a malformed, duplicate or empty loop.");
+        AutoMovieEngineLoftAdmissionError.refuse(
+          "The original profile has a malformed, duplicate or empty loop.",
+        );
       const offset: number = records.length;
       const loopRecords: Piece[] = [];
       byLoop.set(loop.id, loopRecords);
@@ -92,7 +101,7 @@ export namespace AutoMovieEngineConstructionProfile {
           ) ||
           !inside(piece.clock, curve.clock)
         )
-          fail(
+          AutoMovieEngineLoftAdmissionError.refuse(
             `Original profile piece ${piece.id} has an unavailable owner or invalid interval.`,
           );
         const index: number = records.length;
@@ -105,7 +114,7 @@ export namespace AutoMovieEngineConstructionProfile {
           piece,
           loop,
           curve: curve!,
-          surface: constructionProfileSurface(
+          surface: AutoMovieEngineConstruction.constructionProfileSurface(
             source,
             definition.name,
             loop,
@@ -119,7 +128,9 @@ export namespace AutoMovieEngineConstructionProfile {
       }
     }
     if (records.length === 0)
-      fail("An original profile needs at least one actual loop.");
+      AutoMovieEngineLoftAdmissionError.refuse(
+        "An original profile needs at least one actual loop.",
+      );
     const guideIds: Set<string> = new Set();
     for (const guide of definition.guides) {
       const record: Piece | undefined = byPiece.get(guide.piece);
@@ -130,7 +141,9 @@ export namespace AutoMovieEngineConstructionProfile {
         guide.clock < record.piece.clock[0] ||
         guide.clock > record.piece.clock[1]
       )
-        fail(`Original guide ${guide.id} has no valid piece/clock address.`);
+        AutoMovieEngineLoftAdmissionError.refuse(
+          `Original guide ${guide.id} has no valid piece/clock address.`,
+        );
       guideIds.add(guide.id);
     }
     const regionPieces: Map<string, Set<string>> = new Map();
@@ -143,7 +156,7 @@ export namespace AutoMovieEngineConstructionProfile {
         region.pieces.length === 0 ||
         region.pieces.some((id: string): boolean => !byPiece.has(id))
       )
-        fail(
+        AutoMovieEngineLoftAdmissionError.refuse(
           `Original region ${region.id} has no valid piece/material/binding address.`,
         );
       const domain: readonly [number, number] =
@@ -160,7 +173,7 @@ export namespace AutoMovieEngineConstructionProfile {
             !interval(trim.domain) ||
             !inside([1000 * domain[0], 1000 * domain[1]], trim.domain)))
       )
-        fail(
+        AutoMovieEngineLoftAdmissionError.refuse(
           `Original region ${region.id} has an unavailable active domain or trim owner.`,
         );
       regionPieces.set(region.id, new Set(region.pieces));
@@ -175,7 +188,7 @@ export namespace AutoMovieEngineConstructionProfile {
     const originals: Map<string, IAutoMovieSolidSurface> = new Map(
       records.map((record: Piece): [string, IAutoMovieSolidSurface] => [
         record.piece.id,
-        constructionProfileSurface(
+        AutoMovieEngineConstruction.constructionProfileSurface(
           source,
           definition.name,
           record.loop,
@@ -203,7 +216,7 @@ export namespace AutoMovieEngineConstructionProfile {
         face: number,
         u: number,
         v: number,
-      ): { face: number; u: number; v: number } | null => {
+      ): ICreateAcrossResult | null => {
         const current: Piece | undefined = records[face];
         if (
           current === undefined ||
@@ -234,7 +247,9 @@ export namespace AutoMovieEngineConstructionProfile {
           station < 1000 * definition.domain[0] ||
           station > 1000 * definition.domain[1]
         )
-          fail("Original section query is outside its retained domain.");
+          AutoMovieEngineLoftAdmissionError.refuse(
+            "Original section query is outside its retained domain.",
+          );
         const active: string[] = [];
         for (const loop of definition.loops) {
           if (
@@ -256,7 +271,9 @@ export namespace AutoMovieEngineConstructionProfile {
           active.push(loop.id);
         }
         if (active.length === 0)
-          fail("No original loop owns this profile station.");
+          AutoMovieEngineLoftAdmissionError.refuse(
+            "No original loop owns this profile station.",
+          );
         return active;
       },
       contains: (
@@ -269,7 +286,9 @@ export namespace AutoMovieEngineConstructionProfile {
           byRegion.get(regionId);
         const record: Piece | undefined = byPiece.get(pieceId);
         if (region === undefined || record === undefined)
-          fail("Original region query has an unknown region or piece address.");
+          AutoMovieEngineLoftAdmissionError.refuse(
+            "Original region query has an unknown region or piece address.",
+          );
         const domain: readonly [number, number] =
           region!.domain ?? definition.domain;
         if (
@@ -291,6 +310,12 @@ export namespace AutoMovieEngineConstructionProfile {
           : source.regions!.get(region!.trim)!.contains(station, original);
       },
     };
+  }
+
+  interface ICreateAcrossResult {
+    face: number;
+    u: number;
+    v: number;
   }
 }
 
@@ -329,11 +354,13 @@ interface Piece {
 }
 
 /*
- * Finite increasing owned intervals reject overflow as well as collapsed
+ * Increasing owned intervals reject overflow as well as collapsed
  * clocks.
  */
 function interval(value: readonly [number, number]): boolean {
-  return value[1] > value[0];
+  const width: number = value[1] - value[0];
+  // Detects overflow of this code's own subtraction, not an invalid input.
+  return width > 0 && width !== Infinity;
 }
 
 /*
@@ -351,7 +378,9 @@ function joined(
         32 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(start[k]!)),
     )
   )
-    fail(`Original loop ${loop} has a mismatched actual boundary query.`);
+    AutoMovieEngineLoftAdmissionError.refuse(
+      `Original loop ${loop} has a mismatched actual boundary query.`,
+    );
 }
 
 /*
@@ -363,12 +392,4 @@ function inside(
   owner: readonly [number, number],
 ): boolean {
   return value[0] >= owner[0] && value[1] <= owner[1];
-}
-
-/*
- * Named numerical/source admission failures remain distinct from foreign
- * exceptions.
- */
-function fail(message: string): never {
-  throw new AutoMovieEngineLoftAdmissionError(message);
 }

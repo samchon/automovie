@@ -18,16 +18,16 @@ import { AutoMovieRenderMp4UnityMatrix } from "../AutoMovieRenderMp4UnityMatrix"
  * edits it cannot change the shared constant; the color record is the shared
  * constant itself, whose literal-typed fields admit no other value.
  */
-export const resolveProductionVideoProfile: (
+export function resolveProductionVideoProfile(
   props: IAutoMovieResolveProductionVideoProfileProps,
-) => IAutoMovieProductionVideoProfile = (
-  props: IAutoMovieResolveProductionVideoProfileProps,
-): IAutoMovieProductionVideoProfile => ({
-  width: props.width,
-  height: props.height,
-  frameRate: props.frameRate,
-  brands: { major: "isom", requiredCompatible: ["isom"] },
-  trackMatrix: [...AutoMovieRenderMp4UnityMatrix],
-  pixelAspect: "square",
-  color: AutoMovieRenderMp4SrgbColour,
-});
+): IAutoMovieProductionVideoProfile {
+  return {
+    width: props.width,
+    height: props.height,
+    frameRate: props.frameRate,
+    brands: { major: "isom", requiredCompatible: ["isom"] },
+    trackMatrix: [...AutoMovieRenderMp4UnityMatrix],
+    pixelAspect: "square",
+    color: AutoMovieRenderMp4SrgbColour,
+  };
+}

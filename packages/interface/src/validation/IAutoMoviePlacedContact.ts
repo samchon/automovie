@@ -1,6 +1,11 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
+import type { IAutoMoviePlacedContactCheckedGripResult } from "./IAutoMoviePlacedContactCheckedGripResult";
+import type { IAutoMoviePlacedContactCheckedSupportResult } from "./IAutoMoviePlacedContactCheckedSupportResult";
+import type { IAutoMoviePlacedContactGripProps } from "./IAutoMoviePlacedContactGripProps";
+import type { IAutoMoviePlacedContactInvalidResult } from "./IAutoMoviePlacedContactInvalidResult";
+import type { IAutoMoviePlacedContactSupportProps } from "./IAutoMoviePlacedContactSupportProps";
+import type { IAutoMoviePlacedContactUnsupportedResult } from "./IAutoMoviePlacedContactUnsupportedResult";
 
 /**
  * Measurements of an evaluated contact against its declared owner at one film
@@ -47,83 +52,20 @@ export namespace IAutoMoviePlacedContact {
    * One active check and its declared limits, with absent observations left
    * uncovered.
    */
-  export type IProps = { readonly path: string } & (
-    | {
-        /** The support sample and two distances are measured in metres. */
-        readonly kind: "support";
+  export type IProps =
+    | IAutoMoviePlacedContactSupportProps
+    | IAutoMoviePlacedContactGripProps;
 
-        /**
-         * Omitted when the declared active contact cannot be observed in the
-         * placed scene.
-         */
-        readonly sample?: ISupportSample;
-
-        /** Maximum absolute gap along the support normal, metres. */
-        readonly maxGap: number;
-
-        /**
-         * Maximum distance from the expected point along the support plane,
-         * metres.
-         */
-        readonly maxSlip: number;
-      }
-    | {
-        /**
-         * The grip sample uses a distance limit and a shortest rotation angle
-         * limit.
-         */
-        readonly kind: "grip";
-
-        /**
-         * Omitted when the declared active grip cannot be observed in the
-         * placed scene.
-         */
-        readonly sample?: IGripSample;
-
-        /** Maximum position separation in the hand's frame, metres. */
-        readonly maxDistance: number;
-
-        /** Maximum orientation separation, radians in [0, π]. */
-        readonly maxAngle: number;
-      }
-  );
+  /** The checked contact's path, shared by both check kinds. */
+  export interface IPropsBase {
+    /** Path of the checked contact. */
+    readonly path: string;
+  }
 
   /** Measured contact values and findings or coverage for unavailable evidence. */
   export type IResult =
-    | {
-        readonly status: "checked";
-        readonly kind: "support";
-
-        /**
-         * Signed normal gap in metres. Positive values put the point above its
-         * support target.
-         */
-        readonly gap: number;
-
-        /** Tangential distance from the expected anchor, metres. */
-        readonly slip: number;
-
-        /** Findings for exceeded limits. Empty when both limits pass. */
-        readonly violations: readonly IAutoMovieConstraintViolation[];
-      }
-    | {
-        readonly status: "checked";
-        readonly kind: "grip";
-
-        /** Position separation from the expected offset, metres. */
-        readonly distance: number;
-
-        /** Shortest orientation separation in radians. */
-        readonly angle: number;
-
-        /** Findings for exceeded limits. Empty when both limits pass. */
-        readonly violations: readonly IAutoMovieConstraintViolation[];
-      }
-    | {
-        readonly status: "invalid";
-
-        /** Findings for malformed inputs or unrepresentable measured quantities. */
-        readonly violations: readonly IAutoMovieConstraintViolation[];
-      }
-    | { readonly status: "unsupported" };
+    | IAutoMoviePlacedContactCheckedSupportResult
+    | IAutoMoviePlacedContactCheckedGripResult
+    | IAutoMoviePlacedContactInvalidResult
+    | IAutoMoviePlacedContactUnsupportedResult;
 }

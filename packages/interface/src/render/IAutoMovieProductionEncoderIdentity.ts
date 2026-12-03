@@ -3,8 +3,8 @@
  * output bytes.
  *
  * It sits inside `IAutoMovieProductionRenderRuntimeIdentity`, which every chunk
- * id digests, so a different encoder version, closure or setting gives every
- * chunk a new id and an old encode reads as stale. Publication checks that the
+ * id digests. A different encoder version, closure or setting gives every chunk
+ * a new id, so an old encode reads as stale. Publication checks that the
  * package and version are non-blank and the closure digest is a SHA-256 content
  * digest. No code in the repository builds this record yet; it is supplied with
  * the runtime identity by the caller of `planProductionRenderJob`.
@@ -23,14 +23,18 @@ export interface IAutoMovieProductionEncoderIdentity {
   codec: "h264";
 
   /** Every encoder setting that can change the output bytes. */
-  arguments: {
+  arguments: IAutoMovieProductionEncoderIdentity.IEncoderArguments;
+}
+
+/** Encoder arguments that change the output bytes. */
+export namespace IAutoMovieProductionEncoderIdentity {
+  /** The encoder settings that can change the output bytes. */
+  export interface IEncoderArguments {
     /** The encoder's quantization parameter; lower values keep more detail. */
     quantizationParameter: number;
-
     /** The encoder's speed preset, which trades compression for time. */
     speed: number;
-
     /** Key-frame interval, in frames. */
     groupOfPictures: number;
-  };
+  }
 }

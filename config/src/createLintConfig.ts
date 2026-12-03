@@ -12,7 +12,8 @@ interface ICreateLintConfigOptions {
  * Documentation mode checks only the source tree next to the calling project's
  * lint config. Each imported workspace package checks its own source tree.
  *
- * Prettier owns formatting; its settings here do not emit diagnostics.
+ * `pnpm format` applies the format block through `ttsc format`; checks report
+ * no format diagnostics.
  */
 export function createLintConfig(
   options?: ICreateLintConfigOptions,
@@ -35,7 +36,7 @@ export function createLintConfig(
       : {}),
     plugins: { evidence },
     format: {
-      // Formatting is prettier's job; keep this aligned but non-blocking.
+      // `ttsc format` rewrites by this block; checks stay non-blocking.
       severity: "off",
       semi: true,
       singleQuote: false,
@@ -47,8 +48,19 @@ export function createLintConfig(
       tabWidth: 2,
       useTabs: false,
       endOfLine: "lf",
+      // Keep the import order the sources already follow: case-sensitive
+      // groups separated by a blank line, runtime imports included.
       sortImports: {
-        order: ["<THIRD_PARTY_MODULES>", "^[./]"],
+        order: ["<THIRD_PARTY_MODULES>", "", "^[./]"],
+        caseSensitive: true,
+        unsafeSortRuntimeImports: true,
+      },
+      // Sort export lists and re-exports, and put exports above private
+      // declarations where they can move without changing evaluation.
+      sortExports: {
+        order: ["<THIRD_PARTY_MODULES>", "", "^[./]"],
+        caseSensitive: true,
+        exportedFirst: true,
       },
       jsDoc: true,
     },

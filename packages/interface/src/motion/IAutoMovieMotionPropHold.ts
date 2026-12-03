@@ -17,7 +17,7 @@ export interface IAutoMovieMotionPropHold {
   prop: string;
 
   /** Share of this action from which the prop is held. */
-  from: number;
+  start: number;
 
   /** The staged interception this grip requires. Absent for ordinary holds. */
   capture?: IAutoMovieMotionPropHold.ICapture;
@@ -36,6 +36,9 @@ export interface IAutoMovieMotionPropHold {
 
 /** Records consumed by placed holds and launched prop playback. */
 export namespace IAutoMovieMotionPropHold {
+  /** How a staged bare hand receives a sphere. */
+  export type Reception = "palms";
+
   /** The planned interception whose launch becomes this grip. */
   export interface ICapture {
     /** Launch identity in its placed action's publish list. */
@@ -46,7 +49,14 @@ export namespace IAutoMovieMotionPropHold {
      * receiving hand and fingers belong to that grip through closure and must
      * physically meet the sphere at closure.
      */
-    handContactFrom?: number;
+    handContactStart?: number;
+
+    /**
+     * How the hand must meet the sphere at `handContactFrom`. `palms` fits the
+     * palm material tangent to the sphere, facing its centre, with no hand part
+     * inside it. Absent, the hand only has to reach the sphere's surface.
+     */
+    reception?: IAutoMovieMotionPropHold.Reception;
 
     /**
      * Check the displayed world frame at grip closure against the planned

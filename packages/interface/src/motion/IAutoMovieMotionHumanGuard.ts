@@ -1,3 +1,10 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -24,6 +31,145 @@ export namespace IAutoMovieMotionHumanGuard {
    * Kickboxing uses the original open glove carriage.
    */
   export type Style = "boxing" | "kickboxing";
+
+  /**
+   * Both gloves held at the fighting guard over a window
+   * (`AutoMovieMotionHumanGuard.hold`), riding the trunk and head as they
+   * move.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IHold<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the gloves take the guard. */
+    start: Instant;
+
+    /** The instant they leave it. */
+    end: Instant;
+
+    /**
+     * Which hand leads; the hand on the side of the foot that stands farther
+     * along the entry's heading when absent.
+     */
+    lead?: "left" | "right";
+
+    /** The glove carriage; the open guard (`kickboxing`) when absent. */
+    style?: Style;
+
+    /**
+     * Only these arms hold the guard (the other striking or holding); both
+     * when absent.
+     */
+    sides?: readonly ("left" | "right")[];
+  }
+
+  /**
+   * The fighting stance taken and held (`AutoMovieMotionHumanGuard.take`):
+   * the feet stepped to the stance's places, the root sunk and turned, the
+   * chin tucked, then a light bounce.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITake<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the stance starts to form. */
+    start: Instant;
+
+    /** The instant the stance is set. */
+    end: Instant;
+
+    /**
+     * The instant the stance is held until, bouncing from `to`; the act's
+     * end when absent.
+     */
+    holdEnd?: Instant;
+
+    /** Which side leads; the entry's lead when absent. */
+    lead?: "left" | "right";
+
+    /**
+     * What the stance's line faces, read at `from`; the entry's own line when
+     * absent (a staggered entry's line from the rear foot to the lead, a
+     * square one's heading).
+     */
+    facing?: IAutoMovieMotionFrameTarget;
+
+    /** Whether the held stance bounces through the knees; `true` when absent. */
+    bounce?: boolean;
+  }
+
+  /**
+   * The fighting stance a performer stands in at the entry
+   * (`AutoMovieMotionHumanGuard.stance`), read from where its feet stand.
+   */
+  export interface IStance {
+    /** The leading side: the foot that stands farther along the heading. */
+    lead: "left" | "right";
+
+    /** The other side. */
+    rear: "left" | "right";
+
+    /**
+     * The stance's line, the horizontal unit vector from the rear ankle to
+     * the lead's, world; the heading's forward when the feet stand level.
+     */
+    line: IAutoMovieVector3;
+
+    /** The stance's length, metres: the ankles' horizontal distance. */
+    length: number;
+  }
+
+  /** A hand strike's timing (`AutoMovieMotionHumanGuard.delivery`). */
+  export interface IDelivery {
+    /** The family whose strike before this one sets the interval. */
+    family: AutoMovieMotionHumanActionKey;
+
+    /** The event of that strike's contact. */
+    contact: string;
+
+    /** The striking hand. */
+    side: AutoMovieHumanSide;
+
+    /** The point struck. */
+    target: IAutoMovieMotionFrameTarget;
+
+    /** Whether the strike before this one used the same hand. */
+    same: boolean;
+
+    /** A lone rear hand's delivery, seconds. */
+    lone: IAutoMovieMotionHumanVariation.IRange;
+
+    /** The seconds between two strikes' contacts. */
+    intervals: IIntervals;
+
+    /** The shortest delivery a combination leaves, seconds. */
+    least: number;
+  }
+
+  /** The seconds between two strikes' contacts, by the hands that throw them. */
+  export interface IIntervals {
+    /** The same hand twice. */
+    same: IAutoMovieMotionHumanVariation.IRange;
+
+    /** The two hands in turn. */
+    alternating: IAutoMovieMotionHumanVariation.IRange;
+  }
+
+  /** A step into reach (`AutoMovieMotionHumanGuard.advance`). */
+  export interface IAdvance {
+    /** The striking hand. */
+    side: AutoMovieHumanSide;
+
+    /** Its surface that must reach. */
+    effector: IAutoMovieMotionHumanEffector;
+
+    /** The point struck. */
+    target: IAutoMovieMotionFrameTarget;
+  }
 
   /** Parameters. */
   export interface IParams {

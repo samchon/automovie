@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieHumanFootArc } from "./AutoMovieHumanFootArc";
 import { AutoMovieHumanFootFan } from "./AutoMovieHumanFootFan";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 import { AutoMovieHumanFootGuide } from "./AutoMovieHumanFootGuide";
 import { AutoMovieHumanFootHeelCorner } from "./AutoMovieHumanFootHeelCorner";
 import { AutoMovieHumanFootSectionJets } from "./AutoMovieHumanFootSectionJets";
@@ -42,6 +42,7 @@ export namespace AutoMovieHumanFootBody {
     const line: IAutoMovieHumanFootWebLine.IWebLine = input.line;
     const guides: IAutoMovieHumanFootBody.IGuides = input.guides;
     const corner: number = AutoMovieHumanFootHeelCorner.height(input.frame);
+    const sectionJets = AutoMovieHumanFootSectionJets.prepareJets(corner);
 
     // A broken contract degrades and is recorded once per kind and place.
     const sink: IAutoMovieLoftContract.IDiagnostic[] = input.diagnostics ?? [];
@@ -67,14 +68,14 @@ export namespace AutoMovieHumanFootBody {
         station,
       );
       function local(p: AutoMovieVector3Tuple): Vec2 {
-        const r: AutoMovieVector3Tuple = G.sub(p, line.origin);
+        const r: AutoMovieVector3Tuple = AutoMovieHumanFootGeometry.sub(p, line.origin);
 
-        return [G.dot(r, frame.v), G.dot(r, frame.u)];
+        return [AutoMovieHumanFootGeometry.dot(r, frame.v), AutoMovieHumanFootGeometry.dot(r, frame.u)];
       }
       function world(q: Vec2): AutoMovieVector3Tuple {
-        return G.plus(
+        return AutoMovieHumanFootGeometry.plus(
           line.origin,
-          G.plus(G.scale(frame.v, q[0]), G.scale(frame.u, q[1])),
+          AutoMovieHumanFootGeometry.plus(AutoMovieHumanFootGeometry.scale(frame.v, q[0]), AutoMovieHumanFootGeometry.scale(frame.u, q[1])),
         );
       }
       const C: Vec2 = local(
@@ -119,7 +120,7 @@ export namespace AutoMovieHumanFootBody {
 
       // The guides' jets: what both arcs meeting at each point copy.
       const jets: IAutoMovieHumanFootSectionJets.IJets =
-        AutoMovieHumanFootSectionJets.of({
+        sectionJets({
           points: {
             crest: C,
             lateral: X,
@@ -128,7 +129,6 @@ export namespace AutoMovieHumanFootBody {
             medial: M,
           },
           heights: { lateral: world(El)[1], medial: world(Em)[1] },
-          corner,
         });
       const sectors: IAutoMovieHumanFootSectors.ISectors =
         AutoMovieHumanFootSectors.join(
@@ -149,7 +149,7 @@ export namespace AutoMovieHumanFootBody {
         ring: Array.from(
           { length: ORDER },
           (_: unknown, m: number): AutoMovieVector3Tuple =>
-            world(sectors.at((G.TWO_PI * m) / ORDER)),
+            world(sectors.at((AutoMovieHumanFootGeometry.TWO_PI * m) / ORDER)),
         ),
         frame,
         at: (t: number): AutoMovieVector3Tuple => world(sectors.at(t)),

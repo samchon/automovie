@@ -1,7 +1,7 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { type AutoMovieArchetype } from "../../core";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { QuadrupedBarrel } from "../quadruped/QuadrupedBarrel";
 import { EquineFordConstants } from "./EquineFordConstants";
 
 /*
@@ -24,19 +24,20 @@ export namespace EquineFordBarReads {
   }
 
   /*
-   * The highest surface of a bar, metres in its model.
+   * The highest surface of the trunk's barrel, metres in its model.
    */
-  export function top(bar: IAutoMovieModelPart): number {
-    const solid: EquineFordConstants.IBar = shape(bar);
-    const up: number = AutoMovieEngineQuaternion.rotateVectorY(
-      bar.transform!.rotation,
-      EquineFordConstants.UP,
-    );
-    const radial: number = solid.capsule
-      ? solid.radius
-      : solid.radius * Math.sqrt(Math.max(0, 1 - up * up));
+  export function top(
+    model: Pick<AutoMovieArchetype, "archetype" | "record" | "parts">,
+  ): number {
+    const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(model, "trunk");
+    // The oval capsule's support upward: the axis's rise and its half-ellipsoid's upward reach.
+    const lateral: number = QuadrupedBarrel.lateral(barrel).y;
     return (
-      bar.transform!.translation.y + (Math.abs(up) * solid.height) / 2 + radial
+      Math.max(barrel.from.y, barrel.to.y) +
+      Math.sqrt(
+        barrel.section.halfWidth ** 2 * lateral * lateral +
+          barrel.section.halfDepth ** 2 * (1 - lateral * lateral),
+      )
     );
   }
 

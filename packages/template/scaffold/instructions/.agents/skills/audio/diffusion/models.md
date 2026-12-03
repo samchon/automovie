@@ -1,6 +1,6 @@
 # Audio models
 
-These models differ in how they create a voice, take a reference and preserve a performance; the user may choose another. Verify the chosen checkpoint in its own documentation.
+Choose an endpoint that takes the required input. That can be exact words, a voice reference, an existing performance, a picture or a score plan. Verify the chosen checkpoint and endpoint in their own documentation.
 
 Choose against the requested language, reference material, performance and rights. Check the exact checkpoint's terms under [source choice](../acquisition.md#source-choice); code and weights can have different licenses.
 
@@ -40,20 +40,28 @@ Drama 3's license file uses Fish Audio Community terms while model metadata stil
 
 ### Converting a performance
 
-[OpenVoice V2](https://github.com/myshell-ai/OpenVoice) separates base speech synthesis from tone-color conversion, supporting six languages including Korean under MIT. It serves [performance conversion](cloning.md#performance-conversion); reference-conditioned TTS can choose new timing.
+[OpenVoice V2](https://github.com/myshell-ai/OpenVoice) separates base speech synthesis from tone-color conversion, supporting six languages including Korean under MIT. It serves performance conversion; reference-conditioned TTS can choose new timing.
 
 ### Other roles
 
 [VibeVoice](https://github.com/microsoft/VibeVoice) separates ASR and realtime synthesis from its original TTS release, whose code Microsoft removed. An available recognizer or experimental speaker does not establish arbitrary-reference cloning.
 
-[ElevenLabs](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) offers hosted speech with model-specific pronunciation and delivery controls. Its [voice-design guide](https://elevenlabs.io/docs/eleven-creative/voices/voice-design) separates voice traits from preview text, while [voice changer](https://elevenlabs.io/docs/overview/capabilities/voice-changer) converts an existing performance.
+[ElevenLabs](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) uses bracket delivery tags for Eleven v3 and v4. Check pronunciation and pause capabilities by version. [Voice design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design) separates voice traits from preview text. [Voice changer](https://elevenlabs.io/docs/overview/capabilities/voice-changer) converts an existing performance.
 
-[Gemini TTS](https://aistudio.google.com/docs/speech-generation#prompting-guide) separates the spoken transcript, turn-level delivery and momentary vocal events. Its current endpoint's structured input differs from earlier prompt-only examples; verify the endpoint before reusing a recipe.
+[Gemini 3.8 TTS](https://aistudio.google.com/docs/speech-generation#migration) uses structured speaker turns and a style field for sustained delivery. Its inline vocal events use angle brackets. Earlier Gemini TTS examples may place delivery inside the prompt.
 
 ## Effects and ambience
 
-[Stable Audio 3](https://github.com/Stability-AI/stable-audio-3) generates instrumental music and effects under Stability's Community License. Its [prompt guide](https://stability.ai/guides/stable-audio-3-prompt-guide) covers sources, acoustic character, stems, audio variations and continuation; it is not intended for intelligible vocals.
+[ElevenLabs Sound Effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) exposes duration, looping and prompt influence separately from the description. Verify requested repetitions in the returned audio.
+
+[Stable Audio 3](https://github.com/Stability-AI/stable-audio-3) generates effects and instrumental music under Stability's Community License. Its [prompt guide](https://stability.ai/guides/stable-audio-3-prompt-guide) covers sources, acoustic character, stems, audio variations and continuation.
 
 [MOSS-SoundEffect](https://github.com/OpenMOSS/MOSS-TTS) is another purpose-built effects model.
 
-[MMAudio](https://github.com/hkchengrex/MMAudio) takes picture and text for short effects and ambience, not dialogue or a continuous scene bed. Code is MIT and checkpoints CC-BY-NC-4.0.
+[MMAudio](https://github.com/hkchengrex/MMAudio) conditions sound on a video clip, optionally with text. Code is MIT and checkpoints CC-BY-NC-4.0.
+
+## Music
+
+[ElevenLabs Music](https://elevenlabs.io/docs/api-reference/music/compose) accepts a single prompt or a structured composition plan. Controls for instrumental output and section durations depend on the request mode and model version.
+
+[Lyria](https://aistudio.google.com/docs/music-generation) accepts text or an image for music. The clip and full-song endpoints have different duration behavior.

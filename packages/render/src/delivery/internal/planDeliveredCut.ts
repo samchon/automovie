@@ -24,18 +24,9 @@ import type {
  *
  * It throws for a timeline with no entries, which has no entry to be live in.
  */
-export function planDeliveredCut(props: {
-  /*
-   * The film's cut on the output clock, entries in sequence order with
-   * non-decreasing starts.
-   */
-  timeline: IAutoMoviePlaybackTimeline;
-
-  /*
-   * The drawn frames' instants in output seconds, increasing.
-   */
-  times: readonly number[];
-}): IAutoMovieDeliveredCutEntry[] {
+export function planDeliveredCut(
+  props: IPlanDeliveredCutProps,
+): IAutoMovieDeliveredCutEntry[] {
   const { entries }: IAutoMoviePlaybackTimeline = props.timeline;
   if (entries.length === 0)
     throw new Error("A cut needs at least one timeline entry");
@@ -70,4 +61,17 @@ export function planDeliveredCut(props: {
       ],
     }),
   );
+}
+
+interface IPlanDeliveredCutProps {
+  /*
+   * The film's cut on the output clock, entries in sequence order with
+   * non-decreasing starts.
+   */
+  timeline: IAutoMoviePlaybackTimeline;
+
+  /*
+   * The drawn frames' instants in output seconds, increasing.
+   */
+  times: readonly number[];
 }

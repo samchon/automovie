@@ -20,17 +20,23 @@ import { nclose } from "../../internal/nclose";
  *
  * 1. A cubic inflection splits at its supplied boundary without crossing it.
  * 2. A nonconic cubic meets a separate dense bidirectional distance check.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies a declared inflection boundary and independently sampled bidirectional distance checks.
+ * @evidence contracts/development/testing.md#behavioral-verification Fits an inflected cubic and a nonconic, walks the registered intervals and checks held-out distances both ways.
+ * @evidence contracts/development/testing.md#independent-expectations The source break gives the allowed inflection split. The analytic evaluator supplies separate points for distance against the returned coefficients.
  */
 export function test_recovery_curves_approximate_conics_ahn_inflections(): void {
   const options: IAutoMovieConicApproximation.IOptions =
     RecoveryConicSources.options();
 
   const cubic: IAutoMoviePlanarCurveSource = RecoveryConicSources.cubic;
-  const inflected: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    cubic,
-    options,
+  const inflected: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(cubic, options);
+  TestValidator.equals(
+    "inflection complete",
+    inflected.success ? inflected.type : "refused",
+    "complete",
   );
-  TestValidator.equals("inflection complete", inflected.status, "complete");
   TestValidator.predicate(
     "inflection separated",
     inflected.arcs.length >= 2 &&
@@ -45,11 +51,13 @@ export function test_recovery_curves_approximate_conics_ahn_inflections(): void 
       nclose(inflected.arcs.at(-1)!.domain[1], 1, 0),
   );
   const convex: IAutoMoviePlanarCurveSource = RecoveryConicSources.convex;
-  const fitted: IAutoMovieConicApproximation.IResult = AutoMovieRecoveryConicApproximation.approximateAhn(
-    convex,
-    options,
+  const fitted: IAutoMovieConicApproximation.IResult =
+    AutoMovieRecoveryConicApproximation.approximateAhn(convex, options);
+  TestValidator.equals(
+    "nonconic complete",
+    fitted.success ? fitted.type : "refused",
+    "complete",
   );
-  TestValidator.equals("nonconic complete", fitted.status, "complete");
   let previous: number = convex.domain.start;
   for (const arc of fitted.arcs) {
     TestValidator.predicate(

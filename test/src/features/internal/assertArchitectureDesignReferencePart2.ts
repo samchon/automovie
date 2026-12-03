@@ -1,7 +1,4 @@
-import {
-  type IAutoMovieDesignAnalysisOutcome,
-  type IAutoMovieDesignReference,
-} from "@automovie/interface";
+import type { IAutoMovieDesignReference } from "@automovie/interface";
 
 /**
  * Execute the next ordered assertions of test_architecture_design_reference.
@@ -14,11 +11,11 @@ import {
  * their located error paths. It invokes no product operation and makes no
  * assertion itself; Part3 applies each mutation to a fresh valid reference and
  * checks the validator. The declared reference schema determines the literal
- * paths paired with malformed ids, versions, frames, dimensions, transforms and
+ * paths paired with malformed ids, frames, dimensions, transforms and
  * observations. A changed validator path or accepted malformed field fails the
  * following part; these fixtures do not verify external asset bytes or drawing
  * interpretation. Each mutation changes one previously valid field, including
- * empty, duplicate, unknown, zero, fractional and nonfinite values. Part1 owns
+ * empty, duplicate, unresolved, zero and out-of-extent values. Part1 owns
  * positive reference/registration behavior and Part3 executes the negative
  * cases; this input table alone proves neither.
  */
@@ -32,12 +29,6 @@ export function assertArchitectureDesignReferencePart2(): {
     readonly [string, (value: IAutoMovieDesignReference) => void, string]
   > = [
     [
-      "wrong schema version",
-      (value: IAutoMovieDesignReference): number =>
-        ((value as { version: number }).version = 2),
-      "$input.version",
-    ],
-    [
       "blank asset path",
       (value: IAutoMovieDesignReference): string => (value.asset = ""),
       "$input.asset",
@@ -49,14 +40,6 @@ export function assertArchitectureDesignReferencePart2(): {
       "$input.digest",
     ],
     [
-      "unsupported reference media",
-      (value: IAutoMovieDesignReference): void => {
-        value.media = "image/gif" as IAutoMovieDesignReference["media"];
-      },
-      "$input.media",
-    ],
-
-    [
       "no frame at all",
       (value: IAutoMovieDesignReference): never[] => (value.frames = []),
       "$input.frames",
@@ -66,15 +49,6 @@ export function assertArchitectureDesignReferencePart2(): {
       (value: IAutoMovieDesignReference): string =>
         (value.frames[1]!.id = "plan-1"),
       "$input.frames[1].id",
-    ],
-    [
-      "unknown drawing view",
-      (
-        value: IAutoMovieDesignReference,
-      ): "elevation" | "plan" | "section" | "detail" | "perspective" =>
-        (value.frames[0]!.view =
-          "isometric" as IAutoMovieDesignReference["frames"][number]["view"]),
-      "$input.frames[0].view",
     ],
     [
       "zeroth page",
@@ -184,48 +158,6 @@ export function assertArchitectureDesignReferencePart2(): {
       "$input.primitives[0].frame",
     ],
     [
-      "unknown primitive kind",
-      (
-        value: IAutoMovieDesignReference,
-      ): "line" | "arc" | "polyline" | "region" | "text" | "level-marker" =>
-        (value.primitives[0]!.kind =
-          "spline" as IAutoMovieDesignReference["primitives"][number]["kind"]),
-      "$input.primitives[0].kind",
-    ],
-    [
-      "primitive kind spelled like an inherited object property",
-      (
-        value: IAutoMovieDesignReference,
-      ): "line" | "arc" | "polyline" | "region" | "text" | "level-marker" =>
-        (value.primitives[0]!.kind =
-          "toString" as IAutoMovieDesignReference["primitives"][number]["kind"]),
-      "$input.primitives[0].kind",
-    ],
-    [
-      "three-point line",
-      (value: IAutoMovieDesignReference): number =>
-        value.primitives[0]!.points.push({ x: 0, y: 0 }),
-      "$input.primitives[0].points",
-    ],
-    [
-      "single-point polyline",
-      (value: IAutoMovieDesignReference): number =>
-        (value.primitives[2]!.points.length = 1),
-      "$input.primitives[2].points",
-    ],
-    [
-      "two-point region",
-      (value: IAutoMovieDesignReference): number =>
-        (value.primitives[3]!.points.length = 2),
-      "$input.primitives[3].points",
-    ],
-    [
-      "two-point arc",
-      (value: IAutoMovieDesignReference): number =>
-        (value.primitives[4]!.points.length = 2),
-      "$input.primitives[4].points",
-    ],
-    [
       "a mark drawn past the right edge of its own sheet",
       (value: IAutoMovieDesignReference): number =>
         (value.primitives[0]!.points[0]!.x = 5000),
@@ -238,43 +170,16 @@ export function assertArchitectureDesignReferencePart2(): {
       "$input.primitives[0].points[0].y",
     ],
     [
-      "text primitive with no text",
-      (value: IAutoMovieDesignReference): null =>
-        (value.primitives[5]!.text = null),
-      "$input.primitives[5].text",
-    ],
-    [
       "level marker with blank text",
       (value: IAutoMovieDesignReference): string =>
         (value.primitives[6]!.text = "  "),
       "$input.primitives[6].text",
     ],
     [
-      "geometric primitive carrying text",
-      (value: IAutoMovieDesignReference): string =>
-        (value.primitives[0]!.text = "WALL"),
-      "$input.primitives[0].text",
-    ],
-    [
       "duplicate issue id",
       (value: IAutoMovieDesignReference): string =>
         (value.issues[1]!.id = "door-occluded"),
       "$input.issues[1].id",
-    ],
-    [
-      "unknown issue kind",
-      (
-        value: IAutoMovieDesignReference,
-      ):
-        | "unknown-scale"
-        | "ambiguous-geometry"
-        | "occluded"
-        | "illegible"
-        | "conflicting-dimension"
-        | "other" =>
-        (value.issues[0]!.kind =
-          "smudged" as IAutoMovieDesignReference["issues"][number]["kind"]),
-      "$input.issues[0].kind",
     ],
     [
       "blank issue detail",
@@ -388,17 +293,17 @@ export function assertArchitectureDesignReferencePart2(): {
       "an observed analysis that observed nothing",
       (
         value: IAutoMovieDesignReference,
-      ): { status: "observed"; candidates: never[] } =>
-        (value.analyses[0]!.outcome = { status: "observed", candidates: [] }),
+      ): { success: true; candidates: never[] } =>
+        (value.analyses[0]!.outcome = { success: true, candidates: [] }),
       "$input.analyses[0].outcome.candidates",
     ],
     [
       "an observed analysis naming an unknown candidate",
       (
         value: IAutoMovieDesignReference,
-      ): { status: "observed"; candidates: string[] } =>
+      ): { success: true; candidates: string[] } =>
         (value.analyses[0]!.outcome = {
-          status: "observed",
+          success: true,
           candidates: ["wall-ghost"],
         }),
       "$input.analyses[0].outcome.candidates[0]",
@@ -407,9 +312,9 @@ export function assertArchitectureDesignReferencePart2(): {
       "one candidate produced by two analyses",
       (
         value: IAutoMovieDesignReference,
-      ): { status: "observed"; candidates: string[] } =>
+      ): { success: true; candidates: string[] } =>
         (value.analyses[1]!.outcome = {
-          status: "observed",
+          success: true,
           candidates: ["wall-west"],
         }),
       "$input.analyses[1].outcome.candidates[0]",
@@ -418,9 +323,9 @@ export function assertArchitectureDesignReferencePart2(): {
       "one analysis naming its own candidate twice",
       (
         value: IAutoMovieDesignReference,
-      ): { status: "observed"; candidates: string[] } =>
+      ): { success: true; candidates: string[] } =>
         (value.analyses[0]!.outcome = {
-          status: "observed",
+          success: true,
           candidates: ["wall-west", "wall-west"],
         }),
       "$input.analyses[0].outcome.candidates[1]",
@@ -435,25 +340,25 @@ export function assertArchitectureDesignReferencePart2(): {
       "unsupported without a reason",
       (
         value: IAutoMovieDesignReference,
-      ): { status: "unsupported"; reason: string } =>
-        (value.analyses[1]!.outcome = { status: "unsupported", reason: " " }),
+      ): { success: false; type: "unsupported"; reason: string } =>
+        (value.analyses[1]!.outcome = {
+          success: false,
+          type: "unsupported",
+          reason: " ",
+        }),
       "$input.analyses[1].outcome.reason",
     ],
     [
       "not-run without a reason",
       (
         value: IAutoMovieDesignReference,
-      ): { status: "not-run"; reason: string } =>
-        (value.analyses[2]!.outcome = { status: "not-run", reason: "" }),
+      ): { success: false; type: "not-run"; reason: string } =>
+        (value.analyses[2]!.outcome = {
+          success: false,
+          type: "not-run",
+          reason: "",
+        }),
       "$input.analyses[2].outcome.reason",
-    ],
-    [
-      "an outcome status nobody defined",
-      (value: IAutoMovieDesignReference): IAutoMovieDesignAnalysisOutcome =>
-        (value.analyses[1]!.outcome = {
-          status: "guessed",
-        } as unknown as IAutoMovieDesignReference["analyses"][number]["outcome"]),
-      "$input.analyses[1].outcome.status",
     ],
   ];
   return { malformed };

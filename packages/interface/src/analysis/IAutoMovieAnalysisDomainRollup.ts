@@ -3,12 +3,9 @@ import type { AutoMovieAnalysisDomain } from "./AutoMovieAnalysisDomain";
 /**
  * One domain's tally inside an analysis report.
  *
- * Every submitted run is counted once in {@link runs} and then exactly once
- * more, as {@link stale} when it read another revision or else as {@link solved},
- * {@link unsupported} or {@link notRun}, so `runs` equals the sum of those four.
- * Metric counts come only from current solved runs, and measured metrics that
- * are neither `meets` nor `misses` are untargeted and have no field of their
- * own.
+ * Each submitted run is counted once in `runs`, then once more as `stale`, or
+ * else as `solved`, `unsupported` or `notRun`, so `runs` equals the sum of
+ * those four. Metric counts come only from current solved runs.
  */
 export interface IAutoMovieAnalysisDomainRollup {
   /** Domain this row answers for. */

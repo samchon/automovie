@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { seatedFlatHand } from "./seatedFlatHand";
+import { prepareSeatedFlatHand } from "./seatedFlatHand";
 
 /*
- * Straighten each hand's digits as it travels to its resting surface in a sit.
+ * Prepare a body's hands, which straighten each one's digits as it travels to its
+ * resting surface in a sit.
  * Each side has its own progress because an armrest is reached before an
  * unassisted hand reaches its thigh. The digits go to the flat hand whose
  * thumb's metacarpal is turned clear of the palmar plane (`seatedFlatHand`),
@@ -16,20 +17,41 @@ import { seatedFlatHand } from "./seatedFlatHand";
  * under the laid palm. This remains a pre-shape blend (Jeannerod 1984), not a
  * digit-to-surface contact solve.
  * Parameter body: The body, whose flat hands are solved once per side.
- * Parameter posture: The body's posture before hand shaping.
- * Parameter progress: Each hand's transport progress, in [0, 1].
- * Returns: The posture with its digit angles blended toward the seated flat
- * hand.
+ * Returns: From the body's posture before hand shaping and each hand's transport
+ * progress, in [0, 1], the posture with its digit angles blended toward the
+ * seated flat hand.
  */
-export function sitHands(
+export function prepareSitHands(
   body: IAutoMovieMotionHumanBody,
+): (
   posture: IAutoMovieMotionHumanPosture,
   progress: (side: AutoMovieHumanSide) => number,
-): IAutoMovieMotionHumanPosture {
-  let out: IAutoMovieMotionHumanPosture = posture;
-  for (const side of SIDES)
-    out = seatedFlatHand(body, out, side, progress(side));
-  return out;
+) => IAutoMovieMotionHumanPosture {
+  const hands: readonly ISitHand[] = SIDES.map(
+    (side: AutoMovieHumanSide): ISitHand => ({
+      side,
+      flat: prepareSeatedFlatHand(body, side),
+    }),
+  );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    progress: (side: AutoMovieHumanSide) => number,
+  ): IAutoMovieMotionHumanPosture => {
+    let out: IAutoMovieMotionHumanPosture = posture;
+    for (const { side, flat } of hands) out = flat(out, progress(side));
+    return out;
+  };
+}
+
+/*
+ * One hand and its seated flat shape.
+ */
+interface ISitHand {
+  side: AutoMovieHumanSide;
+  flat: (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ) => IAutoMovieMotionHumanPosture;
 }
 
 /*

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { captureFramebufferRestore } from "./captureFramebufferRestore";
 import { AutoMovieRenderSceneFramebuffer } from "../AutoMovieRenderSceneFramebuffer";
+import { captureFramebufferRestore } from "./captureFramebufferRestore";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /*
@@ -41,7 +41,7 @@ export class AutoMovieDisplayCompositor {
   private readonly camera: THREE.OrthographicCamera =
     new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private disposed: boolean = false;
-  private disposalFailure: { error: unknown } | undefined;
+  private disposalFailure: IDisposalFailure | undefined;
   /*
    * Disposal callbacks cannot allocate a replacement while old-copy retirement
    * runs.
@@ -179,11 +179,11 @@ export class AutoMovieDisplayCompositor {
     this.assertOpen();
     const target: ReturnType<THREE.WebGLRenderer["getRenderTarget"]> =
       renderer.getRenderTarget();
-    const restoreFramebuffer: () => void =
-      captureFramebufferRestore(renderer);
+    const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
     const destinationSRGB: boolean =
       target !== null &&
-      AutoMovieRenderSceneFramebuffer.readDestinationEncoding(renderer) === "srgb";
+      AutoMovieRenderSceneFramebuffer.readDestinationEncoding(renderer) ===
+        "srgb";
     const autoClear: boolean = renderer.autoClear;
     const clearColor: THREE.Color = renderer
       .getClearColor(new THREE.Color())
@@ -193,7 +193,7 @@ export class AutoMovieDisplayCompositor {
     const exposure: number = renderer.toneMappingExposure;
     const premultiplied: boolean =
       renderer.getContextAttributes()?.premultipliedAlpha === true;
-    let primary: { error: unknown } | undefined;
+    let primary: IAutoMovieDisplayCompositorPrimary | undefined;
     let backingSaved: boolean = false;
     try {
       renderer.setRenderTarget(null);
@@ -353,11 +353,25 @@ export class AutoMovieDisplayCompositor {
    * uniforms and the saved display can upload, even for a one-layer fade, so
    * their conservative resident closure contains three copies.
    */
-  public describeTextureResidency(): {
+  public describeTextureResidency(): AutoMovieDisplayCompositor.IDescribeTextureResidencyResult {
+    return { width: this.width, height: this.height, copies: 3 };
+  }
+}
+
+/** Named shapes of `AutoMovieDisplayCompositor`. */
+export namespace AutoMovieDisplayCompositor {
+  /** The result of `AutoMovieDisplayCompositor.describeTextureResidency`. */
+  export interface IDescribeTextureResidencyResult {
     width: number;
     height: number;
     copies: 3;
-  } {
-    return { width: this.width, height: this.height, copies: 3 };
   }
+}
+
+interface IAutoMovieDisplayCompositorPrimary {
+  error: unknown;
+}
+
+interface IDisposalFailure {
+  error: unknown;
 }

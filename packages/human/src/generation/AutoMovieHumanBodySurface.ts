@@ -87,7 +87,7 @@ export namespace AutoMovieHumanBodySurface {
         appendage,
         loop: AutoMovieHumanBodyRoots.polygon(
           appendage.root,
-          LOOP,
+          AutoMovieHumanBodySurfaceLoft.LOOP,
           appendage.winding,
         ),
       });
@@ -108,7 +108,12 @@ export namespace AutoMovieHumanBodySurface {
           opening,
           opening.aperture.base !== undefined &&
             context.chains.has(opening.aperture.base)
-            ? [chain(context, opening.aperture.base)]
+            ? [
+                AutoMovieHumanBodySurfaceRead.chain(
+                  context,
+                  opening.aperture.base,
+                ),
+              ]
             : calibration.chains,
           calibration.events,
         );
@@ -136,15 +141,22 @@ export namespace AutoMovieHumanBodySurface {
       }
     }
 
+    const contacts: AutoMovieHumanBodySurfaceContact.IEmitted = {
+      webs: [],
+      pinned: new Set(),
+    };
+    const domes: AutoMovieHumanBodySurfacePoles.DomeNormals = new Map();
     // 1-2. Contact rings and the boundaries they define on both sides.
-    for (const event of calibration.events) contact(context, event);
+    for (const event of calibration.events)
+      AutoMovieHumanBodySurfaceContact.contact(context, event, contacts);
 
     // 3. Every chain between its two boundaries; bases leave their root
     // loops open.
     const solids: Set<string> =
       AutoMovieHumanBodySurfaceSolids.names(calibration);
     for (const target of calibration.chains)
-      if (!solids.has(target.name)) loft(context, target);
+      if (!solids.has(target.name))
+        AutoMovieHumanBodySurfaceLoft.loft(context, target, domes);
 
     // 3a. The solids: every chain a merge names, drawn as trimmed faces and
     // blends with their rails shared.
@@ -155,7 +167,7 @@ export namespace AutoMovieHumanBodySurface {
     // 3b. Every appendage joined to its base through its strip, and every
     // opening on a base closed from its trim loop.
     for (const appendage of calibration.appendages ?? [])
-      join(context, appendage);
+      AutoMovieHumanBodySurfaceLoft.join(context, appendage);
     const construction: IAutoMovieHumanConstructionPath[] = [];
     for (const [opening, span] of spans)
       construction.push(
@@ -166,23 +178,27 @@ export namespace AutoMovieHumanBodySurface {
           calibration.events,
         ),
       );
-    construction.push(...(WEBS.get(context.mesh) ?? []));
+    construction.push(...contacts.webs);
 
     const faces: number[] = AutoMovieHumanLoftMesh.normals(context.mesh);
     return {
       mesh: context.mesh,
       construction,
       rims: context.rims,
-      normals: domed(
-        context.mesh,
-        held(
-          context.mesh,
+      normals: AutoMovieHumanBodySurfacePoles.domed(
+        domes,
+        AutoMovieHumanBodySurfaceContact.held(
+          contacts.pinned,
           faces,
-          ringBlend(
+          AutoMovieHumanBodySurfaceNormals.ringBlend(
             calibration,
             context.coordinates,
             context.mesh.indices,
-            surfaceNormals(calibration, context.coordinates, faces),
+            AutoMovieHumanBodySurfaceNormals.surfaceNormals(
+              calibration,
+              context.coordinates,
+              faces,
+            ),
           ),
         ),
       ),
@@ -202,10 +218,3 @@ export namespace AutoMovieHumanBodySurface {
    */
   const TOLERANCE: number = 0.5;
 }
-
-const { ringBlend, surfaceNormals } = AutoMovieHumanBodySurfaceNormals;
-const { contact, held, WEBS } = AutoMovieHumanBodySurfaceContact;
-const { join, loft, LOOP } = AutoMovieHumanBodySurfaceLoft;
-const { chain } = AutoMovieHumanBodySurfaceRead;
-
-const { domed } = AutoMovieHumanBodySurfacePoles;

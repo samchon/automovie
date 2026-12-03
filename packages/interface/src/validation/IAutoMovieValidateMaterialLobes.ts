@@ -6,8 +6,8 @@ import type { IAutoMovieViolationAppendRangeItemsSink } from "./IAutoMovieViolat
 export namespace IAutoMovieValidateMaterialLobes {
   /**
    * Admit the optional anisotropy, sheen and specular-intensity lobes of one
-   * material: record shapes, `[0, 1]` strengths and roughness, a finite
-   * rotation and a linear sheen colour.
+   * material: record shapes, `[0, 1]` strengths and roughness, a rotation and a
+   * linear sheen colour.
    *
    * Absent lobes are left alone, because omission is the renderer's neutral
    * response. The anisotropy direction image is admitted with every other
@@ -16,7 +16,7 @@ export namespace IAutoMovieValidateMaterialLobes {
    * measured in that tangent frame and tessellated primitives emit no texture
    * coordinates.
    */
-  export type IProps = {
+  export interface IProps {
     /** The material whose lobes are admitted. */
     material: IAutoMovieMaterial;
 
@@ -31,5 +31,5 @@ export namespace IAutoMovieValidateMaterialLobes {
 
     /** Collector receiving findings. */
     collector: IAutoMovieViolationAppendRangeItemsSink;
-  };
+  }
 }

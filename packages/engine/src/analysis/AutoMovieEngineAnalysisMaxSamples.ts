@@ -6,4 +6,4 @@
  * says so, instead of quietly drawing a heatmap of a coarser study than the one
  * that was asked for.
  */
-export const AutoMovieEngineAnalysisMaxSamples = 4096;
+export const AutoMovieEngineAnalysisMaxSamples: number = 4096;

@@ -1,13 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCourse } from "./AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 /**
  * Timed paths for mounted manoeuvres, as samples
- * `AutoMovieArchetypeCourse.timed` plans: a circular arc at an even rate, a
+ * `AutoMovieArchetypeTrajectory.timed` plans: a circular arc at an even rate, a
  * line wheeling about a centre, a station kept on a moving carrier, a place
  * kept behind a leader on its own path, and the windows in which a body faces a
  * target.
@@ -109,7 +109,7 @@ export namespace AutoMovieArchetypeManoeuvre {
     arc: IArc,
     range: ISpeedRange,
     step: number,
-  ): AutoMovieArchetypeCourse.ISample[] {
+  ): AutoMovieArchetypeTrajectory.ISample[] {
     admitSpeed(archetype, "radius", arc.radius, rate(archetype, arc), range, 0);
     return sampled(
       arc.start,
@@ -137,8 +137,8 @@ export namespace AutoMovieArchetypeManoeuvre {
     wheel: IWheel,
     range: ISpeedRange,
     step: number,
-  ): AutoMovieArchetypeCourse.ISample[][] {
-    if (!(wheel.files >= 1))
+  ): AutoMovieArchetypeTrajectory.ISample[][] {
+    if (wheel.files < 1)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -156,7 +156,7 @@ export namespace AutoMovieArchetypeManoeuvre {
     admitSpeed(archetype, "inner", wheel.inner, omega, range, width);
     return Array.from(
       { length: wheel.files },
-      (_: unknown, file: number): AutoMovieArchetypeCourse.ISample[] =>
+      (_: unknown, file: number): AutoMovieArchetypeTrajectory.ISample[] =>
         arc(
           archetype,
           { ...wheel, radius: wheel.inner + file * wheel.spacing },
@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * The samples of a station kept on a moving carrier: a point fixed in the
    * carrier's frame, such as an escort beside a carriage's wheel.
    *
-   * @param plan The carrier's course.
+   * @param plan The carrier's trajectory.
    * @param offset The station in the carrier's frame, metres: `+X` its left,
    *   `+Z` ahead.
    * @param from The first film second.
@@ -179,14 +179,14 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @returns The samples in time order.
    */
   export function station(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     offset: IAutoMovieVector3,
     from: number,
     to: number,
     step: number,
-  ): AutoMovieArchetypeCourse.ISample[] {
+  ): AutoMovieArchetypeTrajectory.ISample[] {
     return sampled(from, to, step, (u: number): IAutoMovieVector3 => {
-      const state: AutoMovieArchetypeCourse.IState = plan.at(
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(
         from + (to - from) * u,
       );
       const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -203,7 +203,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * leader's own path, as a string of animals tied head to tail follows its
    * lead.
    *
-   * @param plan The leader's course.
+   * @param plan The leader's trajectory.
    * @param gap The distance behind along the path, metres, at least 0.
    * @param from The first film second.
    * @param to The last film second, after `from`.
@@ -212,12 +212,12 @@ export namespace AutoMovieArchetypeManoeuvre {
    *   follower stands at the path's start.
    */
   export function follow(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gap: number,
     from: number,
     to: number,
     step: number,
-  ): AutoMovieArchetypeCourse.ISample[] {
+  ): AutoMovieArchetypeTrajectory.ISample[] {
     return sampled(from, to, step, (u: number): IAutoMovieVector3 => {
       const distance: number = plan.at(from + (to - from) * u).distance - gap;
       return plan.at(plan.when(Math.max(0, distance))).placement.translation;
@@ -225,10 +225,10 @@ export namespace AutoMovieArchetypeManoeuvre {
   }
 
   /**
-   * The windows in which a body on a course faces a target within a half angle
+   * The windows in which a body on a trajectory faces a target within a half angle
    * of an aim direction, such as a rider loosing to the left.
    *
-   * @param plan The body's course.
+   * @param plan The body's trajectory.
    * @param target The target on the floor, world metres.
    * @param aim The aim's direction from the body's heading, degrees.
    * @param half The half angle of the window, degrees, positive.
@@ -239,7 +239,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    *   readings.
    */
   export function facing(
-    plan: AutoMovieArchetypeCourse.IPlan,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     target: IAutoMovieVector3,
     aim: number,
     half: number,
@@ -247,8 +247,8 @@ export namespace AutoMovieArchetypeManoeuvre {
     to: number,
     step: number,
   ): IWindow[] {
-    const inside: (seconds: number) => boolean = (seconds: number): boolean => {
-      const state: AutoMovieArchetypeCourse.IState = plan.at(seconds);
+    function inside(seconds: number): boolean {
+      const state: AutoMovieArchetypeTrajectory.IState = plan.at(seconds);
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         state.placement.rotation,
         { x: 0, y: 0, z: 1 },
@@ -262,7 +262,7 @@ export namespace AutoMovieArchetypeManoeuvre {
       return (
         Math.abs(((((bearing - heading) % 360) + 540) % 360) - 180) <= half
       );
-    };
+    }
     const times: number[] = [];
     for (let k: number = 0; from + k * step < to; ++k)
       times.push(from + k * step);
@@ -300,7 +300,7 @@ function rate(
   archetype: string,
   arc: AutoMovieArchetypeManoeuvre.IArc,
 ): number {
-  if (!(arc.end > arc.start && arc.radius > 0))
+  if (arc.end <= arc.start || arc.radius <= 0)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype,
@@ -367,12 +367,12 @@ function sampled(
   to: number,
   step: number,
   at: (u: number) => IAutoMovieVector3,
-): AutoMovieArchetypeCourse.ISample[] {
-  const samples: AutoMovieArchetypeCourse.ISample[] = [];
-  const push: (seconds: number) => void = (seconds: number): void => {
+): AutoMovieArchetypeTrajectory.ISample[] {
+  const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
+  function push(seconds: number): void {
     const point: IAutoMovieVector3 = at((seconds - from) / (to - from));
-    samples.push({ seconds, x: point.x, y: point.y, z: point.z });
-  };
+    samples.push({ time: seconds, x: point.x, y: point.y, z: point.z });
+  }
   for (let k: number = 0; from + k * step < to; ++k) push(from + k * step);
   push(to);
   return samples;

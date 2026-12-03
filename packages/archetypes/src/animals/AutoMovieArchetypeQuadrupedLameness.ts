@@ -1,15 +1,18 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../core";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { EquinePitch } from "./equine/EquinePitch";
 import type { QuadrupedStridePlan } from "./quadruped/QuadrupedStridePlan";
-import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and
@@ -45,7 +48,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
   export interface ILameness {
     /** The lame limb. */
     limb: AutoMovieArchetypeQuadrupedBody.Limb;
-    /** Its grade. */
+    /** How lame the limb is: `subtle`, `mild` or `moderate`. */
     grade: Grade;
     /** For a hindlimb, also nod the head as if the ipsilateral fore were lame. */
     compensation?: boolean;
@@ -97,7 +100,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
    *
    * @param archetype The archetype name, for refusals.
    * @param lameness The authored lameness, if any.
-   * @param legs The course's legs.
+   * @param legs The trajectory's legs.
    * @param fallback The gait an unnamed leg is checked as: the ride's gait,
    *   else the fastest it could reach.
    * @param parts The animal's neutral parts.
@@ -160,8 +163,11 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
       phase: number,
       timing: AutoMovieArchetypeQuadrupedGait.ITiming,
     ): IOffset => {
-      const duty = (limb: AutoMovieArchetypeQuadrupedBody.Limb): number =>
-        limb.endsWith("Fore") ? timing.duty : (timing.hindDuty ?? timing.duty);
+      function duty(limb: AutoMovieArchetypeQuadrupedBody.Limb): number {
+        return limb.endsWith("Fore")
+          ? timing.duty
+          : (timing.hindDuty ?? timing.duty);
+      }
       const nodShare: number =
         nodder === undefined ? 0 : share(strides, phase, nodder, duty(nodder));
       const tiltShare: number = fore

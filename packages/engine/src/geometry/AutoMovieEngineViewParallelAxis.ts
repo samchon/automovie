@@ -13,10 +13,11 @@ import type {
 import { AutoMovieEngineViewAxisJet } from "./AutoMovieEngineViewAxisJet";
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";
 import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
+import { AutoMovieEngineViewOutlineRead } from "./AutoMovieEngineViewOutlineRead";
 
 /**
  * Parallel source planes: fixed chart axes translated by three admitted
- * source-coordinate curves, independent of the origin course's tangent.
+ * source-coordinate curves, independent of the origin path's tangent.
  */
 export namespace AutoMovieEngineViewParallelAxis {
   /** Admit fixed planes and their original coordinate curves. */
@@ -52,7 +53,7 @@ export namespace AutoMovieEngineViewParallelAxis {
       const point: AutoMovieVector3Tuple = [0, 0, 0];
       for (let c: number = 0; c < 3; c++) {
         const value: IAutoMovieResult<number> =
-          AutoMovieEngineViewOutline.value(curves[c]!, station);
+          AutoMovieEngineViewOutlineRead.value(curves[c]!, station);
         if (!value.success)
           throw new Error(`parallel origin ${c}: ${value.reason}`);
         point[c] = value.value;
@@ -70,10 +71,10 @@ export namespace AutoMovieEngineViewParallelAxis {
         const second: AutoMovieVector3Tuple = [0, 0, 0];
         for (let c: number = 0; c < 3; c++) {
           const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-            AutoMovieEngineViewOutline.at(curves[c]!, station);
+            AutoMovieEngineViewOutlineRead.at(curves[c]!, station);
           if (!result.success) {
             const value: IAutoMovieResult<number> =
-              AutoMovieEngineViewOutline.value(curves[c]!, station);
+              AutoMovieEngineViewOutlineRead.value(curves[c]!, station);
             if (!value.success)
               throw new Error(`parallel origin ${c}: ${value.reason}`);
             return null;

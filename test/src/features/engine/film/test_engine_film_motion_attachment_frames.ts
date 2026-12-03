@@ -1,4 +1,9 @@
-import { AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineSequence, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCoupling,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineSequence,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieCompileAttach,
@@ -22,9 +27,9 @@ function observe(
   seconds: number,
   expected: readonly number[],
 ): void {
-  const point: number[] = AutoMovieEngineSequence.sampleClip(clip, seconds).get(
-    "node:marker:translation",
-  )!.value;
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const point: number[] =
+    sample(seconds)[keys.indexOf("node:marker:translation")]!.value;
   assert.ok(
     point.every(
       (v: number, i: number): boolean => Math.abs(v - expected[i]!) <= 1e-9,
@@ -33,11 +38,19 @@ function observe(
   );
 }
 /**
+ * Attachment sampling follows staged world placement and the active rest frame.
+ *
+ * Scenarios:
+ *
  * 1. Place the parent a quarter turn from neutral and observe a resting marker in
  *    shot time.
  * 2. Flex the elbow and compare its marker to a rotating forearm, then compare a
  *    raw and clinical shoulder frame.
  * 3. Reject sampling clocks that cannot produce ordered finite keys.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The numbered cases distinguish resting and flexed attachment markers, raw versus clinical frames and malformed sampling clocks.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles the actual attachment clip and observes its translation and orientation through native sequence sampling. It applies a rest frame override and calls the same owner with invalid duration or rate.
+ * @evidence contracts/development/testing.md#independent-expectations The staged quarter turn and flexing elbow determine known marker points, including the raw result [1, 1.4, 2.35] at half a second. A raw and clinical shoulder frame produce distinct expected placements. Invalid clocks cannot yield a finite increasing key sequence.
  */
 export function test_engine_film_motion_attachment_frames(): void {
   const args: IAutoMovieCompileAttach.IProps = {
@@ -53,7 +66,7 @@ export function test_engine_film_motion_attachment_frames(): void {
     duration: 1,
     shotDuration: 3,
   };
-  const rest: IAutoMovieClip = AutoMovieEngineFilm.compileAttach(args);
+  const rest: IAutoMovieClip = AutoMovieEngineCoupling.compileAttach(args);
   assert.equal(rest.duration, args.shotDuration);
   for (const track of rest.tracks) {
     assert.equal(track.times[0], args.start);
@@ -61,16 +74,16 @@ export function test_engine_film_motion_attachment_frames(): void {
   }
   observe(rest, args.start, [1, 1.4, 1.25]);
   observe(rest, args.start + args.duration, [1, 1.4, 1.25]);
-  const q: number[] = AutoMovieEngineSequence.sampleClip(rest, args.start).get(
-    "node:marker:rotation",
-  )!.value;
+  const { keys, sample } = AutoMovieEngineSequence.prepareSampleClip(rest);
+  const q: number[] =
+    sample(args.start)[keys.indexOf("node:marker:rotation")]!.value;
   assert.ok(
     q.every(
       (v: number, i: number): boolean =>
         Math.abs(v - [0, Math.SQRT1_2, 0, Math.SQRT1_2][i]!) < 1e-9,
     ),
   );
-  const moving: IAutoMovieClip = AutoMovieEngineFilm.compileAttach({
+  const moving: IAutoMovieClip = AutoMovieEngineCoupling.compileAttach({
     ...args,
     start: 0,
     parentMotion: createValidMotion(),
@@ -97,13 +110,13 @@ export function test_engine_film_motion_attachment_frames(): void {
     parentMotion: raised,
     jointAxes: AutoMovieEngineHumanoidJointAxes,
   };
-  observe(AutoMovieEngineFilm.compileAttach(raw), 0.5, [1, 1.4, 2.35]);
+  observe(AutoMovieEngineCoupling.compileAttach(raw), 0.5, [1, 1.4, 2.35]);
   observe(
-    AutoMovieEngineFilm.compileAttach({ ...raw, restFrames: AutoMovieEngineHumanoidRestFrame }),
+    AutoMovieEngineCoupling.compileAttach({ ...raw, restFrames: AutoMovieEngineHumanoidRestFrame }),
     0.5,
     [1, 1.95, 1.8],
   );
-  assert.throws(() => AutoMovieEngineFilm.compileAttach({ ...args, duration: 0 }), /duration/);
+  assert.throws(() => AutoMovieEngineCoupling.compileAttach({ ...args, duration: 0 }), /duration/);
   for (const fps of [0, -1])
-    assert.throws(() => AutoMovieEngineFilm.compileAttach({ ...args, fps }), /fps|sample rate/i);
+    assert.throws(() => AutoMovieEngineCoupling.compileAttach({ ...args, fps }), /fps|sample rate/i);
 }

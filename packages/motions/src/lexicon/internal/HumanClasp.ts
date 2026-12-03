@@ -11,13 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanBound } from "../../law/internal/HumanBound";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanClaspData } from "./HumanClaspData";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { HumanClaspData } from "./HumanClaspData";
 
 /*
  * Hold on with the hands (`IAutoMovieMotionHumanClasp`): the entry posture
@@ -32,7 +31,9 @@ import { HumanClaspData } from "./HumanClaspData";
 export const HumanClasp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanClasp> =
   {
     name: "clasp",
-    interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+    interrupts: {
+      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+    },
     plan: planHumanClasp,
   };
 
@@ -40,15 +41,8 @@ export const HumanClasp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCla
  * Admit the holds, then sample.
  */
 function planHumanClasp(context: Context): IAutoMovieMotionHumanActionPlan {
-  return plan(context);
-}
-
-/*
- * Admit and sample.
- */
-function plan(context: Context): IAutoMovieMotionHumanActionPlan {
   const params: IAutoMovieMotionHumanClasp = context.params;
-  HumanBound.above("duration", params.duration, 0, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", params.duration, 0, "s");
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => params[side] !== undefined,
   );
@@ -61,48 +55,13 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       reason: "a clasp holds on with at least one hand",
       fix: "name what the left or the right hand holds",
     });
-  for (const side of sides) {
-    const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
-    if ((hold.bone === undefined) === (hold.contact === undefined))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: side,
-        value: hold,
-        feasible: null,
-        reason: "a hand holds either a partner's bone or a prop's contact",
-        fix: "name one of bone and contact",
-      });
-  }
-  if (params.on !== undefined && params.frame === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "frame",
-      value: undefined,
-      feasible: null,
-      reason: "a body carried by a carrier is carried by one of its contacts",
-      fix: "name the carrier contact the body sits on",
-    });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const carrier: HumanMountedFrame.Reader | undefined =
-    params.on === undefined
-      ? undefined
-      : HumanMountedFrame(context.prop(params.on), params.on, params.frame!);
-  const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.start);
-  const point = (side: AutoMovieHumanSide, film: number): IAutoMovieVector3 => {
-    const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
-    if (hold.contact !== undefined)
-      return HumanMountedFrame.contact(
-        context.prop(hold.subject),
-        hold.contact,
-        film,
-      );
-    // A partner's bone is held on the body's surface (`HumanMountedFrame.partnerHold`).
-    return HumanMountedFrame.partnerHold(
-      context.performer(hold.subject),
-      hold.bone!,
-      film,
-    );
-  };
+    // Saved clasps carry no tag; the carrier field marks the mounted mode.
+    params.on !== undefined
+      ? HumanMountedFrame(context.prop(params.on), params.on, params.frame)
+      : undefined;
+  const origin: IAutoMovieRigidTransform | undefined = carrier?.(context.offset);
   const duration: number = params.duration;
   const windows: IAutoMovieMotionHumanContactWindow[] = sides.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => {
@@ -110,18 +69,20 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
       return {
         part: `${side}Hand`,
         kind: "grip",
-        from: Math.min(1, HumanClaspData.REACH / duration),
-        to: 1,
+        start: Math.min(1, HumanClaspData.REACH / duration),
+        end: 1,
         support:
           hold.contact !== undefined
             ? { kind: "prop", subject: hold.subject }
-            : { kind: "person", subject: hold.subject, bone: hold.bone! },
+            : { kind: "person", subject: hold.subject, bone: hold.bone },
       };
     },
   );
   const goals: IAutoMovieMotionHumanActionPlan = {
-    duration,
-    events: [{ name: "held", share: Math.min(1, HumanClaspData.REACH / duration) }],
+    end: duration,
+    events: [
+      { name: "held", time: Math.min(duration, HumanClaspData.REACH) },
+    ],
     contacts: [
       ...windows,
       ...(params.on === undefined
@@ -130,38 +91,67 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
             {
               part: "seat",
               kind: "seat",
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "prop", subject: params.on },
             } satisfies IAutoMovieMotionHumanContactWindow,
           ]),
     ],
     base: context.entry.base,
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.start + t;
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const film: number =
+        context.offset + Math.max(0, Math.min(duration, t));
       let shown: IAutoMovieMotionHumanPosture =
         carrier === undefined
           ? entry
           : HumanMountedFrame.move(entry, origin!, carrier(film));
-      for (const side of sides)
-        shown = HumanUnseatPose.reach(shown, side, point(side, film), 1);
+      for (const [i, side] of sides.entries())
+        shown = reaches[side](shown, points[i]!(film), 1);
       return shown;
     },
   };
-  // The arms are laid as planned courses on these holds: the reach over `REACH`, then the hold, so no instant refits them afresh.
+  // The arms are laid as planned trajectories on these holds: the reach over `REACH`, then the hold, so no instant refits them afresh.
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: Math.min(HumanClaspData.REACH, duration),
     relax: duration,
     end: duration,
   };
-  const rest = (side: AutoMovieHumanSide) =>
-    AutoMovieMotionHumanArm.angles(context.entry.pose, side);
-  const lay = (
+  function rest(side: AutoMovieHumanSide) {
+    return prepareHumanArmAnglesAngles(side)(context.entry.pose);
+  }
+  // Each hold's prop or partner is read where the posture is first read, by
+  // the arms' trajectory below: everything made above it (the windows, the
+  // events, the contacts, the span) refuses nothing, so the refusal of an
+  // unknown subject falls where it did, and the holds are read in the hands'
+  // order.
+  const points: ((t: number) => IAutoMovieVector3)[] = sides.map(
+    (side: AutoMovieHumanSide): ((t: number) => IAutoMovieVector3) => {
+      const hold: IAutoMovieMotionHumanClasp.IHold = params[side]!;
+      // A partner's bone is held on the body's surface
+      // (`HumanMountedFrame.preparePartnerHold`).
+      return hold.contact !== undefined
+        ? HumanMountedFrame.prepareContact(
+            context.prop(hold.subject),
+            hold.contact,
+          )
+        : HumanMountedFrame.preparePartnerHold(
+            context.performer(hold.subject),
+            hold.bone,
+          );
+    },
+  );
+  const reaches: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanUnseatPose.prepareReach>
+  > = {
+    left: HumanUnseatPose.prepareReach("left"),
+    right: HumanUnseatPose.prepareReach("right"),
+  };
+  function lay(
     plan: IAutoMovieMotionHumanActionPlan,
-  ): IAutoMovieMotionHumanActionPlan =>
-    courseArmGoal({
+  ): IAutoMovieMotionHumanActionPlan {
+    return trajectoryArmGoal({
       context,
       plan,
       side: sides[0]!,
@@ -171,10 +161,11 @@ function plan(context: Context): IAutoMovieMotionHumanActionPlan {
         ? { with: [{ side: sides[1]!, rest: rest(sides[1]!), span }] }
         : {}),
     });
+  }
   // On a carrier the arms are laid in its frame, where the hold barely moves.
   return carrier === undefined
     ? lay(goals)
-    : HumanMountedFrame.coursed(goals, carrier, context.start, lay);
+    : HumanMountedFrame.traced(goals, carrier, context.offset, lay);
 }
 
 /*

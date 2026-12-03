@@ -20,14 +20,12 @@ export function legendInspectionMarks(
   marks: readonly IAutoMovieMark[],
   kinds: ReadonlyMap<string, IAutoMovieInspectionKindStyle>,
 ): IAutoMovieInspectionLegendEntry[] {
-  const counts: Map<string, { plain: number; flagged: number }> = new Map<
+  const counts: Map<string, ILegendInspectionMarksCountsEntry> = new Map<
     string,
     { plain: number; flagged: number }
   >();
   for (const mark of marks) {
-    let count: { plain: number; flagged: number } | undefined = counts.get(
-      mark.kind,
-    );
+    let count: ILegendInspectionMarksCount | undefined = counts.get(mark.kind);
     if (count === undefined) {
       count = { plain: 0, flagged: 0 };
       counts.set(mark.kind, count);
@@ -38,7 +36,7 @@ export function legendInspectionMarks(
 
   const legend: IAutoMovieInspectionLegendEntry[] = [];
   for (const [kind, count] of counts) {
-    const entry: { label: string; color: number } = kinds.get(kind)!;
+    const entry: ILegendInspectionMarksEntry = kinds.get(kind)!;
     if (count.plain !== 0)
       legend.push({
         label: entry.label,
@@ -53,4 +51,19 @@ export function legendInspectionMarks(
       });
   }
   return legend;
+}
+
+interface ILegendInspectionMarksCountsEntry {
+  plain: number;
+  flagged: number;
+}
+
+interface ILegendInspectionMarksCount {
+  plain: number;
+  flagged: number;
+}
+
+interface ILegendInspectionMarksEntry {
+  label: string;
+  color: number;
 }

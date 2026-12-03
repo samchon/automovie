@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeConvexCell } from "../../core";
+import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ArmourCell } from "./ArmourCell";
 import type { ArmourProfile } from "./ArmourProfile";
 
@@ -27,7 +27,9 @@ export function ArmourHelmet(
   profile: ArmourProfile.IProfile,
 ): readonly ArmourProfile.ICell[] {
   const cells: ArmourProfile.ICell[] = [];
-  const prepared: Map<string, ArmourProfile.ICell> = new Map();
+  // The prepared bowl cells at row * columns + canonical, the brim cells at canonical.
+  const bowls: (ArmourProfile.ICell | undefined)[] = [];
+  const brims: (ArmourProfile.ICell | undefined)[] = [];
   const brimmed: boolean = profile.kind === "brimmedHelmet";
   const cavity: number | undefined = profile.fitted
     ? profile.inner.x / 2
@@ -52,7 +54,8 @@ export function ArmourHelmet(
     : (profile.record.y / 2 - bottom) / (1 - Math.sin(lower));
   const cy: number = profile.fitted ? 0 : profile.record.y / 2 - ry;
   const centre: IAutoMovieVector3 = { x: 0, y: cy, z: 0 };
-  const lattice: Map<string, readonly IAutoMovieVector3[]> = new Map();
+  const columns: number = profile.fitted ? 1 : count / 2;
+  const lattice: (readonly IAutoMovieVector3[])[] = [];
   for (let row: number = 0; row < rows; row++)
     for (
       let canonical: number = 0;
@@ -60,27 +63,29 @@ export function ArmourHelmet(
       canonical++
     ) {
       const angle: number = canonical * step;
-      lattice.set(`bowl-${row}-${canonical}`, [
+      lattice[row * columns + canonical] = [
         point(row, angle),
         point(row, angle + step),
         ...(row === rows - 1
           ? [{ x: 0, y: cy + ry, z: 0 }]
           : [point(row + 1, angle + step), point(row + 1, angle)]),
-      ]);
+      ];
     }
   const minimum: number | undefined = profile.fitted
     ? undefined
-    : ArmourCell.minimumDistance(lattice.values(), centre);
+    : ArmourCell.minimumDistance(lattice, centre);
   for (let row: number = 0; row < rows; row++) {
     const latitude: number = lower + row * step;
     for (let index: number = 0; index < count; index++) {
       const angle: number = index * step;
       const canonical: number = profile.fitted ? 0 : index % (count / 2);
       const sourceAngle: number = canonical * step;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        ((angle - sourceAngle) * 180) / Math.PI,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareAxisAngle(
+          { x: 0, y: 1, z: 0 },
+)(
+          ((angle - sourceAngle) * 180) / Math.PI,
+        );
       const front: number = Math.cos(angle + step / 2);
       const midpoint: number = latitude + step / 2;
       if (!brimmed && midpoint < 0) {
@@ -103,7 +108,7 @@ export function ArmourHelmet(
         )
           continue;
       }
-      face(`bowl-${row}-${index}`, `bowl-${row}-${canonical}`, rotation);
+      face(`bowl-${row}-${index}`, row, canonical, rotation);
     }
   }
   if (brimmed) {
@@ -115,19 +120,21 @@ export function ArmourHelmet(
       const canonical: number = profile.fitted ? 0 : index % (count / 2);
       const a: number = canonical * step;
       const b: number = (canonical + 1) * step;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        ((index - canonical) * step * 180) / Math.PI,
-      );
+      const rotation: IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareAxisAngle(
+          { x: 0, y: 1, z: 0 },
+)(
+          ((index - canonical) * step * 180) / Math.PI,
+        );
       const key: string = `brim-${canonical}`;
-      const base: ArmourProfile.ICell = prepared.get(`bowl-0-${canonical}`)!;
+      const base: ArmourProfile.ICell = bowls[canonical]!;
       const innerA: IAutoMovieVector3 = base.points[4]!;
       const innerB: IAutoMovieVector3 = base.points[5]!;
       const high: number = innerA.y;
       const low: number = high - profile.wall;
       const radiusA: number = Math.hypot(innerA.x / outerX, innerA.z / outerZ);
       const radiusB: number = Math.hypot(innerB.x / outerX, innerB.z / outerZ);
-      if (!(radiusA > 0 && radiusA < 1 && radiusB > 0 && radiusB < 1))
+      if (radiusA <= 0 || radiusA >= 1 || radiusB <= 0 || radiusB >= 1)
         throw new RangeError(
           "The selected brim rim cannot contain the actual padded bowl base with a positive shared wall joint",
         );
@@ -139,7 +146,8 @@ export function ArmourHelmet(
       ];
       place(
         `brim-${index}`,
-        key,
+        brims,
+        canonical,
         {
           id: key,
           points: [
@@ -178,14 +186,21 @@ export function ArmourHelmet(
   /*
    * Each planar face has one admitted inward wall boundary.
    */
-  function face(id: string, key: string, rotation: IAutoMovieQuaternion): void {
-    if (!prepared.has(key))
+  function face(
+    id: string,
+    row: number,
+    canonical: number,
+    rotation: IAutoMovieQuaternion,
+  ): void {
+    const at: number = row * columns + canonical;
+    if (bowls[at] === undefined)
       place(
         id,
-        key,
+        bowls,
+        at,
         ArmourCell.radial(
-          key,
-          lattice.get(key)!,
+          `bowl-${row}-${canonical}`,
+          lattice[at]!,
           centre,
           profile.wall,
           cavity,
@@ -194,7 +209,7 @@ export function ArmourHelmet(
         ),
         rotation,
       );
-    else cells.push({ ...prepared.get(key)!, id, rotation });
+    else cells.push({ ...bowls[at]!, id, rotation });
   }
 
   /*
@@ -203,15 +218,16 @@ export function ArmourHelmet(
    */
   function place(
     id: string,
-    key: string,
+    prepared: (ArmourProfile.ICell | undefined)[],
+    at: number,
     cell: ArmourProfile.ICell,
     rotation: IAutoMovieQuaternion,
   ): void {
-    if (!prepared.has(key))
-      prepared.set(key, {
+    if (prepared[at] === undefined)
+      prepared[at] = {
         ...cell,
         prepared: AutoMovieArchetypeConvexCell.of(cell.points),
-      });
-    cells.push({ ...prepared.get(key)!, id, rotation });
+      };
+    cells.push({ ...prepared[at]!, id, rotation });
   }
 }

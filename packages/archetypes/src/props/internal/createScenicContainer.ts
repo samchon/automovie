@@ -1,17 +1,12 @@
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeDrawSession,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
-import {
-  ArchetypeDraw,
-} from "../../core/internal/ArchetypeDraw";
-import { SCENIC_CONTAINER_BANDS } from "../constants/SCENIC_CONTAINER_BANDS";
-import { ScenicContainerConstruction } from "./ScenicContainerConstruction";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCargoPod } from "../AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeMoldedCrate } from "../AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypePlankCoffer } from "../AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "../AutoMovieArchetypeScenicBasket";
+import { ScenicContainerConstruction } from "./ScenicContainerConstruction";
+import { ScenicContainerRecipe } from "./ScenicContainerRecipe";
 
 /*
  * Replay a saved scenicContainer variant with the original dimensions,
@@ -35,12 +30,7 @@ export function createScenicContainer(
   createScenicContainer.Affordance,
   createScenicContainer.Dimension
 > {
-  const kind: createScenicContainer.Kind = ArchetypeDraw.choice(
-    "scenicContainer",
-    "kind",
-    params.kind,
-    createScenicContainer.KINDS,
-  );
+  const kind: createScenicContainer.Kind = params.kind;
   if (kind === "cargoPod")
     return ScenicContainerConstruction.scenicPod(params, seed);
 
@@ -53,11 +43,19 @@ export function createScenicContainer(
       (
         params: createScenicContainer.IParams,
         seed?: number,
-      ) => AutoMovieArchetype<createScenicContainer.Affordance, createScenicContainer.Dimension>
+      ) => AutoMovieArchetype<
+        createScenicContainer.Affordance,
+        createScenicContainer.Dimension
+      >
     >
   > = {
-    coilBasket: (p, s) => AutoMovieArchetypeScenicBasket.create({ ...p, kind: "coilBasket" }, s),
-    woodenFishBasket: (p, s) => AutoMovieArchetypeScenicBasket.create({ ...p, kind: "woodenFishBasket" }, s),
+    coilBasket: (p, s) =>
+      AutoMovieArchetypeScenicBasket.create({ ...p, kind: "coilBasket" }, s),
+    woodenFishBasket: (p, s) =>
+      AutoMovieArchetypeScenicBasket.create(
+        { ...p, kind: "woodenFishBasket" },
+        s,
+      ),
     plankCoffer: (p, s) => AutoMovieArchetypePlankCoffer.create({ ...p }, s),
     moldedCrate: (p, s) => AutoMovieArchetypeMoldedCrate.create({ ...p }, s),
   };
@@ -159,12 +157,7 @@ export namespace createScenicContainer {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = ScenicContainerRecipe.UNITS;
 
   /*
    * A selected silhouette and optional fixed members of its dimension bands.
@@ -186,5 +179,5 @@ export namespace createScenicContainer {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = SCENIC_CONTAINER_BANDS;
+  > = ScenicContainerRecipe.BANDS;
 }

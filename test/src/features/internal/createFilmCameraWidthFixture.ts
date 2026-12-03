@@ -1,10 +1,16 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEngineCamera,
+  AutoMovieEngineFraming,
+  AutoMovieEngineProjection,
+  AutoMovieEngineShotContract,
+} from "@automovie/engine";
 import {
   type IAutoMovieCamera,
   type IAutoMovieCameraAction,
   type IAutoMovieClip,
   type IAutoMovieFormationDesign,
   type IAutoMovieModel,
+  type IAutoMovieResolvedCamera,
   type IAutoMovieTransform,
   type IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,14 +20,17 @@ import type { IFilmFacadeSubject } from "./IFilmFacadeSubject";
 import { createFilmFacadeContract } from "./createFilmFacadeContract";
 import { createFilmFacadeTransform as transform } from "./createFilmFacadeTransform";
 
-/** The existing width scenario's numerical producers, sharing its authored constants without introducing additional cases or expected values. */
+/**
+ * The existing width scenario's numerical producers, sharing its authored
+ * constants without introducing additional cases or expected values.
+ */
 interface IWidthFixture {
   facade: (id: string, offset: number) => IAutoMovieModel;
   meshFacade: (id: string, offset: number) => IAutoMovieModel;
   worldBox: (
     model: IAutoMovieModel,
     placement: IAutoMovieTransform,
-  ) => ReturnType<typeof AutoMovieEngineFilm.nodeSubjectBox>;
+  ) => ReturnType<typeof AutoMovieEngineFraming.nodeSubjectBox>;
   solve: (subject: IFilmFacadeSubject) => IAutoMovieClip;
   grade: (
     model: IAutoMovieModel,
@@ -32,7 +41,12 @@ interface IWidthFixture {
   solvedDistance: (motion: IAutoMovieClip, aim: IAutoMovieVector3) => number;
 }
 
-/** Reuse the width test's original model, camera, compilation and numerical-readability arrangement. All original values arrive from that scenario and every invocation creates its original fresh operands; assertions remain in the discoverable test. */
+/**
+ * Reuse the width test's original model, camera, compilation and
+ * numerical-readability arrangement. All original values arrive from that
+ * scenario and every invocation creates its original fresh operands; assertions
+ * remain in the discoverable test.
+ */
 export function createFilmCameraWidthFixture(props: {
   node: string;
   width: number;
@@ -100,14 +114,26 @@ export function createFilmCameraWidthFixture(props: {
       ],
     };
   };
-  const camera: () => IAutoMovieCamera = (): IAutoMovieCamera => ({
-    id: "cam",
-    transform: transform(0, 2, 200),
-    fovY: props.fovY,
-    near: 0.1,
-    far: 1000,
-    depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
-  });
+  function camera(): IAutoMovieCamera {
+    return {
+      id: "cam",
+      transform: transform(0, 2, 200),
+      fovY: props.fovY,
+      near: 0.1,
+      far: 1000,
+      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 100 },
+    };
+  }
+  const lens: IAutoMovieCamera = camera();
+  const openingCameras = new WeakMap<IAutoMovieClip, IAutoMovieResolvedCamera>();
+  function openingCamera(motion: IAutoMovieClip): IAutoMovieResolvedCamera {
+    const known: IAutoMovieResolvedCamera | undefined = openingCameras.get(motion);
+    if (known !== undefined) return known;
+    const opening: IAutoMovieResolvedCamera =
+      AutoMovieEngineCamera.prepareResolveCameraAt(lens.transform, motion, lens.id)(0);
+    openingCameras.set(motion, opening);
+    return opening;
+  }
   const action: IAutoMovieCameraAction = {
     verb: "frame",
     actor: "cam",
@@ -120,15 +146,18 @@ export function createFilmCameraWidthFixture(props: {
   const worldBox: IWidthFixture["worldBox"] = (
     model: IAutoMovieModel,
     placement: IAutoMovieTransform,
-  ): ReturnType<typeof AutoMovieEngineFilm.nodeSubjectBox> =>
-    AutoMovieEngineFilm.nodeSubjectBox(
+  ): ReturnType<typeof AutoMovieEngineFraming.nodeSubjectBox> =>
+    AutoMovieEngineFraming.nodeSubjectBox(
       placement,
-      AutoMovieEngineFilm.nodeSubjectExtent(AutoMovieEngineFilm.computeModelRestExtent(model), null),
+      AutoMovieEngineFraming.nodeSubjectExtent(
+        AutoMovieEngineFraming.computeModelRestExtent(model),
+        null,
+      ),
     );
   const solve: IWidthFixture["solve"] = (
     subject: IFilmFacadeSubject,
   ): IAutoMovieClip =>
-    AutoMovieEngineFilm.compileCameraMove({
+    AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: camera(),
       entries: [{ action, subject: { ...subject, at: null } }],
@@ -140,44 +169,45 @@ export function createFilmCameraWidthFixture(props: {
     placement: IAutoMovieTransform,
     cameraMotion: IAutoMovieClip,
   ): IFilmFacadeGrade => {
-    const result: ReturnType<typeof AutoMovieEngineFilm.realizeShotContract> = AutoMovieEngineFilm.realizeShotContract({
-      contract: createFilmFacadeContract(props.node),
-      production: null,
-      frameFormat: { width: 1920, height: 1080 },
-      world: null,
-      formations: new Map<string, IAutoMovieFormationDesign>(),
-      compiled: {
-        eventSamples: [],
-        scene: {
-          id: "scene",
-          name: null,
-          nodes: [
-            {
-              id: props.node,
-              model: model.id,
-              transform: placement,
-              pose: null,
-              motion: null,
-            },
-          ],
-          cameras: [camera()],
-          lights: [],
+    const result: ReturnType<typeof AutoMovieEngineShotContract.realizeShotContract> =
+      AutoMovieEngineShotContract.realizeShotContract({
+        contract: createFilmFacadeContract(props.node),
+        production: null,
+        frameFormat: { width: 1920, height: 1080 },
+        world: null,
+        formations: new Map<string, IAutoMovieFormationDesign>(),
+        compiled: {
+          eventSamples: [],
+          scene: {
+            id: "scene",
+            name: null,
+            nodes: [
+              {
+                id: props.node,
+                model: model.id,
+                transform: placement,
+                pose: null,
+                motion: null,
+              },
+            ],
+            cameras: [camera()],
+            lights: [],
+          },
+          motions: [],
+          shot: {
+            id: "shot-facade",
+            name: null,
+            scene: "scene",
+            camera: "cam",
+            duration: 2,
+            performances: [],
+            objectMotions: [],
+            cameraMotion,
+          },
+          models: [model],
         },
-        motions: [],
-        shot: {
-          id: "shot-facade",
-          name: null,
-          scene: "scene",
-          camera: "cam",
-          duration: 2,
-          performances: [],
-          objectMotions: [],
-          cameraMotion,
-        },
-        models: [model],
-      },
-      collisions: [],
-    });
+        collisions: [],
+      });
     return {
       readable: result.realization.camera.map(
         (entry: (typeof result.realization.camera)[number]): number =>
@@ -190,12 +220,12 @@ export function createFilmCameraWidthFixture(props: {
     cameraMotion: IAutoMovieClip,
     point: IAutoMovieVector3,
   ): boolean =>
-    AutoMovieEngineFilm.intersectsPerspectiveFrustumBox({
-      camera: AutoMovieEngineFilm.resolveCameraAt(camera().transform, cameraMotion, "cam", 0),
+    AutoMovieEngineProjection.intersectsPerspectiveFrustumBox({
+      camera: openingCamera(cameraMotion),
       min: { x: point.x - 0.05, y: point.y - 0.05, z: point.z - 0.05 },
       max: { x: point.x + 0.05, y: point.y + 0.05, z: point.z + 0.05 },
-      near: camera().near,
-      far: camera().far,
+      near: lens.near,
+      far: lens.far,
       halfY: props.halfY,
       aspect: props.aspect,
     });
@@ -203,12 +233,7 @@ export function createFilmCameraWidthFixture(props: {
     cameraMotion: IAutoMovieClip,
     aim: IAutoMovieVector3,
   ): number => {
-    const eye: IAutoMovieVector3 = AutoMovieEngineFilm.resolveCameraAt(
-      camera().transform,
-      cameraMotion,
-      "cam",
-      0,
-    ).position;
+    const eye: IAutoMovieVector3 = openingCamera(cameraMotion).position;
     return Math.hypot(eye.x - aim.x, eye.y - aim.y, eye.z - aim.z);
   };
   return {

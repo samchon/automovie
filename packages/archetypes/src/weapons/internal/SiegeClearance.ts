@@ -1,4 +1,8 @@
-import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -19,9 +23,7 @@ export namespace SiegeClearance {
     last: number,
   ): number {
     if (last < first)
-      throw new RangeError(
-        "Siege angular support needs a finite ordered domain",
-      );
+      throw new RangeError("Siege angular support needs an ordered domain");
     const a: number = (first * Math.PI) / 180;
     const b: number = (last * Math.PI) / 180;
     const turn: number = 2 * Math.PI;
@@ -104,9 +106,11 @@ export namespace SiegeClearance {
     first: number,
     last: number,
   ): number {
-    const length: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from));
-    if (!(length > 0 && radius >= 0))
-      throw new RangeError("Siege support needs an actual finite cylinder");
+    const length: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(to, from),
+    );
+    if (length <= 0 || radius < 0)
+      throw new RangeError("Siege support needs an actual cylinder");
     const candidates: Set<number> = new Set([first, last]);
     let low: number = Infinity;
     if (from.y === to.y && from.z === to.z) {
@@ -128,7 +132,10 @@ export namespace SiegeClearance {
         }
     }
     const rest: ReturnType<typeof AutoMovieArchetypeFrame.upright> = {
-      translation: AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
+      translation: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(from, to),
+        0.5,
+      ),
       rotation: AutoMovieEngineMath.rotationBetween(
         { x: 0, y: 1, z: 0 },
         AutoMovieEngineVector3.subtract(to, from),
@@ -171,11 +178,13 @@ export namespace SiegeClearance {
     maximum: number,
     fits: (radius: number) => boolean,
   ): number {
-    if (!(maximum > 0) || !fits(0))
+    if (maximum <= 0 || !fits(0))
       throw new RangeError(
         "Siege centreline/cord domain cannot clear the declared floor",
       );
     if (fits(maximum)) return maximum;
+    // Nonnegative binary64 bit patterns order their values, so this bisects
+    // whole bit ranges; it is not the one-step `adjacentFloat64` neighbour.
     const view: DataView = new DataView(new ArrayBuffer(8));
     view.setFloat64(0, maximum, false);
     let low: bigint = 0n;
@@ -188,7 +197,7 @@ export namespace SiegeClearance {
     }
     view.setBigUint64(0, low, false);
     const result: number = view.getFloat64(0, false);
-    if (!(result > 0 && fits(result)))
+    if (result <= 0 || !fits(result))
       throw new RangeError("No representable siege section clears the floor");
     return result;
   }

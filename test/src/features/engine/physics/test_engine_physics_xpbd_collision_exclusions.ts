@@ -1,4 +1,10 @@
-import { AutoMovieEngineXpbdCollider, AutoMovieEngineXpbdWorld, AutoMovieEnginePhysicalSimulation as Simulation, AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineVector3,
+  AutoMovieEngineXpbdCollider,
+  AutoMovieEngineXpbdWorld,
+  AutoMovieEnginePhysicalSimulation as Simulation,
+} from "@automovie/engine";
 import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalJoint,
@@ -27,6 +33,10 @@ const DURATION: number = 0.1;
  * 4. Real colliders exercise both argument orders of the world's pair filter,
  *    which serves contact response and sensor overlaps alike, and the public
  *    lookup reads a later mutable declaration.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Documents exclusion of declared overlapping neighbors across response, sensor queries and checkpoint replay.
+ * @evidence contracts/development/testing.md#behavioral-verification Steps equal overlapping spheres with and without exclusion, compares an impulse resume to continuous frames, and probes both collider orders and mutable declarations.
+ * @evidence contracts/development/testing.md#independent-expectations An excluded unloaded fixture stays at rest, an admitted overlap supplies physical displacement, and resumed motion matches continuous frames bit for bit.
  */
 export async function test_engine_physics_xpbd_collision_exclusions(): Promise<void> {
   const profile: P = PhysicalFixtures.sphere();
@@ -98,15 +108,14 @@ export async function test_engine_physics_xpbd_collision_exclusions(): Promise<v
   includedInput.bodies[0]!.profile.collisionExclusions = [];
   const included: IAutoMoviePhysicalSimulation =
     await Simulation.compute(includedInput);
-  const drift: (run: IAutoMoviePhysicalSimulation) => number = (
-    run: IAutoMoviePhysicalSimulation,
-  ): number =>
-    AutoMovieEngineVector3.length(
+  function drift(run: IAutoMoviePhysicalSimulation): number {
+    return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
         run.cache.at(DURATION).bodies.rig!.tip!.position,
         tip.neutral.position,
       ),
     );
+  }
   TestValidator.predicate(
     "excluded overlaps preserve zero-load rest",
     drift(excluded) < 0.0001,
@@ -160,17 +169,21 @@ function verifyHookScope(
   other.profile.collisionExclusions = [];
   input.bodies.push(other);
 
-  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(input.gravity);
+  const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
+    input.gravity,
+  );
   const bound: ReturnType<typeof Simulation.bindWorld> = Simulation.bindWorld(
     world,
     input,
     false,
   );
-  const filter: AutoMovieEngineXpbdWorld.Filter = AutoMovieEnginePhysics.preparePhysicalContactHooks(
-    input,
-    bound,
+  const filter: AutoMovieEngineXpbdWorld.Filter =
+    AutoMovieEnginePhysics.preparePhysicalContactHooks(input, bound);
+  const first: AutoMovieEngineXpbdCollider = collider(
+    "rig",
+    "root",
+    baseShape.id,
   );
-  const first: AutoMovieEngineXpbdCollider = collider("rig", "root", baseShape.id);
   const missing: AutoMovieEngineXpbdCollider = new AutoMovieEngineXpbdCollider(
     Number.POSITIVE_INFINITY,
     first.body,
@@ -231,7 +244,10 @@ function verifyHookScope(
   const otherTip: number = collider("other", "tip").handle;
   TestValidator.equals(
     "the live public lookup keeps undeclared self contact",
-    AutoMovieEnginePhysics.isPhysicalPairExcluded(input, bound, otherRoot, otherTip),
+    AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
+      otherRoot,
+      otherTip,
+    ),
     false,
   );
   other.profile.collisionExclusions.push({
@@ -241,7 +257,10 @@ function verifyHookScope(
   });
   TestValidator.equals(
     "the live public lookup observes mutable caller data",
-    AutoMovieEnginePhysics.isPhysicalPairExcluded(input, bound, otherRoot, otherTip),
+    AutoMovieEnginePhysics.prepareIsPhysicalPairExcluded(input, bound)(
+      otherRoot,
+      otherTip,
+    ),
     true,
   );
 
@@ -251,16 +270,15 @@ function verifyHookScope(
     bone: string,
     shape?: string,
   ): AutoMovieEngineXpbdCollider {
-    for (const [key, side] of bound.colliders)
+    for (const candidate of world.colliders) {
+      const side = bound.colliders[candidate.handle];
       if (
-        side.body === id &&
+        side?.body === id &&
         side.bone === bone &&
         (shape === undefined || side.shape === shape)
       )
-        return world.colliders.find(
-          (candidate: AutoMovieEngineXpbdCollider): boolean =>
-            candidate.handle === key,
-        )!;
+        return candidate;
+    }
     throw new Error(`Missing test collider ${id}/${bone}/${shape ?? ""}`);
   }
 }

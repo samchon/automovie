@@ -1,13 +1,13 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
-  AutoMovieViewerInspectorPlayhead,
   AutoMovieViewerInspector,
+  AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorAction,
   type IAutoMovieViewerInspectorState,
-
-
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
+
+import { locateInspectorFinding } from "../../../../../packages/viewer/src/inspector/internal/locateInspectorFinding";
 
 /**
  * Showing a finding during playback leaves the request, the playhead and the
@@ -24,11 +24,15 @@ import { TestValidator } from "@nestia/e2e";
  *    this order removes.
  * 3. The stop rule implies no edit for a playing snapshot or for a snapshot that
  *    was already stopped.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names selection, seek, pause and restoration behavior when revealing a finding.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the finding reveal operation using controlled request and playhead snapshots, then reads the changed and restored state.
+ * @evidence contracts/development/testing.md#independent-expectations The supplied witness second and affected paths determine the paused target and labels. The order and original playhead state determine whether a previous paused second can be restored.
  */
 export function test_viewer_inspector_show_inspector_finding(): void {
   const paths: string[] = ["actor", "actor/arm", "bed", "bed/base"];
   const witness: IAutoMovieInspectionDiagnostics.IObservation = {
-    time: { filmSeconds: 1.5 },
+    time: { filmTime: 1.5 },
     finding: {
       check: "collision",
       key: "pair",
@@ -73,7 +77,7 @@ export function test_viewer_inspector_show_inspector_finding(): void {
   const earlier: IRun = run(
     (playhead: AutoMovieViewerInspectorPlayhead, dispatch: IDispatch): void => {
       playhead.pause();
-      dispatch(AutoMovieViewerInspector.locateFinding({ observation: witness, paths }));
+      dispatch(locateInspectorFinding({ observation: witness, paths }));
     },
   );
   TestValidator.equals(
@@ -83,7 +87,8 @@ export function test_viewer_inspector_show_inspector_finding(): void {
   );
 
   // 3. No stop, no edit.
-  const playing: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playing: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   playing.setDuration(4);
   playing.play();
   TestValidator.equals(
@@ -113,9 +118,13 @@ interface IRun {
  * then the readout's stop rule, and reduce every edit in order.
  */
 function run(
-  handler: (playhead: AutoMovieViewerInspectorPlayhead, dispatch: IDispatch) => void,
+  handler: (
+    playhead: AutoMovieViewerInspectorPlayhead,
+    dispatch: IDispatch,
+  ) => void,
 ): IRun {
-  const playhead: AutoMovieViewerInspectorPlayhead = new AutoMovieViewerInspectorPlayhead();
+  const playhead: AutoMovieViewerInspectorPlayhead =
+    new AutoMovieViewerInspectorPlayhead();
   playhead.setDuration(4);
   playhead.seek(3);
   playhead.play();

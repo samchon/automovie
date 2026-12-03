@@ -116,7 +116,7 @@ export namespace AutoMovieHumanConstructionView {
    * The fullness owner as the tree's record.
    */
   function fullness(
-    f: IAutoMovieViewPart.Fullness,
+    f: IAutoMovieViewPart.IFullness,
   ): IAutoMovieConstructionFullness {
     switch (f.kind) {
       case "girth":

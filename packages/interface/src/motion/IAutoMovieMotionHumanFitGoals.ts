@@ -1,5 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanFitGoalsCardinalAxis } from "./IAutoMovieMotionHumanFitGoalsCardinalAxis";
+import type { IAutoMovieMotionHumanFitGoalsDirectionAxis } from "./IAutoMovieMotionHumanFitGoalsDirectionAxis";
+import type { IAutoMovieMotionHumanFitGoalsExactDegrees } from "./IAutoMovieMotionHumanFitGoalsExactDegrees";
+import type { IAutoMovieMotionHumanFitGoalsRangeDegrees } from "./IAutoMovieMotionHumanFitGoalsRangeDegrees";
 
 /**
  * Included angles and a centre-of-mass position in the whole-body fit. These
@@ -22,10 +26,15 @@ export namespace IAutoMovieMotionHumanFitGoals {
       IAutoMovieMotionHumanFitGoals.Landmark,
     ];
     /** Desired included angle or ordered inclusive bounds, degrees in (0, 180). */
-    degrees: number | IRange;
+    degrees: IDegrees;
     /** Price per milliradian missed; the fit's price when absent. */
     price?: number;
   }
+
+  /** A desired included angle: one exact value or an inclusive range. */
+  export type IDegrees =
+    | IAutoMovieMotionHumanFitGoalsExactDegrees
+    | IAutoMovieMotionHumanFitGoalsRangeDegrees;
 
   /** Ordered inclusive angle bounds, each strictly between 0 and 180 degrees. */
   export interface IRange {
@@ -58,8 +67,13 @@ export namespace IAutoMovieMotionHumanFitGoals {
      * Projection axes held: world axes or finite nonzero world directions,
      * normalized by the reading; all three world axes when absent.
      */
-    axes?: readonly ("x" | "y" | "z" | IAutoMovieVector3)[];
+    axes?: readonly IAxis[];
     /** Price per millimetre missed; the fit's price when absent. */
     price?: number;
   }
+
+  /** One projection axis a centre goal holds. */
+  export type IAxis =
+    | IAutoMovieMotionHumanFitGoalsCardinalAxis
+    | IAutoMovieMotionHumanFitGoalsDirectionAxis;
 }

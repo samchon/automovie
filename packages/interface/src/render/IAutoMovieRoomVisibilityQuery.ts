@@ -41,9 +41,9 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *   Proving a closed door would hide more, and proving it belongs to the
  *   openings issue rather than to a guess made here.
  */
-export type IAutoMovieRoomVisibilityQuery = {
+export interface IAutoMovieRoomVisibilityQuery {
   /** Building whose spaces are being culled. */
   environment: IAutoMovieBuiltEnvironment;
   /** World-space camera position. */
   camera: IAutoMovieVector3;
-};
+}

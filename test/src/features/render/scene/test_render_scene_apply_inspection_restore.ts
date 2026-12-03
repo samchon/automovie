@@ -1,4 +1,9 @@
-import { AutoMovieRenderThreeKind, type IAutoMovieRenderInspectionHandle, type IAutoMovieRenderSectionRenderer, AutoMovieRenderInspection } from "@automovie/render";
+import {
+  AutoMovieRenderInspection,
+  AutoMovieRenderThreeKind,
+  type IAutoMovieRenderInspectionHandle,
+  type IAutoMovieRenderSectionRenderer,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -23,6 +28,10 @@ import { singleMaterial } from "../../internal/singleMaterial";
  * 3. Marks replaced by `update` are disposed when replaced, and those that
  *    replaced them on `restore`.
  * 4. A second `restore` changes nothing and disposes nothing again.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names isolated scene edits, replaced-resource release, final restoration and repeated restore.
+ * @evidence contracts/development/testing.md#behavioral-verification Applies a typed inspection request and attaches dispose listeners to actual temporary geometries and materials. Updates marks, restores the inspection twice and reads resource counts, object identity, clipping and mask state.
+ * @evidence contracts/development/testing.md#independent-expectations The original quads, materials, masks and plane list are recorded before changes. Replacing marks retires only the replaced resources first. A missing or duplicate disposal changes the final listener count relative to distinct watched resources.
  */
 export function test_render_scene_apply_inspection_restore(): void {
   const left: THREE.Mesh = InspectionScene.quad("left", -2, 1);
@@ -36,13 +45,15 @@ export function test_render_scene_apply_inspection_restore(): void {
     new THREE.Plane(new THREE.Vector3(1, 0, 0), 5),
   ];
   singleMaterial(left.material).clippingPlanes = planes;
-  const renderer: IAutoMovieRenderSectionRenderer = { localClippingEnabled: false };
+  const renderer: IAutoMovieRenderSectionRenderer = {
+    localClippingEnabled: false,
+  };
 
   // Every geometry and material the inspection adds is watched for its dispose.
   const disposed: Set<object> = new Set<object>();
   const watched: Set<object> = new Set<object>();
-  const watch: () => void = (): void =>
-    stage.traverse((object: THREE.Object3D): void => {
+  function watch(): void {
+    return stage.traverse((object: THREE.Object3D): void => {
       if (
         !AutoMovieRenderThreeKind.isMesh(object) &&
         !AutoMovieRenderThreeKind.isPoints(object) &&
@@ -72,28 +83,30 @@ export function test_render_scene_apply_inspection_restore(): void {
           });
         }
     });
+  }
 
   // 1. Applied.
-  const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: stage,
-    request: InspectionScene.ask({
-      parts: ["left"],
-      shade: "clay",
-      marks: ["probe", "defect/open"],
-      section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
-    }),
-    marks: [
-      InspectionScene.mark("left/line", "probe", 0x00aa00, {
-        type: "segments",
-        points: [0, 0, 0, 1, 0, 0],
+  const handle: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: stage,
+      request: InspectionScene.ask({
+        parts: ["left"],
+        shade: "clay",
+        marks: ["probe", "defect/open"],
+        section: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
       }),
-      InspectionScene.mark("left/dot", "probe", 0x00aa00, {
-        type: "points",
-        points: [0, 0, 0],
-      }),
-    ],
-    renderer,
-  });
+      marks: [
+        InspectionScene.mark("left/line", "probe", 0x00aa00, {
+          type: "segments",
+          points: [0, 0, 0, 1, 0, 0],
+        }),
+        InspectionScene.mark("left/dot", "probe", 0x00aa00, {
+          type: "points",
+          points: [0, 0, 0],
+        }),
+      ],
+      renderer,
+    });
   watch();
   TestValidator.predicate(
     "while applied the scene is changed",

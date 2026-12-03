@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEnginePerformance } from "@automovie/engine";
 import type {
   IAutoMovieActionCall,
   IAutoMovieActionSynthesizer,
@@ -8,16 +8,18 @@ import { TestValidator } from "@nestia/e2e";
 import { keyframe, makeMotion, makePose } from "../internal/fixtures";
 
 /**
- * Each addressed actor owns a clip assembled from its nonempty synthesized cycles.
+ * Each addressed actor owns a clip assembled from its nonempty synthesized
+ * cycles.
  *
  * Scenarios:
- * 1. A repeated cycle followed by a gap and a single cycle retains each distinct boundary.
- * 2. A null actor result is omitted. Prototype-spelled actor ids are ordinary own keys.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Reads clip identities, complete key times and omissions.
+ * 1. A repeated cycle followed by a gap and a single cycle retains each distinct
+ *    boundary.
+ * 2. A null actor result is omitted. Prototype-spelled actor ids are ordinary own
+ *    keys.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Reads clip identities, complete key times and omissions. The same short synthesized clip supplies separately placed actions, with a unison placement and an omitted branch.
  * @evidence contracts/development/testing.md#independent-expectations Two one-second cycles end at two; the last placement covers seconds three to four.
- * @evidence contracts/development/testing.md#distinguishing-cases Combines non-overlapping placements with unison and a null branch.
- * @evidence contracts/development/testing.md#execution-ownership Supplies a constant short clip through the public synthesizer.
  * @evidence contracts/development/common.md#meaningful-documentation Describes time and key ownership.
  */
 export function test_perform_motion_actor_timeline(): void {
@@ -27,20 +29,22 @@ export function test_perform_motion_actor_timeline(): void {
   );
   const synth: IAutoMovieActionSynthesizer = (_, actor) =>
     actor === "silent" ? null : part;
-  const wave = (
+  function wave(
     actor: string | string[],
     start: number,
     repeat?: number,
-  ): IAutoMovieActionCall => ({
-    verb: "gesture",
-    kind: "wave",
-    actor,
-    start,
-    duration: 1,
-    repeat,
-  });
+  ): IAutoMovieActionCall {
+    return {
+      verb: "gesture",
+      kind: "wave",
+      actor,
+      start,
+      duration: 1,
+      repeat,
+    };
+  }
   const reserved = ["__proto__", "constructor", "toString"];
-  const actors = AutoMovieEngineFilm.compilePerformance(
+  const actors = AutoMovieEnginePerformance.compilePerformance(
     [wave([...reserved, "silent"], 0, 2), wave("__proto__", 3)],
     synth,
   ).performances;
@@ -70,7 +74,7 @@ export function test_perform_motion_actor_timeline(): void {
   }
   TestValidator.equals(
     "empty action set",
-    Object.keys(AutoMovieEngineFilm.compilePerformance([], synth).performances),
+    Object.keys(AutoMovieEnginePerformance.compilePerformance([], synth).performances),
     [],
   );
 }

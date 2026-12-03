@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -10,27 +13,22 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * The ball a prop is, at a second.
+ * Prepare the ball a prop is: its grip admitted once, the ball read at a time.
  * Parameter context: The action's context.
  * Parameter subject: The ball's prop subject.
- * Parameter seconds: The film second it is read at.
  * Parameter axis: The parameter the ball was named by, for a refusal.
- * Returns: Its centre and radius.
+ * Returns: Its centre and radius at a time t.
  * When the prop declares no `grip` or that grip no
  * aperture.
  */
-export function HumanBall(
+export function prepareHumanBall(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   subject: string,
-  seconds: number,
   axis: string,
-): HumanBall.IBall {
+): (t: number) => HumanBall.IBall {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  return HumanBall.placed(
-    read.prop,
-    (): IAutoMovieRigidTransform => read.frame(seconds),
-    axis,
-  );
+  const placed: HumanBall.IPlaced = HumanBall.preparePlaced(read.prop, axis);
+  return (t: number): HumanBall.IBall => placed.read(read.frame(t));
 }
 
 /*
@@ -55,20 +53,22 @@ export namespace HumanBall {
   }
 
   /*
-   * Read a ball using its declared grip and a supplied world frame reader. The
-   * reader runs after the sized grip is admitted.
+   * Prepare a ball's reader from its declared grip, admitted once before any
+   * frame is read.
+   * Parameter prop: The ball's prop.
+   * Parameter axis: The parameter the ball was named by, for a refusal.
+   * Returns: The prepared ball.
    */
-  export function placed(
+  export function preparePlaced(
     prop: IAutoMovieMotionHumanPropReader["prop"],
-    readFrame: () => IAutoMovieRigidTransform,
     axis: string,
-  ): IBall {
+  ): IPlaced {
     const subject: string = prop.subject;
     const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
     const grip: IAutoMovieAffordance | undefined = affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === "grip",
     );
-    if (grip === undefined || !((grip.aperture ?? 0) > 0))
+    if (grip === undefined || (grip.aperture ?? 0) <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis,
@@ -80,13 +80,41 @@ export namespace HumanBall {
         reason: `${subject} declares no ${grip === undefined ? "grip" : "aperture on its grip"} to read a ball's centre and size from`,
         fix: "name a ball whose grip is its centre with its diameter as the aperture, as createBall declares",
       });
-    const frame: IAutoMovieRigidTransform = readFrame();
+    const radius: number = grip.aperture! / 2;
     return {
-      centre: AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip.frame.translation),
-      ),
-      radius: grip.aperture! / 2,
+      grip: grip.frame.translation,
+      radius,
+      read: (frame: IAutoMovieRigidTransform): IBall => ({
+        centre: AutoMovieEngineVector3.add(
+          frame.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            frame.rotation,
+            grip.frame.translation,
+          ),
+        ),
+        radius,
+      }),
     };
+  }
+
+  /*
+   * A prepared ball: the grip's place in the prop, the radius, and the ball at
+   * a world frame of the prop.
+   */
+  export interface IPlaced {
+    /*
+     * The grip's translation in the prop's frame, metres.
+     */
+    grip: IAutoMovieVector3;
+
+    /*
+     * Its radius, metres.
+     */
+    radius: number;
+
+    /*
+     * The ball at a world frame of the prop.
+     */
+    read(frame: IAutoMovieRigidTransform): IBall;
   }
 }

@@ -62,7 +62,26 @@ export interface IAutoMovieRecoveryContourResume<
    * Untargeted original publications, retained as artifact references without
    * coefficient traversal.
    */
-  preservedOriginals: Array<{
+  preservedOriginals: Array<IAutoMovieRecoveryContourResume.IPreservedOriginal>;
+
+  /**
+   * New patch-local fits only, in successful-target order. Actual physical h
+   * and derivative units are preserved by the official algebraic converter.
+   */
+  fits: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format>[];
+
+  /**
+   * Requested raw targets in input order. Complete means all requested patches
+   * met their original tolerance, independently of unresolved untargeted
+   * publications.
+   */
+  targets: Array<IAutoMovieRecoveryContourResume.ITarget>;
+}
+
+/** Named shapes of `IAutoMovieRecoveryContourResume`. */
+export namespace IAutoMovieRecoveryContourResume {
+  /** The `preservedOriginals` of `IAutoMovieRecoveryContourResume`. */
+  export interface IPreservedOriginal {
     /** Original signed physical plane coordinate, millimetres. */
     coordinateMm: number;
 
@@ -83,20 +102,62 @@ export interface IAutoMovieRecoveryContourResume<
      * classification.
      */
     publication: IAutoMovieRecoverySlabs["sections"][number]["sourceLineage"][number]["publication"];
-  }>;
+  }
 
   /**
-   * New patch-local fits only, in successful-target order. Actual physical h
-   * and derivative units are preserved by the official algebraic converter.
+   * The success variant of `outcome` of `targets` of
+   * `IAutoMovieRecoveryContourResume`.
    */
-  fits: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format>[];
+  export interface ITargetOutcomeFitted {
+    /**
+     * Closed representation discriminator selecting the corresponding
+     * observation or result arm.
+     */
+    success: true;
+
+    /**
+     * Index of the newly fitted cubic within the returned patch coefficient
+     * collection.
+     */
+    patchCurveIndex: number;
+
+    /**
+     * Declared material-side contour orientation: +1 or -1 in the saved plane
+     * frame.
+     */
+    winding?: 1 | -1;
+
+    /**
+     * Observed admission failures and qualification limits in production order;
+     * an empty array adds no extra certificate.
+     */
+    diagnostics: string[];
+  }
 
   /**
-   * Requested raw targets in input order. Complete means all requested patches
-   * met their original tolerance, independently of unresolved untargeted
-   * publications.
+   * The `success: false` variant of `outcome` of `targets` of
+   * `IAutoMovieRecoveryContourResume`.
    */
-  targets: Array<{
+  export interface ITargetOutcomeFailed {
+    /**
+     * Closed representation discriminator selecting the corresponding
+     * observation or result arm.
+     */
+    success: false;
+    /**
+     * Reason this particular result is unavailable or qualified only within a
+     * stated numerical scope.
+     */
+    diagnostic: string;
+    /**
+     * Observed admission failures and qualification limits in production order;
+     * an empty array adds no extra certificate.
+     */
+    diagnostics: string[];
+  }
+
+  /** The `targets` of `IAutoMovieRecoveryContourResume`. */
+  export interface ITarget {
     /** Original signed physical plane coordinate, millimetres. */
     coordinateMm: number;
 
@@ -145,47 +206,7 @@ export interface IAutoMovieRecoveryContourResume<
      * limitations.
      */
     outcome:
-      | {
-          /**
-           * Closed representation discriminator selecting the corresponding
-           * observation or result arm.
-           */
-          kind: "fitted";
-
-          /**
-           * Index of the newly fitted cubic within the returned patch
-           * coefficient collection.
-           */
-          patchCurveIndex: number;
-
-          /**
-           * Declared material-side contour orientation: +1 or -1 in the saved
-           * plane frame.
-           */
-          winding?: 1 | -1;
-
-          /**
-           * Observed admission failures and qualification limits in production
-           * order; an empty array adds no extra certificate.
-           */
-          diagnostics: string[];
-        }
-      | {
-          /**
-           * Closed representation discriminator selecting the corresponding
-           * observation or result arm.
-           */
-          kind: "failed";
-          /**
-           * Reason this particular result is unavailable or qualified only
-           * within a stated numerical scope.
-           */
-          diagnostic: string;
-          /**
-           * Observed admission failures and qualification limits in production
-           * order; an empty array adds no extra certificate.
-           */
-          diagnostics: string[];
-        };
-  }>;
+      | IAutoMovieRecoveryContourResume.ITargetOutcomeFitted
+      | IAutoMovieRecoveryContourResume.ITargetOutcomeFailed;
+  }
 }

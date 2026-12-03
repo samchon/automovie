@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
-import { AutoMovieHumanFootGeometry as G } from "./AutoMovieHumanFootGeometry";
+import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
 
 /**
  * Where a toe's tip starts to close: the length along the line at which the
@@ -31,7 +31,7 @@ export namespace AutoMovieHumanFootToeCap {
       breadth.length - s;
     }
 
-    return G.root(
+    return AutoMovieHumanFootGeometry.root(
       closes,
       0.3 * breadth.length,
       breadth.length - 1,

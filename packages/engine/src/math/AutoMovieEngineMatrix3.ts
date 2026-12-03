@@ -1,10 +1,10 @@
-import { overflowsBinary64 } from "./internal/overflowsBinary64";
+import { AutoMovieEngineMath } from "./AutoMovieEngineMath";
 
 /**
  * Finite row-major 3-by-3 algebra for original-design numerical consumers.
  * These arrays use row-major order, unlike the scene Matrix4 column convention.
- * Operations copy their outputs and throw on malformed or unrepresentable
- * data.
+ * Operations copy their outputs and throw on malformed or unrepresentable data,
+ * except {@link determinantOfRows}, which leaves refusal to its caller.
  */
 export namespace AutoMovieEngineMatrix3 {
   /**
@@ -31,11 +31,17 @@ export namespace AutoMovieEngineMatrix3 {
     );
   }
 
-  /** Matrix whose action on x is the right-handed cross product vector cross x. */
+  /**
+   * Build the row-major matrix that crosses the supplied vector with another
+   * vector.
+   *
+   * Provide three finite Cartesian coordinates. The result is a fresh
+   * nine-element matrix. A wrong length throws.
+   */
   export function skew(vector: readonly number[]): number[] {
     if (vector.length !== 3)
       throw new Error(
-        "matrix3: finite three-coordinate cross-product operand required",
+        "matrix3: three-coordinate cross-product operand required",
       );
     return [
       0,
@@ -50,15 +56,19 @@ export namespace AutoMovieEngineMatrix3 {
     ];
   }
 
-  /** Multiply two finite row-major arrays without changing either operand. */
+  /**
+   * Multiply two row-major three-by-three matrices into a fresh matrix.
+   *
+   * Provide nine finite entries per operand. Products and partial sums follow
+   * binary64 arithmetic. A wrong length or an overflowing product or partial
+   * sum throws.
+   */
   export function multiply(
     left: readonly number[],
     right: readonly number[],
   ): number[] {
     if (left.length !== 9 || right.length !== 9)
-      throw new Error(
-        "matrix3: two complete finite row-major matrices required",
-      );
+      throw new Error("matrix3: two complete row-major matrices required");
     const result: number[] = new Array<number>(9).fill(0);
     for (let row: number = 0; row < 3; row++) {
       for (let column: number = 0; column < 3; column++) {
@@ -67,8 +77,8 @@ export namespace AutoMovieEngineMatrix3 {
           result[3 * row + column] += term;
           // Products and sums of finite entries can overflow binary64.
           if (
-            overflowsBinary64(term) ||
-            overflowsBinary64(result[3 * row + column]!)
+            AutoMovieEngineMath.overflowsBinary64(term) ||
+            AutoMovieEngineMath.overflowsBinary64(result[3 * row + column]!)
           )
             throw new Error("matrix3: product is not representable");
         }
@@ -77,10 +87,15 @@ export namespace AutoMovieEngineMatrix3 {
     return result;
   }
 
-  /** Swap row and column indices into a fresh finite nine-number array. */
+  /**
+   * Swap rows and columns of a row-major three-by-three matrix.
+   *
+   * Provide nine finite entries. The result is a fresh array. A wrong length
+   * throws.
+   */
   export function transpose(matrix: readonly number[]): number[] {
     if (matrix.length !== 9)
-      throw new Error("matrix3: complete finite row-major matrix required");
+      throw new Error("matrix3: complete row-major matrix required");
     return [
       matrix[0]!,
       matrix[3]!,
@@ -95,8 +110,11 @@ export namespace AutoMovieEngineMatrix3 {
   }
 
   /**
-   * Apply a row-major matrix to a finite three-coordinate column vector. The
-   * returned third coordinate is retained; no projective divide is performed.
+   * Apply a row-major three-by-three matrix to a column vector.
+   *
+   * Provide nine finite matrix entries and three finite vector entries. The
+   * result is a fresh Cartesian tuple. A wrong length or an overflowing product
+   * or partial sum throws.
    */
   export function apply(
     matrix: readonly number[],
@@ -104,14 +122,17 @@ export namespace AutoMovieEngineMatrix3 {
   ): [number, number, number] {
     if (matrix.length !== 9 || vector.length !== 3)
       throw new Error(
-        "matrix3: complete finite matrix and three-coordinate vector required",
+        "matrix3: complete matrix and three-coordinate vector required",
       );
     const result: [number, number, number] = [0, 0, 0];
     for (let row: number = 0; row < 3; row++)
       for (let at: number = 0; at < 3; at++) {
         const term: number = matrix[3 * row + at]! * vector[at]!;
         result[row] += term;
-        if (overflowsBinary64(term) || overflowsBinary64(result[row]))
+        if (
+          AutoMovieEngineMath.overflowsBinary64(term) ||
+          AutoMovieEngineMath.overflowsBinary64(result[row])
+        )
           throw new Error("matrix3: vector product is not representable");
       }
     return result;

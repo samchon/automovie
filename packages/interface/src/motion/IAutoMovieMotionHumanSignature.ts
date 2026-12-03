@@ -1,6 +1,5 @@
-import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies
@@ -42,19 +41,15 @@ export namespace IAutoMovieMotionHumanSignature {
    */
   export interface IMotion {
     /** Seconds from 0 to the end. */
-    duration: number;
+    end: number;
 
     /**
      * A person's displayed world bones at a film second.
      *
      * @param subject The person.
-     * @param seconds Film seconds.
-     * @returns Resolved bones by rig bone.
+     * @returns The reader of the resolved bones by rig bone, from film seconds.
      */
-    bones(
-      subject: string,
-      seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones(subject: string): (t: number) => IAutoMovieResolvedBones;
   }
 
   /** One performer of a motion, as the readings take them. */
@@ -81,11 +76,41 @@ export namespace IAutoMovieMotionHumanSignature {
     cadence: number;
 
     /** The strikes, in time order, with the foot. */
-    strikes: {
-      /** Observed heel-strike instant in the gait sample's seconds. */
-      seconds: number;
-      /** Foot whose heel made the observed strike. */
-      side: "left" | "right";
-    }[];
+    strikes: IGaitStrike[];
   }
+
+  /** One element of `strikes` of `IGait`. */
+  export interface IGaitStrike {
+    /** Observed heel-strike instant in the gait sample's seconds. */
+    time: number;
+    /** Foot whose heel made the observed strike. */
+    side: "left" | "right";
+  }
+
+  /**
+   * What a reading of displayed joints reads of a reader: the motion and the
+   * performer, not the body.
+   */
+  export type IBones = Pick<
+    IAutoMovieMotionHumanSignature.IReader,
+    "motion" | "subject"
+  >;
+
+  /**
+   * What placing a body region reads of a reader: the motion, the performer and
+   * the body's surface frames.
+   */
+  export interface IRegion extends IAutoMovieMotionHumanSignature.IBones {
+    /** The body's surface frames, the only part of the body a region reads. */
+    body: Pick<IAutoMovieMotionHumanBody, "surfaces">;
+  }
+
+  /**
+   * What a reading along the performer's heading reads of a reader: the motion,
+   * the performer and the heading, not the body.
+   */
+  export type IHeading = Pick<
+    IAutoMovieMotionHumanSignature.IReader,
+    "motion" | "subject" | "yaw"
+  >;
 }

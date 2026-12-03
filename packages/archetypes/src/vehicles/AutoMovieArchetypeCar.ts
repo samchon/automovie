@@ -1,23 +1,16 @@
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "./constants/CAR_BANDS";
-import { CAR_MODELS } from "./constants/CAR_MODELS";
 import type { CarAffordance } from "./internal/CarAffordance";
-import { CarBody } from "./internal/CarBody";
-import { CarCabin } from "./internal/CarCabin";
 import type { CarDimension } from "./internal/CarDimension";
+import { CarRecipe } from "./internal/CarRecipe";
+import { CAR_MODELS } from "./constants/CAR_MODELS";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { CarBody } from "./internal/CarBody";
 import { CarRear } from "./internal/CarRear";
-import { driveCar } from "./internal/driveCar";
+import { CarCabin } from "./internal/CarCabin";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -30,10 +23,12 @@ export namespace AutoMovieArchetypeCar {
    * origin, its front toward `+Z`. The driver sits on the side `drive` names;
    * `left` is `+X`. Its affordances include the doors and openings, windows and
    * openings, reclining seats, controls, bonnet and class-specific cargo area.
-   * `AutoMovieArchetypeCar.drive` turns the steering and road wheels. `HumanTravelCar.getIn`
-   * stages entry by a front door; `HumanTravelCarExit.getOut` stages exit from
-   * the rear bench through an already-open adjacent rear door. Rear-door entry,
-   * sliding doors and tailgates serve static staging (#3498).
+   * `AutoMovieArchetypeCar.vehicle` gives the running gear that a vehicle law
+   * (`AutoMovieMotionVehicle.drive`) steers and rolls along a trajectory.
+   * `HumanTravelCar.getIn` stages entry by a front door;
+   * `HumanTravelCarExit.getOut` stages exit from the rear bench through an
+   * already-open adjacent rear door. Rear-door entry, sliding doors and
+   * tailgates serve static staging.
    *
    * @param params The class, its read model and tyre, the driving side and any
    *   dimension the author fixes.
@@ -54,39 +49,19 @@ export namespace AutoMovieArchetypeCar {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>(
         "car",
-        AutoMovieArchetypeCar.UNITS,
+        CarRecipe.UNITS,
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeCar.Kind = ArchetypeDraw.choice(
-      "car",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeCar.KINDS,
-    );
-    const side: number =
-      ArchetypeDraw.choice("car", "drive", params.drive ?? "left", [
-        "left",
-        "right",
-      ]) === "left"
-        ? 1
-        : -1;
+    const kind: AutoMovieArchetypeCar.Kind = params.kind;
+    const side: number = (params.drive ?? "left") === "left" ? 1 : -1;
     // One read model of the class, then one of the tyres it is offered on; its own ranges join the class's bands, and its figures are laid over the draw.
-    const model: {
-      name: AutoMovieArchetypeCar.Model | undefined;
-      figures: Readonly<
-        Partial<Record<AutoMovieArchetypeCar.Dimension, number>>
-      >;
-    } = draw.model<AutoMovieArchetypeCar.Model>(
+    const model: ICreateCarModel = draw.model<AutoMovieArchetypeCar.Model>(
       "model",
       params.model,
       CAR_MODELS.figures[kind],
     );
-    const fitted: {
-      figures: Readonly<
-        Partial<Record<AutoMovieArchetypeCar.Dimension, number>>
-      >;
-    } = draw.model<AutoMovieArchetypeCar.Tyre>(
+    const fitted: ICreateCarFitted = draw.model<AutoMovieArchetypeCar.Tyre>(
       "tyre",
       params.tyre,
       CAR_MODELS.tyres[model.name!],
@@ -94,10 +69,10 @@ export namespace AutoMovieArchetypeCar {
     const drawn: Partial<Record<AutoMovieArchetypeCar.Dimension, number>> =
       draw.dimensions(
         {
-          ...AutoMovieArchetypeCar.BANDS[kind],
+          ...CAR_BANDS[kind],
           ...CAR_MODELS.ranges[model.name!],
         },
-        AutoMovieArchetypeCar.BANDS,
+        CAR_BANDS,
       );
     const d: Partial<Record<AutoMovieArchetypeCar.Dimension, number>> = {
       ...drawn,
@@ -109,6 +84,7 @@ export namespace AutoMovieArchetypeCar {
       AutoMovieArchetypeCar.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: kind,
       draw,
@@ -123,11 +99,14 @@ export namespace AutoMovieArchetypeCar {
     return builder.build(d.mass!, { rests: "rubber", ground: "asphalt" });
   }
 
-  /** The classes of car. */
+  /**
+   * The classes of car: a `sedan`, a `hatchback`, a `van` with a sliding side
+   * door and a `pickup` with a bed.
+   */
   export type Kind = "sedan" | "hatchback" | "van" | "pickup";
 
   /** Every class, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["sedan", "hatchback", "van", "pickup"];
+  export const KINDS: readonly Kind[] = CarRecipe.KINDS;
 
   /**
    * The cabin floor (the heel's rest) above the ground of a sedan, a hatchback
@@ -143,7 +122,7 @@ export namespace AutoMovieArchetypeCar {
    * study, https://doi.org/10.1080/00140139.2012.722694; UMTRI's ingress,
    * egress and seating studies). A van's floor is its measured side step.
    */
-  export const FLOOR: number = 0.3;
+  export const FLOOR: number = CarRecipe.FLOOR;
 
   /**
    * The rocker panel's lower edge above the ground at the middle pillar,
@@ -152,7 +131,7 @@ export namespace AutoMovieArchetypeCar {
    * impact report M20185302, data sheet 10, p. 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v10100/v10193R001.pdf).
    */
-  export const ROCKER: number = 0.176;
+  export const ROCKER: number = CarRecipe.ROCKER;
 
   /**
    * The belt line, the doors' top edge and the side windows' bottom, above the
@@ -160,20 +139,20 @@ export namespace AutoMovieArchetypeCar {
    * sill height to window bottom sill (data sheet 10). A pickup's belt line is
    * its bed's rail.
    */
-  export const BELT: number = 0.745;
+  export const BELT: number = CarRecipe.BELT;
 
   /**
    * The side windows' opening above the belt line, metres: 413 mm, the same
    * report's front window opening (data sheet 10).
    */
-  export const WINDOW: number = 0.413;
+  export const WINDOW: number = CarRecipe.WINDOW;
 
   /**
    * The front overhang's share of the length beyond the wheelbase: 0.457, the
    * same report's front axle to the front of the car (941 mm) over its length
    * (4889 mm) less its wheelbase (2830 mm) (data sheet 10).
    */
-  export const OVERHANG: number = 0.457;
+  export const OVERHANG: number = CarRecipe.OVERHANG;
 
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
@@ -184,21 +163,21 @@ export namespace AutoMovieArchetypeCar {
    * and 12, pp. 6 and 21,
    * https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v15000/v15005R001.pdf).
    */
-  export const DOOR_AXLE: number = 0.5786;
+  export const DOOR_AXLE: number = CarRecipe.DOOR_AXLE;
 
   /**
    * The front door's lower leading edge aft of the firewall, metres: 390.5 mm,
    * the 2023 report's firewall (3804) less the mean of its doors' lower leading
    * edges (3409 and 3418) (data sheet 12).
    */
-  export const DOOR_LEAD: number = 0.3905;
+  export const DOOR_LEAD: number = CarRecipe.DOOR_LEAD;
 
   /**
    * The front door's length at its foot, metres: 1155 mm, the same report's
    * mean lower leading edge (3413.5) less its mean lower trailing edge (2258.5)
    * (data sheet 12).
    */
-  export const DOOR_SPAN: number = 1.155;
+  export const DOOR_SPAN: number = CarRecipe.DOOR_SPAN;
 
   /**
    * The driver's seating reference point ahead of the middle pillar, metres:
@@ -207,7 +186,7 @@ export namespace AutoMovieArchetypeCar {
    * front door's trailing edge, where the door latches to it. SAE J1516 and the
    * sedan package's L6 and H17 place the steering wheel from it.
    */
-  export const PILLAR_SGRP: number = 0.262;
+  export const PILLAR_SGRP: number = CarRecipe.PILLAR_SGRP;
 
   /**
    * The rear doors' trailing edge behind the front doors' leading edge, metres:
@@ -215,7 +194,7 @@ export namespace AutoMovieArchetypeCar {
    * trailing edge (1210 mm) on either side of the side impact's centreline
    * (M20185302, data sheet 10).
    */
-  export const REAR_DOOR: number = 2.059;
+  export const REAR_DOOR: number = CarRecipe.REAR_DOOR;
 
   /**
    * The rear seat's H-point ahead of the rear doors' trailing edge, metres: 203
@@ -223,7 +202,7 @@ export namespace AutoMovieArchetypeCar {
    * car (M20185302, data sheet 3), the striker taken at the rear door's
    * trailing edge, where the door latches to it.
    */
-  export const REAR_SGRP: number = 0.203;
+  export const REAR_SGRP: number = CarRecipe.REAR_SGRP;
 
   /**
    * The seating reference point above the cushion's surface, metres, a
@@ -235,7 +214,7 @@ export namespace AutoMovieArchetypeCar {
    * seats' height, also a provisional value: the source to read is SAE J1100's
    * H5 or H30 of a named sedan's second row.
    */
-  export const HIP: number = 0.0975;
+  export const HIP: number = CarRecipe.HIP;
 
   /**
    * The outside door handles' place, metres, a provisional value read by the
@@ -244,20 +223,19 @@ export namespace AutoMovieArchetypeCar {
    * side NCAP report that locates the handle against the striker, or a maker's
    * body dimensions.
    */
-  export const HANDLE: Readonly<{ drop: number; aft: number; length: number }> =
-    { drop: 0.08, aft: 0.12, length: 0.12 };
+  export const HANDLE: Readonly<IHandle> = CarRecipe.HANDLE;
   /**
    * The driver's occupant centreline outboard of the car's centreline, metres:
    * 381 mm (SAE J826, 1995, 5.3.4), mirrored for the front passenger.
    */
-  export const OCCUPANT: number = 0.381;
+  export const OCCUPANT: number = CarRecipe.OCCUPANT;
 
   /**
    * The right foot's offset to the right of the occupant's centreline, metres:
    * half the 254 mm between a seated occupant's feet, centre to centre (ISO
    * 6549:1999, 5.7.2.1 and 5.7.1.1.1); the accelerator lies under it.
    */
-  export const FOOT: number = 0.127;
+  export const FOOT: number = CarRecipe.FOOT;
 
   /**
    * The ball of foot's distance from the accelerator heel point along the pedal
@@ -265,20 +243,20 @@ export namespace AutoMovieArchetypeCar {
    * vii, consistent with ISO 6549 and SAE J1100, where it replaced an earlier
    * 200 mm).
    */
-  export const BALL: number = 0.203;
+  export const BALL: number = CarRecipe.BALL;
 
   /**
    * The steering wheel's centre aft of the ball of foot, metres: SAE J1100's L6
    * of a typical mid-size sedan, 550 mm (Park, Jones, Ebert, Reed and Hallman
    * 2018, Traffic Injury Prevention 19:825, p. 827).
    */
-  export const WHEEL_AFT: number = 0.55;
+  export const WHEEL_AFT: number = CarRecipe.WHEEL_AFT;
 
   /**
    * The steering wheel's centre above the accelerator heel point, metres: SAE
    * J1100's H17 of the same sedan, 646 mm (Park et al. 2018, p. 827).
    */
-  export const WHEEL_HEIGHT: number = 0.646;
+  export const WHEEL_HEIGHT: number = CarRecipe.WHEEL_HEIGHT;
 
   /**
    * The pedal plane's angle from the floor at a seat height: SAE J1516's
@@ -289,8 +267,7 @@ export namespace AutoMovieArchetypeCar {
    * @returns The angle, degrees, rising forward from the heel.
    */
   export function pedalPlane(seatHeight: number): number {
-    const z: number = seatHeight * 100;
-    return 78.96 - 0.15 * z - 0.0173 * z * z;
+    return CarRecipe.pedalPlane(seatHeight);
   }
 
   /**
@@ -301,14 +278,13 @@ export namespace AutoMovieArchetypeCar {
    * @returns The distance aft, metres.
    */
   export function seatAft(seatHeight: number): number {
-    const z: number = seatHeight * 1000;
-    return (793.7 + 0.903387 * z - 0.00225518 * z * z) / 1000;
+    return CarRecipe.seatAft(seatHeight);
   }
   /**
    * A pickup's tailgate opening, degrees: it drops to level, held by its stays,
    * a quarter turn from shut by the geometry of a gate hinged at its foot.
    */
-  export const TAILGATE: number = 90;
+  export const TAILGATE: number = CarRecipe.TAILGATE;
 
   /**
    * The spacing of the road wheels' steering table, degrees of the mean road
@@ -316,7 +292,7 @@ export namespace AutoMovieArchetypeCar {
    * within a hundredth of a degree of the Ackermann angle, the curve's second
    * derivative being under a radian per radian squared over a car's lock.
    */
-  export const STEER_STEP: number = 1;
+  export const STEER_STEP: number = CarRecipe.STEER_STEP;
 
   /**
    * The angle a front road wheel steers to so that its axle line meets the rear
@@ -324,7 +300,7 @@ export namespace AutoMovieArchetypeCar {
    *
    * @param centre The equivalent single wheel's angle at the middle of the
    *   front axle, degrees, positive to the left: the steering wheel's turn over
-   *   the steering ratio, the angle `AutoMovieArchetypeCar.drive` turns the car's path by.
+   *   the steering ratio, the angle that turns the car's path.
    * @param wheelbase The wheelbase, metres.
    * @param side The wheel's offset from the car's centre line, metres, positive
    *   to the left (`+X`): half the track.
@@ -336,85 +312,195 @@ export namespace AutoMovieArchetypeCar {
     wheelbase: number,
     side: number,
   ): number {
-    const tangent: number = Math.tan(centre * AutoMovieArchetypeUnits.DEGREE);
-    return (
-      (Math.atan2(wheelbase * tangent, wheelbase - side * tangent) * 180) /
-      Math.PI
-    );
+    return CarRecipe.ackermann(centre, wheelbase, side);
   }
 
   /**
-   * The affordance ids, door hinges to cargo floors; a class lacks the ids of
-   * the parts it does not have ({@link CarAffordance}).
+   * The car's running gear as a vehicle law reads it
+   * (`AutoMovieMotionVehicle.drive` over the car's entity): Ackermann steering
+   * through the steering wheel `wheel` at the car's steering ratio, its lock
+   * half the lock-to-lock turn, the root centred between the axles, and the
+   * four road wheels rolling on their spins, the front pair steered by their
+   * coupling to `wheel` (`ackermann`).
+   *
+   * @param car The car.
+   * @returns The car's vehicle sheet.
+   */
+  export function vehicle(
+    car: AutoMovieArchetype<Affordance, Dimension>,
+  ): IAutoMovieVehicleAckermann<Affordance> {
+    const radius: number = car.dimensions.wheelDiameter! / 2;
+    return {
+      type: "ackermann",
+      wheelbase: car.dimensions.wheelbase!,
+      track: Math.abs(
+        car.affordance("frontLeftWheel").frame.translation.x -
+          car.affordance("frontRightWheel").frame.translation.x,
+      ),
+      rear: car.dimensions.wheelbase! / 2,
+      column: "wheel",
+      ratio: car.dimensions.steeringRatio!,
+      lock: car.dimensions.lockTurns! * 180,
+      wheels: [
+        { spin: "frontLeftSpin", steer: "frontLeftWheel", radius },
+        { spin: "frontRightSpin", steer: "frontRightWheel", radius },
+        { spin: "rearLeftSpin", radius },
+        { spin: "rearRightSpin", radius },
+      ],
+    };
+  }
+
+  /**
+   * The affordance ids; a class lacks the ids of the parts it does not have:
+   *
+   * - `driverDoor`, `passengerDoor`, and on a sedan, a hatchback and a pickup
+   *   `rearLeftDoor`, `rearRightDoor`: the side doors' hinges at their front
+   *   edges; a positive travel swings a door outward.
+   * - `driverDoorHandle`, `passengerDoorHandle`, `rearLeftDoorHandle`,
+   *   `rearRightDoorHandle`: the outside handles, each riding its door.
+   * - `driverAperture`, `passengerAperture`, `rearLeftAperture`,
+   *   `rearRightAperture`: the door openings, passed through into the car.
+   * - `rearLeftSill`, `rearRightSill`: the bounded floor strip at each rear
+   *   opening.
+   * - `driverWindow`, `passengerWindow`, `rearLeftWindow`, `rearRightWindow`:
+   *   each door's glass, sliding down into it, riding the door; and
+   *   `driverWindowOpening` and the rest, the opening above the glass, its
+   *   threshold riding the glass's top edge, clear to `height` with the glass
+   *   fully down.
+   * - `driverSeat`, `passengerSeat`, and except in a van `rearSeat`: the seats,
+   *   facing forward; `driverSeatBack` and the rest, each back's reclining
+   *   hinge, a positive travel tipping it back; absent where `recline` is 0, a
+   *   back that does not recline.
+   * - `wheel`: the steering wheel, its axis toward the driver; its travel is half
+   *   the lock-to-lock turn to either side, positive to the left.
+   * - `frontLeftWheel`, `frontRightWheel`: the front road wheels' steering, each
+   *   about the upright through its centre, positive to the left, following
+   *   `wheel` by its Ackermann angle (`ackermann`), so the inner wheel of a
+   *   turn steers more than the outer.
+   * - `frontLeftSpin`, `frontRightSpin`, `rearLeftSpin`, `rearRightSpin`: each
+   *   road wheel's roll about its axle, a positive travel rolling it forward,
+   *   the front pair riding their steering.
+   * - `rightSteeringGrip`: the steering wheel's right rim, carried by the wheel's
+   *   turn.
+   * - `driverLeftRest`, `passengerLeftRest`, `passengerRightRest`: the places on
+   *   the front cabin floor where the seated occupants' soles rest.
+   * - `accelerator`: the accelerator pedal under the driver's right foot.
+   * - `bonnet`: the bonnet's hinge at its rear edge; a positive travel lifts its
+   *   front.
+   * - `boot`, `load`: a sedan's boot lid or a hatchback's tailgate, a positive
+   *   travel lifting it, and the boot's floor.
+   * - `slidingDoor`, `slidingAperture`, `cargo`: a van's sliding side door on the
+   *   kerb side, running back along `+X` of its frame, the opening it clears,
+   *   and the cargo floor.
+   * - `tailgate`, `bed`: a pickup's tailgate, a positive travel lowering it, and
+   *   the bed's floor.
    */
   export type Affordance = CarAffordance;
 
   /**
    * The free dimensions, metres unless stated; a class lacks those of the parts
-   * it does not have ({@link CarDimension}).
+   * it does not have:
+   *
+   * - `length`, `width`, `height`, `wheelbase`: the car's overall sizes.
+   * - `wheelDiameter`: a road wheel with its tyre.
+   * - `seatHeight`: the seating reference point above the heel's rest, SAE
+   *   J1100's H30.
+   * - `steeringDiameter`: the steering wheel's rim.
+   * - `steeringAngle`: the steering wheel's plane from upright, degrees.
+   * - `steeringRatio`: steering wheel turn over road wheel turn, a ratio.
+   * - `lockTurns`: steering wheel turns from lock to lock, a count.
+   * - `doorSwing`: a side door's widest opening, degrees.
+   * - `pedalTravel`: how far a pedal is pressed.
+   * - `bonnetSwing`: the bonnet's widest opening, degrees.
+   * - `recline`: how far a seat back reclines from its upright setting, degrees.
+   * - `bootSwing`: a boot lid's or tailgate's widest opening, degrees; a sedan
+   *   and a hatchback.
+   * - `sideDoorWidth`, `sideDoorHeight`: a van's sliding door opening;
+   *   `sideStep`: the step at it, the van's cabin floor; `cargoFloor`: the
+   *   cargo floor's height; `loadLength`: the cargo floor's length to the
+   *   bulkhead.
+   * - `bedLength`, `bedWidth`, `bedDepth`, `bedFloor`: a pickup bed's floor
+   *   length, inside width and depth, and its floor's height; its rail, at the
+   *   floor's height plus its depth, is the pickup's belt line.
+   * - `frontOverhang`: the front of the car to the front wheels' centre, where a
+   *   model's source gives it; otherwise the layout takes the measured sedan's
+   *   share (`OVERHANG`).
+   * - `mass`: kerb mass, kilograms.
    */
   export type Dimension = CarDimension;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    wheelbase: "m",
-    wheelDiameter: "m",
-    seatHeight: "m",
-    steeringDiameter: "m",
-    steeringAngle: "degrees",
-    steeringRatio: "",
-    lockTurns: "",
-    doorSwing: "degrees",
-    pedalTravel: "m",
-    bonnetSwing: "degrees",
-    recline: "degrees",
-    bootSwing: "degrees",
-    sideDoorWidth: "m",
-    sideDoorHeight: "m",
-    sideStep: "m",
-    cargoFloor: "m",
-    loadLength: "m",
-    bedLength: "m",
-    bedWidth: "m",
-    bedDepth: "m",
-    bedFloor: "m",
-    frontOverhang: "m",
-    mass: "kg",
-  };
+  > = CarRecipe.UNITS;
 
   /**
    * The parameters: the class, the driving side, and any free dimension the
    * class has fixed to a value inside its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which class. */
-    kind: Kind;
+  export type IParams =
+    | ISedanParams
+    | IHatchbackParams
+    | IVanParams
+    | IPickupParams;
 
-    /** Which read model of the class; drawn from the seed when absent. */
-    model?: Model;
+  /** A sedan with one of its read models, on its single tyre. */
+  export interface ISedanParams extends ISharedParams {
+    /** Selects the sedan class. */
+    kind: "sedan";
 
-    /**
-     * Which of the model's tyres, for a model offered on more than one; drawn
-     * from the seed when absent.
-     */
-    tyre?: Tyre;
+    /** The Corolla or Camry; drawn from the seed when absent. */
+    model?: "corolla" | "camry";
 
-    /** Which side the driver sits on; left (`+X`) when absent. */
-    drive?: "left" | "right";
+    /** Never present: a sedan model has a single tyre. */
+    tyre?: never;
+  }
 
-    /** The model's id, unique in a scene; `car` when absent. */
-    id?: string;
+  /** A hatchback with one of its Jazz or Civic grades, on its single tyre. */
+  export interface IHatchbackParams extends ISharedParams {
+    /** Selects the hatchback class. */
+    kind: "hatchback";
+
+    /** A Jazz or Civic grade; drawn from the seed when absent. */
+    model?: Extract<Model, `jazz${string}` | `civic${string}`>;
+
+    /** Never present: a hatchback grade has a single tyre. */
+    tyre?: never;
+  }
+
+  /** A van with one of its Transit models and tyres. */
+  export interface IVanParams extends ISharedParams {
+    /** Selects the van class. */
+    kind: "van";
+
+    /** The Transit Custom L1 or L2; drawn from the seed when absent. */
+    model?: "transitL1" | "transitL2";
+
+    /** Which of the model's two tyres; drawn from the seed when absent. */
+    tyre?: "r16c" | "r17c";
+  }
+
+  /** A pickup with one of its Ranger models and tyres. */
+  export interface IPickupParams extends ISharedParams {
+    /** Selects the pickup class. */
+    kind: "pickup";
+
+    /** The Ranger 4x2 or 4x4; drawn from the seed when absent. */
+    model?: "ranger4x2" | "ranger4x4";
+
+    /** Which of the model's two tyres; drawn from the seed when absent. */
+    tyre?: "r17" | "r18";
   }
 
   /**
-   * The read models: a hatchback's Jazz and Civic grades, a sedan's Corolla and
-   * Camry, a van's Transit Custom L1 and L2, a pickup's Ranger 4x2 and 4x4
-   * (`CAR_MODELS`).
+   * The read models, each picked whole for its class:
+   *
+   * - `jazzElegance`, `jazzAdvance`, `jazzCrosstarAdvance`, `jazzAdvanceSport`,
+   *   `civicElegance`, `civicSport`, `civicAdvance`: a hatchback's Honda Jazz
+   *   and Civic grades.
+   * - `corolla`, `camry`: a sedan's Toyota Corolla and Camry.
+   * - `transitL1`, `transitL2`: a van's Ford Transit Custom L1 and L2.
+   * - `ranger4x2`, `ranger4x4`: a pickup's Ford Ranger 4x2 and 4x4.
    */
   export type Model =
     | "jazzElegance"
@@ -444,37 +530,50 @@ export namespace AutoMovieArchetypeCar {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = CAR_BANDS;
-  /**
-   * A car driven along a course: its root on the path, its steering wheel turned
-   * as the path's curvature asks with its front road wheels steering with it, and
-   * its road wheels rolling with the distance.
-   *
-   * The steering wheel's angle is the road wheels' angle times the car's steering
-   * ratio, and the road wheels' angle is the one that turns the car on the path's
-   * radius: the angle whose tangent is the wheelbase over the radius of the rear
-   * axle's path (the Ackermann relation of a car's low-speed turn). The car's
-   * root is the middle of its wheelbase, so the rear axle's radius is the root's
-   * shortened by half a wheelbase. A left turn turns the wheel to the left, a
-   * positive travel; reversing, the same bend of the path needs the wheel turned
-   * the other way, because the car then turns about its rear axle backward. The
-   * front road wheels follow the steering wheel
-   * (`AutoMovieArchetypeCar.ackermann`). Every road wheel's phase follows the
-   * length of its own Ackermann path. Signed distances accumulate through leg
-   * boundaries before wrapping the spin travel into the articulated wheel's
-   * range.
-   *
-   * @param car The car.
-   * @param course The course its root follows, or its plan, such as a timed
-   *   course's.
-   * @returns The ride, with the course's instants.
-   * @throws {AutoMovieArchetypeRefusal} When the path bends tighter than the
-   *   car's steering lock allows, giving the least radius at the leg or, on a
-   *   timed course, the sample, or the course is malformed.
-   */
-  export function drive(
-    car: AutoMovieArchetype<Affordance, Dimension>,
-    course: AutoMovieArchetypeCourse.ICourse | AutoMovieArchetypeCourse.IPlan,
-  ): AutoMovieArchetypeRide.IRide<Affordance, Dimension> {
-    return driveCar(car, course);
+  /** An outside door handle's place and length, the shape of `HANDLE`. */
+  export interface IHandle {
+    /** The handle's middle below the belt line, metres. */
+    drop: number;
+
+    /** The handle's middle ahead of the door's rear edge, metres. */
+    aft: number;
+
+    /** The handle's length, metres. */
+    length: number;
   }
+
+  /**
+   * The parameters every car class shares: its class, model, tyre, driving side
+   * and id, and an override for any of its dimensions, in that dimension's
+   * unit. An override out of its band is refused, and each dimension left out
+   * comes from the chosen model or is drawn from the seed.
+   */
+  interface ISharedParams extends Partial<Record<Dimension, number>> {
+    /** Which class. */
+    kind: Kind;
+
+    /** Which read model of the class; drawn from the seed when absent. */
+    model?: Model;
+
+    /**
+     * Which of the model's tyres, for a model offered on more than one; drawn
+     * from the seed when absent.
+     */
+    tyre?: Tyre;
+
+    /** Which side the driver sits on; left (`+X`) when absent. */
+    drive?: "left" | "right";
+
+    /** The model's id, unique in a scene; `car` when absent. */
+    id?: string;
+  }
+}
+
+interface ICreateCarModel {
+  name: AutoMovieArchetypeCar.Model | undefined;
+  figures: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
+}
+
+interface ICreateCarFitted {
+  figures: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
 }

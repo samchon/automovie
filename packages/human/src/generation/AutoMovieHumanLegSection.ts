@@ -60,12 +60,17 @@ export namespace AutoMovieHumanLegSection {
       (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
         const z: number =
           p[2] >= 0 ? p[2] : CONTACT * Math.tanh(p[2] / CONTACT);
-        const d: AutoMovieVector3Tuple = sub([p[0], p[1], z], frame.origin);
-        return [dot(d, frame.u), dot(d, frame.v), dot(d, frame.n)];
+        const d: AutoMovieVector3Tuple = AutoMovieHumanLegVector.sub(
+          [p[0], p[1], z],
+          frame.origin,
+        );
+        return [
+          AutoMovieHumanLegVector.dot(d, frame.u),
+          AutoMovieHumanLegVector.dot(d, frame.v),
+          AutoMovieHumanLegVector.dot(d, frame.n),
+        ];
       },
     );
     return { frame, local };
   }
 }
-
-const { dot, sub } = AutoMovieHumanLegVector;

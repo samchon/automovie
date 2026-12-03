@@ -1,8 +1,5 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
 export namespace SwordBandsData {
   /*
@@ -44,6 +41,10 @@ export namespace SwordBandsData {
   /*
    * A band in metres that is an estimate.
    */
-  export const guess = (minimum: number, maximum: number): IAutoMovieArchetypeBand =>
-    AutoMovieArchetypeBand.metres(minimum, maximum, ESTIMATE, true);
+  export function guess(
+    minimum: number,
+    maximum: number,
+  ): IAutoMovieArchetypeBand {
+    return AutoMovieArchetypeBand.metres(minimum, maximum, ESTIMATE, true);
+  }
 }

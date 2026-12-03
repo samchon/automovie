@@ -1,7 +1,8 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -16,17 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { HumanGrip } from "../../handling/internal/HumanGrip";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { HumanMountReach } from "./HumanMountReach";
-import { HumanMountRiderFreeHands } from "./HumanMountRiderFreeHands";
+import { prepareHumanMountRiderFreeHands } from "./HumanMountRiderFreeHands";
 import type { HumanRideHands } from "./HumanRideHands";
-import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
-import { placeRideReinPalm } from "./placeRideReinPalm";
+import { prepareAnkleRidePedalFoot } from "./ankleRidePedalFoot";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
  * What a seated rider's own body gives to stay on a mount's parts: the ankle
@@ -34,7 +33,6 @@ import { placeRideReinPalm } from "./placeRideReinPalm";
  * that leans forward to a bar the arms would not reach.
  */
 export namespace HumanMountRider {
-
   /*
    * A free wrist as the posture shows it, and the point its elbow bends toward
    * there: the arm goal's own pole, or the elbow the fit placed.
@@ -87,14 +85,15 @@ export namespace HumanMountRider {
    * Returns: The goal, turned about the ball of the foot where the leg would
    * run short; the goal itself where it reaches.
    */
-  export function ankled(
+  export function prepareAnkled(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     goal: IAutoMovieHumanLimbGoal,
     hip: IAutoMovieVector3,
     level: IAutoMovieQuaternion,
-  ): IAutoMovieHumanLimbGoal {
-    return ankleRidePedalFoot(body, side, goal, hip, level, KNEE, ANKLING);
+  ) => IAutoMovieHumanLimbGoal {
+    return prepareAnkleRidePedalFoot(body, side, KNEE, ANKLING);
   }
 
   /*
@@ -115,42 +114,58 @@ export namespace HumanMountRider {
   /*
    * Place the wrist by the grip's displayed palm normal and crossbar.
    */
-  export function wrist(
+  export function prepareWrist(
     body: IAutoMovieMotionHumanBody,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-  ): IWrist {
-    const material: HumanRideHands.IMaterialGrip = grip;
-    const across: IAutoMovieVector3 =
-      grip.axis === undefined
-        ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineVector3.cross(grip.axis, grip.normal);
-    let fingers: IAutoMovieVector3;
-    if (AutoMovieEngineVector3.length(across) < 1e-6) fingers = forward(posture);
-    else {
-      const side: number =
-        grip.across ?? (AutoMovieEngineVector3.dot(across, forward(posture)) < 0 ? -1 : 1);
-      fingers = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(across), side);
-    }
-    if (material.reinPalm !== undefined)
-      return {
-        ...placeRideReinPalm(material.reinPalm, grip, fingers, material.cross),
-        fingers,
-        contact: material.reinPalm.point,
-      };
-    return {
-      point: AutoMovieEngineVector3.add(
-        grip.point,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(
-            grip.normal,
-            (material.palmDepth ?? PALM * body.measure.hand) +
-              (grip.radius ?? 0),
+  ) => IWrist {
+    const palm: number = PALM * body.measure.hand;
+    const behind: number = -CENTRE * body.measure.hand;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+    ): IWrist => {
+      const material: HumanRideHands.IMaterialGrip = grip;
+      const across: IAutoMovieVector3 =
+        grip.axis === undefined
+          ? { x: 0, y: 0, z: 0 }
+          : AutoMovieEngineVector3.cross(grip.axis, grip.normal);
+      let fingers: IAutoMovieVector3;
+      if (AutoMovieEngineVector3.length(across) < 1e-6)
+        fingers = forward(posture);
+      else {
+        const side: number =
+          grip.across ??
+          (AutoMovieEngineVector3.dot(across, forward(posture)) < 0 ? -1 : 1);
+        fingers = AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.normalize(across),
+          side,
+        );
+      }
+      if (material.reinPalm !== undefined)
+        return {
+          ...material.reinPalm.wrist(
+            grip,
+            fingers,
+            material.cross,
           ),
-          AutoMovieEngineVector3.scale(fingers, -CENTRE * body.measure.hand),
+          fingers,
+          contact: material.reinPalm.frame.point,
+        };
+      return {
+        point: AutoMovieEngineVector3.add(
+          grip.point,
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(
+              grip.normal,
+              (material.palmDepth ?? palm) + (grip.radius ?? 0),
+            ),
+            AutoMovieEngineVector3.scale(fingers, behind),
+          ),
         ),
-      ),
-      fingers,
+        fingers,
+      };
     };
   }
 
@@ -178,72 +193,78 @@ export namespace HumanMountRider {
    * object states one, and the side of the axis the fingers lie on (the sign
    * of the axis crossed with the normal) when a hold keeps the side it was
    * taken from; the side the body faces when absent.
-   * Parameter share: 0 where the joints hold the hand to 1 holding.
+   * Parameter ratio: 0 where the joints hold the hand to 1 holding.
    * Parameter closed: The finger joints of the hand closed on the grip; none leaves
    * the fingers as they are.
-   * Parameter resolution: Optional exact FK reader or lazy supplier borrowed only
-   * for this synchronous partial hold.
    * Parameter projection: Optional genuine same-body ROM metadata projector
    * borrowed from this same operation.
    * Returns: The arm's goal and the hand's finger joints.
    */
-  export function hold(
+  export function prepareHold(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    share: number,
+    ratio: number,
     closed: IAutoMovieMotionHumanPosture["joints"],
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
-  ): IAutoMovieMotionHumanMountRider.IHoldResult {
-    return held(
+  ) => IAutoMovieMotionHumanMountRider.IHoldResult {
+    const hold = prepareHeld(body, side);
+    const free = prepareHumanMountRiderFreeHands(
       body,
-      side,
-      posture,
-      grip,
-      share,
-      closed,
-      () =>
-        HumanMountRiderFreeHands(
-          body,
-          posture,
-          FREE_HAND[side],
-          resolution,
-          projection,
-        ).get(`${side}Hand`)!,
+      side === "left" ? ["leftHand"] : ["rightHand"],
     );
+    const hand: number =
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftHand
+        : AutoMovieEngineBoneIndex.rightHand;
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+      ratio: number,
+      closed: IAutoMovieMotionHumanPosture["joints"],
+    ): IAutoMovieMotionHumanMountRider.IHoldResult =>
+      hold(posture, grip, ratio, closed, () => free(posture)[hand]!);
   }
 
   /*
    * Start both acquiring hands from the same unoccupied posture for one query.
    */
-  export function taking(
+  export function prepareTaking(
     body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    share: number,
-  ): Taking {
-    // An acquiring hand starts from its free wrist, read once for this query.
-    const free: ReadonlyMap<AutoMovieHumanoidBone, IFree> | undefined =
-      share < 1
-        ? HumanMountRiderFreeHands(body, posture, BOTH_HANDS)
-        : undefined;
-    return (side, grip, closed) =>
-      held(
-        body,
-        side,
-        posture,
-        grip,
-        share,
-        closed,
-        (): IFree => free!.get(`${side}Hand`)!,
-      );
+  ): (posture: IAutoMovieMotionHumanPosture, ratio: number) => Taking {
+    const left = prepareHeld(body, "left");
+    const right = prepareHeld(body, "right");
+    const free = prepareHumanMountRiderFreeHands(body, BOTH_HANDS);
+    return (posture: IAutoMovieMotionHumanPosture, ratio: number): Taking => {
+      // An acquiring hand starts from its free wrist, read once for this query.
+      const wrists: readonly (IFree | undefined)[] | undefined =
+        ratio < 1 ? free(posture) : undefined;
+      return {
+        left: (grip, closed) =>
+          left(
+            posture,
+            grip,
+            ratio,
+            closed,
+            (): IFree => wrists![AutoMovieEngineBoneIndex.leftHand]!,
+          ),
+        right: (grip, closed) =>
+          right(
+            posture,
+            grip,
+            ratio,
+            closed,
+            (): IFree => wrists![AutoMovieEngineBoneIndex.rightHand]!,
+          ),
+      };
+    };
   }
 
   /*
    * The finger joints of a hand closed on a grip of the support: each digit
    * curled from the relaxed hand until its phalanges meet the handle
-   * (`HumanGrip.close`, a power grip), the support's collider nearest the held
+   * (`closeHumanGrip`, a power grip), the support's collider nearest the held
    * point, as `HumanGrasp` picks a prop's handle, with the hand where `hold`
    * puts it.
    *
@@ -259,48 +280,52 @@ export namespace HumanMountRider {
    * Parameter frame: The support's world frame.
    * Returns: The closed finger joints, clinical degrees.
    */
-  export function closed(
+  export function prepareClosed(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+    shapes: readonly IAutoMoviePhysicalShape[],
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    shapes: readonly IAutoMoviePhysicalShape[],
     frame: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const arm: IAutoMovieHumanLimbGoal = hold(
-      body,
+  ) => IAutoMovieMotionHumanPosture["joints"] {
+    const hold = prepareHold(body, side);
+    const close: ReturnType<typeof prepareCloseHumanGrip> =
+      prepareCloseHumanGrip(body, side, "power");
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
-      posture,
-      grip,
-      1,
-      {},
-    ).arm;
+      "relaxed",
+    );
+    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+      side,
+      "flat",
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+      frame: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanPosture["joints"] => {
+      const arm: IAutoMovieHumanLimbGoal = hold(posture, grip, 1, {}).arm;
 
-    // The handle is the collider nearest the held point, as a grasp takes a mug by its handle and not its body: the fingers close on it, not on the leaf or the frame behind it.
-    const near = (shape: IAutoMoviePhysicalShape): number =>
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(frame, shape, grip.point, grip.point);
-    let handle: IAutoMoviePhysicalShape | undefined;
-    let distance: number = Infinity;
-    for (const shape of shapes) {
-      const candidate: number = near(shape);
-      if (handle === undefined || candidate < distance) {
-        handle = shape;
-        distance = candidate;
+      // The handle is the collider nearest the held point, as a grasp takes a mug by its handle and not its body: the fingers close on it, not on the leaf or the frame behind it.
+      let handle: IAutoMoviePhysicalShape | undefined;
+      let distance: number = Infinity;
+      for (const shape of shapes) {
+        const candidate: number =
+          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(frame)(grip.point, grip.point);
+        if (handle === undefined || candidate < distance) {
+          handle = shape;
+          distance = candidate;
+        }
       }
-    }
-    if (handle === undefined) return {};
-    const material: HumanRideHands.IMaterialGrip = grip;
-    return HumanGrip.close(
-      body,
-      side,
-      "power",
-      { point: arm.point, rotation: arm.rotation! },
-      [{ shape: handle, frame }],
-      HumanHand.shape(
-        side,
-        material.palmDepth === undefined ? "relaxed" : "flat",
-      ),
-    ).joints;
+      if (handle === undefined) return {};
+      const material: HumanRideHands.IMaterialGrip = grip;
+      return close(
+        { point: arm.point, rotation: arm.rotation! },
+        [{ shape: handle, frame }],
+        material.palmDepth === undefined ? relaxed : flat,
+      ).joints;
+    };
   }
 
   /*
@@ -335,86 +360,104 @@ export namespace HumanMountRider {
    * Returns: Degrees of spine flexion to add; 0 when the arms reach as seated,
    * `LEAN` when they do not even then.
    */
-  export function lean(
+  export function prepareLean(
     body: IAutoMovieMotionHumanBody,
+  ): (
     seated: IAutoMovieMotionHumanPosture,
     points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-  ): number {
-    const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => points[side] !== undefined,
-    );
-    return sides.length === 0
-      ? 0
-      : HumanMountReach.reach(body, seated, sides)(points);
+  ) => number {
+    const reach = HumanMountReach.prepareReach(body);
+    return (
+      seated: IAutoMovieMotionHumanPosture,
+      points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+    ): number => {
+      const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+        (side: AutoMovieHumanSide): boolean => points[side] !== undefined,
+      );
+      return sides.length === 0 ? 0 : reach(seated, sides)(points);
+    };
   }
 
   /*
    * A held grip requires its free origin only before acquisition finishes.
    */
-  function held(
+  function prepareHeld(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
+  ): (
     posture: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    share: number,
+    ratio: number,
     closed: IAutoMovieMotionHumanPosture["joints"],
     free: () => IFree,
-  ): IAutoMovieMotionHumanMountRider.IHoldResult {
-    const s: number = Math.min(1, Math.max(0, share));
-    const {
-      point: target,
-      fingers,
-      contact,
-      rotation: rein,
-    }: IWrist = wrist(body, posture, grip);
-    const turned: IAutoMovieQuaternion =
-      rein ??
-      HumanHand.rotation(side, {
-        fingers,
-        palm: AutoMovieEngineVector3.scale(grip.normal, -1),
-      });
-    let point: IAutoMovieVector3 = target;
-    let rotation: IAutoMovieQuaternion = turned;
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      body,
-      posture,
-      side,
-      0.2,
-    );
-    let bend: IAutoMovieVector3 = hang;
-    if (s < 1) {
-      const hand: IFree = free();
-      point = AutoMovieEngineVector3.lerp(hand.position, target, s);
-      rotation = AutoMovieEngineQuaternion.slerp(hand.rotation, turned, s);
-      // The elbow leaves where the posture shows it, so a hand taken from or given back to its rest keeps its elbow's side at the end it is free.
-      if (hand.pole !== undefined) bend = AutoMovieEngineVector3.lerp(hand.pole, hang, s);
-    }
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHand.shape(
+  ) => IAutoMovieMotionHumanMountRider.IHoldResult {
+    const wrist = prepareWrist(body);
+    const rotationOf: ReturnType<typeof HumanHand.prepareRotation> =
+      HumanHand.prepareRotation(side);
+    const hangOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
       side,
       "relaxed",
     );
-    const closing: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const bone of Object.keys(closed) as AutoMovieHumanoidBone[]) {
-      // The fingers start as the posture shows them, so a hold that begins
-      // mid-motion does not snap the hand to its relaxed shape.
-      const from: readonly [number, number, number] = posture.joints[bone] ??
-        relaxed[bone] ?? [0, 0, 0];
-      const to: readonly [number, number, number] = closed[bone]!;
-      closing[bone] = [
-        from[0] + (to[0] - from[0]) * s,
-        from[1] + (to[1] - from[1]) * s,
-        from[2] + (to[2] - from[2]) * s,
-      ];
-    }
-    return {
-      arm: {
-        point,
-        rotation,
-        bend,
-        ...(contact === undefined ? {} : { contact }),
-        planted: s >= 1,
-      },
-      fingers: closing,
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+      ratio: number,
+      closed: IAutoMovieMotionHumanPosture["joints"],
+      free: () => IFree,
+    ): IAutoMovieMotionHumanMountRider.IHoldResult => {
+      const s: number = Math.min(1, Math.max(0, ratio));
+      const {
+        point: target,
+        fingers,
+        contact,
+        rotation: rein,
+      }: IWrist = wrist(posture, grip);
+      const turned: IAutoMovieQuaternion =
+        rein ??
+        rotationOf({
+          fingers,
+          palm: AutoMovieEngineVector3.scale(grip.normal, -1),
+        });
+      let point: IAutoMovieVector3 = target;
+      let rotation: IAutoMovieQuaternion = turned;
+      const hang: IAutoMovieVector3 = hangOf(posture);
+      let bend: IAutoMovieVector3 = hang;
+      if (s < 1) {
+        const hand: IFree = free();
+        point = AutoMovieEngineVector3.prepareLerp(hand.position, target)(s);
+        rotation = AutoMovieEngineQuaternion.prepareSlerp(
+          hand.rotation,
+          turned,
+        )(s);
+        // The elbow leaves where the posture shows it, so a hand taken from or given back to its rest keeps its elbow's side at the end it is free.
+        if (hand.pole !== undefined)
+          bend = AutoMovieEngineVector3.prepareLerp(hand.pole, hang)(s);
+      }
+      const closing: IAutoMovieMotionHumanPosture["joints"] = {};
+      for (const bone of Object.keys(closed) as AutoMovieHumanoidBone[]) {
+        // The fingers start as the posture shows them, so a hold that begins
+        // mid-motion does not snap the hand to its relaxed shape.
+        const from: readonly [number, number, number] = posture.joints[bone] ??
+          relaxed[bone] ?? [0, 0, 0];
+        const to: readonly [number, number, number] = closed[bone]!;
+        closing[bone] = [
+          from[0] + (to[0] - from[0]) * s,
+          from[1] + (to[1] - from[1]) * s,
+          from[2] + (to[2] - from[2]) * s,
+        ];
+      }
+      return {
+        arm: {
+          point,
+          rotation,
+          bend,
+          ...(contact === undefined ? {} : { contact }),
+          planted: s >= 1,
+        },
+        fingers: closing,
+      };
     };
   }
   /*
@@ -437,11 +480,13 @@ export namespace HumanMountRider {
    * Acquire the selected hand using this query's relaxed origin and current
    * grip.
    */
-  type Taking = (
-    side: AutoMovieHumanSide,
-    grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    closed: IAutoMovieMotionHumanPosture["joints"],
-  ) => IAutoMovieMotionHumanMountRider.IHoldResult;
+  type Taking = Record<
+    AutoMovieHumanSide,
+    (
+      grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+      closed: IAutoMovieMotionHumanPosture["joints"],
+    ) => IAutoMovieMotionHumanMountRider.IHoldResult
+  >;
 }
 
 /*
@@ -459,17 +504,4 @@ function forward(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
 /*
  * Both free wrists observed from one unoccupied upper-body fit.
  */
-const BOTH_HANDS: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-  "leftHand",
-  "rightHand",
-]);
-/*
- * A single free wrist only needs its own ancestor chain.
- */
-const FREE_HAND: Record<
-  AutoMovieHumanSide,
-  ReadonlySet<AutoMovieHumanoidBone>
-> = {
-  left: new Set(["leftHand"]),
-  right: new Set(["rightHand"]),
-};
+const BOTH_HANDS: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];

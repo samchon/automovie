@@ -81,16 +81,18 @@ export namespace vault {
     const top: IAutoMovieVector3 = surface.point;
     const rotation: IAutoMovieQuaternion = surface.frame.rotation;
     const declared: IAutoMovieAffordance = surface.affordance;
+    const inverse: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(rotation);
+    const width: number = declared.width ?? Infinity;
+    const depth: number = declared.depth ?? Infinity;
     return {
       height: top.y,
       support: { kind: "prop", subject: prop },
       within: (point: IAutoMovieVector3): void => {
         const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(rotation),
+          inverse,
           AutoMovieEngineVector3.subtract(point, top),
         );
-        const width: number = declared.width ?? Infinity;
-        const depth: number = declared.depth ?? Infinity;
         if (Math.abs(local.x) > width / 2 || Math.abs(local.z) > depth / 2)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",

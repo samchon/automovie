@@ -14,7 +14,7 @@ const DEPART: number = 1;
  *
  * Scenarios:
  * 1. An authored track's instant resolves at its authored second.
- * 2. A ridden horse's walk-to-trot change, from its course's walking and
+ * 2. A ridden horse's walk-to-trot change, from its trajectory's walking and
  *    trotting speeds, resolves on its own gaits track after the horse sets
  *    off. The ride's gait instants themselves are pinned by the archetype
  *    ride specs.
@@ -43,7 +43,7 @@ export function checkPlaygroundCues(): void {
         x: 0,
         z: 0,
         yaw: 0,
-        course: {
+        trajectory: {
           at: DEPART,
           legs: [
             { kind: "straight", length: 8 },
@@ -62,17 +62,17 @@ export function checkPlaygroundCues(): void {
   const built: PlaygroundPerformance.IBuilt =
     PlaygroundPerformance.build(composition);
   assert.equal(
-    built.performance.instant({ of: "stage", event: "charge" }),
+    built.performance.time({ of: "stage", event: "charge" }),
     6,
     "an authored track's instant resolves at its second",
   );
   assert.ok(
-    built.performance.instant({ of: "h0:gaits", event: "gait:walk-trot" }) >
+    built.performance.time({ of: "h0:gaits", event: "gait:walk-trot" }) >
       DEPART,
     "the ridden horse's own gait change resolves on its gaits track after it sets off",
   );
   assert.throws(
-    (): number => built.performance.instant({ of: "missing", event: "charge" }),
+    (): number => built.performance.time({ of: "missing", event: "charge" }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal,
     "an unnamed track refuses",
   );

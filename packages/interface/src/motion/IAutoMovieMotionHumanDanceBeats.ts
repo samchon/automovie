@@ -1,9 +1,9 @@
 /**
  * A dance's beat clock (`prepareDanceBeats`): beat `k`, from 1, falls at
- * `at(k)` action seconds, one `period` apart after the `lead`.
+ * `at(k)` action seconds. An exact score can give the beats unequal intervals.
  */
 export interface IAutoMovieMotionHumanDanceBeats {
-  /** Seconds between beats. */
+  /** Mean seconds between beats, or the free tempo's interval. */
   period: number;
 
   /** Seconds from the action's start to the first beat. */

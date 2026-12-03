@@ -4,9 +4,9 @@
  *
  * All coordinates and radius share one caller-selected length unit; scalar
  * integral and area have squared units, and integrated gradient has length
- * units. The producer admits dense finite coordinates, positive representable
- * radius and powers 2 or 3, with at most 512 sites; convexity remains a premise
- * and finite precision is not a certified bound.
+ * units. The producer admits dense coordinates, positive representable radius
+ * and powers 2 or 3, with at most 512 sites; convexity remains a premise and
+ * finite precision is not a certified bound.
  */
 export namespace IAutoMovieIntegrateRadialField {
   /**
@@ -58,10 +58,10 @@ export namespace IAutoMovieIntegrateRadialField {
    * return zero after input admission.
    *
    * Input collections are borrowed and unchanged. The implementation validates
-   * dense finite entries, radius arithmetic and the site cap; convexity and an
+   * dense entries, radius arithmetic and the site cap; convexity and an
    * orthonormal frame are caller premises, not measured by this operation.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Convex finite footprint in the supplied orthonormal plane; either winding
      * is accepted.
@@ -73,27 +73,12 @@ export namespace IAutoMovieIntegrateRadialField {
      * gives zero scalar and gradient integrals while preserving footprint
      * area.
      */
-    sites: readonly {
-      /**
-       * Finite site centre along the plane's first axis, in the polygon's
-       * coordinate unit.
-       */
-      x: number;
+    sites: readonly ISite[];
 
-      /**
-       * Finite site centre along the plane's second axis, in the polygon's
-       * coordinate unit.
-       */
-      y: number;
-
-      /**
-       * Finite signed perpendicular distance from the plane, in the same
-       * coordinate unit; either sign gives the same sphere section.
-       */
-      z: number;
-    }[];
-
-    /** Strictly positive finite common support radius in that coordinate unit. */
+    /**
+     * Positive finite common support radius in the footprint's unit. Its square
+     * must also be positive and finite.
+     */
     radius: number;
 
     /**
@@ -101,5 +86,26 @@ export namespace IAutoMovieIntegrateRadialField {
      * exact interior quadrature rule.
      */
     power: 2 | 3;
-  };
+  }
+
+  /** Equal-radius sphere centre in the integration plane's coordinate frame. */
+  export interface ISite {
+    /**
+     * Finite site centre along the plane's first axis, in the polygon's
+     * coordinate unit.
+     */
+    x: number;
+
+    /**
+     * Finite site centre along the plane's second axis, in the polygon's
+     * coordinate unit.
+     */
+    y: number;
+
+    /**
+     * Finite signed perpendicular distance from the plane, in the same
+     * coordinate unit; either sign gives the same sphere section.
+     */
+    z: number;
+  }
 }

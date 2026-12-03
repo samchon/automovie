@@ -13,12 +13,7 @@ import { appendShotEventsArtifact } from "./appendShotEventsArtifact";
  * Inspect present shot events, editorial markers, camera intent, coverage and
  * clearance evidence.
  */
-export const appendShotMetadataArtifact: (
-  shot: IAutoMovieAppendShotMetadataArtifact.IShot,
-  path: string,
-  sceneCameras: ReadonlySet<string> | null,
-  violations: IAutoMovieConstraintViolation[],
-) => void = (
+export function appendShotMetadataArtifact(
   /*
    * Structural, not `IAutoMovieShot`, so both callers pass their own value
    * without a cast: the submitted artifact arrives already narrowed to a
@@ -28,7 +23,7 @@ export const appendShotMetadataArtifact: (
   path: string,
   sceneCameras: ReadonlySet<string> | null,
   violations: IAutoMovieConstraintViolation[],
-): void => {
+): void {
   const duration: number = shot.duration;
   if (shot.events !== undefined)
     appendShotEventsArtifact(
@@ -68,4 +63,4 @@ export const appendShotMetadataArtifact: (
       sceneCameras,
       violations,
     );
-};
+}

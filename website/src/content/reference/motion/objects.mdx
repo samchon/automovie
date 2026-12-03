@@ -31,10 +31,16 @@ A prop's affordance ids are also its named points, so `{ kind: "prop", subject: 
 
 ### Held objects
 
-A hand keeps what it picked up until an action puts it down or hands it over. An action that works with the held object names it, and the object's own point meets the target instead of the bare hand:
+A hand keeps what it picked up until an action puts it down or hands it over. An action that works with the held object names it, and the object's own point meets the target instead of the bare hand. A grip chosen for its reach alone need not suit the later use, so name the use when the object is picked up: here the glass's `lip` must reach the mouth with the glass upright in the hand, and a grip that cannot is refused at the pick up:
 
 ```ts
-chain.pickUp({ prop: "glass", handle: "body" }).handToFace({ kind: "drink", prop: "glass" });
+chain
+  .pickUp({
+    prop: "glass",
+    handle: "body",
+    use: { tip: "lip", line: "square", at: { type: "mouth" } },
+  })
+  .handToFace({ kind: "drink", prop: "glass" });
 ```
 
 Any other use of a holding hand is refused, naming the free hand.
@@ -67,7 +73,7 @@ The producers are grouped in families, each also a subpath such as `@automovie/a
 | `/props` | Drinkware, devices, bags, boxes, tools, tableware, food, lights and other hand-held things |
 | `/furniture` | Seats, beds, tables, storage and other furniture |
 | `/architecture` | Doors, windows, stairs, ramps, walls, ladders, fixtures and machines |
-| `/vehicles` | Cars, bicycles, motorcycles, carts, wheelchairs and boats, with their rides |
+| `/vehicles` | Cars, bicycles, motorcycles, carts, wheelchairs and boats, with their vehicle sheets |
 | `/animals` | Quadrupeds such as horses, dogs and oxen, with their rides and gait tables |
 | `/weapons` | Handguns, long guns, swords, shields, bows and other weapons |
 | `/gym` | Barbells, dumbbells, benches, bars, racks and other gym equipment |
@@ -82,20 +88,34 @@ Each producer's JSDoc states how the thing stands in its own space, and its name
 
 A door's leaf, a drawer, a lever and a bicycle's crank are parts bound to an articulation affordance. `archetype.articulate({ id: travel })` returns the archetype with those parts, and every contact that rides them, moved. A travel outside the articulation's range is refused.
 
-A ride moves an archetype along a course of straight legs and turns, from rest to a cruising speed and back to rest:
+A vehicle law drives a vehicle along a planned trajectory of straight legs and turns, from rest to a cruising speed and back to rest. The archetype supplies the vehicle's entity and its sheet, the links that steer and spin and the dimensions the law reads:
 
 ```ts
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import {
+  AutoMovieEngineEntity,
+  AutoMovieEngineMotionTrajectoryPlanner,
+} from "@automovie/engine";
+import { AutoMovieMotionVehicle } from "@automovie/motions";
 
 const car = AutoMovieArchetypeCar.create({ kind: "sedan" }, 3);
-const ride = AutoMovieArchetypeCar.drive(car, {
+const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 30 }, { kind: "turn", radius: 12, angle: 90 }],
   cruise: 8,
   acceleration: 2,
   deceleration: 3,
+  transition: 6, // a clothoid at the join, so the steering wheel turns without a jump
 });
-ride.frame("driverSeat", 6.5); // the seat's world frame, to keep a driver on
+if (!trajectory.success) throw new Error(trajectory.reason);
+const drive = AutoMovieMotionVehicle.drive({
+  entity: AutoMovieEngineEntity.fromModel(car),
+  vehicle: AutoMovieArchetypeCar.vehicle(car),
+  trajectory: trajectory.plan,
+});
+if (!drive.success) throw new Error(drive.reason);
+const pose = drive.plan.pose(6.5); // the root and each link's travel at 6.5 s
+car.articulate(pose.travels).affordance("driverSeat"); // the seat, in the car's own space
 ```
 
 ## Beyond archetypes

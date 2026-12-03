@@ -17,21 +17,29 @@ import { TestValidator } from "@nestia/e2e";
  *    at u = 0 select f'_a, and the cubic rule puts 0 on both curvatures.
  * 2. The quintic rule reproduces q, q' and q'' at u = 0.3 (s = 1.6) within 1e-12.
  * 3. The cubic rule reproduces c, c' and c'' there, its curvatures ignored.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names value, slope and curvature weights, physical span scaling and cubic versus quintic support.
+ * @evidence contracts/development/testing.md#behavioral-verification Computes and applies both sets of weights on [1,3], checking exact endpoint selection and analytic interior values and derivatives.
+ * @evidence contracts/development/testing.md#independent-expectations The written cubic and quintic give closed derivatives at s = 1.6. A cubic basis depends only on endpoint positions and slopes, so its curvature weights are zero.
  */
 export function test_engine_geometry_station_hermite(): void {
-  const end = (
+  function end(
     f: (s: number) => number[],
     s: number,
-  ): IAutoMovieStationHermite.IEnd => {
+  ): IAutoMovieStationHermite.IEnd {
     const [v, d, dd] = f(s);
     return { value: [v!], slope: [d!], curvature: [dd!] };
-  };
-  const q = (s: number): number[] => [
-    s ** 5 - 2 * s ** 3 + s,
-    5 * s ** 4 - 6 * s ** 2 + 1,
-    20 * s ** 3 - 12 * s,
-  ];
-  const c = (s: number): number[] => [s ** 3 - s, 3 * s ** 2 - 1, 6 * s];
+  }
+  function q(s: number): number[] {
+    return [
+      s ** 5 - 2 * s ** 3 + s,
+      5 * s ** 4 - 6 * s ** 2 + 1,
+      20 * s ** 3 - 12 * s,
+    ];
+  }
+  function c(s: number): number[] {
+    return [s ** 3 - s, 3 * s ** 2 - 1, 6 * s];
+  }
 
   // 1.
   TestValidator.equals(
@@ -49,7 +57,12 @@ export function test_engine_geometry_station_hermite(): void {
     AutoMovieEngineStationHermite.weights(0, 2, 1, false),
     [0, 1, 0, 0, 0, 0],
   );
-  const cubic: number[] = AutoMovieEngineStationHermite.weights(0.3, 2, 0, false);
+  const cubic: number[] = AutoMovieEngineStationHermite.weights(
+    0.3,
+    2,
+    0,
+    false,
+  );
   TestValidator.equals("no curvature", [cubic[2], cubic[3]], [0, 0]);
 
   // 2. and 3.

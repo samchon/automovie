@@ -13,7 +13,7 @@ export namespace IAutoMoviePhysicalSupportRootDrop {
    * endpoint IK whose poses would be discarded. This is a bounded motor intent,
    * never a correction to an actual root.
    */
-  export type IInput = {
+  export interface IInput {
     /** Actual provider joint frames. */ profile: IAutoMoviePhysicalProfile;
     /** Declared support paths and optional reach landmarks. */ pattern: IAutoMovieFootfallPattern;
     /** Root-intent frame and coherent articulated placements. */ targets: Readonly<
@@ -23,5 +23,5 @@ export namespace IAutoMoviePhysicalSupportRootDrop {
       Record<string, IAutoMovieVector3>
     >;
     /** Nonnegative lowering cap in metres. */ maximumRootDrop: number;
-  };
+  }
 }

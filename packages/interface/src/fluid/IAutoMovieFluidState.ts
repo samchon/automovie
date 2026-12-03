@@ -4,9 +4,9 @@
  * SimulateFluidDomain replays the supplied domain from its authored state for
  * each absolute integer step, with no retained inter-call state. A seek to n
  * costs n lattice updates and rejects a step outside [0, solver.maxSteps].
- * After each update it checks depth and face velocities for finiteness;
- * returned clock/ledger totals have no corresponding check, and the depth
- * assignment converts a NaN intermediate to zero before that check.
+ * After each update it refuses a depth or face velocity that overflows
+ * binary64; returned clock/ledger totals have no corresponding check, and the
+ * depth assignment converts a NaN intermediate to zero before that check.
  *
  * Cell arrays are row-major at row * columns + column. Face arrays contain one
  * extra face along the crossed axis, with their indexing given below.

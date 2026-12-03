@@ -1,7 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-
 /**
  * The vector algebra the solid operators share: world vectors in millimetres as
  * fixed triples, and the 3 by 3 and 2 by 2 linear solves their Newton steps
@@ -109,6 +107,38 @@ export namespace AutoMovieEngineSolidVector {
   }
 
   /**
+   * The sum of any number of vectors.
+   *
+   * @param vectors The vectors.
+   * @returns Their sum; the zero vector for none.
+   */
+  export function sum(
+    ...vectors: readonly Readonly<AutoMovieVector3Tuple>[]
+  ): AutoMovieVector3Tuple {
+    const out: AutoMovieVector3Tuple = [0, 0, 0];
+    for (const v of vectors) {
+      out[0] += v[0];
+      out[1] += v[1];
+      out[2] += v[2];
+    }
+    return out;
+  }
+
+  /**
+   * The distance between two points.
+   *
+   * @param a First point.
+   * @param b Second point.
+   * @returns `|a - b|`.
+   */
+  export function distance(
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): number {
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  }
+
+  /**
    * The Euclidean length.
    *
    * @param a The vector.
@@ -121,7 +151,7 @@ export namespace AutoMovieEngineSolidVector {
   /**
    * The unit vector along a vector.
    *
-   * @param a The vector. The unit-length result requires a finite representable
+   * @param a The vector. The unit-length result requires a representable
    *   positive norm; this routine does not apply max-component scaling for
    *   extreme inputs.
    * @returns `a / |a|` when the computed norm is positive, otherwise null.
@@ -152,7 +182,7 @@ export namespace AutoMovieEngineSolidVector {
   ): AutoMovieVector3Tuple | null {
     const det: number = dot(c0, cross(c1, c2));
     const size: number = norm(c0) * norm(c1) * norm(c2);
-    if (!(Math.abs(det) > 1e-14 * size)) return null;
+    if (Math.abs(det) <= 1e-14 * size) return null;
     return [
       dot(b, cross(c1, c2)) / det,
       dot(c0, cross(b, c2)) / det,
@@ -180,25 +210,8 @@ export namespace AutoMovieEngineSolidVector {
     r: readonly [number, number],
   ): [number, number] | null {
     const det: number = a * d - b * c;
-    if (!(Math.abs(det) > 1e-14 * (Math.abs(a * d) + Math.abs(b * c))))
+    if (Math.abs(det) <= 1e-14 * (Math.abs(a * d) + Math.abs(b * c)))
       return null;
     return [(r[0] * d - b * r[1]) / det, (a * r[1] - c * r[0]) / det];
-  }
-
-  /**
-   * The solution of a square system `M x = b` by Gaussian elimination with
-   * partial pivoting, for the 4 by 4 systems of a curve traced by a declared
-   * parameter.
-   *
-   * @param rows The matrix by rows, square; not modified.
-   * @param b Right-hand side.
-   * @returns `x`, or null when a pivot falls under `1e-14` of the largest entry
-   *   of the matrix (the rows nearly dependent).
-   */
-  export function solve(
-    rows: readonly (readonly number[])[],
-    b: readonly number[],
-  ): number[] | null {
-    return AutoMovieEngineMath.solveLinearSystem(rows, b);
   }
 }

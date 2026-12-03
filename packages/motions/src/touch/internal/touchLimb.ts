@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,10 +11,11 @@ import type {
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliders } from "../../posture/internal/HumanColliders";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * What a touch reads of the body it lays its hand on: the long axis of a
@@ -24,32 +28,36 @@ export namespace touchLimb {
    * capsule collider's, which runs along the segment's local `+Y`. A segment
    * with no capsule (a box of the trunk) has none.
    */
-  export function axis(
+  export function prepareAxis(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-    target: PersonTarget,
-  ): IAutoMovieVector3 | undefined {
-    const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
-      target.subject,
-    );
-    const bone: AutoMovieHumanoidBone =
-      partner.body.surfaces.regions[target.region].bone;
-    const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-      HumanColliders.placed(
-        partner.body,
-        partner.bones(context.start, new Set([bone])),
-      ).find(
-        (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
+  ): (target: PersonTarget) => IAutoMovieVector3 | undefined {
+    return (target: PersonTarget): IAutoMovieVector3 | undefined => {
+      const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
+        target.subject,
       );
-    const capsule: Shape | undefined = segment?.shapes.find(
-      (shape: Shape): boolean => shape.kind === "capsule",
-    );
-    if (segment === undefined || capsule === undefined) return undefined;
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(segment.pose.rotation, capsule.transform.rotation),
-        { x: 0, y: 1, z: 0 },
-      ),
-    );
+      const bone: AutoMovieHumanoidBone =
+        partner.body.surfaces.regions[target.region].bone;
+      const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
+        prepareHumanColliderPlacement(partner.body)(
+          partner.prepareBones([bone])(context.offset),
+        ).find(
+          (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+            s.bone === bone,
+        );
+      const capsule: Shape | undefined = segment?.shapes.find(
+        (shape: Shape): boolean => shape.kind === "capsule",
+      );
+      if (segment === undefined || capsule === undefined) return undefined;
+      return AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.multiply(
+            segment.pose.rotation,
+            capsule.transform.rotation,
+          ),
+          { x: 0, y: 1, z: 0 },
+        ),
+      );
+    };
   }
 
   /*
@@ -57,40 +65,45 @@ export namespace touchLimb {
    * performer's own body every part but the touched one and the touching arm;
    * on a partner every part but the touched one, where the touch starts.
    */
-  export function others(
+  export function prepareOthers(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
+    bones: IAutoMovieResolvedBones,
     side: AutoMovieHumanSide,
-    target: BodyTarget,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    if (target.kind === "person") {
-      const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
-        target.subject,
-      );
-      const own: AutoMovieHumanoidBone =
-        partner.body.surfaces.regions[target.region].bone;
-      return HumanColliders.placed(
-        partner.body,
-        partner.bones(context.start, HumanColliders.bones(partner.body)),
-      ).filter(
-        (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          segment.bone !== own,
-      );
-    }
-    const own: AutoMovieHumanoidBone =
-      context.body.surfaces.regions[target.region].bone;
+  ): (target: BodyTarget) => IAutoMovieMotionHumanColliders.IPlaced[] {
+    // The bones but the touching arm's, read from the regex once.
     const arm: RegExp = new RegExp(
       `^${side}(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`,
     );
-    return HumanColliders.placed(
-      context.body,
-      new Map(
-        [...bones].filter(
-          ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
-            bone !== own && !arm.test(bone),
-        ),
-      ),
+    const apart: IAutoMovieResolvedBones = bones.map(
+      (bone: IAutoMovieResolvedBone | undefined): IAutoMovieResolvedBone | undefined =>
+        bone !== undefined && !arm.test(bone.bone) ? bone : undefined,
     );
+    const place = prepareHumanColliderPlacement(context.body);
+    return (target: BodyTarget): IAutoMovieMotionHumanColliders.IPlaced[] => {
+      if (target.kind === "person") {
+        const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
+          target.subject,
+        );
+        const own: AutoMovieHumanoidBone =
+          partner.body.surfaces.regions[target.region].bone;
+        return prepareHumanColliderPlacement(partner.body)(
+          partner.prepareBones(partner.body.colliders.bones)(context.offset),
+        ).filter(
+          (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+            segment.bone !== own,
+        );
+      }
+      const own: AutoMovieHumanoidBone =
+        context.body.surfaces.regions[target.region].bone;
+      return place(
+        apart.map(
+          (
+            bone: IAutoMovieResolvedBone | undefined,
+          ): IAutoMovieResolvedBone | undefined =>
+            bone !== undefined && bone.bone !== own ? bone : undefined,
+        ),
+      );
+    };
   }
 }
 

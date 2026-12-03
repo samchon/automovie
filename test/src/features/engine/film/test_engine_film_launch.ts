@@ -1,7 +1,7 @@
 import {
   AutoMovieEngineAir,
-  AutoMovieEngineFilm,
   AutoMovieEngineGravity,
+  AutoMovieEnginePerformance,
 } from "@automovie/engine";
 import {
   type AutoMovieInteractionEventKind,
@@ -52,7 +52,8 @@ function launch(
  *
  * 1. A direct shot at a downrange target compiles: the clip is the projectile
  *    node's flight, its last position sits on the target, and the solved launch
- *    speed matches the request.
+ *    speed matches the request. Its contact and hit events record the landing
+ *    velocity, the launch velocity after the flight's fall under gravity.
  * 2. With `onHit`, the emitted `react` targets the struck node, starts at
  *    `action.start + hitTime` (the computed contact, offset by the launch's own
  *    start), and carries the force/unbalance through.
@@ -73,12 +74,16 @@ function launch(
  *    at `0.5 + hitTime`, not where it stood `hitTime` after the shot began.
  * 9. A nodeless aim without onHit keeps its flight/contact; requesting a recoil
  *    with a null targetNode is refused rather than silently omitted.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the baked path, reaction start, travel direction, arc variants, unreachable and zero-velocity controls and moving-target timing.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles authored test-scene launches and samples their emitted clip endpoints and reaction records. It varies arc, target movement, reaction request and the presence of a target identity.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture supplies source speed, target path and launch delay independently. The reaction must use authored start plus computed contact and point along the sampled incoming path. A high arc is compared against a direct arc to the same position, and a delayed moving target is evaluated at that same full shot time.
  */
 export function test_engine_film_launch(): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 1.6, z: 0 };
   const target: IAutoMovieVector3 = { x: 12, y: 1.4, z: 0 };
 
-  const hit: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const hit: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ onHit: { force: 0.7, unbalance: true } }),
     origin,
     target,
@@ -117,6 +122,18 @@ export function test_engine_film_launch(): void {
     ),
   );
   TestValidator.predicate("a positive flight time", hit.hitTime > 0);
+  const landing: IAutoMovieVector3 = {
+    x: hit.velocity.x + AutoMovieEngineGravity.DOWN.x * hit.hitTime,
+    y: hit.velocity.y + AutoMovieEngineGravity.DOWN.y * hit.hitTime,
+    z: hit.velocity.z + AutoMovieEngineGravity.DOWN.z * hit.hitTime,
+  };
+  TestValidator.predicate(
+    "the contact and the hit record the landing velocity",
+    hit.events[0]!.velocity !== undefined &&
+      vclose(hit.events[0]!.velocity, landing, 1e-9) &&
+      hit.events[1]!.velocity !== undefined &&
+      vclose(hit.events[1]!.velocity, landing, 1e-9),
+  );
 
   // 2. the reaction is scheduled at the computed contact
   const react: IAutoMovieReactAction = hit.react!;
@@ -232,10 +249,11 @@ export function test_engine_film_launch(): void {
     (): boolean =>
       knock.x > 0 && Math.abs(knock.z) < 1e-9 && nclose(knock.z, 0, 1e-9),
   );
-  const vHit: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
-    { origin, velocity: hit.velocity, gravity: AutoMovieEngineGravity.DOWN },
-    hit.hitTime,
-  ).velocity;
+  const vHit: IAutoMovieVector3 = AutoMovieEngineAir.prepareProjectile({
+    origin,
+    velocity: hit.velocity,
+    gravity: AutoMovieEngineGravity.DOWN,
+  })(hit.hitTime).velocity;
   const vLen: number = Math.hypot(vHit.x, vHit.y, vHit.z);
   TestValidator.predicate(
     "the recoil direction matches incoming velocity within 1e-9",
@@ -251,7 +269,7 @@ export function test_engine_film_launch(): void {
   );
 
   // 4. no onHit → no scheduled reaction
-  const quiet: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const quiet: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch(),
     origin,
     target,
@@ -272,7 +290,7 @@ export function test_engine_film_launch(): void {
     quiet.events[1]!.reaction,
     null,
   );
-  const listedActor: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch(
+  const listedActor: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch(
     {
       action: launch({ actor: ["archer", "spotter"] }),
       origin,
@@ -285,7 +303,7 @@ export function test_engine_film_launch(): void {
     listedActor.events[0]!.actor,
     "archer",
   );
-  const emptyActor: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const emptyActor: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ actor: [] }),
     origin,
     target,
@@ -298,7 +316,7 @@ export function test_engine_film_launch(): void {
   );
 
   // 4b. A literal aim without onHit still flies and records contact only.
-  const pointed: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const pointed: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ at: { kind: "point", point: target } }),
     origin,
     target,
@@ -329,7 +347,7 @@ export function test_engine_film_launch(): void {
       "a requested reaction without an identified struck actor is refused",
       throwsError(
         (): unknown =>
-          AutoMovieEngineFilm.compileLaunch({
+          AutoMovieEnginePerformance.compileLaunch({
             action: launch({ onHit: { force: 0.9 } }),
             origin,
             target,
@@ -340,13 +358,13 @@ export function test_engine_film_launch(): void {
     );
 
   // 5. the high arc flies longer than the direct arc to the same target
-  const direct: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const direct: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch(),
     origin,
     target,
     targetNode: "foe",
   })!;
-  const high: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const high: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch(),
     origin,
     target,
@@ -365,7 +383,7 @@ export function test_engine_film_launch(): void {
   // 6. out of range → null
   TestValidator.equals(
     "a target out of range → null",
-    AutoMovieEngineFilm.compileLaunch({
+    AutoMovieEnginePerformance.compileLaunch({
       action: launch({ speed: 4 }),
       origin,
       target: { x: 200, y: 1.4, z: 0 },
@@ -378,7 +396,7 @@ export function test_engine_film_launch(): void {
   // g = 8 → apex 100/16 = 6.25 m (all exact in float), where the projectile
   // arrives with zero velocity. The incoming direction degenerates, so `from`
   // falls back to the sightline (straight up), one meter below the target.
-  const apex: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const apex: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ speed: 10, onHit: { force: 0.5 } }),
     origin: { x: 0, y: 0, z: 0 },
     target: { x: 0, y: 6.25, z: 0 },
@@ -422,7 +440,7 @@ export function test_engine_film_launch(): void {
       z: startAt.z,
     };
   }
-  const led: IAutoMovieLaunchResult = AutoMovieEngineFilm.compileLaunch({
+  const led: IAutoMovieLaunchResult = AutoMovieEnginePerformance.compileLaunch({
     action: launch({ speed: 24, onHit: { force: 0.6 } }),
     origin,
     target: startAt,

@@ -14,58 +14,46 @@ import type { workoutSpans } from "./workoutSpans";
 export function workoutContacts(
   props: workoutContacts.IProps,
 ): IAutoMovieMotionHumanContactWindow[] {
-  const duration: number = props.clock.duration;
-  const mirror: (
-    part: IAutoMovieMotionHumanContactWindow["part"],
-  ) => IAutoMovieMotionHumanContactWindow["part"] = (
-    part: IAutoMovieMotionHumanContactWindow["part"],
-  ): IAutoMovieMotionHumanContactWindow["part"] => MIRROR[part];
-  const ends: (name: string) => number = (name: string): number => {
-    const index: number = props.spans.findIndex(
-      (s: Pick<workoutSpans.ISpan, "from">): boolean => s.from === name,
-    );
-    return index + 1 < props.spans.length ? props.starts[index + 1]! : duration;
-  };
+  const duration: number = props.clock.end;
+  function ends(place: number): number {
+    return place + 1 < props.starts.length ? props.starts[place + 1]! : duration;
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   for (const support of props.kind.supports) {
     const on: IAutoMovieMotionHumanContactWindow["support"] =
       support.prop === true && props.prop !== undefined
         ? { kind: "prop", subject: props.prop }
         : { kind: "ground" };
-    const window: (
+    function window(
       part: IAutoMovieMotionHumanContactWindow["part"],
       a: number,
       b: number,
-    ) => void = (
-      part: IAutoMovieMotionHumanContactWindow["part"],
-      a: number,
-      b: number,
-    ): void => {
+    ): void {
       const open: IAutoMovieMotionHumanContactWindow | undefined =
         contacts.find(
           (c: IAutoMovieMotionHumanContactWindow): boolean =>
             c.part === part &&
             c.kind === support.kind &&
-            Math.abs(c.to - a) < 1e-12,
+            Math.abs(c.end - a) < 1e-12,
         );
-      if (open !== undefined) open.to = b;
+      if (open !== undefined) open.end = b;
       else
         contacts.push({
           part,
           kind: support.kind,
-          from: a,
-          to: b,
+          start: a,
+          end: b,
           support: on,
         });
-    };
+    }
     if (support.at === undefined) {
       window(support.part, props.from, props.to);
       continue;
     }
     for (const s of props.between) {
       if (!(support.at.includes(s.was) && support.at.includes(s.is))) continue;
-      const a: number = Math.max(props.from, props.clock.at(s.name) / duration);
-      const b: number = Math.min(props.to, ends(s.name) / duration);
+      const a: number = Math.max(props.from, props.starts[s.place]! / duration);
+      const b: number = Math.min(props.to, ends(s.place) / duration);
       if (b > a) window(s.other ? mirror(support.part) : support.part, a, b);
     }
   }
@@ -74,8 +62,8 @@ export function workoutContacts(
       contacts.push({
         part,
         kind: "plant",
-        from: props.clock.at("relax") / duration,
-        to: 1,
+        start: props.clock.time("relax") / duration,
+        end: 1,
         support: { kind: "ground" },
       });
   return contacts;
@@ -103,12 +91,7 @@ export namespace workoutContacts {
     prop: string | undefined;
 
     /*
-     * The spans.
-     */
-    spans: readonly Pick<workoutSpans.ISpan, "from">[];
-
-    /*
-     * Each span's start, seconds.
+     * Each span's start, seconds, by its place among the spans.
      */
     starts: readonly number[];
 
@@ -140,28 +123,37 @@ export namespace workoutContacts {
 }
 
 /*
- * Each contact part's mirror across the body's midline.
+ * A contact part's mirror across the body's midline.
  */
-const MIRROR: Readonly<
-  Record<
-    IAutoMovieMotionHumanContactWindow["part"],
-    IAutoMovieMotionHumanContactWindow["part"]
-  >
-> = {
-  leftFoot: "rightFoot",
-  rightFoot: "leftFoot",
-  leftHand: "rightHand",
-  rightHand: "leftHand",
-  seat: "seat",
-  back: "back",
-  leftUpperArm: "rightUpperArm",
-  rightUpperArm: "leftUpperArm",
-  leftLowerArm: "rightLowerArm",
-  rightLowerArm: "leftLowerArm",
-  leftUpperLeg: "rightUpperLeg",
-  rightUpperLeg: "leftUpperLeg",
-  leftLowerLeg: "rightLowerLeg",
-  rightLowerLeg: "leftLowerLeg",
-  head: "head",
-  chest: "chest",
-};
+function mirror(
+  part: IAutoMovieMotionHumanContactWindow["part"],
+): IAutoMovieMotionHumanContactWindow["part"] {
+  switch (part) {
+    case "leftFoot":
+      return "rightFoot";
+    case "rightFoot":
+      return "leftFoot";
+    case "leftHand":
+      return "rightHand";
+    case "rightHand":
+      return "leftHand";
+    case "leftUpperArm":
+      return "rightUpperArm";
+    case "rightUpperArm":
+      return "leftUpperArm";
+    case "leftLowerArm":
+      return "rightLowerArm";
+    case "rightLowerArm":
+      return "leftLowerArm";
+    case "leftUpperLeg":
+      return "rightUpperLeg";
+    case "rightUpperLeg":
+      return "leftUpperLeg";
+    case "leftLowerLeg":
+      return "rightLowerLeg";
+    case "rightLowerLeg":
+      return "leftLowerLeg";
+    default:
+      return part;
+  }
+}

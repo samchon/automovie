@@ -1,4 +1,8 @@
-import { AutoMovieEngineCanonicalJsonError, AutoMovieEngineCanonicalJson, AutoMovieEngineRenderTarget } from "@automovie/engine";
+import {
+  AutoMovieEngineCanonicalJson,
+  AutoMovieEngineCanonicalJsonError,
+  AutoMovieEngineRenderTarget,
+} from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 import { createHash } from "node:crypto";
 
@@ -7,11 +11,11 @@ import { createHash } from "node:crypto";
  *
  * The engine owns the canonicalizer and a pure SHA-256 so a browser viewer can
  * identify an edit without a Node built-in, while Node hosts can hash those
- * bytes through `node:crypto`. The two paths are one identity only when
- * their bytes and their hash agree, so every expectation here comes from
- * outside both implementations: the FIPS 180-4 example digests, canonical text
- * written by hand from the protocol rules, and `node:crypto` over those
- * hand-written bytes.
+ * bytes through `node:crypto`. The two paths are one identity only when their
+ * bytes and their hash agree, so every expectation here comes from outside both
+ * implementations: the FIPS 180-4 example digests, canonical text written by
+ * hand from the protocol rules, and `node:crypto` over those hand-written
+ * bytes.
  *
  * Scenarios:
  *
@@ -20,28 +24,26 @@ import { createHash } from "node:crypto";
  * 2. For canonical inputs whose UTF-8 text is exactly 2, 55, 56, 63, 64 and 65
  *    bytes, including two-, three- and four-byte scalars that straddle a block
  *    boundary, the engine text equals the hand-written text, and the pure
- *    digest and `node:crypto` over the hand-written
- *    bytes are one digest. Two further cases fix non-ASCII member order and a
- *    nested value whose numbers include negative zero and an exponent. Each
- *    arranged byte length is checked first, so a case that missed its boundary
- *    fails instead of passing elsewhere.
+ *    digest and `node:crypto` over the hand-written bytes are one digest. Two
+ *    further cases fix non-ASCII member order and a nested value whose numbers
+ *    include negative zero and an exponent. Each arranged byte length is
+ *    checked first, so a case that missed its boundary fails instead of passing
+ *    elsewhere.
  * 3. Members follow UTF-16 code-unit order rather than insertion order or
- *    collation, an absent member changes neither text nor digest, and a
- *    changed member value changes the digest (the negative twin).
- * 4. A refused container and a non-finite scalar throw the canonical error
- *    class with distinct categories, while an unrelated `TypeError` is not that class.
+ *    collation, an absent member changes neither text nor digest, and a changed
+ *    member value changes the digest (the negative twin).
+ * 4. A refused container and a non-finite scalar throw the canonical error class
+ *    with distinct categories, while an unrelated `TypeError` is not that
+ *    class.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Calls actual engine canonicalization/pure hashing, checking exact canonical text, UTF-8 lengths, agreement with Node hashing, omitted/changed members and domain-error classification.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls actual engine canonicalization/pure hashing, checking exact canonical text, UTF-8 lengths, agreement with Node hashing, omitted/changed members and domain-error classification. The same Node runtime compares the engine and Node hash paths across block boundaries, non-ASCII strings and the named refusal cases.
  * @evidence contracts/development/testing.md#independent-expectations Three literal standard SHA-256 vectors and thirteen hand-written canonical/byte-length cases provide external expectations; Node crypto independently checks the engine hash over those literal bytes.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves block/padding boundaries, multibyte and astral strings, non-ASCII member order, nested numbers including negative zero/exponent, omitted/changed members and Date/NaN versus unrelated TypeError refusals; cycles/accessors and all refusal categories are not exercised here.
- * @evidence contracts/development/testing.md#execution-ownership Owns synchronous Node-side portable values, Buffers and crypto operations through the runner; the engine and Node hash paths are compared in one runtime, without launching a browser or proving every runtime independently.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The pure digest reproduces the FIPS 180-4 example digests for the empty).
  */
 export function test_text_canonical_json_runtime_parity(): void {
-  const nodeDigest: (text: string) => `sha256:${string}` = (
-    text: string,
-  ): `sha256:${string}` =>
-    `sha256:${createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex")}`;
+  function nodeDigest(text: string): `sha256:${string}` {
+    return `sha256:${createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex")}`;
+  }
 
   TestValidator.equals(
     "the pure digest reproduces the FIPS 180-4 example digests",
@@ -135,16 +137,14 @@ export function test_text_canonical_json_runtime_parity(): void {
     { text: '{"B":1,"Z":3,"a":2,"ä":4}', omitted: true, changed: false },
   );
 
-  const refusal: (task: () => unknown) => unknown = (
-    task: () => unknown,
-  ): unknown => {
+  function refusal(task: () => unknown): unknown {
     try {
       task();
       return null;
     } catch (error) {
       return error;
     }
-  };
+  }
   const engineRefusal: unknown = refusal((): string =>
     AutoMovieEngineCanonicalJson.canonicalize(new Date(0)),
   );

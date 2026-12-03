@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -8,23 +9,14 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanArm
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArm";
-import {
-  AutoMovieMotionHumanBend
-} from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanBend";
-import {
-  composeMotionHumanAction
-} from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
-import {
-  poseBones
-} from "../../../../../packages/motions/src/posture/internal/poseBones";
-import {
-  resolveHumanPosture
-} from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanReach } from "@automovie/motions";
+import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
@@ -32,7 +24,7 @@ import { vclose } from "../../internal/vclose";
 
 /**
  * How near the held hand lies to its goal, metres: the arm's plan is solved to
- * a millimetre at its knots (`HumanArmTrajectoryTerms.TOLERANCE`), and the
+ * a millimetre at its knots (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), and the
  * displayed fit places the hand on the same goal.
  */
 const REACH: number = 1e-3;
@@ -44,7 +36,7 @@ const REACH: number = 1e-3;
 const ABDUCTION: number = 15;
 
 /**
- * `AutoMovieMotionHumanArm.carried` writes an arm planned once over its span
+ * `humanArmCarryCarried` writes an arm planned once over its span
  * (`AutoMovieMotionHumanArmPlanned.planned`, the sampled path refined by
  * sequential convex optimisation) and, off the span, the joint-space carry from
  * its rest by its weight; composed into an action, the plan is made when the
@@ -64,6 +56,10 @@ const ABDUCTION: number = 15;
  * The body is built whole (`humanFixtureBody`): the arm's plan reads the body's
  * pose rig, limb chains, ROM projection, collider bones and tangle model, and
  * the hand is read by resolving the whole posture.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the timed reach, hold and return along with the shoulder before motion and the prepared hold sample.
+ * @evidence contracts/development/testing.md#behavioral-verification Composes a carried arm on the stored body rig, then reads the produced posture and reads the resolved hand at three hold seconds and after preparation.
+ * @evidence contracts/development/testing.md#independent-expectations The target is an authored offset of 0.25 m up and 0.25 m forward from the resting hand. The hold must reach that point within the fixture's tolerance, and the earlier shoulder must match the held angles.
  */
 export async function test_motions_compose_arm_carried(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -77,12 +73,10 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
     joints: { rightUpperArm: [0, ABDUCTION, 0] },
     limbs: {},
   };
-  const rest: IAutoMoviePose = resolveHumanPosture(body, standing);
-  const hang: IAutoMovieVector3 = poseBones(body, rest).get(
-    "rightHand",
-  )!.worldPosition;
+  const rest: IAutoMoviePose = prepareResolveHumanPosture(body)(standing).pose;
+  const hang: IAutoMovieVector3 = preparePoseBones(body)(rest)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanArm.angles(rest, "right");
+    AutoMovieMotionHumanReach.prepareAngles("right")(rest);
   const point: IAutoMovieVector3 = {
     x: hang.x,
     y: hang.y + 0.25,
@@ -90,36 +84,36 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
   };
   const goal: IAutoMovieHumanLimbGoal = {
     point,
-    bend: AutoMovieMotionHumanBend.hang(body, standing, "right"),
+    bend: AutoMovieMotionHumanBend.prepareHang(body, "right")(standing),
   };
   const clock: IAutoMovieMotionClock = linearMotionClock(2, [
-    { name: "reach", seconds: 0.2 },
-    { name: "ready", seconds: 0.8 },
-    { name: "relax", seconds: 1.4 },
-    { name: "back", seconds: 1.8 },
+    { name: "reach", time: 0.2 },
+    { name: "ready", time: 0.8 },
+    { name: "relax", time: 1.4 },
+    { name: "back", time: 1.8 },
   ]);
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: syntheticHumanPlan({ duration: 2, posture: standing }),
-      clock,
-      primitives: [
-        AutoMovieMotionHumanArm.carried({
-          body,
-          side: "right",
-          from: 0,
-          to: 2,
-          rest: angles,
-          span: { start: 0.2, ready: 0.8, relax: 1.4, end: 1.8 },
-          weight: (seconds: number): number =>
-            clock.envelope(["reach", "ready"], ["relax", "back"], seconds),
-          goal: (): IAutoMovieHumanLimbGoal => goal,
-        }),
-      ],
-    });
-  const hand = (seconds: number): IAutoMovieVector3 =>
-    poseBones(body, resolveHumanPosture(body, plan.posture(seconds))).get(
-      "rightHand",
-    )!.worldPosition;
+  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: syntheticHumanPlan({ duration: 2, posture: standing }),
+    clock,
+    primitives: [
+      humanArmCarryCarried({
+        body,
+        side: "right",
+        start: 0,
+        end: 2,
+        rest: angles,
+        span: { start: 0.2, ready: 0.8, relax: 1.4, end: 1.8 },
+        weight: clock.envelope(["reach", "ready"], ["relax", "back"]),
+        goal: (): IAutoMovieHumanLimbGoal => goal,
+      }),
+    ],
+  });
+  const bones = preparePoseBones(body, ["rightHand"]);
+  const resolve = prepareResolveHumanPosture(body);
+  function hand(seconds: number, current = plan): IAutoMovieVector3 {
+    const pose = resolve(current.posture(seconds)).pose;
+    return bones(pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  }
 
   // 1. The hold.
   TestValidator.predicate(
@@ -137,9 +131,9 @@ export async function test_motions_compose_arm_carried(): Promise<void> {
   );
 
   // 3. Prepared.
-  plan.prepare?.();
+  const prepared = plan.prepare!();
   TestValidator.predicate(
     "the prepared hold shows the same hand",
-    vclose(hand(1.1), point, REACH),
+    vclose(hand(1.1, prepared), point, REACH),
   );
 }

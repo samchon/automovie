@@ -1,7 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
-import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
 
 /**
  * Carry the previous local support correction through an authored change
@@ -17,17 +16,11 @@ export namespace IAutoMovieWarmPhysicalSupportTargets {
    * patch yaw cannot accumulate across steps. The original world endpoints,
    * root intent and ROM remain the fitting constraints.
    */
-  export type IInput = {
-    /** Parent-first, run-owned tree order. */ order: readonly IAutoMoviePhysicalSegment[];
-    /** Declared parent joints, indexed once. */ joints: ReadonlyMap<
-      string,
-      IAutoMoviePhysicalJoint
-    >;
-    /** Run-owned exact descendant sets. */ descendants: ReadonlyMap<
-      string,
-      readonly string[]
-    >;
-    /** Coordinates actually owned by this support fit. */ selected: ReadonlySet<string>;
+  export interface IInput {
+
+    /** The run-owned tree's joints, parent first. */ joints: readonly IAutoMoviePhysicalJoint[];
+    /** The bones each joint carries, its child first, in the joints' order. */ descendants: readonly (readonly string[])[];
+    /** Coordinates actually owned by this support fit. */ selected: readonly string[];
     /** Current authored placements before fitting. */ targets: Readonly<
       Record<string, IAutoMovieRigidTransform>
     >;
@@ -38,10 +31,10 @@ export namespace IAutoMovieWarmPhysicalSupportTargets {
       Record<string, IAutoMovieRigidTransform>
     >;
     /** Support endpoints and witnesses defining the fit task. */ pattern: IAutoMovieFootfallPattern;
-    /** Endpoints whose floor witnesses are planted in this fit. */ planted: ReadonlySet<string>;
+    /** Endpoints whose floor witnesses are planted in this fit. */ planted: readonly string[];
     /**
      * The support fit's metre residual tolerance, bounding how far returning
      * posture may move the task.
      */ tolerance: number;
-  };
+  }
 }

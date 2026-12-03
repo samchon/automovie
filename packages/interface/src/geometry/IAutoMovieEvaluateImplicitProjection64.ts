@@ -19,7 +19,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
    * do not prove existence or absence of roots between samples or on another
    * ray.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Finite seed point in millimetres in the field's Cartesian frame; the
      * continuation moves only along direction from this seed.
@@ -53,34 +53,17 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      * query point. Exceptions propagate; failed continuation may query sixteen
      * additional ray intervals for diagnostics before throwing.
      */
-    field: (point: AutoMovieVector3Tuple) => {
-      /**
-       * Scalar field value at the supplied point, in the same unit as
-       * target.value.
-       */
-      value: number;
-      /**
-       * Cartesian first derivatives of the scalar field, field units per
-       * millimetre, in the seed frame.
-       */
-      gradient: AutoMovieVector3Tuple;
-      /**
-       * Three Cartesian Hessian rows, field units per squared millimetre, used
-       * directly for requested second-order chain rules; the caller owns
-       * dimension and derivative correctness.
-       */
-      hessian: readonly AutoMovieVector3Tuple[];
-    };
+    field: (point: AutoMovieVector3Tuple) => IFieldJet;
     /**
      * Finite positive absolute displacement bound along the normalized
      * direction, millimetres; trial offsets outside either signed bound are not
      * queried for acceptance.
      */
     maxDistanceMm: number;
-  };
+  }
 
   /** The target object of {@link IProps}. */
-  export type IPropsTarget = {
+  export interface IPropsTarget {
     /**
      * Finite target scalar field level, in the field's caller-defined scalar
      * unit; not a physical distance unless the field itself has that unit.
@@ -92,11 +75,11 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
      */
     partials: readonly number[];
     /**
-     * Finite square target-level second-derivative matrix when seed seconds
-     * are supplied; otherwise second-order propagation is omitted.
+     * Finite square target-level second-derivative matrix when seed seconds are
+     * supplied; otherwise second-order propagation is omitted.
      */
     seconds?: readonly (readonly number[])[];
-  };
+  }
 
   /**
    * Continue an implicit level along one declared constant physical direction.
@@ -112,7 +95,7 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
    * do not prove existence or absence of roots between samples or on another
    * ray.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Final accepted millimetre point on the declared ray; failure throws
      * rather than returning the seed as replacement geometry.
@@ -140,8 +123,28 @@ export namespace IAutoMovieEvaluateImplicitProjection64 {
     residual: number;
     /**
      * Final gradient dot normalized direction, field units per millimetre; the
-     * reader rejects nonfinite magnitude or magnitude at most 1e-12.
+     * reader rejects a magnitude at most 1e-12.
      */
     directionalDerivative: number;
-  };
+  }
+
+  /** Scalar field value and Cartesian derivatives at one physical point. */
+  export interface IFieldJet {
+    /**
+     * Scalar field value at the supplied point, in the same unit as
+     * target.value.
+     */
+    value: number;
+    /**
+     * Cartesian first derivatives of the scalar field, field units per
+     * millimetre, in the seed frame.
+     */
+    gradient: AutoMovieVector3Tuple;
+    /**
+     * Three Cartesian Hessian rows, field units per squared millimetre, used
+     * directly for requested second-order chain rules; the caller owns
+     * dimension and derivative correctness.
+     */
+    hessian: readonly AutoMovieVector3Tuple[];
+  }
 }

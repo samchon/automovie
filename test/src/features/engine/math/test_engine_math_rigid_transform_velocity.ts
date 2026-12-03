@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -30,6 +30,10 @@ const COMPONENTS: readonly (keyof IAutoMovieQuaternion)[] = [
  *    converge.
  * 4. Identity, tiny rotation/time and near-pi increments retain finite answers.
  * 5. Invalid time/components, ambiguous pi and overflowing arithmetic refuse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers world-frame translation and angular secants, quaternion signs, point motion and finite boundary or refusal cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls rigidTransformVelocity with analytic frame pairs, signed and reversed variants, tiny intervals and invalid rotations. It checks input ownership and uses a rotated lever for a world point.
+ * @evidence contracts/development/testing.md#independent-expectations The explicit quaternion composition maps local +Y to world -X. Closed point derivatives give v plus omega crossed with the lever and the first-order secant error ratio. The half turn and subnormal fixtures pin distinct branch and arithmetic decisions.
  */
 export function test_engine_math_rigid_transform_velocity(): void {
   const previous: Pick<IAutoMovieTransform, "translation" | "rotation"> =
@@ -56,16 +60,18 @@ export function test_engine_math_rigid_transform_velocity(): void {
         oldFrame.rotation[axis] *= oldSign;
         newFrame.rotation[axis] *= newSign;
       }
-      const signed: ReturnType<typeof AutoMovieEngineMath.rigidTransformVelocity> =
-        AutoMovieEngineMath.rigidTransformVelocity(oldFrame, newFrame, 0.2);
+      const signed: ReturnType<
+        typeof AutoMovieEngineMath.rigidTransformVelocity
+      > = AutoMovieEngineMath.rigidTransformVelocity(oldFrame, newFrame, 0.2);
       TestValidator.predicate(
         `independent signs ${oldSign}/${newSign}`,
         vclose(signed.angular, { x: -1.25, y: 0, z: 0 }, 1e-12),
       );
     }
   }
-  const reversed: ReturnType<typeof AutoMovieEngineMath.rigidTransformVelocity> =
-    AutoMovieEngineMath.rigidTransformVelocity(current, previous, 0.2);
+  const reversed: ReturnType<
+    typeof AutoMovieEngineMath.rigidTransformVelocity
+  > = AutoMovieEngineMath.rigidTransformVelocity(current, previous, 0.2);
   TestValidator.predicate(
     "positive interval with reversed endpoints reverses translation",
     vclose(reversed.linear, { x: -0.4, y: 0.2, z: -0.1 }, 1e-12),
@@ -85,8 +91,9 @@ export function test_engine_math_rigid_transform_velocity(): void {
     translation: { x: 0.3 * time, y: 0, z: -0.1 * time },
     rotation: { x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) },
   };
-  const rotation: ReturnType<typeof AutoMovieEngineMath.rigidTransformVelocity> =
-    AutoMovieEngineMath.rigidTransformVelocity(rootBefore, rootNow, time);
+  const rotation: ReturnType<
+    typeof AutoMovieEngineMath.rigidTransformVelocity
+  > = AutoMovieEngineMath.rigidTransformVelocity(rootBefore, rootNow, time);
   const lever: IAutoMovieVector3 = {
     x: Math.cos(angle),
     y: 0,
@@ -147,7 +154,11 @@ export function test_engine_math_rigid_transform_velocity(): void {
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   const still: ReturnType<typeof AutoMovieEngineMath.rigidTransformVelocity> =
-    AutoMovieEngineMath.rigidTransformVelocity(identity, identity, Number.MIN_VALUE);
+    AutoMovieEngineMath.rigidTransformVelocity(
+      identity,
+      identity,
+      Number.MIN_VALUE,
+    );
   TestValidator.predicate(
     "stationary subnormal interval",
     vclose(still.linear, { x: 0, y: 0, z: 0 }, 0) &&
@@ -159,7 +170,12 @@ export function test_engine_math_rigid_transform_velocity(): void {
   };
   TestValidator.predicate(
     "subnormal rotation remains observable",
-    nclose(AutoMovieEngineMath.rigidTransformVelocity(identity, tiny, 1e-320).angular.y, 2, 0.001),
+    nclose(
+      AutoMovieEngineMath.rigidTransformVelocity(identity, tiny, 1e-320).angular
+        .y,
+      2,
+      0.001,
+    ),
   );
   const nearPi: typeof previous = {
     ...identity,
@@ -178,8 +194,13 @@ export function test_engine_math_rigid_transform_velocity(): void {
     TestValidator.predicate(
       `invalid interval ${seconds}`,
       throwsError(
-        (): unknown => AutoMovieEngineMath.rigidTransformVelocity(previous, current, seconds),
-        "positive finite seconds",
+        (): unknown =>
+          AutoMovieEngineMath.rigidTransformVelocity(
+            previous,
+            current,
+            seconds,
+          ),
+        "positive seconds",
       ),
     );
   for (const sign of [-1, 1]) {
@@ -190,7 +211,8 @@ export function test_engine_math_rigid_transform_velocity(): void {
     TestValidator.predicate(
       `exact pi ambiguity ${sign}`,
       throwsError(
-        (): unknown => AutoMovieEngineMath.rigidTransformVelocity(identity, halfTurn, 1),
+        (): unknown =>
+          AutoMovieEngineMath.rigidTransformVelocity(identity, halfTurn, 1),
         "half-turn",
       ),
     );
@@ -213,7 +235,11 @@ export function test_engine_math_rigid_transform_velocity(): void {
     "overflowing velocity refuses",
     throwsError(
       (): unknown =>
-        AutoMovieEngineMath.rigidTransformVelocity(previous, current, Number.MIN_VALUE),
+        AutoMovieEngineMath.rigidTransformVelocity(
+          previous,
+          current,
+          Number.MIN_VALUE,
+        ),
       "representable",
     ),
   );

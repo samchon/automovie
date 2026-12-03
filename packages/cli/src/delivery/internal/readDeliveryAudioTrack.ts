@@ -1,4 +1,12 @@
-import { AutoMovieMp4Boxes } from "./AutoMovieMp4Boxes";
+import type { IMp4Box } from "./IMp4Box";
+import type { IMp4Edit } from "./IMp4Edit";
+import { readMp4Children } from "./readMp4Children";
+import { readMp4TrackClock } from "./readMp4TrackClock";
+import { readMp4TrackEdits } from "./readMp4TrackEdits";
+import { readMp4Field } from "./readMp4Field";
+import { readMp4TrackHandler } from "./readMp4TrackHandler";
+import { readMp4OnlyChild } from "./readMp4OnlyChild";
+import { readMp4File } from "./readMp4File";
 import type { IAutoMovieDeliveryAudioTrack } from "./IAutoMovieDeliveryAudioTrack";
 
 /*
@@ -24,13 +32,13 @@ export async function readDeliveryAudioTrack(
   streamIndex: number,
 ): Promise<IAutoMovieDeliveryAudioTrack> {
   try {
-    const { movie } = await AutoMovieMp4Boxes.read(path);
+    const { movie } = await readMp4File(path);
     return movie === undefined
-      ? { status: "uncovered", reason: "The delivery has no MP4 movie box" }
+      ? { success: false, reason: "The delivery has no MP4 movie box" }
       : presentation(movie, streamIndex);
   } catch (error) {
     return {
-      status: "uncovered",
+      success: false,
       reason:
         "The delivery's MP4 audio timing could not be read: " +
         (error instanceof Error ? error.message : String(error)),
@@ -39,71 +47,57 @@ export async function readDeliveryAudioTrack(
 }
 
 /*
- * The box readers the reader walks the movie box with.
- */
-const {
-  children,
-  clock,
-  edits,
-  field,
-  handler,
-  only,
-}: typeof AutoMovieMp4Boxes = AutoMovieMp4Boxes;
-
-/*
  * Combines the selected track's edit list and sample table.
  */
 function presentation(
   movie: Buffer,
   streamIndex: number,
 ): IAutoMovieDeliveryAudioTrack {
-  const root: AutoMovieMp4Boxes.IBox = {
+  const root: IMp4Box = {
     type: "moov",
     start: 0,
     end: movie.length,
   };
   const movieClock: bigint = BigInt(
-    clock(movie, only(movie, root, "mvhd")).timescale,
+    readMp4TrackClock(movie, readMp4OnlyChild(movie, root, "mvhd")).timescale,
   );
-  const track: AutoMovieMp4Boxes.IBox | undefined = children(
+  const track: IMp4Box | undefined = readMp4Children(
     movie,
     root.start,
     root.end,
-  ).filter((box: AutoMovieMp4Boxes.IBox): boolean => box.type === "trak")[
-    streamIndex
-  ];
+  ).filter((box: IMp4Box): boolean => box.type === "trak")[streamIndex];
   if (track === undefined)
-    return { status: "uncovered", reason: "The audio track is not listed" };
-  if (handler(movie, track) !== "soun")
-    return { status: "uncovered", reason: "The selected track is not audio" };
-  const media: AutoMovieMp4Boxes.IBox = only(movie, track, "mdia");
+    return { success: false, reason: "The audio track is not listed" };
+  if (readMp4TrackHandler(movie, track) !== "soun")
+    return { success: false, reason: "The selected track is not audio" };
+  const media: IMp4Box = readMp4OnlyChild(movie, track, "mdia");
   const mediaClock: bigint = BigInt(
-    clock(movie, only(movie, media, "mdhd")).timescale,
+    readMp4TrackClock(movie, readMp4OnlyChild(movie, media, "mdhd")).timescale,
   );
 
-  const table: AutoMovieMp4Boxes.IBox = only(
+  const table: IMp4Box = readMp4OnlyChild(
     movie,
-    only(movie, only(movie, media, "minf"), "stbl"),
+    readMp4OnlyChild(movie, readMp4OnlyChild(movie, media, "minf"), "stbl"),
     "stts",
   );
-  const entries: number = movie.readUInt32BE(field(table, 4, 4));
+  const entries: number = movie.readUInt32BE(readMp4Field(table, 4, 4));
   let mediaEnd: bigint = 0n;
   for (let entry: number = 0; entry < entries; ++entry) {
-    const at: number = field(table, 8 + entry * 8, 8);
+    const at: number = readMp4Field(table, 8 + entry * 8, 8);
     mediaEnd +=
       BigInt(movie.readUInt32BE(at)) * BigInt(movie.readUInt32BE(at + 4));
   }
 
   let skipped: bigint = 0n;
   let end: bigint = mediaEnd;
-  const list: AutoMovieMp4Boxes.IEdit[] = edits(movie, track);
+  const list: IMp4Edit[] = readMp4TrackEdits(movie, track);
   if (list.length !== 0) {
     if (list.length !== 1)
       return {
-        status: "uncovered",
+        success: false,
         reason: "The audio track has other than one edit",
       };
-    const edit: AutoMovieMp4Boxes.IEdit = list[0]!;
+    const edit: IMp4Edit = list[0]!;
     const segment: bigint = edit.segmentDuration;
     skipped = edit.mediaTime;
     if (
@@ -113,7 +107,7 @@ function presentation(
       edit.mediaRateFraction !== 0
     )
       return {
-        status: "uncovered",
+        success: false,
         reason: "The audio edit is empty, unbounded or not at unit rate",
       };
     // The segment is quantized to the movie clock. Within one movie tick of
@@ -129,11 +123,11 @@ function presentation(
     mediaClock > BigInt(Number.MAX_SAFE_INTEGER)
   )
     return {
-      status: "uncovered",
+      success: false,
       reason: "The audio track presents no safe positive duration",
     };
   return {
-    status: "read",
+    success: true,
     timescale: Number(mediaClock),
     duration: Number(duration),
   };

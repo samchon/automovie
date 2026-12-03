@@ -6,27 +6,61 @@ import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanLexiconParams,
+  IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { run } from "../../gait/internal/run";
-import { walk } from "../../gait/internal/walk";
-import { walkCadence } from "../../gait/internal/walkCadence";
-import { walkStation } from "../../gait/internal/walkStation";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
+import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
+import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
+import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
+import {
+  RUN_GAITS,
+  RUN_INTERRUPTS,
+  RUN_NAME,
+  RUN_YIELDS,
+  planRun,
+} from "../../compose/locomotion/run";
+import { planWalk } from "../../compose/locomotion/walk";
+import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_GAIT_HURRY } from "../../next/presets/HUMAN_GAIT_HURRY";
-import { HUMAN_GAIT_STROLL } from "../../next/presets/HUMAN_GAIT_STROLL";
-import { HUMAN_GAIT_SWAGGER } from "../../next/presets/HUMAN_GAIT_SWAGGER";
-import { HUMAN_GAIT_TRUDGE } from "../../next/presets/HUMAN_GAIT_TRUDGE";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
-import { HumanGaitLimping } from "./HumanGaitLimping";
+import { prepareHumanGaitLimping } from "./HumanGaitLimping";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
-import { HumanGaitMood } from "./HumanGaitMood";
+import { prepareHumanGaitMood } from "./HumanGaitMood";
+import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
-import { HumanGaitSneaking } from "./HumanGaitSneaking";
-import { HumanGaitStyled } from "./HumanGaitStyled";
+import { prepareHumanGaitSneaking } from "./HumanGaitSneaking";
+import { prepareHumanGaitStyled } from "./HumanGaitStyled";
+import { walkCadenceBeats } from "../../compose/locomotion/walkCadence";
+import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
+import { walkStationResolve } from "../../compose/locomotion/walkStation";
+import { walkStationRests } from "../../compose/locomotion/walkStation";
+import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+
+/*
+ * The walk and the run as the actions the named rows are rows of: each one's
+ * name, cancel table, yields and plan.
+ */
+export const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> =
+  {
+    name: "walk",
+    interrupts: walkCuts,
+    yields: WALK_YIELDS,
+    plan: planWalk,
+  };
+export const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> =
+  {
+    name: RUN_NAME,
+    interrupts: RUN_INTERRUPTS,
+    yields: RUN_YIELDS,
+    plan: planRun,
+  };
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -114,14 +148,14 @@ export namespace HumanGait {
    * the same for every marcher), and the arm's swing. TC 3-21.5 gives the arm 9
    * inches to the front and 6 to the rear of the trouser seam, about 17 degrees
    * each way on a 0.65 m arm (unverified in the current edition); the elbow
-   * nearly straight is provisional, and so is the half of a walk's step-to-step
-   * unevenness a drill keeps.
+   * nearly straight is provisional. A called drill keeps its count without
+   * free step-to-step unevenness.
    */
   export const MARCH: Readonly<IMARCHItem> = {
     cadence: 120,
     step: 0.762,
     arms: { shoulder: 17, elbow: 10, swing: 0 },
-    unevenness: 0.5,
+    unevenness: 0,
   };
 
   /*
@@ -141,7 +175,7 @@ export namespace HumanGait {
    * A march: the drill step at the drill cadence, the arms swung straight.
    */
   export const march: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IMarch> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "march",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IMarch>,
@@ -149,17 +183,17 @@ export namespace HumanGait {
         const l: number = context.body.measure.hipHeight;
 
         // The cadence and the drill step: the regulation's time, or the beat track's period when the march keeps step to one.
-        const drill: IMarchDrill = HumanGaitRegulated(context.params);
+        const drill: IDOUBLEItem = HumanGaitRegulated(context.params);
         const beats: number[] =
           context.params.cadence === undefined
             ? []
-            : walkCadence.beats(context, context.params.cadence);
+            : walkCadenceBeats(context, context.params.cadence);
         const cadence: number =
-          beats.length < 2 ? drill.cadence : 60 / walkCadence.period(beats);
+          beats.length < 2 ? drill.cadence : 60 / walkCadencePeriod(beats);
 
         // The whole number of steps nearest the way in drill steps, taken at the cadence: the step and the speed follow from them. A march keeping station takes as many steps as the cadence fits in the station's span, and the step gives.
         const resolved: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IMarch> =
-          walkStation.resolve(context);
+          walkStationResolve(context);
         const way: number = HumanGaitDistance(resolved);
         const station: IAutoMovieMotionHumanFormation.IStation | undefined =
           context.params.station;
@@ -169,7 +203,7 @@ export namespace HumanGait {
             : Math.max(
                 2,
                 Math.round(
-                  ((walkStation.rests(context, station) - context.start) *
+                  ((walkStationRests(context, station) - context.offset) *
                     cadence) /
                     60,
                 ),
@@ -177,7 +211,9 @@ export namespace HumanGait {
         const step: number = HumanGaitCounted(way, count);
         const speed: number = (step * cadence) / 60;
         return {
-          ...walk.walking((speed * speed) / (AutoMovieEngineGravity.STANDARD * l)),
+          ...walkWalking(
+            (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
+          ),
           step: (): number => step / l,
           arms: MARCH.arms,
           unevenness: MARCH.unevenness,
@@ -202,7 +238,7 @@ export namespace HumanGait {
    * count.
    */
   export const doubleTime: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "doubleTime",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
@@ -218,7 +254,7 @@ export namespace HumanGait {
         );
         const speed: number = (step * DOUBLE.cadence) / 60;
         return {
-          ...run.GAITS.jog,
+          ...RUN_GAITS.jog,
           froude: (speed * speed) / (AutoMovieEngineGravity.STANDARD * l),
           step: (): number => step / l,
           unevenness: MARCH.unevenness,
@@ -231,10 +267,10 @@ export namespace HumanGait {
    * A sneak: slow short steps on bent knees, the arms held still and close.
    */
   export const sneak: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "sneak",
       (): IAutoMovieMotionHumanWalkGait =>
-        HumanGaitSneaking({ bob: { mean: -SNEAK.drop, amplitude: 0 } }),
+        prepareHumanGaitSneaking({ bob: { mean: -SNEAK.drop, amplitude: 0 } }),
     );
 
   /*
@@ -247,10 +283,10 @@ export namespace HumanGait {
    * A prowl: the sneak on deeply bent knees.
    */
   export const prowl: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "prowl",
       (): IAutoMovieMotionHumanWalkGait =>
-        HumanGaitSneaking({ bob: { mean: -PROWL, amplitude: 0 } }),
+        prepareHumanGaitSneaking({ bob: { mean: -PROWL, amplitude: 0 } }),
     );
 
   /*
@@ -270,22 +306,28 @@ export namespace HumanGait {
    * A sad walk: slow, the arms barely swinging, the trunk slumped.
    */
   export const sad: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "sad",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-      ): IAutoMovieMotionHumanWalkGait => HumanGaitMood("sad", context),
+      ): IAutoMovieMotionHumanWalkGait =>
+        prepareHumanGaitMood(MOTION_MANNER_PRESETS.sad, MOODS.sad, context),
     );
 
   /*
    * A proud walk: upright, the arms swung freely.
    */
   export const proud: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "proud",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-      ): IAutoMovieMotionHumanWalkGait => HumanGaitMood("proud", context),
+      ): IAutoMovieMotionHumanWalkGait =>
+        prepareHumanGaitMood(
+          MOTION_MANNER_PRESETS.proud,
+          MOODS.proud,
+          context,
+        ),
     );
 
   /*
@@ -306,12 +348,12 @@ export namespace HumanGait {
    * floor.
    */
   export const stiffLimp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "stiffLimp",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
       ): IAutoMovieMotionHumanWalkGait => ({
-        ...HumanGaitLimping(context.params),
+        ...prepareHumanGaitLimping(context.params),
         stiff: context.params.side ?? "right",
       }),
     );
@@ -327,20 +369,20 @@ export namespace HumanGait {
    * never set down.
    */
   export const tiptoe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "tiptoe",
-      (): IAutoMovieMotionHumanWalkGait => HumanGaitSneaking({ heels: TIPTOE }),
+      (): IAutoMovieMotionHumanWalkGait => prepareHumanGaitSneaking({ heels: TIPTOE }),
     );
 
   /*
    * A limp: an antalgic gait, the spared leg stood on briefly.
    */
   export const limp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.ILimp> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "limp",
       (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.ILimp>,
-      ): IAutoMovieMotionHumanWalkGait => HumanGaitLimping(context.params),
+      ): IAutoMovieMotionHumanWalkGait => prepareHumanGaitLimping(context.params),
     );
 
   /*
@@ -365,9 +407,9 @@ export namespace HumanGait {
   export const drunk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
     {
       name: "drunk",
-      family: walk.name,
-      interrupts: walk.interrupts,
-      yields: walk.yields,
+      family: "walk",
+      interrupts: walkCuts,
+      yields: WALK_YIELDS,
       plan: (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
       ): IAutoMovieMotionHumanActionPlan => {
@@ -398,12 +440,17 @@ export namespace HumanGait {
               ((to.x - from.x) / way) * aside,
           });
         }
-        return walk.locomote(
+        return planHumanGait(
           {
             ...context,
             params: { ...context.params, ...(count === 0 ? {} : { via }) },
           },
-          { ...walk.walking(DRUNK.froude), unevenness: DRUNK.unevenness },
+          {
+            gait: {
+              ...walkWalking(DRUNK.froude),
+              unevenness: DRUNK.unevenness,
+            },
+          },
         );
       },
     };
@@ -434,10 +481,6 @@ type MOODSEntryItem = "sad" | "proud";
  */
 type IDOUBLEItem = { cadence: number; step: number };
 
-/*
- * The record of `IMarchDrill`'s site.
- */
-type IMarchDrill = { cadence: number; step: number };
 
 /*
  * The record of `ISNEAKItem`'s site.

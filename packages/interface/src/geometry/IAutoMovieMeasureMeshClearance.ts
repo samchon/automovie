@@ -24,15 +24,18 @@ export namespace IAutoMovieMeasureMeshClearance {
    * The optional `visit` receives every overlap polygon vertex as a witness,
    * clear ones included, so a later coupled displacement can keep every one of
    * those inequalities and not only the violated ones. Throws on an invalid
-   * axis, a malformed index buffer, a non-finite position, and projected area,
-   * clipping or depth arithmetic that overflows.
+   * axis, a malformed index buffer, and projected area, clipping or depth
+   * arithmetic that overflows.
    *
    * The list and entries are newly allocated and mutable. The optional
    * measurement visitor runs synchronously for every clipped overlap vertex,
    * may retain its fresh witness arrays, and is not retained after return; a
    * visitor exception propagates and prevents return of the list.
    */
-  export type IResult = {
+  export type IResult = ITriangleClearance[];
+
+  /** Smallest signed separation over one front triangle's projected overlap. */
+  export interface ITriangleClearance {
     /**
      * Zero-based ordinal of the original front triangle, in ascending order;
      * absent ordinals have no nondegenerate projected overlap.
@@ -45,5 +48,5 @@ export namespace IAutoMovieMeasureMeshClearance {
      * ordering.
      */
     minimum: number;
-  }[];
+  }
 }

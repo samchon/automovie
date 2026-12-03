@@ -5,9 +5,9 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `separateMeshSequence(meshes, axis, gap)` translates an ordered
- * sequence rigidly along the axis so each mesh stands at least `gap` in front
- * of every earlier one where their projections overlap, in one pass.
+ * `separateMeshSequence(meshes, axis, gap)` translates an ordered sequence
+ * rigidly along the axis so each mesh stands at least `gap` in front of every
+ * earlier one where their projections overlap, in one pass.
  *
  * Fixture: triangles (x - 1, -1), (x + 1, -1), (x, 1) at depth z, with +z
  * normals, permuted onto each axis.
@@ -23,15 +23,21 @@ import { throwsError } from "../../internal/throwsError";
  *    finite member at 1e200 already clear needs no area arithmetic.
  * 4. Gap -1 ("clearance"), a malformed member ("triangle buffers"), travel
  *    overflow ("translation") and position overflow ("positions") refuse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names axial rigid offsets, pairwise clearance across a gap, ownership and failure conditions.
+ * @evidence contracts/development/testing.md#behavioral-verification Separates authored ordered triangles on all axes and checks actual depth, transverse data, identity, malformed members and unrepresentable travel.
+ * @evidence contracts/development/testing.md#independent-expectations Pairwise depth bounds imply consecutive overlap gaps of at least 0.2. Fixed transverse offsets identify disjoint pairs and leave the nonadjacent overlap constrained.
  */
 export function test_engine_geometry_mesh_sequence(): void {
-  const plane = (z: number, x: number = 0): IAutoMovieMesh => ({
-    positions: [x - 1, -1, z, x + 1, -1, z, x, 1, z],
-    indices: [0, 1, 2],
-    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
-    uvs: null,
-    skin: null,
-  });
+  function plane(z: number, x: number = 0): IAutoMovieMesh {
+    return {
+      positions: [x - 1, -1, z, x + 1, -1, z, x, 1, z],
+      indices: [0, 1, 2],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: null,
+      skin: null,
+    };
+  }
 
   // 1.
   for (const [axis, depth] of [
@@ -55,11 +61,8 @@ export function test_engine_geometry_mesh_sequence(): void {
       },
     );
     const before: string = JSON.stringify(meshes);
-    const result: IAutoMovieMesh[] = AutoMovieEngineGeometry.separateMeshSequence(
-      meshes,
-      axis,
-      0.2,
-    );
+    const result: IAutoMovieMesh[] =
+      AutoMovieEngineGeometry.separateMeshSequence(meshes, axis, 0.2);
     TestValidator.equals(`${axis} input kept`, JSON.stringify(meshes), before);
     [-0.6, -0.4, 1.6].forEach((target: number, j: number): void => {
       const out: IAutoMovieMesh = result[j]!;
@@ -106,7 +109,11 @@ export function test_engine_geometry_mesh_sequence(): void {
     AutoMovieEngineGeometry.separateMeshSequence([clear[0]!], "z"),
     [clear[0]!],
   );
-  TestValidator.equals("empty", AutoMovieEngineGeometry.separateMeshSequence([], "z"), []);
+  TestValidator.equals(
+    "empty",
+    AutoMovieEngineGeometry.separateMeshSequence([], "z"),
+    [],
+  );
   const vast: IAutoMovieMesh = {
     ...plane(5),
     positions: [-1e200, -1e200, 5, 1e200, -1e200, 5, 0, 1e200, 5],
@@ -127,13 +134,20 @@ export function test_engine_geometry_mesh_sequence(): void {
     [
       "malformed",
       (): unknown =>
-        AutoMovieEngineGeometry.separateMeshSequence([{ ...plane(0), positions: [NaN] }], "z"),
+        AutoMovieEngineGeometry.separateMeshSequence(
+          [{ ...plane(0), positions: [0] }],
+          "z",
+        ),
       "triangle buffers",
     ],
     [
       "travel",
       (): unknown =>
-        AutoMovieEngineGeometry.separateMeshSequence([plane(0), plane(-1e308)], "z", 1e308),
+        AutoMovieEngineGeometry.separateMeshSequence(
+          [plane(0), plane(-1e308)],
+          "z",
+          1e308,
+        ),
       "translation",
     ],
     [

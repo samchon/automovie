@@ -18,7 +18,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * find, so the side is a parameter. The approach is the free-space transport of
  * the mouth's travel, the kiss holds 0.6 s (provisional) and the return takes
  * the approach's time. Standing, the hips move back by the static balance's
- * shift at the solved lean (`HumanBalance.shift`, as a bow's do), so the centre
+ * shift at the solved lean (as a bow's do), so the centre
  * stays over the feet, and the lean is solved again with them there. The feet
  * stay where they stand; a difference the lean, the neck and the toes cannot
  * close is left as a miss the verdict reports, and a step in is not drafted

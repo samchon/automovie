@@ -1,19 +1,24 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionHumanRefusalRange,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { HumanTrunk } from "./HumanTrunk";
-import { bendLower } from "./bendLower";
+import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
+import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 
 /*
  * The least trunk pitch that brings the shoulder within reach of the target
@@ -26,7 +31,7 @@ import { bendLower } from "./bendLower";
  * Parameter strategy: The strategy.
  * Parameter lean: The balance shift per unit sine of the inclination, metres.
  * Parameter reach: How near the shoulder must come to the target, metres;
- * `bendLower.REACH` of the arm plus the palm's offset when absent, a palm
+ * `BEND_LOWER_REACH` of the arm plus the palm's offset when absent, a palm
  * laid on the target.
  * Returns: Degrees.
  * When even `DEEPEST` degrees leaves the target out of
@@ -34,62 +39,76 @@ import { bendLower } from "./bendLower";
  * point over the inclinations tried as the feasible range, or none when the
  * point lies beyond the arm's reach across the floor at all of them.
  */
-export function bendLowerPitch(
+export function prepareBendLowerPitch(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  target: IAutoMovieVector3,
   side: AutoMovieHumanSide,
   strategy: IAutoMovieMotionHumanBendLower.ISolved["strategy"],
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  target: IAutoMovieVector3,
   lean: number,
-  reach: number = bendLower.REACH *
-    (body.measure.upperArm + body.measure.forearm) +
-    AutoMovieEngineVector3.length(HumanHand.offset(body, side, "palm").point),
-  wristAt?: bendLower.WristAt,
-  lateral: number = 0,
-): number {
-  // The lowest height the hand reaches above the target's floor point over
-  // the inclinations tried: below a shoulder within reach across the floor,
-  // the reach's depth under it.
-  const read: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution();
+  reach?: number,
+  wristAt?: BendLowerWristAt,
+  lateral?: number,
+) => number {
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
-  const shoulderAt: ReturnType<typeof HumanTrunk.prepareResolve> =
-    HumanTrunk.prepareResolve(body, new Set([name]));
-  const lowerAt: ReturnType<typeof bendLower.prepare> = bendLower.prepare(
-    body,
-    strategy,
-  );
-  let lowest: number = Infinity;
-  const gap: (deg: number) => number = (deg: number): number => {
+  const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
+    prepareHumanTrunkResolve(body, [name]);
+  const shoulderIndex: number = AutoMovieEngineBoneIndex[name];
+  const lowerAt: ReturnType<typeof prepareBendLowerLower> =
+    prepareBendLowerLower(body, strategy);
+  // The palm's reach, read only for a caller that gives none.
+  const palmed: number =
+    BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +
+    AutoMovieEngineVector3.length(
+      HumanHand.prepareOffset(body, side, "palm")().point,
+    );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    target: IAutoMovieVector3,
+    lean: number,
+    reach: number = palmed,
+    wristAt?: BendLowerWristAt,
+    lateral: number = 0,
+  ): number => {
+  // What the inclination `deg` leaves between the shoulder and the wrist, and
+  // the height the hand reaches there when it can reach across.
+  function read(deg: number): { gap: number; floor: number } {
     const lowered: IAutoMovieMotionHumanPosture = lowerAt(
       posture,
       deg,
       1,
       lean * Math.sin((deg * Math.PI) / 180),
-      read,
       lateral,
     );
-    const shoulder: IAutoMovieVector3 = shoulderAt(lowered, read).get(
-      name,
-    )!.worldPosition;
+    const shoulder: IAutoMovieVector3 =
+      shoulderAt(lowered)[shoulderIndex]!.worldPosition;
     const point: IAutoMovieVector3 =
-      wristAt === undefined ? target : wristAt(lowered, read);
+      wristAt === undefined ? target : wristAt(lowered);
     const across: number = Math.hypot(
       point.x - shoulder.x,
       point.z - shoulder.z,
     );
-    if (across <= reach)
-      lowest = Math.min(
-        lowest,
-        shoulder.y - Math.sqrt(reach * reach - across * across),
-      );
-    return AutoMovieEngineVector3.distance(point, shoulder) - reach;
-  };
-  if (gap(0) <= 0) return 0;
+    return {
+      gap: AutoMovieEngineVector3.distance(point, shoulder) - reach,
+      floor:
+        across <= reach
+          ? shoulder.y - Math.sqrt(reach * reach - across * across)
+          : Infinity,
+    };
+  }
+  const first: { gap: number; floor: number } = read(0);
+  if (first.gap <= 0) return 0;
+  let lowest: number = first.floor;
   let hi: number = SCAN;
-  while (hi <= DEEPEST && gap(hi) > 0) hi += SCAN;
+  while (hi <= DEEPEST) {
+    const scanned: { gap: number; floor: number } = read(hi);
+    lowest = Math.min(lowest, scanned.floor);
+    if (scanned.gap <= 0) break;
+    hi += SCAN;
+  }
   if (hi > DEEPEST) {
-    const feasible: IAutoMovieMotionHumanRefusal.IRange = {
+    const feasible: IAutoMovieMotionHumanRefusalRange = {
       kind: "range",
       minimum: lowest,
       maximum: null,
@@ -110,10 +129,11 @@ export function bendLowerPitch(
   let lo: number = hi - SCAN;
   for (let i: number = 0; i < 30; i++) {
     const mid: number = (lo + hi) / 2;
-    if (gap(mid) > 0) lo = mid;
+    if (read(mid).gap > 0) lo = mid;
     else hi = mid;
   }
   return hi;
+  };
 }
 
 /*
@@ -125,8 +145,8 @@ const SCAN: number = 5;
 
 /*
  * The deepest trunk inclination `pitch` searches, degrees: all the pelvis can
- * tilt before the hip passes its flexion (`HumanTrunk.HIP_FLEXION`) plus the 40
+ * tilt before the hip passes its flexion (`HUMAN_TRUNK_POSE_HIP_FLEXION`) plus the 40
  * degrees of lumbar flexion at full forward bending (Esola et al. 1996, Spine
  * 21:71), the most a standing trunk inclines.
  */
-const DEEPEST: number = HumanTrunk.HIP_FLEXION + 40;
+const DEEPEST: number = HUMAN_TRUNK_POSE_HIP_FLEXION + 40;

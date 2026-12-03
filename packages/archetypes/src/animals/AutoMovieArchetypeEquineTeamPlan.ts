@@ -1,15 +1,13 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type {
-  AutoMovieArchetype,
-  AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
 /**
- * The hitch places, the authored team course, the per-horse draught states and
+ * The hitch places, the authored team trajectory, the per-horse draught states and
  * the displayed samples of several harnessed horses put to one pole vehicle
  * (`AutoMovieArchetypeEquineTeam.create`).
  */
@@ -27,7 +25,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
    */
   export type Role = "wheeler" | "leader";
 
-  /** The team's stage: drawing, or braking to the course's end. */
+  /** The team's stage: drawing, or braking to the trajectory's end. */
   export type Stage = "pull" | "brake";
 
   /**
@@ -48,23 +46,23 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
   }
 
   /**
-   * The team take: the hitch, its spacing, the pole head's course and the
+   * The team take: the hitch, its spacing, the pole head's trajectory and the
    * authored states.
    */
   export interface IParams {
-    /** The hitch. */
+    /** How the horses are put to: a pair, tandem, four-in-hand and so on. */
     hitch: Hitch;
     /** Centre-to-centre spacing of horses abreast, metres. */
     spacing: number;
     /** Root-to-root distance between ranks, metres. */
     length: number;
     /** Where the pole head starts and its heading. */
-    start: AutoMovieArchetypeCourse.ICourse["start"];
+    start: AutoMovieArchetypeTrajectory.ITrajectory["start"];
     /**
      * The pole head's legs: straights and turns, the first and last straight
      * and longer than the farthest rank's offset.
      */
-    legs: readonly AutoMovieArchetypeCourse.Leg[];
+    legs: readonly AutoMovieArchetypeTrajectory.Leg[];
     /**
      * The team's speed on its straights, metres per second; also its start
      * speed.
@@ -87,7 +85,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
 
   /** One displayed second of the team. */
   export interface ISample<VehicleId extends string, VehicleD extends string> {
-    /** The stage. */
+    /** Whether the team is drawing or braking at this second. */
     stage: Stage;
     /** Each horse, in place order. */
     horses: readonly AutoMovieArchetypeRide.ISample<
@@ -106,7 +104,7 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
 
   /** A team take sampled by film second. */
   export interface ITeam<VehicleId extends string, VehicleD extends string> {
-    /** The film second the team's course ends. */
+    /** The film second the team's trajectory ends. */
     duration: number;
     /** The second braking begins; the duration when the team does not stop. */
     brake: number;

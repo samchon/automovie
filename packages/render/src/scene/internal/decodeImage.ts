@@ -18,13 +18,12 @@ import * as THREE from "three";
  * mismatched data stream, an unknown filter or an unsupported header rejects
  * with the image id.
  */
-export const decodeImage: (
+export async function decodeImage(
   image: IAutoMovieImage,
-) => Promise<THREE.DataTexture> = async (
-  image: IAutoMovieImage,
-): Promise<THREE.DataTexture> => {
-  const refuse: (reason: string) => Error = (reason: string): Error =>
-    new Error(`Carried image "${image.id}" ${reason}.`);
+): Promise<THREE.DataTexture> {
+  function refuse(reason: string): Error {
+    return new Error(`Carried image "${image.id}" ${reason}.`);
+  }
   const binary: string = atob(image.data);
   const bytes: Uint8Array<ArrayBuffer> = Uint8Array.from(
     binary,
@@ -33,7 +32,7 @@ export const decodeImage: (
   if (SIGNATURE.some((value: number, i: number): boolean => bytes[i] !== value))
     throw refuse("is not a PNG");
   const view: DataView = new DataView(bytes.buffer);
-  let header: { width: number; height: number; channels: number } | null = null;
+  let header: IDecodeImageHeader | null = null;
   const data: Uint8Array<ArrayBuffer>[] = [];
   let offset: number = 8;
   while (offset + 8 <= bytes.length) {
@@ -78,9 +77,7 @@ export const decodeImage: (
   const stride: number = width * channels;
   const raw: Uint8Array = new Uint8Array(
     await new Response(
-      new Blob(data)
-        .stream()
-        .pipeThrough(new DecompressionStream("deflate")),
+      new Blob(data).stream().pipeThrough(new DecompressionStream("deflate")),
     ).arrayBuffer(),
   );
   if (raw.length !== (stride + 1) * height)
@@ -132,7 +129,7 @@ export const decodeImage: (
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
-};
+}
 
 /*
  * The eight-byte PNG signature (W3C PNG, 2nd edition, section 5.2).
@@ -153,14 +150,16 @@ const CHANNELS: ReadonlyMap<number, number> = new Map([
  * The Paeth predictor of PNG section 9.4: the neighbour nearest the linear
  * estimate, ties to left, then up.
  */
-const paeth: (left: number, up: number, corner: number) => number = (
-  left: number,
-  up: number,
-  corner: number,
-): number => {
+function paeth(left: number, up: number, corner: number): number {
   const estimate: number = left + up - corner;
   const a: number = Math.abs(estimate - left);
   const b: number = Math.abs(estimate - up);
   const c: number = Math.abs(estimate - corner);
   return a <= b && a <= c ? left : b <= c ? up : corner;
-};
+}
+
+interface IDecodeImageHeader {
+  width: number;
+  height: number;
+  channels: number;
+}

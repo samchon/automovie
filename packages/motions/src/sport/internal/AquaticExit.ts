@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
@@ -7,9 +10,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLeg } from "../../compose/internal/AutoMovieMotionHumanLeg";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";
@@ -31,7 +35,7 @@ export namespace AquaticExit {
     water: number,
   ): IAutoMovieMotionHumanActionPlan {
     const { body, entry } = context;
-    if (!(water > 0 && water <= DEPTH * body.measure.stature))
+    if (water <= 0 || water > DEPTH * body.measure.stature)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "water",
@@ -48,43 +52,61 @@ export namespace AquaticExit {
       });
 
     // Standing on the ground ahead of the entered root.
-    const ground: IAutoMovieVector3 = AquaticPosture.along(
+    const ground: IAutoMovieVector3 = AquaticPosture.prepareAlong(
       entry.posture,
-      AHEAD * body.measure.stature,
-      0,
-    );
-    const stand: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(body, {}, {}),
-      ground,
-    );
-    const crouch: IAutoMovieMotionHumanPosture = AquaticPosture.key(
-      entry.posture,
-      ExerciseKey.from(
-        body,
+    )(AHEAD * body.measure.stature, 0);
+    const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
+      AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const stand: IAutoMovieMotionHumanPosture = keyed(exercise({}, {}), ground);
+    const crouch: IAutoMovieMotionHumanPosture = keyed(
+      exercise(
         { pitch: 35, spine: [15, 0, 0], neck: -15 },
         { hip: 75, knee: 80, shoulder: 20, raise: 30, elbow: 40 },
       ),
       ground,
     );
     const down: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
       entry.posture,
       crouch,
     );
-    const up: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
-      crouch,
-      stand,
-    );
 
     // The plants are under the crouch's feet at the standing key's ankle
-    // height, so the feet reach the bottom from where the crouch has them.
+    // height, so the feet reach the bottom from where the crouch has them,
+    // and the trunk rises over them: the standing key stands on those feet,
+    // its root moved across the ground by the crouch's feet's midpoint less
+    // its own. Standing at the crouch's root instead, it put the hips 0.5 m
+    // behind the plants, where the legs end 0.118 m above the ground for
+    // every act after.
+    const footing: ReturnType<typeof AquaticPosture.markers> =
+      AquaticPosture.markers(body, ["leftFoot", "rightFoot"]);
     const feet: ReturnType<ReturnType<typeof AquaticPosture.markers>> =
-      AquaticPosture.markers(body, ["leftFoot", "rightFoot"])(crouch);
+      footing(crouch);
+    const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      midpoint(feet),
+      midpoint(footing(stand)),
+    );
+    const over: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
+      stand,
+      AutoMovieEngineVector3.add(stand.root, { ...behind, y: 0 }),
+    );
+    const up: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
+      body,
+      crouch,
+      over,
+    );
     const upright: ReturnType<ReturnType<typeof AquaticPosture.markers>> =
-      AquaticPosture.markers(body, ["leftFoot", "rightFoot"])(stand);
+      footing(over);
     const plants: Record<AutoMovieHumanSide, IResolvedFoot> = {
-      left: plant(feet.get("leftFoot")!, upright.get("leftFoot")!),
-      right: plant(feet.get("rightFoot")!, upright.get("rightFoot")!),
+      left: plant(
+        feet[AutoMovieEngineBoneIndex.leftFoot]!,
+        upright[AutoMovieEngineBoneIndex.leftFoot]!,
+      ),
+      right: plant(
+        feet[AutoMovieEngineBoneIndex.rightFoot]!,
+        upright[AutoMovieEngineBoneIndex.rightFoot]!,
+      ),
     };
     const contacts: IAutoMovieMotionHumanContactWindow[] = (
       ["left", "right"] as const
@@ -92,21 +114,31 @@ export namespace AquaticExit {
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: `${side}Foot`,
         kind: "plant",
-        from: PLANT,
-        to: 1,
+        start: PLANT,
+        end: 1,
         support: { kind: "ground" },
       }),
     );
+    const leftGoal = prepareHumanLegGoal(body, "left");
+    const rightGoal = prepareHumanLegGoal(body, "right");
+    const leftAnkle = AutoMovieEngineVector3.prepareLerp(
+      plants.left.from,
+      plants.left.ankle,
+    );
+    const rightAnkle = AutoMovieEngineVector3.prepareLerp(
+      plants.right.from,
+      plants.right.ankle,
+    );
     return {
-      duration: DURATION,
+      end: DURATION,
       contacts,
       events: [
-        { name: "lastStroke", share: 0 },
-        { name: "footDown", share: PLANT },
-        { name: "upright", share: 1 },
+        { name: "lastStroke", time: 0 },
+        { name: "footDown", time: PLANT * DURATION },
+        { name: "upright", time: DURATION },
       ],
-      posture: (seconds: number): IAutoMovieMotionHumanPosture => {
-        const u: number = Math.max(0, Math.min(1, seconds / DURATION));
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const u: number = Math.max(0, Math.min(1, t / DURATION));
         const shaped: IAutoMovieMotionHumanPosture =
           u < PLANT ? down(u / PLANT) : up((u - PLANT) / (1 - PLANT));
         if (u < PLANT - LAND) return shaped;
@@ -117,21 +149,22 @@ export namespace AquaticExit {
           ...shaped,
           limbs: { ...shaped.limbs },
         };
-        for (const side of ["left", "right"] as const)
-          posture.limbs[`${side}Leg`] = AutoMovieMotionHumanLeg.goal(
-            body,
-            posture,
-            side,
-            {
-              ankle: AutoMovieEngineVector3.lerp(
-                plants[side].from,
-                plants[side].ankle,
-                settle,
-              ),
-              rotation: plants[side].rotation,
-            },
-            u >= PLANT,
-          );
+        posture.limbs.leftLeg = leftGoal(
+          posture,
+          {
+            ankle: leftAnkle(settle),
+            rotation: plants.left.rotation,
+          },
+          u >= PLANT,
+        );
+        posture.limbs.rightLeg = rightGoal(
+          posture,
+          {
+            ankle: rightAnkle(settle),
+            rotation: plants.right.rotation,
+          },
+          u >= PLANT,
+        );
         return posture;
       },
     };
@@ -155,6 +188,16 @@ export namespace AquaticExit {
      * The standing foot's rotation.
      */
     rotation: IAutoMovieQuaternion;
+  }
+
+  /*
+   * The midpoint of two feet, world metres.
+   */
+  function midpoint(feet: IAutoMovieResolvedBones): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.prepareLerp(
+      feet[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      feet[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+    )(0.5);
   }
 
   /*

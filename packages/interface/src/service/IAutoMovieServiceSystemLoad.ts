@@ -25,7 +25,7 @@ export namespace IAutoMovieServiceSystemLoad {
    * and no head loss enter it; `serviceAnalysisSupport` names the solver that
    * would as `unsupported`.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed nodes and ports whose declared demands are summed; no matching
      * load-side ports gives zero.
@@ -37,5 +37,5 @@ export namespace IAutoMovieServiceSystemLoad {
      * demand unit; membership in the supplied network is a caller premise.
      */
     system: IAutoMovieServiceSystem;
-  };
+  }
 }

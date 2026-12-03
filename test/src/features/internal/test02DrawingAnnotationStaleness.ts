@@ -9,7 +9,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts } from "./predicates";
 
-/** Original annotation scenarios 3 through 5 and their unchanged missing/collapsed geometry declarations. */
+/**
+ * Original annotation scenarios 3 through 5 and their unchanged
+ * missing/collapsed geometry declarations.
+ */
 export function test02DrawingAnnotationStaleness(
   environment: IAutoMovieBuiltEnvironment,
   resolve: (
@@ -163,67 +166,67 @@ export function test02DrawingAnnotationStaleness(
 }
 
 /** The same design with the wall flattened along its own local X. */
-const collapsedWall: (
+function collapsedWall(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  elements: environment.elements.map(
-    (element: IAutoMovieBuiltElement): IAutoMovieBuiltElement =>
-      element.id === "north-wall"
-        ? {
-            ...element,
-            transform: {
-              ...element.transform,
-              scale: { x: 0, y: 1, z: 1 },
-            },
-          }
-        : element,
-  ),
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    elements: environment.elements.map(
+      (element: IAutoMovieBuiltElement): IAutoMovieBuiltElement =>
+        element.id === "north-wall"
+          ? {
+              ...element,
+              transform: {
+                ...element.transform,
+                scale: { x: 0, y: 1, z: 1 },
+              },
+            }
+          : element,
+    ),
+  };
+}
 
 /** The same design with the slab's geometry owned by the builder. */
-const externalModel: (
+function externalModel(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  models: environment.models.filter(
-    (model: IAutoMovieModel): boolean => model.id !== "slab",
-  ),
-  modelReferences: ["slab"],
-});
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    models: environment.models.filter(
+      (model: IAutoMovieModel): boolean => model.id !== "slab",
+    ),
+    modelReferences: ["slab"],
+  };
+}
 
 /** The same design with the slab's model carrying vertices and no triangle. */
-const emptyGeometry: (
+function emptyGeometry(
   environment: IAutoMovieBuiltEnvironment,
-) => IAutoMovieBuiltEnvironment = (
-  environment: IAutoMovieBuiltEnvironment,
-): IAutoMovieBuiltEnvironment => ({
-  ...environment,
-  models: environment.models.map(
-    (model: IAutoMovieModel): IAutoMovieModel =>
-      model.id === "slab"
-        ? {
-            ...model,
-            parts: [
-              {
-                ...model.parts[0]!,
-                geometry: {
-                  type: "mesh" as const,
-                  mesh: {
-                    positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
-                    normals: null,
-                    uvs: null,
-                    indices: [],
-                    skin: null,
+): IAutoMovieBuiltEnvironment {
+  return {
+    ...environment,
+    models: environment.models.map(
+      (model: IAutoMovieModel): IAutoMovieModel =>
+        model.id === "slab"
+          ? {
+              ...model,
+              parts: [
+                {
+                  ...model.parts[0]!,
+                  geometry: {
+                    type: "mesh" as const,
+                    mesh: {
+                      positions: [0, 0, 0, 1, 0, 0, 0, 0, 1],
+                      normals: null,
+                      uvs: null,
+                      indices: [],
+                      skin: null,
+                    },
                   },
                 },
-              },
-            ],
-          }
-        : model,
-  ),
-});
+              ],
+            }
+          : model,
+    ),
+  };
+}

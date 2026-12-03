@@ -2,10 +2,10 @@ import { AutoMovieEngineCompositionContact } from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieMark,
+  IAutoMovieMarkArrows,
   IAutoMoviePhysicalOwnershipEvent,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -24,8 +24,7 @@ import { nclose } from "../../internal/nclose";
  *    step's duration, and a geometric receipt draw nothing; a step with a
  *    positive separation draws nothing.
  * 3. Of two steps, the later one at or before the drawn second is read.
- * 4. A scale that is zero or not finite, and an acting step with no duration, are
- *    refused.
+ * 4. A nonpositive scale and an acting step with no duration are refused.
  * 5. With the hand dynamic and the wall without ownership history, a stated zero
  *    flags only the hand, a transfer the hand received flags nothing, the
  *    wall's stated zero never flags, and an unstated transfer flags nothing;
@@ -35,45 +34,57 @@ import { nclose } from "../../internal/nclose";
  * 6. Under a 0.05 m maximum the 0.1 m arrows keep their directions at 0.05 m as
  *    unflagged `contact/clamped` marks labelled with the clamp and the 25 N
  *    they stand for at least; under a 0.1 m or 0.2 m maximum they stay
- *    `contact` at 0.1 m; a maximum that is zero or not finite is refused.
+ *    `contact` at 0.1 m. A nonpositive maximum is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names receipt and time eligibility, force direction and scale, sample selection, dynamic ownership flags, clamp labeling and nonpositive inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Hands typed solver and geometric receipts with prepared samples and ownership transitions directly to CompositionContact.markContacts. Reads the two marks' collider paths, arrow vectors, flags and clamp fields.
+ * @evidence contracts/development/testing.md#independent-expectations Dividing 0.5 N s by 0.01 s and scaling by 0.002 m/N gives opposed 0.1 m arrows. The later 1 N s sample doubles them. A 0.05 m cap means 25 N, and only explicitly zero transfers to dynamic sides qualify for the ownership flag.
  */
 export function test_engine_composition_mark_contacts(): void {
-  const step = (
+  function step(
     seconds: number,
     impulse: number,
     duration: number,
     separation: number = 0,
-  ) => ({
-    seconds,
-    duration,
-    impulse,
-    point: { x: 1, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    separation,
-    compression: 0,
-  });
-  const receipt = (
+  ): IAutoMovieContactReceipt.ISample {
+    return {
+      start: seconds,
+      end: seconds + duration,
+      impulse,
+      point: { x: 1, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      separation,
+      compression: 0,
+    };
+  }
+  function receipt(
     source: "solver" | "geometric",
     samples: ReturnType<typeof step>[],
-  ): IAutoMovieContactReceipt => ({
-    id: "c1",
-    source,
-    seconds: 1,
-    endSeconds: 1.1,
-    a: { body: "hero", bone: "leftHand", shape: "palm", material: "skin" },
-    b: { body: "wall", bone: "root", shape: "slab", material: "stone" },
-    point: { x: 1, y: 0, z: 0 },
-    normal: { x: 0, y: 1, z: 0 },
-    impulse: 0.5,
-    separation: 0,
-    compression: 0,
-    samples,
-  });
-  const mark = (
+  ): IAutoMovieContactReceipt {
+    return {
+      id: "c1",
+      source,
+      start: 1,
+      end: 1.1,
+      a: { body: "hero", bone: "leftHand", shape: "palm", material: "skin" },
+      b: { body: "wall", bone: "root", shape: "slab", material: "stone" },
+      point: { x: 1, y: 0, z: 0 },
+      normal: { x: 0, y: 1, z: 0 },
+      impulse: source === "solver" ? 0.5 : null,
+      separation: 0,
+      compression: 0,
+      samples,
+    };
+  }
+  function mark(
     receipts: IAutoMovieContactReceipt[],
     seconds: number,
-  ): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({ receipts, seconds, metresPerNewton: 0.002 });
+  ): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.prepareMarkContacts({
+      receipts,
+      metresPerNewton: 0.002,
+    })(seconds);
+  }
 
   // 1. One acting contact.
   const acting: IAutoMovieMark[] = mark(
@@ -126,9 +137,8 @@ export function test_engine_composition_mark_contacts(): void {
   // 4. Refusals.
   for (const scale of [0, -1])
     TestValidator.error(`a scale of ${scale} is refused`, (): void => {
-      AutoMovieEngineCompositionContact.markContacts({
+      AutoMovieEngineCompositionContact.prepareMarkContacts({
         receipts: [],
-        seconds: 0,
         metresPerNewton: scale,
       });
     });
@@ -140,20 +150,22 @@ export function test_engine_composition_mark_contacts(): void {
   );
 
   // 5. A solved impulse that a dynamic side did not receive.
-  const event = (
+  function event(
     body: string,
     bone: string,
     seconds: number,
     kind: IAutoMoviePhysicalOwnershipEvent["kind"],
-  ): IAutoMoviePhysicalOwnershipEvent => ({ body, bone, seconds, kind });
+  ): IAutoMoviePhysicalOwnershipEvent {
+    return { body, bone, time: seconds, kind };
+  }
   const handDynamic: IAutoMoviePhysicalOwnershipEvent[] = [
     event("hero", "leftHand", 0, "dynamic"),
   ];
-  const transferred = (
+  function transferred(
     appliedImpulse: { a: number; b: number } | undefined,
     ownership: IAutoMoviePhysicalOwnershipEvent[] | undefined,
-  ): boolean[] =>
-    AutoMovieEngineCompositionContact.markContacts({
+  ): boolean[] {
+    return AutoMovieEngineCompositionContact.prepareMarkContacts({
       receipts: [
         receipt("solver", [
           {
@@ -162,10 +174,10 @@ export function test_engine_composition_mark_contacts(): void {
           },
         ]),
       ],
-      seconds: 1.005,
       metresPerNewton: 0.002,
       ...(ownership === undefined ? {} : { ownership }),
-    }).map((m: IAutoMovieMark): boolean => m.flagged);
+    })(1.005).map((m: IAutoMovieMark): boolean => m.flagged);
+  }
   TestValidator.equals(
     "only a dynamic side's stated zero is flagged",
     [
@@ -202,13 +214,14 @@ export function test_engine_composition_mark_contacts(): void {
   );
 
   // 6. A clamp keeps the direction, shortens the arrow and declares itself.
-  const clamp = (maximumLength: number): IAutoMovieMark[] =>
-    AutoMovieEngineCompositionContact.markContacts({
-      receipts: [receipt("solver", [step(1, 0.5, 0.01)])],
-      seconds: 1.005,
+  // A binary-exact step puts the unclamped arrow exactly on the 0.1 m limit.
+  function clamp(maximumLength: number): IAutoMovieMark[] {
+    return AutoMovieEngineCompositionContact.prepareMarkContacts({
+      receipts: [receipt("solver", [step(1, 50 / 128, 1 / 128)])],
       metresPerNewton: 0.002,
       maximumLength,
-    });
+    })(1.005);
+  }
   const short: IAutoMovieMark[] = clamp(0.05);
   TestValidator.equals(
     "a 0.1 m arrow under a 0.05 m maximum is clamped and labelled",
@@ -239,22 +252,19 @@ export function test_engine_composition_mark_contacts(): void {
       );
     }),
   );
-  TestValidator.equals(
-    "an arrow at or under its maximum keeps its kind and length",
-    [clamp(0.1), clamp(0.2)].map((marks: IAutoMovieMark[]) =>
-      marks.map((m: IAutoMovieMark) => [m.kind, arrows(m).vectors[1]]),
-    ),
-    [
-      [
-        ["contact", -0.1],
-        ["contact", 0.1],
-      ],
-      [
-        ["contact", -0.1],
-        ["contact", 0.1],
-      ],
-    ],
-  );
+  for (const maximum of [0.1, 0.2]) {
+    const marks = clamp(maximum);
+    TestValidator.equals(
+      `contact kind at maximum ${maximum}`,
+      marks.map((mark) => mark.kind),
+      ["contact", "contact"],
+    );
+    TestValidator.predicate(
+      `unclamped arrow lengths at maximum ${maximum}`,
+      nclose(arrows(marks[0]!).vectors[1]!, -0.1, 1e-12) &&
+        nclose(arrows(marks[1]!).vectors[1]!, 0.1, 1e-12),
+    );
+  }
   for (const maximum of [0, -1])
     TestValidator.error(
       `a maximum length of ${maximum} is refused`,
@@ -265,7 +275,7 @@ export function test_engine_composition_mark_contacts(): void {
 }
 
 /** The arrows a contact mark draws; any other shape is a wrong mark. */
-function arrows(mark: IAutoMovieMark): IAutoMovieMark.IArrows {
+function arrows(mark: IAutoMovieMark): IAutoMovieMarkArrows {
   if (mark.shape.type !== "arrows")
     throw new Error(`${mark.path} draws ${mark.shape.type}, not arrows`);
   return mark.shape;

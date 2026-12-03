@@ -10,24 +10,13 @@ import { selectFormationShadowPalette } from "./selectFormationShadowPalette";
  * Original palette identities remain authoritative during temporary guide
  * overrides, so no pass creates new shadow-program identities for this mesh.
  */
-export const bindFormationTierCycle: (
+export function bindFormationTierCycle(
   mesh: THREE.InstancedMesh,
   representation: IFormationTierRepresentation,
-) => void = (
-  mesh: THREE.InstancedMesh,
-  representation: IFormationTierRepresentation,
-): void => {
+): void {
   if (representation.cycle !== null)
     mesh.userData.automovieFormationCycle = representation.cycle;
-  const shadows: {
-    depth: THREE.MeshDepthMaterial;
-    distance: THREE.MeshDistanceMaterial;
-    beforeDraw: (
-      material: THREE.Material,
-      paletteMaterial: THREE.Material,
-    ) => void;
-    dispose: () => void;
-  } | null = representation.shadows;
+  const shadows: IBindFormationTierCycleShadows | null = representation.shadows;
   if (shadows === null) return;
   mesh.customDepthMaterial = shadows.depth;
   mesh.customDistanceMaterial = shadows.distance;
@@ -48,4 +37,14 @@ export const bindFormationTierCycle: (
       selectFormationShadowPalette(geometry, representation.materials, group),
     );
   };
-};
+}
+
+interface IBindFormationTierCycleShadows {
+  depth: THREE.MeshDepthMaterial;
+  distance: THREE.MeshDistanceMaterial;
+  beforeDraw: (
+    material: THREE.Material,
+    paletteMaterial: THREE.Material,
+  ) => void;
+  dispose: () => void;
+}

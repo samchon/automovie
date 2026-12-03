@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanCarriedDrag } from "./IAutoMovieMotionHumanCarriedDrag";
 import type { IAutoMovieMotionHumanCarriedLift } from "./IAutoMovieMotionHumanCarriedLift";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 
 /**
  * Being carried by another person: on the back, in the arms or over a shoulder.
@@ -46,6 +46,10 @@ export namespace IAutoMovieMotionHumanCarried {
     | "waistLift"
     | "overheadLift"
     | "shoulders"
+    | "twoHandSeat"
+    | "twoHandSeatRight"
+    | "fourHandSeat"
+    | "fourHandSeatRight"
     | IAutoMovieMotionHumanCarriedDrag.Name;
 
   /**
@@ -85,6 +89,16 @@ export namespace IAutoMovieMotionHumanCarried {
 
     /** The borne knees wrap outside the bearer's two sides. */
     straddles?: boolean;
+
+    /**
+     * The carried body's left and right arms: shoulder flexion, shoulder
+     * abduction and elbow flexion, degrees; null, or all absent, for an arm
+     * hanging at clinical zero.
+     */
+    arms?: readonly [
+      readonly [number, number, number] | null,
+      readonly [number, number, number] | null,
+    ];
 
     /**
      * The carrier's regions the carried person's left and right wrists go to;
@@ -129,11 +143,8 @@ export namespace IAutoMovieMotionHumanCarried {
 
   /** Parameters of being carried in a named carry. */
   export interface IBorne extends IAutoMovieMotionHumanCarriedLift.IParams {
-    /**
-     * The carrier's subject id; absent, the body takes the carry's posture
-     * where it stands, resting on nothing.
-     */
-    partner?: string;
+    /** The carrier's subject id; never the carried person's own. */
+    partner: string;
 
     /** The carry; `piggyback` when absent. */
     carry?: IAutoMovieMotionHumanCarried.Carry;
@@ -161,10 +172,10 @@ export namespace IAutoMovieMotionHumanCarried {
     carry?: IAutoMovieMotionHumanCarried.Carry;
 
     /**
-     * The carried person's subject id: the hands then hold where the coupled
-     * carry puts that body; the carry's own places when absent.
+     * The carried person's subject id: the hands hold the carry's regions of
+     * that body, which performs `borne` with the same parameters.
      */
-    of?: string;
+    of: string;
 
     /**
      * Kilograms the carried person carries besides their body, at least 0, as
@@ -173,9 +184,8 @@ export namespace IAutoMovieMotionHumanCarried {
     mass?: number;
 
     /**
-     * The other helper's subject id when two helpers carry one person
-     * (`HumanCarriedCoupling.PAIRED`): this one is the second when its carry is
-     * the other side's; none when absent.
+     * The other helper's subject id when two helpers carry one person: this one
+     * is the second when its carry is the other side's; none when absent.
      */
     beside?: string;
 

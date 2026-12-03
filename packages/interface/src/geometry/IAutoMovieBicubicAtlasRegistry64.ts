@@ -5,42 +5,41 @@ import type { IAutoMovieCanonicalBoundaryPhase64 } from "./IAutoMovieCanonicalBo
 /** Shared corner/edge incidence and mutable totals for one atlas emission. */
 export namespace IAutoMovieBicubicAtlasRegistry64 {
   /**
-   * Per-invocation registries created before atlas emission. Maps, sets,
-   * summary and nested receipts remain shared with the emitter; external
-   * mutation while emission is running invalidates its identity and count
-   * assumptions.
+   * Shared per-invocation registries compiled from adaptive patch plans.
+   * Emission borrows and updates these maps, sets and summary counters.
+   * Preserve the registry instances and their entry identities until the last
+   * incident patch is emitted.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * Mutable per-tessellation edge registry keyed by declared authority or
      * canonical ordered control-ID sequence. Incidents share exact phase
      * requests and render vertex caches; coordinate equality alone never merges
      * entries.
      */
-    edges: Map<string, IAutoMovieBicubicAtlas64.Edge>;
+    edges: Map<string, IAutoMovieBicubicAtlas64.IEdge>;
     /**
      * Mutable corner registry keyed by the boundary equivalence root of a
      * control identity. Positions remain in millimetres before emission, and
      * last-use patch indices govern cache release.
      */
-    corners: Map<string, IAutoMovieBicubicAtlas64.Corner>;
+    corners: Map<string, IAutoMovieBicubicAtlas64.ICorner>;
     /**
      * Patch-indexed arrays in bottom/right/top/left side order. A missing entry
      * means no retained cell touches that patch side; present entries reference
      * the shared edges map objects.
      */
-    patchEdges: (IAutoMovieBicubicAtlas64.Edge | undefined)[][];
+    patchEdges: (IAutoMovieBicubicAtlas64.IEdge | undefined)[][];
     /**
      * Patch-indexed side occurrences aligned with patchEdges. Missing means no
      * retained side use; present records retain local-to-canonical requests and
      * optional declared interval binding.
      */
-    occurrences: (IAutoMovieBicubicAtlas64.Occurrence | undefined)[][];
+    occurrences: (IAutoMovieBicubicAtlas64.IOccurrence | undefined)[][];
     /**
-     * Compare admitted normalized phase records by exact value, returning -1, 0
-     * or 1. Distinct dyadic keys break equal rounded numeric values. Call only
-     * with canonical keys produced by the boundary owner; this optimized
-     * comparator does not repeat key admission.
+     * Compare admitted normalized phase records and return -1, 0 or 1. Distinct
+     * dyadic keys order equal rounded numeric values. Supply phase identities
+     * already admitted by the boundary owner.
      */
     comparePhase: (
       a: IAutoMovieCanonicalBoundaryPhase64,
@@ -57,12 +56,12 @@ export namespace IAutoMovieBicubicAtlasRegistry64 {
      * retained cells, with zero output vertices/triangles. Emission updates the
      * same record before final publication.
      */
-    summary: IAutoMovieBicubicAtlasTessellation64.Summary;
+    summary: IAutoMovieBicubicAtlasTessellation64.ISummary;
     /**
      * Mutable zero-based patch indices with at least one omitted region.
      * Initially populated from plan diagnostics other than
      * approximation-unqualified; emission adds later omissions.
      */
     unprocessed: Set<number>;
-  };
+  }
 }

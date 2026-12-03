@@ -1,7 +1,7 @@
 import {
-  AutoMovieArchetypeEnvironment
-} from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { AutoMovieEnginePopulationRuntime, AutoMovieEngineSpace } from "@automovie/engine";
+  AutoMovieEnginePopulationRuntime,
+  AutoMovieEngineSpace,
+} from "@automovie/engine";
 import type {
   IAutoMovieEnvironment,
   IAutoMovieExplicitInstanceTransform,
@@ -13,6 +13,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { AutoMovieArchetypeRefusal } from "../../../../packages/archetypes/src/core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
 
 /** The terrain's placement: world X, Y and Z of its local origin. */
@@ -48,8 +50,10 @@ const PATH: IAutoMovieTerrainRecipe.IPath = {
  *    leaves stands at the same site without it, so only touched sites go.
  * 3. `species: { whiteOak: 1, douglasFir: 1 }` yields both prototypes, and each
  *    transform names one of them.
- * 4. A `count` above the accepted sites is refused naming how many fit; a smaller
- *    count keeps the first sites of the full planting in order.
+ * 4. A `count` above the accepted sites is refused naming how many fit; a count
+ *    over the 100,000-tree budget is a `parameter` refusal at
+ *    `woods.stand.count` whose feasible maximum is that budget; a smaller count
+ *    keeps the first sites of the full planting in order.
  * 5. The same seed gives byte-identical instance sets; another seed moves at least
  *    one site.
  * 6. Every regenerated tree's world Y equals `surfaceHeightAt` of the terrain rule
@@ -59,21 +63,15 @@ const PATH: IAutoMovieTerrainRecipe.IPath = {
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds environments through the public `createTerrain` and `createEnvironment` entry and reads the emitted instance set, its prototype models and the engine's own slot regeneration, which catches trunks closer than the spacing, a path that refuses the wood or leaves a trunk on it, a single-species set, a silent count overflow, an unseeded or nondeterministic layout and trees off the ground.
  * @evidence contracts/development/testing.md#independent-expectations The 4 m spacing, the corridor's 1 m half width and the trunk radius read from the prototype's own trunk cylinder come from the recipe and the drawn model; heights come from the terrain rule through the engine's `surfaceHeightAt`, not from the woods module.
- * @evidence contracts/development/testing.md#distinguishing-cases Pairs the wood with and without its path, one and two species, a count above and below the accepted number, two seeds, and three malformed recipes; `test_location_terrain` and `test_environment_production` keep the tree disks' own cases.
- * @evidence contracts/development/testing.md#execution-ownership A CPU-only feature scenario over in-memory recipes; it starts no renderer or host.
- * @evidence contracts/development/common.md#meaningful-documentation Lists its seven scenarios with the input and expected behavior of each.
+ * @evidence contracts/development/common.md#meaningful-documentation Checks seeded tree instances, trunk spacing, corridor clearance and regenerated tree heights. Exercises one or two species, an optional path, admissible and excessive counts, and malformed stand recipes.
  */
 export function test_location_terrain_woods(): void {
-  const build: (
-    seed: number,
-    woods?: Partial<IAutoMovieTerrainRecipe.IWoods>,
-    path?: boolean,
-  ) => IAutoMovieEnvironment = (
+  function build(
     seed: number,
     woods: Partial<IAutoMovieTerrainRecipe.IWoods> = {},
     path: boolean = true,
-  ): IAutoMovieEnvironment =>
-    AutoMovieArchetypeEnvironment.create({
+  ): IAutoMovieEnvironment {
+    return AutoMovieArchetypeEnvironment.create({
       id: "forest",
       seed,
       items: {
@@ -88,30 +86,26 @@ export function test_location_terrain_woods(): void {
         },
       },
     });
-  const woodsOf: (
+  }
+  function woodsOf(
     environment: IAutoMovieEnvironment,
-  ) => IAutoMovieInstanceSetDesign = (
-    environment: IAutoMovieEnvironment,
-  ): IAutoMovieInstanceSetDesign =>
-    environment.runtime.world.instanceSets!.find(
+  ): IAutoMovieInstanceSetDesign {
+    return environment.runtime.world.instanceSets!.find(
       (set: IAutoMovieInstanceSetDesign): boolean =>
         set.id === "forest/land/woods/stand",
     )!;
-  const transformsOf: (
+  }
+  function transformsOf(
     environment: IAutoMovieEnvironment,
-  ) => readonly IAutoMovieExplicitInstanceTransform[] = (
-    environment: IAutoMovieEnvironment,
-  ): readonly IAutoMovieExplicitInstanceTransform[] => {
+  ): readonly IAutoMovieExplicitInstanceTransform[] {
     const layout: IAutoMovieInstanceSetDesign["layout"] =
       woodsOf(environment).layout;
     return layout.kind === "explicit" ? layout.transforms : [];
-  };
+  }
 
   // The largest drawn trunk radius among a set's prototype models.
-  const trunkOf: (environment: IAutoMovieEnvironment) => number = (
-    environment: IAutoMovieEnvironment,
-  ): number =>
-    Math.max(
+  function trunkOf(environment: IAutoMovieEnvironment): number {
+    return Math.max(
       ...woodsOf(environment).prototypes!.map(
         (prototype: IAutoMovieInstancePrototypeDesign): number => {
           const model: IAutoMovieModel = environment.runtime.models.find(
@@ -129,6 +123,7 @@ export function test_location_terrain_woods(): void {
         },
       ),
     );
+  }
 
   const trail: IAutoMovieEnvironment = build(1);
   const planted: readonly IAutoMovieExplicitInstanceTransform[] =
@@ -141,9 +136,16 @@ export function test_location_terrain_woods(): void {
     species: { whiteOak: 1, douglasFir: 1 },
   });
   const rule: IAutoMovieHeightRule = trail.stage.space!.surfaces[0]!.height!;
+  const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
   const anchor: IAutoMovieInstanceSetDesign["anchor"] = woodsOf(trail).anchor;
-  const compiled: ReturnType<typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory> =
-    AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({ world: trail.runtime.world });
+  const compiled: ReturnType<
+    typeof AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory
+  > = AutoMovieEnginePopulationRuntime.materializeCompiledInstanceSetInventory({
+    world: trail.runtime.world,
+  });
+  const instanceAt = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(
+    compiled["forest/land/woods/stand"]!,
+  );
   const facts: Record<string, boolean> = namedFacts([
     [
       "the wood plants trees with every trunk pair at least the spacing apart",
@@ -215,6 +217,25 @@ export function test_location_terrain_woods(): void {
         ),
     ],
     [
+      "a count over the planting budget is a parameter refusal giving the budget",
+      (): boolean => {
+        try {
+          build(1, { count: 100_001 });
+        } catch (error: unknown) {
+          return (
+            error instanceof AutoMovieArchetypeRefusal &&
+            error.kind === "parameter" &&
+            error.archetype === "forest/land" &&
+            error.axis === "woods.stand.count" &&
+            error.value === 100_001 &&
+            error.feasible?.kind === "range" &&
+            error.feasible.maximum === 100_000
+          );
+        }
+        return false;
+      },
+    ],
+    [
       "a smaller count keeps the first sites of the full planting",
       (): boolean => {
         const few: readonly IAutoMovieExplicitInstanceTransform[] =
@@ -251,15 +272,12 @@ export function test_location_terrain_woods(): void {
         anchor.y === 0 &&
         planted.every(
           (t: IAutoMovieExplicitInstanceTransform, slot: number): boolean => {
-            const position: { x: number; y: number; z: number } = AutoMovieEnginePopulationRuntime.instanceSlot(
-              compiled["forest/land/woods/stand"]!,
-              slot,
-            ).position;
+            const position: { x: number; y: number; z: number } =
+              instanceAt(slot).position;
             return (
               nclose(
                 t.translation.y,
-                AutoMovieEngineSpace.surfaceHeightAt(
-                  { height: rule },
+                heightAt(
                   anchor.x + t.translation.x,
                   anchor.z + t.translation.z,
                 ),
@@ -267,7 +285,10 @@ export function test_location_terrain_woods(): void {
               ) &&
               nclose(
                 position.y,
-                AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, position.x, position.z),
+                heightAt(
+                  position.x,
+                  position.z,
+                ),
                 1e-12,
               )
             );
@@ -319,6 +340,6 @@ export function test_location_terrain_woods(): void {
       .map(([name]: [string, boolean]): string => name)
       .join("; ")}`,
     Object.values(facts).every((ok: boolean): boolean => ok) &&
-      Object.keys(facts).length === 10,
+      Object.keys(facts).length === 11,
   );
 }

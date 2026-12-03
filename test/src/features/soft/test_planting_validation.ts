@@ -10,14 +10,19 @@ import { assertPlantingValidationLimits } from "../internal/assertPlantingValida
 import { hasViolation, namedFacts } from "../internal/predicates";
 import { plantingCluster, plantingRecipe } from "../internal/softFixtures";
 
-/** Whether the changed recipe reports the requested kind/path; other findings may coexist. */
+/**
+ * Whether the changed recipe reports the requested kind/path; other findings
+ * may coexist.
+ */
 const refuses: Parameters<typeof assertPlantingValidationLimits>[0] = (
   overrides: Partial<IAutoMoviePlantingDomain>,
   kind: AutoMovieViolationKind,
   path: string,
 ): boolean =>
   hasViolation(
-    AutoMovieEnginePlanting.validatePlantingDomain({ domain: plantingRecipe(overrides) }),
+    AutoMovieEnginePlanting.validatePlantingDomain({
+      domain: plantingRecipe(overrides),
+    }),
     kind,
     path,
   );
@@ -29,19 +34,21 @@ const refusesCluster: Parameters<typeof assertPlantingValidationLimits>[1] = (
   path: string,
 ): boolean =>
   hasViolation(
-    AutoMovieEnginePlanting.validatePlantingCluster({ cluster: plantingCluster(overrides) }),
+    AutoMovieEnginePlanting.validatePlantingCluster({
+      cluster: plantingCluster(overrides),
+    }),
     kind,
     path,
   );
 
 /** A structure patch that keeps the rest of the branching law intact. */
-const structure: (
+function structure(
   patch: Partial<IAutoMoviePlantingDomain["structure"]>,
-) => Partial<IAutoMoviePlantingDomain> = (
-  patch: Partial<IAutoMoviePlantingDomain["structure"]>,
-): Partial<IAutoMoviePlantingDomain> => ({
-  structure: { ...plantingRecipe().structure, ...patch },
-});
+): Partial<IAutoMoviePlantingDomain> {
+  return {
+    structure: { ...plantingRecipe().structure, ...patch },
+  };
+}
 
 /**
  * The selected planting authoring mistakes report the kind and path of the
@@ -51,14 +58,12 @@ const structure: (
  * complete recipe and the complete cluster are asserted successful first and
  * selected refusal inputs change authored fields. The pass is what lets the
  * derivation grow without second-guessing its input: a ratio above one, a
- * growth span that leaves the deepest level unreachable, a zero
- * direction vector, or a branching law larger than the cap the recipe set for
- * itself are all refused rather than quietly clamped.
+ * growth span that leaves the deepest level unreachable, a zero direction
+ * vector, or a branching law larger than the cap the recipe set for itself are
+ * all refused rather than quietly clamped.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Runs recipe/cluster admission on selected header, structure, growth, envelope, foliage and budget defects plus a real over-cap grow call; requested kind/path and cap-error assertions expose ignored authoring constraints.
  * @evidence contracts/development/testing.md#independent-expectations Authored ranges, reference paths and the complete binary tree/density counts provide expectations independently of validator output; hasViolation checks presence rather than exactly one finding, and success does not assert absence of warnings.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves all seven groups, including zero/nonfinite vectors, duplicate children, unreachable versus .49 reachable onset, exact eight-leaf budget, enormous depth, fractional cap without secondary range findings, and cluster attempt/count/scale boundaries; the suite does not enumerate every possible invalid record or measure iteration counts.
- * @evidence contracts/development/testing.md#execution-ownership The named discoverable portable unit runs early cases directly and delegates the original later groups to assertPlantingValidationLimits with its same refusal callbacks, without dynamic registration, native artifacts or a browser/GPU.
  *
  * Scenarios:
  *
@@ -88,7 +93,7 @@ const structure: (
  *    spacing, an attempt count outside its range, a non-positive minimum scale,
  *    and a maximum below its minimum. Yaw-jitter admission is not asserted here.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The complete recipe and cluster validate clean.).
+ * @evidence contracts/development/common.md#meaningful-documentation The complete recipe and cluster pass. Invalid seeds, branch geometry, growth ranges, pruning, foliage, caps and cluster references exercise located refusals.
  */
 export function test_planting_validation(): void {
   TestValidator.equals(
@@ -97,13 +102,16 @@ export function test_planting_validation(): void {
       [
         "recipe",
         () =>
-          AutoMovieEnginePlanting.validatePlantingDomain({ domain: plantingRecipe() }).success === true,
+          AutoMovieEnginePlanting.validatePlantingDomain({
+            domain: plantingRecipe(),
+          }).success === true,
       ],
       [
         "cluster",
         () =>
-          AutoMovieEnginePlanting.validatePlantingCluster({ cluster: plantingCluster() }).success ===
-          true,
+          AutoMovieEnginePlanting.validatePlantingCluster({
+            cluster: plantingCluster(),
+          }).success === true,
       ],
     ]),
     { recipe: true, cluster: true },
@@ -111,9 +119,7 @@ export function test_planting_validation(): void {
 
   TestValidator.equals(
     "identity and schema are named",
-    namedFacts([
-      ["seed", () => refuses({ seed: 1.5 }, "type", "$input.seed")],
-    ]),
+    namedFacts([["seed", () => refuses({ seed: 1.5 }, "type", "$input.seed")]]),
     { seed: true },
   );
 

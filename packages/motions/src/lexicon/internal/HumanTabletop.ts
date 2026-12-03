@@ -1,9 +1,12 @@
 import type {
-  IAutoMovieMotionHumanChain,
+  IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanPutDown,
   IAutoMovieMotionHumanTabletop,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -25,6 +28,36 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export namespace HumanTabletop {
   /*
+   * Play the public pick up template after a chain's acts.
+   * Parameter chain: The chain the act continues.
+   * Parameter params: The prop, its handle, the hand and the lift.
+   * Returns: The chain after the pick up.
+   */
+  function pick(
+    chain: AutoMovieMotionHumanChain,
+    params: IAutoMovieMotionHumanPickUp.IParams,
+  ): AutoMovieMotionHumanChain {
+    return chain.play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params,
+    });
+  }
+
+  /*
+   * Play the public put down template after a chain's acts.
+   * Parameter chain: The chain the act continues.
+   * Parameter params: The prop, where it goes and the hand.
+   * Returns: The chain after the put down.
+   */
+  function put(
+    chain: AutoMovieMotionHumanChain,
+    params: IAutoMovieMotionHumanPutDown.IParams,
+  ): AutoMovieMotionHumanChain {
+    return chain.play(AutoMovieMotionHumanHandling.putDownPlaying(params));
+  }
+
+  /*
    * Move a chess piece to a square, first setting a captured piece aside.
    * Parameter chain: The chain the move continues.
    * Parameter params: The board, piece, target, board state and capture.
@@ -34,24 +67,24 @@ export namespace HumanTabletop {
    * capture has no place aside.
    */
   export function chessMove(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IChessMove,
-  ): IAutoMovieMotionHumanChain {
-    const squares: string[] = Object.keys(params.occupancy);
-    if (
-      !squares.some(
-        (square: string): boolean => params.occupancy[square] === params.piece,
-      )
-    )
+  ): AutoMovieMotionHumanChain {
+    // The board's pieces are read once, where the authored state enters.
+    const pieces: string[] = [];
+    let stands: boolean = false;
+    for (const [, standing] of Object.entries(params.occupancy)) {
+      pieces.push(standing!);
+      if (standing === params.piece) stands = true;
+    }
+    if (!stands)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "piece",
         value: params.piece,
         feasible: {
           kind: "alternatives",
-          values: squares.map(
-            (square: string): string => params.occupancy[square]!,
-          ),
+          values: pieces,
         },
         reason: "the moving piece stands on no square of the board",
         fix: "name a piece the board state places on a square",
@@ -80,7 +113,7 @@ export namespace HumanTabletop {
       });
     const hand: IAutoMovieMotionHumanTabletop.IChessMove["hand"] =
       params.hand ?? "right";
-    let next: IAutoMovieMotionHumanChain = chain;
+    let next: AutoMovieMotionHumanChain = chain;
     if (params.capture !== undefined) {
       const aside: IAutoMovieVector3 | undefined = params.aside;
       if (aside === undefined)
@@ -93,17 +126,19 @@ export namespace HumanTabletop {
             "a captured piece is lifted off the board to a place beside it",
           fix: "give `aside`, a world point beside the board",
         });
-      next = next
-        .pickUp({ prop: params.capture, handle: "grip", hand, lift: 0.05 })
-        .putDown({ prop: params.capture, to: aside, hand });
+      next = put(
+        pick(next, { prop: params.capture, handle: "grip", hand, lift: 0.05 }),
+        { prop: params.capture, to: aside, hand },
+      );
     }
-    return next
-      .pickUp({ prop: params.piece, handle: "grip", hand, lift: 0.05 })
-      .putDown({
+    return put(
+      pick(next, { prop: params.piece, handle: "grip", hand, lift: 0.05 }),
+      {
         prop: params.piece,
         onto: { prop: params.board, point: params.to, via: "base" },
         hand,
-      });
+      },
+    );
   }
 
   /*
@@ -115,9 +150,9 @@ export namespace HumanTabletop {
    * beyond the arm with its distance.
    */
   export function deal(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IDeal,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     if (params.seats.length === 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -131,11 +166,11 @@ export namespace HumanTabletop {
       params.hand ?? "right";
     return params.cards.reduce(
       (
-        next: IAutoMovieMotionHumanChain,
+        next: AutoMovieMotionHumanChain,
         card: string,
         i: number,
-      ): IAutoMovieMotionHumanChain =>
-        next.pickUp({ prop: card, handle: "grip", hand, lift: 0.04 }).putDown({
+      ): AutoMovieMotionHumanChain =>
+        put(pick(next, { prop: card, handle: "grip", hand, lift: 0.04 }), {
           prop: card,
           to: params.seats[i % params.seats.length]!,
           hand,
@@ -152,9 +187,9 @@ export namespace HumanTabletop {
    * When cards and places differ in number.
    */
   export function lay(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.ILay,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     if (params.cards.length !== params.places.length)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -173,11 +208,11 @@ export namespace HumanTabletop {
       params.hand ?? "right";
     return params.cards.reduce(
       (
-        next: IAutoMovieMotionHumanChain,
+        next: AutoMovieMotionHumanChain,
         card: string,
         i: number,
-      ): IAutoMovieMotionHumanChain =>
-        next.pickUp({ prop: card, handle: "grip", hand, lift: 0.04 }).putDown({
+      ): AutoMovieMotionHumanChain =>
+        put(pick(next, { prop: card, handle: "grip", hand, lift: 0.04 }), {
           prop: card,
           to: params.places[i]!.at,
           rotation: params.places[i]!.rotation,
@@ -195,18 +230,23 @@ export namespace HumanTabletop {
    * Returns: The chain after the packets are joined.
    */
   export function shuffle(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IShuffle,
-  ): IAutoMovieMotionHumanChain {
-    return chain
-      .pickUp({ prop: params.left, handle: "grip", hand: "left", lift: 0.05 })
-      .pickUp({ prop: params.right, handle: "grip", hand: "right", lift: 0.05 })
-      .putDown({ prop: params.left, to: params.at, hand: "left" })
-      .putDown({
-        prop: params.right,
-        onto: { prop: params.leftTop, point: "top", via: "base" },
-        hand: "right",
-      });
+  ): AutoMovieMotionHumanChain {
+    const lifted: AutoMovieMotionHumanChain = pick(
+      pick(chain, {
+        prop: params.left,
+        handle: "grip",
+        hand: "left",
+        lift: 0.05,
+      }),
+      { prop: params.right, handle: "grip", hand: "right", lift: 0.05 },
+    );
+    return put(put(lifted, { prop: params.left, to: params.at, hand: "left" }), {
+      prop: params.right,
+      onto: { prop: params.leftTop, point: "top", via: "base" },
+      hand: "right",
+    });
   }
 
   /*
@@ -217,14 +257,15 @@ export namespace HumanTabletop {
    * Returns: The chain after the stack is set down.
    */
   export function push(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IPush,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     const hand: IAutoMovieMotionHumanTabletop.IPush["hand"] =
       params.hand ?? "right";
-    return chain
-      .pickUp({ prop: params.stack, handle: "grip", hand, lift: 0.01 })
-      .putDown({ prop: params.stack, to: params.to, hand });
+    return put(
+      pick(chain, { prop: params.stack, handle: "grip", hand, lift: 0.01 }),
+      { prop: params.stack, to: params.to, hand },
+    );
   }
 
   /*
@@ -234,13 +275,14 @@ export namespace HumanTabletop {
    * Returns: The chain after the die rests.
    */
   export function roll(
-    chain: IAutoMovieMotionHumanChain,
+    chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanTabletop.IRoll,
-  ): IAutoMovieMotionHumanChain {
+  ): AutoMovieMotionHumanChain {
     const hand: IAutoMovieMotionHumanTabletop.IRoll["hand"] =
       params.hand ?? "right";
-    return chain
-      .pickUp({ prop: params.die, handle: "grip", hand, lift: 0.08 })
-      .putDown({ prop: params.die, to: params.to, yaw: 90, hand });
+    return put(
+      pick(chain, { prop: params.die, handle: "grip", hand, lift: 0.08 }),
+      { prop: params.die, to: params.to, yaw: 90, hand },
+    );
   }
 }

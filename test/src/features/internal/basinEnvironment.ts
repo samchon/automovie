@@ -1,13 +1,12 @@
 import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
 
-/** Build the original one-space basin environment and six bounding halfspaces. Optional metre extents and identities retain their defaults; this source-data fixture creates fresh records without validating geometry or installing a water renderer. */
-export const basinEnvironment: (props?: {
-  id?: string;
-  space?: string;
-  half?: number;
-  floor?: number;
-  ceiling?: number;
-}) => IAutoMovieBuiltEnvironment = (
+/**
+ * Build the original one-space basin environment and six bounding halfspaces.
+ * Optional metre extents and identities retain their defaults; this source-data
+ * fixture creates fresh records without validating geometry or installing a
+ * water renderer.
+ */
+export function basinEnvironment(
   props: {
     id?: string;
     space?: string;
@@ -18,7 +17,7 @@ export const basinEnvironment: (props?: {
     /** Ceiling height of the basin box. */
     ceiling?: number;
   } = {},
-): IAutoMovieBuiltEnvironment => {
+): IAutoMovieBuiltEnvironment {
   const id: string = props.id ?? "atrium";
   const space: string = props.space ?? "atrium-basin";
   const half: number = props.half ?? 8;
@@ -74,4 +73,4 @@ export const basinEnvironment: (props?: {
     surfaces: [],
     walkable: [],
   };
-};
+}

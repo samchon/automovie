@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
+import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 
 /*
  * The directions of a joint's motion subspace at a relative rotation, in its
@@ -17,49 +17,67 @@ import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJoi
  * of two free directions, or, for one, the first locked direction made
  * perpendicular to it and their normal.
  * Parameter joint: The joint's profile.
- * Parameter relative: The child's anchor frame relative to the parent's, unit.
- * Returns: Three directions: the free ones first, then the locked.
+ * Returns: Three directions at the child's anchor frame relative to the
+ * parent's, unit: the free ones first, then the locked.
  */
-export function readXpbdJointDirections(
+export function prepareReadXpbdJointDirections(
   joint: IAutoMoviePhysicalJoint,
+  chart: AutoMovieEngineXpbdJoint.IChart | undefined,
+): (
   relative: IAutoMovieQuaternion,
-): IAutoMovieVector3[] {
+  angles?: readonly number[],
+) => IAutoMovieVector3[] {
   const order: readonly IAutoMoviePhysicalJointAxis["axis"][] | undefined =
     joint.order;
-  const chart: IAutoMovieVector3[] | undefined =
-    order === undefined
-      ? undefined
-      : AutoMovieEnginePhysicalJointChart.directions(
-          order,
-          AutoMovieEnginePhysicalJointChart.nearest(joint, relative),
-        );
-
-  // An axis's direction: the chart's at the configuration, else the frame's.
-  const along: (
-    axis: IAutoMoviePhysicalJointAxis["axis"],
-  ) => IAutoMovieVector3 = (
-    axis: IAutoMoviePhysicalJointAxis["axis"],
-  ): IAutoMovieVector3 =>
-    chart === undefined ? UNIT[axis]! : chart[order!.indexOf(axis)]!;
-  const free: IAutoMovieVector3[] = joint.axes.map(
-    (declared: IAutoMoviePhysicalJointAxis): IAutoMovieVector3 =>
-      along(declared.axis),
+  const freeAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
+    joint.axes.map((declared) => declared.axis);
+  const lockedAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
+    AXES.filter((axis): boolean => !freeAxes.includes(axis));
+  if (order === undefined || chart === undefined) {
+    const free: readonly IAutoMovieVector3[] = freeAxes.map(unit);
+    const locked: readonly IAutoMovieVector3[] = lockedAxes.map(unit);
+    const directions: IAutoMovieVector3[] = complete(free, locked);
+    return () => directions;
+  }
+  const freeTurns: readonly number[] = freeAxes.map((axis) =>
+    order.indexOf(axis),
   );
-  const locked: IAutoMovieVector3[] = AXES.filter(
-    (axis: IAutoMoviePhysicalJointAxis["axis"]): boolean =>
-      !joint.axes.some(
-        (declared: IAutoMoviePhysicalJointAxis): boolean =>
-          declared.axis === axis,
-      ),
-  ).map(along);
+  const lockedTurns: readonly number[] = lockedAxes.map((axis) =>
+    order.indexOf(axis),
+  );
+  return (relative, angles) => {
+    const directions: IAutoMovieVector3[] = chart.directions(
+      angles ?? chart.nearest(relative),
+    );
+    return complete(
+      freeTurns.map((turn) => directions[turn]!),
+      lockedTurns.map((turn) => directions[turn]!),
+    );
+  };
+}
 
-  // The locked directions complete the free ones to a basis.
+/*
+ * The free directions and the locked ones that complete them to a basis.
+ */
+function complete(
+  free: readonly IAutoMovieVector3[],
+  locked: readonly IAutoMovieVector3[],
+): IAutoMovieVector3[] {
   if (free.length === 2)
-    return [...free, AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(free[0]!, free[1]!))];
+    return [
+      ...free,
+      AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(free[0]!, free[1]!),
+      ),
+    ];
   if (free.length === 1) {
     const f: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(free[0]!);
     const l: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.addScaled(locked[0]!, f, -AutoMovieEngineVector3.dot(locked[0]!, f)),
+      AutoMovieEngineVector3.addScaled(
+        locked[0]!,
+        f,
+        -AutoMovieEngineVector3.dot(locked[0]!, f),
+      ),
     );
     return [free[0]!, l, AutoMovieEngineVector3.cross(f, l)];
   }
@@ -72,10 +90,12 @@ export function readXpbdJointDirections(
 const AXES: readonly IAutoMoviePhysicalJointAxis["axis"][] = ["x", "y", "z"];
 
 /*
- * Each joint-frame axis by name.
+ * A joint-frame axis's unit vector.
  */
-const UNIT: Readonly<Record<string, IAutoMovieVector3>> = {
-  x: { x: 1, y: 0, z: 0 },
-  y: { x: 0, y: 1, z: 0 },
-  z: { x: 0, y: 0, z: 1 },
-};
+function unit(axis: IAutoMoviePhysicalJointAxis["axis"]): IAutoMovieVector3 {
+  return {
+    x: axis === "x" ? 1 : 0,
+    y: axis === "y" ? 1 : 0,
+    z: axis === "z" ? 1 : 0,
+  };
+}

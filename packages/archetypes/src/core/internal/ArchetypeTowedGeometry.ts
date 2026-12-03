@@ -9,38 +9,50 @@ import type { AutoMovieArchetypeRide } from "../AutoMovieArchetypeRide";
  * The contact geometry returned by a towed ride sample.
  */
 export namespace ArchetypeTowedGeometry {
-  /*
-   * One tow read, supplying only the selected current material and contact
-   * frames.
+  /**
+   * A towed ride read at one second: the trailer's placement, and the contact
+   * frames and line ends asked for, without laying every line.
    */
   export interface ITowedSample<Id extends string> {
-    /*
-     * The towed model's world placement at the requested second.
-     */
+    /** The trailer root's world placement at that second. */
     readonly placement: IAutoMovieTransform;
-    /*
-     * A named trailer affordance's world frame. A missing id keeps the model's
-     * refusal.
+
+    /**
+     * One of the trailer's contacts in world space.
+     *
+     * @param id The contact's id; an id the trailer lacks is refused as the
+     *   trailer's own `affordance` refuses it.
+     * @returns The contact's world frame.
      */
     frame(id: Id): IAutoMovieTransform;
-    /*
-     * The two world endpoints of a named line's final segment, in draw order.
-     * An unknown line returns undefined.
+
+    /**
+     * The last segment of one of the ride's lines, such as the part of a
+     * driving line that reaches the driver's hand.
+     *
+     * @param id The line's id.
+     * @returns The segment's two world points in the line's order, or undefined
+     *   for an id no line has.
      */
     tail(
       id: string,
     ): readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined;
   }
 
-  /*
-   * A towed ride's demand-driven geometry at an arbitrary film second.
+  /**
+   * A towed trailer's ride. Besides the full sample of `at`, it can read just
+   * the contacts asked for at any second.
    */
   export interface ITowedRide<
     Id extends string,
     Dimension extends string,
   > extends AutoMovieArchetypeRide.IRide<Id, Dimension> {
-    /*
-     * Share the leader and trailer reads among contacts of this film second.
+    /**
+     * The tow at one second, solved once and shared by every contact and line
+     * read from it.
+     *
+     * @param seconds The film second.
+     * @returns The sample.
      */
     geometry(seconds: number): ITowedSample<Id>;
   }

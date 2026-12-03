@@ -3,24 +3,37 @@ import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieViolationAppendRotationSink } from "./IAutoMovieViolationAppendRotationSink";
 import type { IAutoMovieViolationCollector } from "./IAutoMovieViolationCollector";
 
-/** Data and callback contracts shared by the ValidatePose operations. */
+/** Inputs of pose admission, with an optional violation sink. */
 export namespace IAutoMovieValidatePose {
   /**
    * Admit skeleton identity, optional root transform, duplicate/undeclared
    * joint bones and effective rig/default ROM.
    *
-   * A supplied sink is advanced and returned unchanged. Omission creates a
-   * full collector; a narrower supplied sink is required because it is returned.
+   * A supplied sink is advanced and returned unchanged. Omission creates a full
+   * collector; a narrower supplied sink is required because it is returned.
    */
-  export type IInjectedProps<
-    Sink extends IAutoMovieViolationAppendRotationSink = IAutoMovieViolationCollector,
-  > = Omit<IProps<Sink>, "collector"> & { collector: Sink };
-
-  /** Inputs for pose admission with an optional violation sink. */
-  export type IProps<
+  export interface IInjectedProps<
     Sink extends IAutoMovieViolationAppendRotationSink =
       IAutoMovieViolationCollector,
-  > = {
+  > extends IInput {
+    /** Borrowed sink, advanced and returned unchanged. */
+    collector: Sink;
+  }
+
+  /** Inputs for pose admission with an optional violation sink. */
+  export interface IProps<
+    Sink extends IAutoMovieViolationAppendRotationSink =
+      IAutoMovieViolationCollector,
+  > extends IInput {
+    /**
+     * Borrowed sink, advanced and returned unchanged; omitted, a fresh full
+     * collector.
+     */
+    collector?: Sink;
+  }
+
+  /** The pose to admit, its rig and the diagnostic address it reports under. */
+  export interface IInput {
     /**
      * Borrowed pose; null joint angles mean rest and invalid angles are
      * reported without clamping.
@@ -32,11 +45,5 @@ export namespace IAutoMovieValidatePose {
 
     /** Base diagnostic address, defaulting to $input. */
     path?: string;
-
-    /**
-     * Borrowed sink advanced and returned unchanged, or omitted for a fresh
-     * full collector.
-     */
-    collector?: Sink;
-  };
+  }
 }

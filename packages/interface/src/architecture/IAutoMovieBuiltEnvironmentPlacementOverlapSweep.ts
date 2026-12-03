@@ -28,11 +28,11 @@ export namespace IAutoMovieBuiltEnvironmentPlacementOverlapSweep {
    * counts resolved bodies and `unresolved` lists the rest in body order. A
    * population with an `along-route` layout makes the placement fold throw.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building; all elements then populations are resolved in
      * declaration order, without expanding compact members.
      */
     environment: IAutoMovieBuiltEnvironment;
-  };
+  }
 }

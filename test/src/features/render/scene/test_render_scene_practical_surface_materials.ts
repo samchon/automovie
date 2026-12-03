@@ -1,5 +1,8 @@
 import type { IAutoMovieShot } from "@automovie/interface";
-import { type IAutoMovieRenderModelObject, AutoMovieRenderMaterial } from "@automovie/render";
+import {
+  AutoMovieRenderMaterial,
+  type IAutoMovieRenderModelObject,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Group, Material, Mesh, MeshBasicMaterial, Object3D } from "three";
 
@@ -15,6 +18,10 @@ import { throwsError } from "../../internal/predicates";
  * 2. An unavailable material on a later part leaves every earlier candidate
  *    unchanged. Two ids resolving to one native target also refuse.
  * 3. The shot end is outside the authored interval and refuses before lookup.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe the authored half-second key and define resolve failures and the excluded shot end.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that a valid change affects only its selected part, while failed resolution and duplicate targets leave every material untouched, and that the shot end is refused before lookup.
+ * @evidence contracts/development/testing.md#independent-expectations Compares original and replacement material object identities selected in the fixture and supplies the exact end time as a boundary control.
  */
 export function test_render_scene_practical_surface_materials(): void {
   const initial: Material = new MeshBasicMaterial();
@@ -51,15 +58,22 @@ export function test_render_scene_practical_surface_materials(): void {
       },
     ],
   };
-  const resolveNode = (id: string): IAutoMovieRenderModelObject | undefined =>
-    id === "display" ? model : undefined;
-  const resolveMaterial = (
+  function resolveNode(id: string): IAutoMovieRenderModelObject | undefined {
+    return id === "display" ? model : undefined;
+  }
+  function resolveMaterial(
     _node: string,
     _part: string,
     id: string,
-  ): Material | undefined =>
-    id === "active" ? active : id === "idle" ? initial : undefined;
-  AutoMovieRenderMaterial.applyPracticalSurfaceMaterials(original, 0.5, resolveNode, resolveMaterial);
+  ): Material | undefined {
+    return id === "active" ? active : id === "idle" ? initial : undefined;
+  }
+  AutoMovieRenderMaterial.applyPracticalSurfaceMaterials(
+    original,
+    0.5,
+    resolveNode,
+    resolveMaterial,
+  );
   TestValidator.predicate(
     "only the tracked part receives the prepared reference",
     panel.material === active && frame.material === initial,

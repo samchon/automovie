@@ -8,10 +8,11 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger's arms: both abduct from the entry's angles as balance reactions,
@@ -20,74 +21,89 @@ import { staggerRecover } from "./staggerRecover";
  * 186:571), and come down by a minimum-jerk share from the last step's landing
  * to the stagger's end, each let out further where it would pass into the body
  * by the plan-time carriage `carried` returns: the let-out of each side at a
- * second, left then right, from the plan's knot course.
+ * second, left then right, from the plan's knot trajectory.
  * Parameter body: The body.
  * Parameter entry: The entry state the arms abduct from.
  * Parameter recovery: The recovery whose first and last landings time the arms.
  * Parameter duration: The stagger's seconds.
- * Parameter carried: Returns the plan's let-out reader, degrees by side; none
- * before the plan has read it.
+ * Parameter carried: The plan's let-out reader, degrees by side; none before the
+ * plan has read it.
  * Returns: The arms' primitive over the whole stagger.
  */
-export function staggerArms(
+export function prepareStaggerArms(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanEntryState,
   recovery: staggerRecover.IRecovery,
   duration: number,
-  carried: () => ((seconds: number) => readonly number[]) | undefined,
-): IAutoMovieMotionHumanPrimitive {
+): (
+  carried: ((t: number) => readonly number[]) | undefined,
+) => IAutoMovieMotionHumanPrimitive {
   const swing: number = recovery.steps[0]!.land;
   const held: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: AutoMovieMotionHumanArm.angles(entry.pose, "left"),
-    right: AutoMovieMotionHumanArm.angles(entry.pose, "right"),
+    left: prepareHumanArmAnglesAngles("left")(entry.pose),
+    right: prepareHumanArmAnglesAngles("right")(entry.pose),
   };
-  const onset: number = motionHumanTiming.seconds(staggerBounds.ONSET);
-  const raised: (seconds: number) => number = (seconds: number): number => {
-    const end: number = recovery.steps.at(-1)!.land;
-    const rise: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - onset) / (swing - onset))),
+  const onset: number = humanTimingSeconds(staggerBounds.ONSET);
+  const end: number = recovery.steps.at(-1)!.land;
+  const rising: number = swing - onset;
+  const lowering: number = duration - end;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const carry: ReturnType<typeof prepareHumanArmJointCarry> =
+    prepareHumanArmJointCarry(body);
+  function raised(t: number): number {
+    const rise: number = share(
+      Math.min(1, Math.max(0, (t - onset) / rising)),
     );
-    const fall: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (seconds - end) / (duration - end))),
+    const fall: number = share(
+      Math.min(1, Math.max(0, (t - end) / lowering)),
     );
     return staggerBounds.ABDUCTION * Math.max(0, rise - fall);
-  };
-  return {
-    channels: ["leftArm", "rightArm"],
-    from: 0,
-    to: duration,
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const more: number = raised(seconds);
-      const series: ((seconds: number) => readonly number[]) | undefined =
-        carried();
-      const letOut: readonly number[] =
-        series === undefined ? [0, 0] : series(seconds);
-      const out = (side: AutoMovieHumanSide): number =>
-        letOut[side === "left" ? 0 : 1]!;
-      const abducted: (
-        side: AutoMovieHumanSide,
-      ) => IAutoMovieMotionHumanArmAngles.IAngles = (
-        side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanArmAngles.IAngles => ({
-        ...held[side],
-        upper: [
-          held[side].upper[0],
-          held[side].upper[1] + more + out(side),
-          held[side].upper[2],
-        ],
-      });
-      return AutoMovieMotionHumanArm.carry(
-        body,
-        posture,
-        { left: abducted("left"), right: abducted("right") },
-        0,
-      );
-    },
+  }
+  return (
+    carried: ((t: number) => readonly number[]) | undefined,
+  ): IAutoMovieMotionHumanPrimitive => {
+    function prepareCarriage(): (t: number) => readonly number[] {
+      if (carried !== undefined) return carried;
+      const none: readonly number[] = [0, 0];
+      return (): readonly number[] => none;
+    }
+    const carriage: (t: number) => readonly number[] = prepareCarriage();
+    return {
+      channels: ["leftArm", "rightArm"],
+      start: 0,
+      end: duration,
+      write: (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture => {
+        const more: number = raised(t);
+        const letOut: readonly number[] = carriage(t);
+        function abducted(
+          arm: IAutoMovieMotionHumanArmAngles.IAngles,
+          added: number,
+        ): IAutoMovieMotionHumanArmAngles.IAngles {
+          return {
+            ...arm,
+            upper: [
+              arm.upper[0],
+              arm.upper[1] + more + added,
+              arm.upper[2],
+            ],
+          };
+        }
+        return carry(
+          posture,
+          {
+            left: abducted(held.left, letOut[0]!),
+            right: abducted(held.right, letOut[1]!),
+          },
+          0,
+        );
+      },
+    };
   };
 }

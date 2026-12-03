@@ -1,14 +1,38 @@
-import { AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3, AutoMovieEngineKinematics } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanProp, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { handshake } from "../../handling/internal/handshake";
+import { handshakeStance } from "../../handling/internal/handshakeStance";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { HandOverlap } from "./HandOverlap";
+import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+function unsupportedHandover(): never {
+  throw new Error("Handover capture requires prepared handover and receive templates.");
+}
 
 /*
  * Capture cases of the handover law on the polygon man: the small woman hands a
@@ -33,35 +57,8 @@ export function handoverCases(): IMotionCaptureCase[] {
       two.body.skeleton,
       two.body.profile,
     );
-    const shoulder: IAutoMovieVector3 = a.rest.get("rightUpperArm")!;
-    const grip = (
-      id: string,
-      y: number,
-      toward: number,
-    ): IAutoMovieAffordance => ({
-      id,
-      kind: "handle",
-      frame: AutoMovieEngineTransform.of(
-        { x: 0, y, z: 0 },
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              toward > 0 ? 180 : 0,
-            ),
-            AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-                AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-              ),
-            ),
-          ),
-        ),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: 0.07,
-    });
+    const shoulder: IAutoMovieVector3 =
+      a.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
     const bottle: IAutoMovieMotionHumanProp = {
       subject: "bottle",
       frame: {
@@ -86,153 +83,201 @@ export function handoverCases(): IMotionCaptureCase[] {
     };
     const D: number =
       handshake.gap(a, b) +
-      handshake.stance(a).sternum +
-      handshake.stance(b).sternum;
-    const performance: IAutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-      seed: `handling-handover-${first}-${second}`,
-      performers: [
-        {
-          subject: "a",
-          body: a,
-          at: { x: 0, y: 0, z: 0 },
-          yaw: 0,
-          proficiency: { level: "trained" },
-        },
-        {
-          subject: "b",
-          body: b,
-          at: { x: 0, y: 0, z: D },
-          yaw: 180,
-          proficiency: { level: "trained" },
-        },
-      ],
-      props: [bottle],
-      composition: AutoMovieMotionHumanChain.pair(
-        AutoMovieMotionHumanChain.subject("a")
-          .stand({ hold: 0.3 })
-          .pickUp({ prop: "bottle", handle: "low", hand: "right" }),
-        AutoMovieMotionHumanChain.subject("b").stand({ hold: 0.3 }),
-      ).handOver({
-        prop: "bottle",
-        handle: "high",
-        hand: "right",
-        receiverHand: "right",
-        mass: 0.5,
-      }).node,
-    });
+      handshakeStance(a, "right").sternum +
+      handshakeStance(b, "right").sternum;
+    const name = `handling-handover-${first}-${second}`;
+    const performance = FamilyCaseKit.attempt(
+      out,
+      name,
+      (): IAutoMovieMotionHumanPerformance.IView => new AutoMovieMotionHumanPerformance({
+        seed: `handling-handover-${first}-${second}`,
+        performers: [
+          {
+            subject: "a",
+            body: a,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+          {
+            subject: "b",
+            body: b,
+            at: { x: 0, y: 0, z: D },
+            yaw: 180,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        props: [bottle],
+        composition: AutoMovieMotionHumanChain.together([
+          {
+            chain: AutoMovieMotionHumanChain.subject("a")
+              .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3 } })
+              .play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp, params: { prop: "bottle", handle: "low", hand: "right" } }),
+            playing: {
+              name: "handOver",
+              params: {
+                prop: "bottle",
+                handle: "high",
+                hand: "right",
+                receiverHand: "right",
+                mass: 0.5,
+              },
+              template: unsupportedHandover,
+            },
+          },
+          {
+            chain: AutoMovieMotionHumanChain.subject("b").play({
+              name: "stand",
+              template: AutoMovieMotionHumanEveryday.stand,
+              params: { hold: 0.3 },
+            }),
+            playing: {
+              name: "receive",
+              params: {},
+              template: unsupportedHandover,
+            },
+          },
+        ] as const).node,
+      }),
+    );
+    if (performance === null) continue;
     const giving = performance
       .segments("a")
       .find((s) => s.name === "handOver")!;
     const taking = performance.segments("b").find((s) => s.name === "receive")!;
-    const event = (s: typeof giving, n: string): number =>
-      s.start +
-      s.plan.events.find((e) => e.name === n)!.share * s.plan.duration;
+    function event(s: typeof giving, n: string): number {
+      return (
+        s.offset +
+        s.motion.events.find((e) => e.name === n)!.time
+      );
+    }
     const closed: number = event(taking, "gripClosed");
     const release: number = event(giving, "release");
-    const centre = (t: number): IAutoMovieVector3 => {
-      const f = performance.prop("bottle", t);
+    // Each person's readers and the bottle's, held where they are first known.
+    const bonesA: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const bonesB: ReturnType<typeof performance.bones> =
+      performance.bones("b");
+    const poseA: ReturnType<typeof performance.pose> = performance.pose("a");
+    const poseB: ReturnType<typeof performance.pose> = performance.pose("b");
+    const bottleAt: ReturnType<typeof performance.prop> =
+      performance.prop("bottle");
+    function centre(t: number): IAutoMovieVector3 {
+      const f = bottleAt(t);
       return AutoMovieEngineVector3.add(
         f.position,
-        AutoMovieEngineQuaternion.rotateVector(f.rotation, { x: 0, y: 0.095, z: 0 }),
+        AutoMovieEngineQuaternion.rotateVector(f.rotation, {
+          x: 0,
+          y: 0.095,
+          z: 0,
+        }),
       );
-    };
-    const sternum = (
-      subject: string,
+    }
+    function prepareSternum(
       body: IAutoMovieMotionHumanBody,
-      t: number,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.regions.sternum,
-        performance.bones(subject, t).get(body.surfaces.regions.sternum.bone)!,
-      ).point;
+    ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+      const frame = body.surfaces.regions.sternum;
+      const place: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          frame,
+        );
+      const index: number = AutoMovieEngineBoneIndex[frame.bone];
+      return (bones) => place(bones[index]!).point;
+    }
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(sternum("a", a, closed), sternum("b", b, closed)),
+      AutoMovieEngineVector3.add(
+        prepareSternum(a)(bonesA(closed)),
+        prepareSternum(b)(bonesB(closed)),
+      ),
       0.5,
     );
-    const exchange: number = AutoMovieEngineVector3.distance(centre(closed), middle);
+    const exchange: number = AutoMovieEngineVector3.distance(
+      centre(closed),
+      middle,
+    );
     let jump: number = 0;
-    let previous: IAutoMovieVector3 = performance.prop("bottle", 0).position;
-    for (let t: number = 1 / 240; t <= performance.duration; t += 1 / 240) {
-      const now: IAutoMovieVector3 = performance.prop("bottle", t).position;
+    let previous: IAutoMovieVector3 = bottleAt(0).position;
+    for (let t: number = 1 / 240; t <= performance.end; t += 1 / 240) {
+      const now: IAutoMovieVector3 = bottleAt(t).position;
       jump = Math.max(jump, AutoMovieEngineVector3.distance(now, previous));
       previous = now;
     }
-    const offset = (t: number): IAutoMovieVector3 => {
-      const hand: IAutoMovieResolvedBone = performance
-        .bones("b", t)
-        .get("rightHand")!;
+    function offset(t: number): IAutoMovieVector3 {
+      const hand: IAutoMovieResolvedBone =
+        bonesB(t)[AutoMovieEngineBoneIndex.rightHand]!;
       return AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(hand.worldRotation),
         AutoMovieEngineVector3.subtract(
-          performance.prop("bottle", t).position,
+          bottleAt(t).position,
           hand.worldPosition,
         ),
       );
-    };
+    }
     let held: number = 0;
-    for (let t: number = release; t <= performance.duration; t += 1 / 24)
-      held = Math.max(held, AutoMovieEngineVector3.distance(offset(t), offset(release)));
-    let deepest: number = Infinity;
-    for (let t: number = closed; t <= release; t += 1 / 48)
-      deepest = Math.min(
-        deepest,
-        HandOverlap.deepest(
-          a,
-          performance.bones("a", t),
-          b,
-          performance.bones("b", t),
-        ),
+    for (let t: number = release; t <= performance.end; t += 1 / 24)
+      held = Math.max(
+        held,
+        AutoMovieEngineVector3.distance(offset(t), offset(release)),
       );
+    let deepest: number = Infinity;
+    const deepestBetween: ReturnType<typeof HandOverlap.prepareDeepest> =
+      HandOverlap.prepareDeepest(a, b);
+    for (let t: number = closed; t < release; t += 1 / 48)
+      deepest = Math.min(deepest, deepestBetween(bonesA(t), bonesB(t)));
     let overshoot: number = 0;
     let slip: number = 0;
-    for (const subject of ["a", "b"]) {
+    const overshootOf: ReturnType<typeof everydayVerdicts.prepareOvershoot> =
+      everydayVerdicts.prepareOvershoot();
+    for (const [bonesOf, poseOf] of [
+      [bonesA, poseA],
+      [bonesB, poseB],
+    ] as const) {
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const from: IAutoMovieVector3 = performance
-          .bones(subject, giving.entryTime)
-          .get(foot)!.worldPosition;
+        const index: number = AutoMovieEngineBoneIndex[foot];
+        const from: IAutoMovieVector3 = bonesOf(giving.entryTime)[index]!
+          .worldPosition;
         for (
           let t: number = giving.entryTime;
-          t <= performance.duration;
+          t <= performance.end;
           t += 1 / 24
         )
           slip = Math.max(
             slip,
             AutoMovieEngineVector3.distance(
-              performance.bones(subject, t).get(foot)!.worldPosition,
+              bonesOf(t)[index]!.worldPosition,
               from,
             ),
           );
       }
-      for (let t: number = 0; t <= performance.duration; t += 1 / 24)
-        for (const j of performance.pose(subject, t).joints) {
-          const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
-          if (c !== undefined)
-            overshoot = Math.max(overshoot, AutoMovieEngineKinematics.jointRomOvershoot(j, c));
-        }
+      for (let t: number = 0; t <= performance.end; t += 1 / 24)
+        for (const j of poseOf(t).joints)
+          overshoot = Math.max(overshoot, overshootOf(j));
     }
     const path: IAutoMovieVector3[] = [];
-    for (let t: number = 0; t <= performance.duration; t += 1 / 48)
+    for (let t: number = 0; t <= performance.end; t += 1 / 48)
       path.push(centre(t));
     out.push({
-      name: `handling-handover-${first}-${second}`,
+      name,
       times: [
-        { seconds: giving.entryTime, label: "offer starts" },
-        { seconds: event(giving, "offered"), label: "offered" },
-        { seconds: closed, label: "gripClosed" },
-        { seconds: (closed + release) / 2, label: "both hold" },
-        { seconds: release, label: "release" },
-        { seconds: performance.duration, label: "taken" },
+        { time: giving.entryTime, label: "offer starts" },
+        { time: event(giving, "offered"), label: "offered" },
+        { time: closed, label: "gripClosed" },
+        { time: (closed + release) / 2, label: "both hold" },
+        { time: release, label: "release" },
+        { time: performance.end, label: "taken" },
       ],
       performers: [
         {
           id: "a",
           body: one.body,
-          pose: (t: number) => performance.pose("a", t),
+          pose: poseA,
         },
         {
           id: "b",
           body: two.body,
-          pose: (t: number) => performance.pose("b", t),
+          pose: poseB,
           color: 0x7a8fa6,
         },
       ],
@@ -278,4 +323,43 @@ export function handoverCases(): IMotionCaptureCase[] {
     });
   }
   return out;
+}
+
+/*
+ * The turn about the vertical a handle faces by, degrees to its quaternion.
+ */
+const FACING: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+
+/*
+ * The handle's own lay: quarter turn about z over quarter turn about x, fixed.
+ */
+const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  AutoMovieEngineQuaternion.multiply(
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+  ),
+);
+
+/*
+ * A power-grip handle of the bottle at a height, facing one way along z.
+ * Parameter id: The handle.
+ * Parameter y: Its height on the bottle, metres.
+ * Parameter toward: Positive faces back, otherwise forward.
+ * Returns: The affordance.
+ */
+function grip(id: string, y: number, toward: number): IAutoMovieAffordance {
+  return {
+    id,
+    kind: "handle",
+    frame: AutoMovieEngineTransform.of(
+      { x: 0, y, z: 0 },
+      AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(FACING(toward > 0 ? 180 : 0), LAID),
+      ),
+    ),
+    extent: null,
+    grip: "power",
+    aperture: 0.07,
+  };
 }

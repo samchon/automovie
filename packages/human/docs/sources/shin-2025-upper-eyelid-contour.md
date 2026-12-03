@@ -8,7 +8,7 @@ Shin DY, Cho WK, Paik JS, Yang SW. "Upper eyelid contour measurement in an Asian
 
 ## Reading and use
 
-The full article body, PDF Tables 1-3, S3 Appendix text and its embedded plot were directly read. S3's actual four-row P1/P2 matrices use `bernsteinMatrix(3,t)`; its five-point example prose is inconsistent. The [shared outline record](../../src/generation/AutoMovieHumanReferenceOutlines.ts) retains those matrices once. Their male/female assignment is inferred by matching the reported widths and peak heights. No lower-margin law, tissue thickness or globe clearance follows. The [campaign audit](../work/law-definition-audit.md) derives an endpoint-preserving mapping; supplied 3D en-ex length and pupil-aligned margin separation remain separate constraints, not an absolute pupil-elevation input.
+The full article body, PDF Tables 1-3, S3 Appendix text and its embedded plot were directly read. S3's actual four-row P1/P2 matrices use `bernsteinMatrix(3,t)`; its five-point example prose is inconsistent. The [shared outline record](../../src/generation/AutoMovieHumanReferenceOutlines.ts) retains those matrices once. Their male/female assignment is inferred by matching the reported widths and peak heights. No lower-margin law, tissue thickness or globe clearance follows. The campaign audit derives an endpoint-preserving mapping; supplied 3D en-ex length and pupil-aligned margin separation remain separate constraints, not an absolute pupil-elevation input.
 
 ## Source consumer checkpoint, campaign #3062
 

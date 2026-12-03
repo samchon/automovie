@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,19 +12,15 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingStance,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFoot } from "../../posture/internal/HumanFoot";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
 import { StrikingBody } from "./StrikingBody";
-import { StrikingGuard } from "./StrikingGuard";
+import { prepareStrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
-import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingReach } from "./StrikingReach";
+import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The fighting stance uses separate tracks, soft knees, a leading shoulder and
@@ -123,6 +122,8 @@ export namespace StrikingStance {
       yaw: stance.line,
     };
     const half: number = length(body) / 2;
+    const place: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(frame);
     const out = {} as Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -130,7 +131,7 @@ export namespace StrikingStance {
     for (const side of ["left", "right"] as const) {
       const lead: boolean = side === stance.lead;
       const x: number = (side === "left" ? 1 : -1) * body.measure.hipHalfWidth;
-      const ankle: IAutoMovieVector3 = HumanFrame.point(frame, {
+      const ankle: IAutoMovieVector3 = place({
         x,
         y: body.measure.ankleHeight,
         z: lead ? half : -half,
@@ -143,7 +144,7 @@ export namespace StrikingStance {
             ? -LEAD_TOE
             : LEAD_TOE
           : outward * REAR_TOE);
-      out[side] = { ankle, rotation: HumanFoot.rotation(toe, 0) };
+      out[side] = { ankle, rotation: HumanFootRotation(toe, 0) };
     }
     return out;
   }
@@ -154,72 +155,63 @@ export namespace StrikingStance {
    * cosines on the thigh and shank), its vertical part over the feet's
    * horizontal offset, and the lower of the two legs.
    * Parameter body: The body.
-   * Parameter root: The root's floor position, world metres (its height ignored).
-   * Parameter yaw: The body heading, degrees.
-   * Parameter ankles: The ankle points, world metres.
    * Parameter flexion: The knee flexion, degrees.
-   * Returns: The root's height offset, metres (negative: sunk).
+   * Returns: A reader of the root's height offset, metres (negative: sunk),
+   * at the root's floor position, world metres (its height ignored), the body
+   * heading, degrees, and the ankle points, world metres.
    */
-  export function sink(
+  export function prepareSink(
     body: Pick<IAutoMovieMotionHumanBody, "rest"> & {
       measure: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank">;
     },
+    flexion: number = KNEE_FLEXION,
+  ): (
     root: IAutoMovieVector3,
     yaw: number,
     ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
-    flexion: number = KNEE_FLEXION,
-  ): number {
+  ) => number {
     const span: number = StrikingReach.reach(
       body.measure.thigh,
       body.measure.shank,
       flexion,
     );
-    let lowest: number = 0;
-    for (const side of ["left", "right"] as const) {
-      const hip: IAutoMovieVector3 = HumanFrame.point(
-        { origin: { ...root, y: 0 }, yaw },
-        body.rest.get(`${side}UpperLeg`)!,
-      );
-      const dx: number = hip.x - ankles[side].x;
-      const dz: number = hip.z - ankles[side].z;
-      const vertical: number = Math.sqrt(
-        Math.max(0, span * span - dx * dx - dz * dz),
-      );
-      lowest = Math.min(lowest, ankles[side].y + vertical - hip.y);
-    }
-    return lowest;
+    const leftHip: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
+    const rightHip: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+    return (
+      root: IAutoMovieVector3,
+      yaw: number,
+      ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
+    ): number => {
+      let lowest: number = 0;
+      // The root's frame of this moment, both hips read in it.
+      const place: ReturnType<typeof prepareHumanFramePoint> =
+        prepareHumanFramePoint({ origin: { ...root, y: 0 }, yaw });
+      for (const [side, rest] of [
+        ["left", leftHip],
+        ["right", rightHip],
+      ] as const) {
+        const hip: IAutoMovieVector3 = place(rest);
+        const dx: number = hip.x - ankles[side].x;
+        const dz: number = hip.z - ankles[side].z;
+        const vertical: number = Math.sqrt(
+          Math.max(0, span * span - dx * dx - dz * dz),
+        );
+        lowest = Math.min(lowest, ankles[side].y + vertical - hip.y);
+      }
+      return lowest;
+    };
   }
 
   /*
-   * The guard's glove goals for a posture: both fists at ear height the same
-   * short distance ahead of their jaw, the rear one outside its ear and the
-   * lead one before its own shoulder, both vertical fists (knuckles up and
-   * forward, palms in), elbows bending down under them. Placed on the posture's
-   * own head, so the guard follows every root, turn and lean.
-   * Parameter body: The body.
-   * Parameter posture: The posture whose trunk carries the head.
-   * Parameter stance: The stance.
-   * Parameter drop: How far each glove sags below its guard, metres.
-   * Parameter posed: The same body's trunk bones on this exact posture, borrowed
-   * within the current synchronous evaluation.
-   * Parameter resolution: Optional exact FK reader borrowed from the same
-   * synchronous person evaluation.
-   * Returns: The two arm goals.
-   */
-  export function guard(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-    stance: Pick<IAutoMovieMotionHumanStrikingStance.IStance, "lead">,
-    drop: Partial<Record<AutoMovieHumanSide, number>> = {},
-    posed?: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-  ): Pick<IAutoMovieMotionHumanPosture["limbs"], GuardResult> {
-    return StrikingGuard(body, posture, stance, drop, posed, resolution);
-  }
-
-  /*
-   * Prepare the fixed guard's actual head/shoulder demand for an action. Each
-   * posture still computes both original glove goals from its own trunk.
+   * Prepare the fixed guard's actual head/shoulder demand for an action: both
+   * fists at ear height the same short distance ahead of their jaw, the rear
+   * one outside its ear and the lead one before its own shoulder, both
+   * vertical fists (knuckles up and forward, palms in), elbows bending down
+   * under them. Placed on the posture's own head, so the guard follows every
+   * root, turn and lean. Each posture still computes both original glove goals
+   * from its own trunk.
    * Parameter body: The unchanged canonical body.
    * Parameter stance: The captured leading-side reader inputs.
    * Parameter drop: The captured per-side glove sag inputs, metres; empty by
@@ -236,25 +228,17 @@ export namespace StrikingStance {
     style?: IAutoMovieMotionHumanGuard.Style,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-    projection?: ReturnType<typeof prepareHumanPostureProjection>,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult> {
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, StrikingGuardBones(body));
+    const guard: ReturnType<typeof prepareStrikingGuard> =
+      prepareStrikingGuard(body, stance, drop, style);
     return (
       posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
-    ): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult2> =>
-      StrikingGuard(
-        body,
-        posture,
-        stance,
-        drop,
-        trunk(posture, resolution, projection),
-        undefined,
-        style,
-      );
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult> =>
+      guard(trunk(posture, projection));
   }
 
   /*
@@ -265,65 +249,31 @@ export namespace StrikingStance {
    * line from the hint to the point.
    * Parameter body: The body.
    * Parameter side: The arm.
-   * Parameter fist: Where the knuckles go, world metres.
-   * Parameter elbow: Where the elbow bends toward, world metres.
-   * Returns: The arm goal.
+   * Returns: A reader of the arm goal at where the knuckles go, world metres,
+   * and where the elbow bends toward, world metres.
    */
-  export function glove(
+  export function prepareGlove(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    fist: IAutoMovieVector3,
-    elbow: IAutoMovieVector3,
-  ): IAutoMovieHumanLimbGoal {
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(fist, elbow),
-    );
+  ): (fist: IAutoMovieVector3, elbow: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
     const reach: number = AutoMovieEngineVector3.length(
       body.surfaces.sockets[side === "left" ? "fistLeft" : "fistRight"].point,
     );
-    return {
-      point: AutoMovieEngineVector3.subtract(fist, AutoMovieEngineVector3.scale(along, reach)),
-      bend: elbow,
+    return (
+      fist: IAutoMovieVector3,
+      elbow: IAutoMovieVector3,
+    ): IAutoMovieHumanLimbGoal => {
+      const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(fist, elbow),
+      );
+      return {
+        point: AutoMovieEngineVector3.subtract(
+          fist,
+          AutoMovieEngineVector3.scale(along, reach),
+        ),
+        bend: elbow,
+      };
     };
-  }
-
-  /*
-   * Planted leg goals on placed feet: the knee's bend hint lies up the leg from
-   * the ankle and out along the foot's own three-dimensional forward (its
-   * heading and its pitch, so a heel raised on a ball pivot tips the hint with
-   * it), which under the engine's hinged knee fit decides the knee's side; the
-   * foot's rotation itself goes through as the effector rotation, which the fit
-   * carries with the hip's swivel. A planted foot's contact is the ball of the
-   * foot, the sole point the stance's pivots turn about and the support audits
-   * read.
-   * Parameter body: The body.
-   * Parameter feet: The feet.
-   * Parameter planted: Which feet bear on the floor.
-   * Returns: The leg goals.
-   */
-  export function legs(
-    body: IAutoMovieMotionHumanBody,
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    planted: Record<AutoMovieHumanSide, boolean> = { left: true, right: true },
-  ): Pick<IAutoMovieMotionHumanPosture["limbs"], LegsResult> {
-    return StrikingLegGoals.read(body, feet, planted);
-  }
-
-  /*
-   * Prepare authored leg goals for a plan's unchanged feet and planted
-   * selection.
-   * Parameter body: The unchanged canonical body.
-   * Parameter feet: The unchanged world ankle placements and rotations.
-   * Parameter planted: The unchanged planted selection, both feet by default.
-   * Returns: A lazy reader issuing fresh safe authored goal records and
-   * vectors.
-   */
-  export function prepareLegs(
-    body: IAutoMovieMotionHumanBody,
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-    planted: Record<AutoMovieHumanSide, boolean> = { left: true, right: true },
-  ): () => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareLegsResult> {
-    return StrikingLegGoals.prepare(body, feet, planted);
   }
 
   /*
@@ -367,38 +317,18 @@ export namespace StrikingStance {
     joints: IAutoMovieMotionHumanPosture["joints"],
     turned: number,
   ): IAutoMovieMotionHumanPosture["joints"] {
-    const share: number = Math.max(-FACING, Math.min(FACING, 0.5 * turned));
+    const back: number = Math.max(-FACING, Math.min(FACING, 0.5 * turned));
     const neck: readonly [number, number, number] = joints.neck ?? [0, 0, 0];
     const head: readonly [number, number, number] = joints.head ?? [0, 0, 0];
     return {
       ...joints,
-      neck: [neck[0], neck[1], neck[2] - share],
-      head: [head[0], head[1], head[2] - share],
+      neck: [neck[0], neck[1], neck[2] - back],
+      head: [head[0], head[1], head[2] - back],
     };
   }
 }
 
 /*
- * The alternatives of `PrepareLegsResult`'s site.
- */
-type PrepareLegsResult = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `LegsResult`'s site.
- */
-type LegsResult = "leftLeg" | "rightLeg";
-
-/*
- * The alternatives of `PrepareGuardResult2`'s site.
- */
-type PrepareGuardResult2 = "leftArm" | "rightArm";
-
-/*
  * The alternatives of `PrepareGuardResult`'s site.
  */
 type PrepareGuardResult = "leftArm" | "rightArm";
-
-/*
- * The alternatives of `GuardResult`'s site.
- */
-type GuardResult = "leftArm" | "rightArm";

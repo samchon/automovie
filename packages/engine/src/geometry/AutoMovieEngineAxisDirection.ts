@@ -44,17 +44,18 @@ export namespace AutoMovieEngineAxisDirection {
         const scaled: AutoMovieVector3Tuple = up.map(
           (value: number): number => value / magnitude,
         ) as AutoMovieVector3Tuple;
-        const scaledVector: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-          scaled,
-          AutoMovieEngineSolidVector.scale(
-            tangent,
-            AutoMovieEngineSolidVector.dot(scaled, tangent),
-          ),
-        );
+        const scaledVector: AutoMovieVector3Tuple =
+          AutoMovieEngineSolidVector.sub(
+            scaled,
+            AutoMovieEngineSolidVector.scale(
+              tangent,
+              AutoMovieEngineSolidVector.dot(scaled, tangent),
+            ),
+          );
         const scaledNorm: number = Math.hypot(...scaledVector);
 
         // Scaling an enormous tangent component must not erase a representable raw normal.
-        if (scaledNorm > 0 || !(normalNorm > 0)) {
+        if (scaledNorm > 0 || normalNorm <= 0) {
           targetNorm = Math.hypot(...scaled);
           vector = scaledVector;
           normalNorm = scaledNorm;
@@ -72,14 +73,14 @@ export namespace AutoMovieEngineAxisDirection {
     vector: AutoMovieVector3Tuple,
     norm: number = Math.hypot(...vector),
   ): AutoMovieVector3Tuple {
-    if (!(norm > 0)) return vector;
+    if (norm <= 0) return vector;
 
     // A component past half the largest double overflows the norm, which is
     // then measured on the scaled vector.
     const magnitude: number = Math.max(...vector.map(Math.abs));
     if (norm >= MINIMUM_NORMAL && magnitude <= Number.MAX_VALUE / 2)
       return AutoMovieEngineSolidVector.scale(vector, 1 / norm);
-    if (!(magnitude > 0)) return vector;
+    if (magnitude <= 0) return vector;
     const scaled: AutoMovieVector3Tuple = vector.map(
       (value: number): number => value / magnitude,
     ) as AutoMovieVector3Tuple;
@@ -87,8 +88,8 @@ export namespace AutoMovieEngineAxisDirection {
   }
 
   /**
-   * Reflect an admitted unit direction in a finite Householder normal,
-   * retaining the existing ordinary formula.
+   * Reflect an admitted unit direction in a Householder normal, retaining the
+   * existing ordinary formula.
    */
   export function reflect(
     vector: AutoMovieVector3Tuple,

@@ -13,7 +13,7 @@ import { AutoMovieHumanConicSection } from "../AutoMovieHumanConicSection";
 
 /*
  * The wall geometry `AutoMovieHumanEmptyProbes` places its gap probes by: a
- * family's course, the walls two families face each other with, and the ring
+ * family's path, the walls two families face each other with, and the ring
  * phase spacing a gap must exceed.
  *
  * Walls are read on the families' original sections
@@ -29,7 +29,7 @@ export namespace AutoMovieHumanEmptyProbeWalls {
   export interface IGap {
     /*
      * The signed distance from the first side's wall to the second's along the
-     * line between their course points, mm; negative where they cross.
+     * line between their path points, mm; negative where they cross.
      */
     gap: number;
 
@@ -55,7 +55,7 @@ export namespace AutoMovieHumanEmptyProbeWalls {
     /** The declaration supplying the station domain and probe names. */
     readonly family: IAutoMovieHumanConicLoft.IFamily;
 
-    /** The course and its section frames, prepared from the same declaration. */
+    /** The path and its section frames, prepared from the same declaration. */
     readonly axis: IAutoMovieViewAxis.IAxis;
 
     /** The original conic section at a station in millimetres. */
@@ -70,12 +70,12 @@ export namespace AutoMovieHumanEmptyProbeWalls {
     /** The prepared wall in the stored family's frame. */
     readonly wall: IWall;
 
-    /** Whether to reflect the course and wall across the median plane. */
+    /** Whether to reflect the path and wall across the median plane. */
     readonly reflected: boolean;
   }
 
   /**
-   * Prepare the course, natural-spline fields and uniform phase count for the
+   * Prepare the path, natural-spline fields and uniform phase count for the
    * current probe declaration. The count follows the loft's rule on the widest
    * section, read every millimetre over the family's domain. A family that
    * spaces its phases by turn takes at least as many phases.
@@ -104,19 +104,19 @@ export namespace AutoMovieHumanEmptyProbeWalls {
   }
 
   /**
-   * The walls of `a` at `station` and of `b` at the station where its course
-   * comes nearest `a`'s course point there, each read along the ray from its
-   * course point toward the other's.
+   * The walls of `a` at `station` and of `b` at the station where its path
+   * comes nearest `a`'s path point there, each read along the ray from its
+   * path point toward the other's.
    * Parameter a: The side whose station is given.
-   * Parameter station: The station of `a`'s course, mm.
+   * Parameter station: The station of `a`'s path, mm.
    * Parameter b: The other side.
    * Returns: The gap between the facing walls, the gap required, their midpoint
    * and `b`'s station.
    */
   export function facing(a: ISide, station: number, b: ISide): IGap {
-    const from: AutoMovieVector3Tuple = course(a, station);
+    const from: AutoMovieVector3Tuple = path(a, station);
     const other: number = nearest(b, from);
-    const to: AutoMovieVector3Tuple = course(b, other);
+    const to: AutoMovieVector3Tuple = path(b, other);
     const near: AutoMovieVector3Tuple = wall(a, station, to);
     const far: AutoMovieVector3Tuple = wall(b, other, from);
     const line: number[] = sub(to, from);
@@ -131,8 +131,8 @@ export namespace AutoMovieHumanEmptyProbeWalls {
     };
   }
 
-  /** A side's course point at a station. */
-  function course(side: ISide, station: number): AutoMovieVector3Tuple {
+  /** A side's path point at a station. */
+  function path(side: ISide, station: number): AutoMovieVector3Tuple {
     const origin: readonly number[] = side.wall.axis.at(station).origin;
     return side.reflected
       ? [origin[0]!, origin[1]!, -origin[2]!]
@@ -140,7 +140,7 @@ export namespace AutoMovieHumanEmptyProbeWalls {
   }
 
   /*
-   * A side's wall point at a station on the ray from its course point toward
+   * A side's wall point at a station on the ray from its path point toward
    * `target`, projected into the section's plane. A twin's wall is the stored
    * family's wall toward the reflected target, reflected.
    */
@@ -193,10 +193,10 @@ export namespace AutoMovieHumanEmptyProbeWalls {
   }
 
   /*
-   * The station of a side's course nearest a point: the best station of a
+   * The station of a side's path nearest a point: the best station of a
    * millimetre grid over the fields' domain, then the root of the distance's
    * derivative, `(C(s) - p) . C'(s)`, by regula falsi on the grid steps either
-   * side, which is exact on a straight course.
+   * side, which is exact on a straight path.
    */
   function nearest(side: ISide, point: AutoMovieVector3Tuple): number {
     const [first, last]: [number, number] = [
@@ -204,7 +204,7 @@ export namespace AutoMovieHumanEmptyProbeWalls {
       side.wall.family.knots.at(-1)!,
     ];
     function distance(s: number): number {
-      return Math.hypot(...sub(course(side, s), point));
+      return Math.hypot(...sub(path(side, s), point));
     }
     let best: number = first;
     for (let s: number = first; s <= last; s += 1)
@@ -217,8 +217,8 @@ export namespace AutoMovieHumanEmptyProbeWalls {
         Math.min(last, s + h),
       ];
       return dot(
-        sub(course(side, s), point),
-        sub(course(side, hi), course(side, lo)),
+        sub(path(side, s), point),
+        sub(path(side, hi), path(side, lo)),
       );
     }
     let [lo, hi]: [number, number] = [

@@ -28,11 +28,9 @@ import { nclose } from "../internal/predicates";
  *    line's 9 mm and `aa` 0.75.
  * 6. Two samplings of one second are identical.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Lists the track, the seconds sampled and the mouth each must give.
+ * @evidence contracts/development/common.md#meaningful-documentation Silent and absent speakers, frame-held jaw opening, phoneme visemes and jaw fallback exercise mouth sampling. The later overlapping line owns its time, and repeat samples agree.
  * @evidence contracts/development/testing.md#behavioral-verification Samples `sampleDialogueMouth` on a hand-written track. A sampler that reads another frame's jaw, ignores the actor, lets an earlier line keep the mouth, scales the envelope weight by another maximum or leaves the mouth open outside every line fails.
  * @evidence contracts/development/testing.md#independent-expectations The openings are the track's own values by frame; 6 / 12 and 9 / 12 are the documented share of the 12 mm maximum speech opening; the dominant visemes follow from the ranges' centres and #4054's requirement that bilabials close on their own frames.
- * @evidence contracts/development/testing.md#distinguishing-cases Pairs a speaking and a silent actor, a whole-frame and a between-frame second, a phoneme-driven and an envelope line, an overlap's two sides, and a valid and a non-finite second; the blend itself belongs to `test_engine_dialogue_viseme_coarticulation` and planning the track to `test_render_dialogue_mouth_track`.
- * @evidence contracts/development/testing.md#execution-ownership Portable in-memory unit test entered through `test_engine_dialogue_mouth_sample`; it starts no process.
  */
 export function test_engine_dialogue_mouth_sample(): void {
   const track: IAutoMovieDialogueMouthTrack = {
@@ -67,28 +65,26 @@ export function test_engine_dialogue_mouth_sample(): void {
       },
     ],
   };
-  const at: (actor: string, frame: number) => IAutoMovieDialogueMouth = (
-    actor: string,
-    frame: number,
-  ): IAutoMovieDialogueMouth =>
-    AutoMovieEngineSound.sampleDialogueMouth({
+  function at(actor: string, frame: number): IAutoMovieDialogueMouth {
+    return AutoMovieEngineSound.sampleDialogueMouth({
       track,
       actor,
       seconds: frame / 24,
     });
-  const heaviest: (weights: IAutoMovieHumanVisemeWeights) => string = (
-    weights: IAutoMovieHumanVisemeWeights,
-  ): string =>
-    Object.entries(weights).reduce(
+  }
+  function heaviest(weights: IAutoMovieHumanVisemeWeights): string {
+    return Object.entries(weights).reduce(
       (best: [string, number], entry: [string, number | undefined]) =>
         (entry[1] ?? 0) > best[1] ? [entry[0], entry[1] ?? 0] : best,
       ["", -1],
     )[0];
-  const silent: (mouth: IAutoMovieDialogueMouth) => boolean = (
-    mouth: IAutoMovieDialogueMouth,
-  ): boolean =>
-    mouth.jaw === 0 &&
-    JSON.stringify(mouth.visemes) === JSON.stringify({ sil: 1 });
+  }
+  function silent(mouth: IAutoMovieDialogueMouth): boolean {
+    return (
+      mouth.jaw === 0 &&
+      JSON.stringify(mouth.visemes) === JSON.stringify({ sil: 1 })
+    );
+  }
 
   TestValidator.predicate(
     "outside every line the mouth is closed and sets no channel",

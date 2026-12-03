@@ -12,7 +12,7 @@ export namespace IAutoMovieHumanBodyFat {
    * (`docs/sources/ansur-1988.md`). Inverted, it gives the navel-level abdomen
    * the men's circumference estimate reads.
    */
-  export type IMenNaturalWaist = {
+  export interface IMenNaturalWaist {
     /**
      * Intercept of the table's affine predictor, in the response quantity's
      * documented unit.
@@ -28,5 +28,5 @@ export namespace IAutoMovieHumanBodyFat {
      * millimetres per millimetre.
      */
     readonly buttock: number;
-  };
+  }
 }

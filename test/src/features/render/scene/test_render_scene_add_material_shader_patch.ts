@@ -1,9 +1,11 @@
 import {
-  type IAutoMovieRenderMaterialShaderPatch,
   AutoMovieRenderMaterial,
+  type IAutoMovieRenderMaterialShaderPatch,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { MeshBasicMaterial } from "three";
+
+import { readMaterialShaderPatches } from "../../../../../packages/render/src/scene/internal/readMaterialShaderPatches";
 
 /**
  * Shader registration preserves order until one key is registered again.
@@ -14,18 +16,31 @@ import { MeshBasicMaterial } from "three";
  *    same order.
  * 2. Replacing the first key keeps the other patch and adds the replacement once
  *    at the end. Other materials do not inherit either registration.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names insertion, replacement order and per-material isolation.
+ * @evidence contracts/development/testing.md#behavioral-verification Registers two named patches and a replacement on a Three.js material. Reads back the actual registration objects and program cache key. A second material supplies the isolation control.
+ * @evidence contracts/development/testing.md#independent-expectations The first two objects must appear in insertion order as first+second. Replacing first should leave exactly second then the new first, with second+first as the key. The untouched material starts and stays empty.
  */
 export function test_render_scene_add_material_shader_patch(): void {
   const material: MeshBasicMaterial = new MeshBasicMaterial();
   const untouched: MeshBasicMaterial = new MeshBasicMaterial();
-  const first: IAutoMovieRenderMaterialShaderPatch = { key: "first", apply: () => {} };
-  const second: IAutoMovieRenderMaterialShaderPatch = { key: "second", apply: () => {} };
-  const replacement: IAutoMovieRenderMaterialShaderPatch = { key: "first", apply: () => {} };
+  const first: IAutoMovieRenderMaterialShaderPatch = {
+    key: "first",
+    apply: () => {},
+  };
+  const second: IAutoMovieRenderMaterialShaderPatch = {
+    key: "second",
+    apply: () => {},
+  };
+  const replacement: IAutoMovieRenderMaterialShaderPatch = {
+    key: "first",
+    apply: () => {},
+  };
 
   AutoMovieRenderMaterial.addShaderPatch(material, first);
   AutoMovieRenderMaterial.addShaderPatch(material, second);
   const original: readonly IAutoMovieRenderMaterialShaderPatch[] =
-    AutoMovieRenderMaterial.readShaderPatches(material);
+    readMaterialShaderPatches(material);
   TestValidator.predicate(
     "original registration order",
     original[0] === first && original[1] === second,
@@ -38,7 +53,7 @@ export function test_render_scene_add_material_shader_patch(): void {
 
   AutoMovieRenderMaterial.addShaderPatch(material, replacement);
   const registered: readonly IAutoMovieRenderMaterialShaderPatch[] =
-    AutoMovieRenderMaterial.readShaderPatches(material);
+    readMaterialShaderPatches(material);
   TestValidator.predicate(
     "replacement is unique and last",
     registered.length === 2 &&
@@ -52,7 +67,7 @@ export function test_render_scene_add_material_shader_patch(): void {
   );
   TestValidator.equals(
     "another material remains untouched",
-    AutoMovieRenderMaterial.readShaderPatches(untouched),
+    readMaterialShaderPatches(untouched),
     [],
   );
 }

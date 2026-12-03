@@ -13,28 +13,28 @@ import type { IAutoMovieDrawingTriangle } from "./IAutoMovieDrawingTriangle";
  * that edits the environment builds a new one rather than reusing it.
  */
 export interface IAutoMovieDrawingDesignIndex {
-  /** Every element by id. */
-  elements: ReadonlyMap<string, IAutoMovieBuiltElement>;
+  /** Every element, in the environment's order. */
+  elements: readonly IAutoMovieBuiltElement[];
 
   /**
-   * Every environment-owned model by id.
+   * Every environment-owned model.
    *
    * A builder-owned runtime model is absent, which is how a derivation tells an
    * element whose geometry the design does not carry.
    */
-  models: ReadonlyMap<string, IAutoMovieModel>;
+  models: readonly IAutoMovieModel[];
 
-  /** Every boundary by id. */
-  boundaries: ReadonlyMap<string, IAutoMovieBuiltBoundary>;
+  /** Every boundary, in the environment's order. */
+  boundaries: readonly IAutoMovieBuiltBoundary[];
 
   /**
-   * Column-major world matrix of every element, keyed by element id.
+   * Column-major world matrix of every element, by its place in `elements`.
    *
    * Each element stands in its current operating state, the staging
    * `lowerBuiltEnvironment` gives the scene, so a drawn line and the set piece
    * it depicts stand in the same place.
    */
-  matrices: ReadonlyMap<string, number[]>;
+  matrices: readonly number[][];
 
   /**
    * Triangles of one model part in model-frame metres.

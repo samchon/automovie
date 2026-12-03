@@ -16,44 +16,47 @@ export function auditPhysicalOutcomes(
 ): IAutoMovieAuditPhysicalOutcomes.IFinding[] {
   admitPhysicalOutcomes(input);
   const findings: IAutoMovieAuditPhysicalOutcomes.IFinding[] = [];
-  const used: Set<string> = new Set();
-  for (const action of input.actions) {
-    const contacts: IAutoMovieContactReceipt[] = input.contacts.filter(
-      (receipt: (typeof input.contacts)[number]): boolean =>
-        receipt.source === action.source &&
-        receipt.separation <= 0 &&
-        receipt.seconds <= action.seconds + action.tolerance &&
-        receipt.endSeconds >= action.seconds - action.tolerance &&
-        ((receipt.a.body === action.actor &&
-          receipt.b.body === action.target &&
-          action.actorShapes.includes(receipt.a.shape) &&
-          action.targetShapes.includes(receipt.b.shape)) ||
-          (receipt.b.body === action.actor &&
-            receipt.a.body === action.target &&
-            action.actorShapes.includes(receipt.b.shape) &&
-            action.targetShapes.includes(receipt.a.shape))) &&
-        (action.source !== "solver" ||
-          (receipt.samples
-            ? receipt.samples.some(
-                (
-                  sample: NonNullable<
-                    IAutoMovieContactReceipt["samples"]
-                  >[number],
-                ): boolean =>
-                  Math.abs(sample.seconds - action.seconds) <=
-                    action.tolerance &&
-                  sample.impulse > 0 &&
-                  sample.separation <= 0,
-              )
-            : (receipt.impulse ?? 0) > 0)),
+  const promises: readonly ((receipt: IAutoMovieContactReceipt) => boolean)[] =
+    input.actions.map(
+      (action) =>
+        (receipt): boolean =>
+          receipt.source === action.source &&
+          receipt.separation <= 0 &&
+          receipt.start <= action.time + action.tolerance &&
+          receipt.end >= action.time - action.tolerance &&
+          ((receipt.a.body === action.actor &&
+            receipt.b.body === action.target &&
+            action.actorShapes.includes(receipt.a.shape) &&
+            action.targetShapes.includes(receipt.b.shape)) ||
+            (receipt.b.body === action.actor &&
+              receipt.a.body === action.target &&
+              action.actorShapes.includes(receipt.b.shape) &&
+              action.targetShapes.includes(receipt.a.shape))) &&
+          (action.source !== "solver" ||
+            (receipt.samples
+              ? receipt.samples.some(
+                  (
+                    sample: NonNullable<
+                      IAutoMovieContactReceipt["samples"]
+                    >[number],
+                  ): boolean =>
+                    Math.abs(sample.start - action.time) <=
+                      action.tolerance &&
+                    sample.impulse > 0 &&
+                    sample.separation <= 0,
+                )
+              : (receipt.impulse ?? 0) > 0)),
     );
-    for (const receipt of contacts) used.add(receipt.id);
+  for (const [index, action] of input.actions.entries()) {
+    const contacts: IAutoMovieContactReceipt[] = input.contacts.filter(
+      promises[index]!,
+    );
     if (action.expected === "contact" && contacts.length === 0) {
       const distance: number = input.missDistance(action);
       findings.push({
         actionId: action.id,
         kind: "missed-contact",
-        seconds: action.seconds,
+        time: action.time,
         missDistance: distance,
         message: `Action ${action.id}: required ${action.source} contact absent`,
       });
@@ -62,7 +65,7 @@ export function auditPhysicalOutcomes(
       findings.push({
         actionId: action.id,
         kind: "unexpected-contact",
-        seconds: contacts[0]!.seconds,
+        time: contacts[0]!.start,
         missDistance: 0,
         message: `Action ${action.id}: contact contradicted scripted miss`,
       });
@@ -71,22 +74,27 @@ export function auditPhysicalOutcomes(
     const observed: number | undefined = input.observedFalls[fall.body];
     if (
       observed === undefined ||
-      Math.abs(observed - fall.seconds) > fall.tolerance
+      Math.abs(observed - fall.time) > fall.tolerance
     )
       findings.push({
         actionId: fall.id,
         kind: "wrong-fall",
-        seconds: observed ?? fall.seconds,
+        time: observed ?? fall.time,
         missDistance: null,
         message: `Action ${fall.id}: fall outside declared timing window`,
       });
   }
+  const planned: readonly string[] = input.contacts
+    .filter((receipt): boolean =>
+      promises.some((promise): boolean => promise(receipt)),
+    )
+    .map((receipt): string => receipt.id);
   for (const receipt of input.contacts)
-    if (!used.has(receipt.id) && !input.allowUnplanned(receipt))
+    if (!planned.includes(receipt.id) && !input.allowUnplanned(receipt))
       findings.push({
         actionId: receipt.id,
         kind: "unplanned-contact",
-        seconds: receipt.seconds,
+        time: receipt.start,
         missDistance: 0,
         message: `Unplanned contact ${receipt.id}`,
       });

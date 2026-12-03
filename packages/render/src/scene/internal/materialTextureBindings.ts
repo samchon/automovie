@@ -8,12 +8,10 @@ import {
  * thickness and anisotropy maps, then each overlay's colour and normal map,
  * nulls dropped.
  */
-export const materialTextureBindings: (
+export function materialTextureBindings(
   material: IAutoMovieMaterial,
-) => AutoMovieTextureBinding[] = (
-  material: IAutoMovieMaterial,
-): AutoMovieTextureBinding[] =>
-  [
+): AutoMovieTextureBinding[] {
+  return [
     material.baseColorTexture,
     material.metallicRoughnessTexture,
     material.normalTexture,
@@ -29,6 +27,7 @@ export const materialTextureBindings: (
       ],
     ),
   ].flatMap(present);
+}
 
 /*
  * A material slot's texture binding as declared: absent as null or undefined.

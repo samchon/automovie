@@ -1,4 +1,8 @@
-import { AutoMovieEngineAffordanceArticulation, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -23,31 +27,26 @@ export function withHumanStagePropLink(
   keys: readonly withHumanStagePropLink.IKey[],
 ): IAutoMovieMotionHumanProp {
   const articulation: string = "link";
-  const byId: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-    (prop.affordances ?? []).map(
-      (site: IAutoMovieAffordance): [string, IAutoMovieAffordance] => [
-        site.id,
-        site,
-      ],
-    ),
+  const sites: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
+  const hinge: IAutoMovieAffordance | undefined = [...sites].reverse().find(
+    ({ id }: IAutoMovieAffordance): boolean => id === articulation,
   );
-  if (byId.get(articulation)?.kind !== "hinge" || prop.articulate === undefined)
+  if (hinge?.kind !== "hinge" || prop.articulate === undefined)
     throw new Error(`${prop.subject}.link requires a poseable hinge`);
-  if (keys.length < 2 || keys[0]!.seconds !== 0)
+  if (keys.length < 2 || keys[0]!.time !== 0)
     throw new Error("Give the link track at least two keys starting at zero");
+  const admit: ReturnType<
+    typeof AutoMovieEngineAffordanceArticulation.prepareInput
+  > = AutoMovieEngineAffordanceArticulation.prepareInput(sites, articulation);
 
   const samples: readonly withHumanStagePropLink.IKey[] = keys.map(
     (
       key: withHumanStagePropLink.IKey,
       index: number,
     ): withHumanStagePropLink.IKey => {
-      if (index > 0 && key.seconds <= keys[index - 1]!.seconds)
-        throw new Error(
-          "Link key seconds must be finite and strictly increasing",
-        );
-      if (
-        !AutoMovieEngineAffordanceArticulation.input(byId, articulation, key.degrees).success
-      )
+      if (index > 0 && key.time <= keys[index - 1]!.time)
+        throw new Error("Link key seconds must be strictly increasing");
+      if (!admit(key.degrees).success)
         throw new Error(`Inadmissible hinge travel at link key ${index}`);
       return { ...key };
     },
@@ -56,27 +55,41 @@ export function withHumanStagePropLink(
   const track: IAutoMovieMotionHumanProp.ITrack = {
     articulation,
     start,
-    duration: last.seconds,
-    travel: (seconds: number): number => {
-      if (seconds <= 0) return samples[0]!.degrees;
-      if (seconds >= last.seconds) return last.degrees;
-
-      let lower: number = 0;
-      let upper: number = samples.length - 1;
-      while (upper - lower > 1) {
-        const middle: number = Math.floor((lower + upper) / 2);
-        if (samples[middle]!.seconds <= seconds) lower = middle;
-        else upper = middle;
-      }
-      const from: withHumanStagePropLink.IKey = samples[lower]!;
-      const to: withHumanStagePropLink.IKey = samples[upper]!;
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - from.seconds) / (to.seconds - from.seconds),
-      );
-      return from.degrees + share * (to.degrees - from.degrees);
-    },
+    duration: last.time,
+    travel: prepareTravel(samples, last),
   };
   return { ...prop, tracks: [...(prop.tracks ?? []), track] };
+}
+
+/* Prepare the segment search and easing for the admitted hinge keys. */
+function prepareTravel(
+  samples: readonly withHumanStagePropLink.IKey[],
+  last: withHumanStagePropLink.IKey,
+): (t: number) => number {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      samples.length,
+      (i: number): number => samples[i]!.time,
+    );
+  const segments: readonly ((t: number) => number)[] = samples
+    .slice(0, -1)
+    .map((from: withHumanStagePropLink.IKey, i: number) => {
+      const to: withHumanStagePropLink.IKey = samples[i + 1]!;
+      const start: number = from.time;
+      const length: number = to.time - start;
+      const degrees: number = from.degrees;
+      const delta: number = to.degrees - degrees;
+      return (t: number): number => degrees + share((t - start) / length) * delta;
+    });
+  return (t: number): number => {
+    if (t <= 0) return samples[0]!.degrees;
+    if (t >= last.time) return last.degrees;
+
+    // The first key is at zero, so it has begun at every interior second.
+    return segments[firstAfter(t) - 1]!(t);
+  };
 }
 
 /*
@@ -90,7 +103,7 @@ export namespace withHumanStagePropLink {
     /*
      * Seconds after the track begins.
      */
-    seconds: number;
+    time: number;
     /*
      * Hinge travel in degrees.
      */

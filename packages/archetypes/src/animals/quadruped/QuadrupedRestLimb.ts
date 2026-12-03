@@ -28,17 +28,22 @@ export function QuadrupedRestLimb(
   const lengths: number[] = source
     .slice(1)
     .map((point: IAutoMovieVector3, index: number): number =>
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(point, source[index]!)),
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(point, source[index]!),
+      ),
     );
-  if (lengths.some((length: number): boolean => !(length > 0)))
-    throw new RangeError(
-      "Resting limb data must be finite with positive lengths",
-    );
+  if (lengths.some((length: number): boolean => length <= 0))
+    throw new RangeError("Resting limb data must have positive lengths");
   const [a, b, c, d]: number[] = lengths;
   const roundoff: number =
     64 *
     Number.EPSILON *
-    Math.max(...lengths, AutoMovieEngineVector3.length(root), AutoMovieEngineVector3.length(foot), 1);
+    Math.max(
+      ...lengths,
+      AutoMovieEngineVector3.length(root),
+      AutoMovieEngineVector3.length(foot),
+      1,
+    );
   if (
     (bend !== -1 && bend !== 1) ||
     Math.abs(root.x - foot.x) > roundoff ||

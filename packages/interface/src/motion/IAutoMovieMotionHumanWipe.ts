@@ -4,26 +4,16 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 
 /**
- * Wiping a table, counter or other level surface with the flat palm in circles,
- * standing before it: a household task that the composed laws lacked, the
- * palm's circling stroke on a work surface.
+ * Parameters for wiping a level work surface with the flat palm while standing.
  *
- * The goal is the palm flat on the surface, circling its centre with a radius
- * of a quarter of the forearm (provisional) `cycles` times. The hand comes to
- * the surface in the aimed movement time (McIntosh et al. 2018), circles over
- * `PERIOD` seconds a cycle (provisional) with the palm on the surface
- * throughout, and returns. A patch whose far side lies beyond the standing arm
- * is leaned into (`AutoMovieMotionHumanLeanInto`): the trunk tips about the
- * hips by the least pitch that keeps the wrist within `REACH` of the arm's
- * length; one still out of reach at the lean's limit is refused, since it is
- * walked up to first. The preferred working height lies 200 to 250 mm below the
- * elbow (Li, Chang and Zhang 2024, Sensors 24:7056); the law accepts any
- * reachable height and the author places the surface. Events: the phrase's
- * `ready` (palm down), `strokeStart`, `strokeEnd`, `relax` (palm lifted).
- *
- * Not yet: leaning on the counter with the free hand (Iwakiri et al. 2007), a
- * held cloth as a prop, and the task sequences (dishwashing, laundry, bed
- * making) that chain this with the grasp, affordance and bend laws.
+ * The palm circles the authored patch centre `count` times, with a nominal
+ * radius of `wipe.radiusShare` times the forearm length. The seed draws one
+ * pass size through `trace.amplitude`, with less scatter at higher skill.
+ * The palm reaches the drawn circle at `ready` (`strokeStart`), keeps its
+ * contact through `strokeEnd` (`relax`), then returns. The performer leans if
+ * needed to reach. Move the patch or the performer nearer if the circle
+ * remains beyond reach. The preferred working height is 200 to 250 mm below
+ * the elbow (Li, Chang and Zhang 2024, Sensors 24:7056).
  */
 export namespace IAutoMovieMotionHumanWipe {
   /** Parameters. */
@@ -43,7 +33,7 @@ export namespace IAutoMovieMotionHumanWipe {
     /** The hand; `right` when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** How many circles, a whole number of at least 1; 3 when absent. */
+    /** How many circles, a whole number of at least 1. Uses `wipe.count` (3) when absent. */
     count?: number;
 
     /** How it is performed. */

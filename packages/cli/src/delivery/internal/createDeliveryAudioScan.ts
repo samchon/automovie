@@ -23,7 +23,7 @@ import type {
  * loudness evidence.
  */
 export function createDeliveryAudioScan(
-  format: { sampleRate: number; channels: number },
+  format: ICreateDeliveryAudioScanFormat,
   settings: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   presented: number,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
@@ -35,7 +35,6 @@ export function createDeliveryAudioScan(
   let channel = 0;
   let quiet = true;
   let quietStart: number | undefined;
-  let valid = true;
   const silent: ISampleRange[] = [];
 
   const { maximumAmplitude, minimumDuration } = settings;
@@ -46,7 +45,6 @@ export function createDeliveryAudioScan(
     ) ||
     !Number.isSafeInteger(minimumDuration.ticks) ||
     minimumDuration.ticks < 0 ||
-    !Number.isFinite(maximumAmplitude) ||
     maximumAmplitude < 0 ||
     maximumAmplitude > 1
   )
@@ -69,16 +67,15 @@ export function createDeliveryAudioScan(
   const batch = new Float32Array(4096 * format.channels);
   let batched = 0;
 
-  const flush = (end: number | null): void => {
+  function flush(end: number | null): void {
     if (
       quietStart !== undefined &&
       Math.min(sampleFrames, presented) - quietStart >= minimumSamples
     )
       silent.push({ start: quietStart, end });
     quietStart = undefined;
-  };
-  const take = (sample: number): void => {
-    if (!Number.isFinite(sample)) valid = false;
+  }
+  function take(sample: number): void {
     quiet &&= Math.abs(sample) <= maximumAmplitude;
     if (loudness !== undefined && sampleFrames < presented) {
       batch[batched++] = sample;
@@ -95,7 +92,7 @@ export function createDeliveryAudioScan(
     sampleFrames++;
     channel = 0;
     quiet = true;
-  };
+  }
 
   return {
     push(chunk: Buffer): void {
@@ -127,7 +124,7 @@ export function createDeliveryAudioScan(
       }
       return {
         sampleFrames,
-        valid: valid && carryLength === 0 && channel === 0,
+        valid: carryLength === 0 && channel === 0,
         silent,
         ...(measured === undefined
           ? {}
@@ -148,4 +145,9 @@ export function createDeliveryAudioScan(
 interface ISampleRange {
   start: number;
   end: number | null;
+}
+
+interface ICreateDeliveryAudioScanFormat {
+  sampleRate: number;
+  channels: number;
 }

@@ -1,6 +1,9 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBones,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -8,11 +11,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import {
-  humanLimbGoalWorld
-} from "../../../../../packages/motions/src/posture/internal/humanLimbGoalWorld";
 import { TestValidator } from "@nestia/e2e";
 
+import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalWorld";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
@@ -39,6 +40,10 @@ const ROUNDING: number = 1e-12;
  *    one it already keeps clear of.
  * 3. A goal on no bone is returned; on the left forearm or a bone the reading
  *    lacks it is refused.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines composition of a goal's local point, bend, orientation and attached colliders into the posed bone frame.
+ * @evidence contracts/development/testing.md#behavioral-verification Carries a left-arm goal on an authored chest frame, leaves an unattached goal unchanged, and tries its own limb and a missing frame.
+ * @evidence contracts/development/testing.md#independent-expectations A 90° y rotation and translation transform the stated goal to (0.2, 1.3, −0.1). The local collider follows the same transform after existing world entries.
  */
 export async function test_motions_posture_limb_goal_world(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -47,33 +52,35 @@ export async function test_motions_posture_limb_goal_world(): Promise<void> {
     root: null,
     joints: [],
   };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    90,
-  );
-  const agree = (q: IAutoMovieQuaternion): boolean =>
-    Math.abs(q.x * turn.x + q.y * turn.y + q.z * turn.z + q.w * turn.w) >
-    1 - ROUNDING;
-  const read = (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>([
-      [
-        "chest",
-        {
-          bone: "chest",
-          localRotation: turn,
-          worldPosition: { x: 0, y: 1.3, z: 0 },
-          worldRotation: turn,
-        },
-      ],
-    ]);
-  const segment = (z: number): IAutoMovieMotionHumanColliders.IPlaced => ({
-    bone: "head",
-    pose: {
-      position: { x: 0, y: 0, z },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    shapes: [],
-  });
+  )(90);
+  function agree(q: IAutoMovieQuaternion): boolean {
+    return (
+      Math.abs(q.x * turn.x + q.y * turn.y + q.z * turn.z + q.w * turn.w) >
+      1 - ROUNDING
+    );
+  }
+  function read(): IAutoMovieResolvedBones {
+    const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+    bones[AutoMovieEngineBoneIndex.chest] = {
+      bone: "chest",
+      localRotation: turn,
+      worldPosition: { x: 0, y: 1.3, z: 0 },
+      worldRotation: turn,
+    };
+    return bones;
+  }
+  function segment(z: number): IAutoMovieMotionHumanColliders.IPlaced {
+    return {
+      bone: "head",
+      pose: {
+        position: { x: 0, y: 0, z },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      shapes: [],
+    };
+  }
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: 0.1, y: 0, z: 0.2 },
     bend: { x: 0, y: 0.1, z: 0 },
@@ -83,14 +90,9 @@ export async function test_motions_posture_limb_goal_world(): Promise<void> {
     clearanceOn: { clear: [segment(0.3)], rests: [] },
   };
 
+  const place = prepareHumanLimbGoalWorld(body, "leftArm");
   // 1. Carried to the world.
-  const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
-    body,
-    pose,
-    "leftArm",
-    goal,
-    read,
-  );
+  const world: IAutoMovieHumanLimbGoal = place(pose, goal, read);
   TestValidator.predicate(
     "the goal in the world",
     vclose(world.point, { x: 0.2, y: 1.3, z: -0.1 }, ROUNDING) &&
@@ -117,27 +119,13 @@ export async function test_motions_posture_limb_goal_world(): Promise<void> {
   const free: IAutoMovieHumanLimbGoal = { point: goal.point, bend: goal.bend };
   TestValidator.predicate(
     "a free goal kept, own and missing bones refused",
-    humanLimbGoalWorld(body, pose, "leftArm", free, read) === free &&
+    place(pose, free, read) === free &&
       throwsError(
-        (): unknown =>
-          humanLimbGoalWorld(
-            body,
-            pose,
-            "leftArm",
-            { ...free, on: "leftLowerArm" },
-            read,
-          ),
+        (): unknown => place(pose, { ...free, on: "leftLowerArm" }, read),
         "its own chain",
       ) &&
       throwsError(
-        (): unknown =>
-          humanLimbGoalWorld(
-            body,
-            pose,
-            "leftArm",
-            { ...free, on: "head" },
-            read,
-          ),
+        (): unknown => place(pose, { ...free, on: "head" }, read),
         "rig lacks",
       ),
   );

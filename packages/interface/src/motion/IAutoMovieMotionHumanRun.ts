@@ -35,11 +35,21 @@ import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
  *
  * A run yields its head, both arms, both hands and the trunk, so an overlay (a
  * gesture, `throwObject`, `look`) rides it; the run's own trunk lean shows
- * where no overlay claims the trunk. It is cut by `walk`, `run` and `jump` at
- * any share (a jump blends over 0.15 s) and by `stand` once the last footfall
- * is down; it keeps its speed through a cut and ramps to a stop at its own
- * `to`. It has no `facing`, so there is no running backpedal. For a target
- * speed in m/s set `manner.pace = v / run.speed(body, pace)`.
+ * where no overlay claims the trunk. It is cut by `walk`, `run`, `jump` and
+ * `dunk` at any share (a jump or a dunk blends over 0.15 s, taking off from
+ * the stride at the cut) and by `stand` once the last footfall is down; it
+ * keeps its speed through a cut and ramps to a stop at its own `to`. It has
+ * no `facing`, so there is no running backpedal. For a target speed in m/s
+ * set `manner.pace = v / run.speed(body, pace)`.
+ *
+ * Events, numbered from 1 per foot in time order: `leftToeOff<n>` and
+ * `rightToeOff<n>` when a foot leaves the floor, `leftHeelStrike<n>` and
+ * `rightHeelStrike<n>` at each foot's initial contact (the walk's name for
+ * it, kept so a cut reads one vocabulary in both gaits, though a run's
+ * contact is on the forefoot), `lastFootfall` at the closing step's contact
+ * and `arrive` when the body stands on `to`. Cut a run into a take-off at a
+ * foot contact, for example `.until({ type: "event", event:
+ * "leftHeelStrike3" })`.
  */
 export namespace IAutoMovieMotionHumanRun {
   /** Parameters. */

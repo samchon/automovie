@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -14,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -35,27 +39,30 @@ export namespace HumanWeaponHeld {
    * The hand a weapon action holds the weapon in: the right when the parameters
    * name none.
    */
-  export const hand = (
+  export function hand(
     p: IAutoMovieMotionHumanWeaponPresent.IWield,
-  ): AutoMovieHumanSide => p.hand ?? "right";
+  ): AutoMovieHumanSide {
+    return p.hand ?? "right";
+  }
 
   /*
    * How the hand holds the weapon at an action's start, by the points it is
    * read at (`StrikingHeld`).
    */
-  export const held =
-    (
-      context: Pick<
-        IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
-        HeldContext
-      >,
-    ): ((
-      points: IAutoMovieMotionHumanStrikingHeld.IPoints,
-    ) => IAutoMovieMotionHumanStrikingHeld.ITool) =>
-    (
+  export function held(
+    context: Pick<
+      IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
+      HeldContext
+    >,
+  ): (
+    points: IAutoMovieMotionHumanStrikingHeld.IPoints,
+  ) => IAutoMovieMotionHumanStrikingHeld.ITool {
+    const side: AutoMovieHumanSide = hand(context.params);
+    return (
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
     ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-      StrikingHeld(context, hand(context.params), context.params.gun, points);
+      StrikingHeld.of(context, side, context.params.gun, points);
+  }
 
   /*
    * Read the weapon once per plan: the tool as the hand holds it, a long gun
@@ -68,7 +75,7 @@ export namespace HumanWeaponHeld {
    * Returns: The setup.
    * When a long gun is asked in one hand.
    */
-  export const setup = (
+  export function setup(
     context: Pick<
       IAutoMovieMotionHumanActionContext<
         IAutoMovieMotionHumanWeaponPresent.IWield &
@@ -79,17 +86,18 @@ export namespace HumanWeaponHeld {
     read: (
       points: IAutoMovieMotionHumanStrikingHeld.IPoints,
     ) => IAutoMovieMotionHumanStrikingHeld.ITool,
-  ): IAutoMovieMotionHumanWeaponHeld.ISetup => {
+  ): IAutoMovieMotionHumanWeaponHeld.ISetup {
     const p: IAutoMovieMotionHumanWeaponPresent.IWield &
       Partial<Pick<IAutoMovieMotionHumanWeaponPresent.IPresent, "carriage">> =
       context.params;
     const side: AutoMovieHumanSide = hand(p);
-    const found = (id: string): IAutoMovieAffordance | undefined =>
-      p.gun === undefined
+    function found(id: string): IAutoMovieAffordance | undefined {
+      return p.gun === undefined
         ? undefined
         : (context.prop(p.gun).prop.affordances ?? []).find(
             (a: IAutoMovieAffordance): boolean => a.id === id,
           );
+    }
     const long: boolean = found("foreEnd") !== undefined;
     const hands: SetupHands = p.hands ?? 2;
     // A shouldered long arm is carried in one hand (the 1764 Manual
@@ -128,7 +136,10 @@ export namespace HumanWeaponHeld {
                 offset: {
                   x: AutoMovieEngineVector3.dot(fore, tool.axis),
                   y: AutoMovieEngineVector3.dot(fore, tool.edge),
-                  z: AutoMovieEngineVector3.dot(fore, AutoMovieEngineVector3.cross(tool.axis, tool.edge)),
+                  z: AutoMovieEngineVector3.dot(
+                    fore,
+                    AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+                  ),
                 },
                 handle: "axis",
               }
@@ -154,14 +165,17 @@ export namespace HumanWeaponHeld {
                 offset: {
                   x: AutoMovieEngineVector3.dot(at, tool.axis),
                   y: AutoMovieEngineVector3.dot(at, tool.edge),
-                  z: AutoMovieEngineVector3.dot(at, AutoMovieEngineVector3.cross(tool.axis, tool.edge)),
+                  z: AutoMovieEngineVector3.dot(
+                    at,
+                    AutoMovieEngineVector3.cross(tool.axis, tool.edge),
+                  ),
                 },
                 handle: "axis",
               };
             })(),
           }),
     };
-  };
+  }
 
   /*
    * The support hand's hold for a pose: a long gun's fore-end is a handle with
@@ -174,66 +188,85 @@ export namespace HumanWeaponHeld {
    * Returns: The support hand's hold, or null for none.
    * When the support arm cannot reach the fore-end.
    */
-  export const supported = (
+  export function prepareSupported(
     context: Pick<IAutoMovieMotionHumanActionContext, "body">,
     s: IAutoMovieMotionHumanWeaponHeld.ISetup,
+  ): (
     pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanStrikingBlade.ISupport | null => {
-    if (s.support === null || !s.long) return s.support;
+  ) => IAutoMovieMotionHumanStrikingBlade.ISupport | null {
+    if (s.support === null || !s.long)
+      return (): IAutoMovieMotionHumanStrikingBlade.ISupport | null =>
+        s.support;
+    const support: IAutoMovieMotionHumanStrikingBlade.ISupport = s.support;
     const other: AutoMovieHumanSide = s.tool.side === "left" ? "right" : "left";
-    const shoulder: IAutoMovieVector3 = HumanTrunk.resolve(
-      context.body,
-      posture,
-    ).get(`${other}UpperArm`)!.worldPosition;
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      pose.rotation,
-      s.tool.axis,
-    );
-    const offset: IAutoMovieVector3 = s.support.offset;
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      pose.point,
-      AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(s.tool.axis, offset.x),
-            AutoMovieEngineVector3.scale(s.tool.edge, offset.y),
-          ),
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(s.tool.axis, s.tool.edge), offset.z),
-        ),
+    const upper: number =
+      other === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm;
+    const offset: IAutoMovieVector3 = support.offset;
+    // The support's place in the hand's frame, fixed by the setup.
+    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(s.tool.axis, offset.x),
+        AutoMovieEngineVector3.scale(s.tool.edge, offset.y),
+      ),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.cross(s.tool.axis, s.tool.edge),
+        offset.z,
       ),
     );
-    const far = (back: number): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.subtract(middle, AutoMovieEngineVector3.scale(axis, back)),
-          shoulder,
-        ),
-      );
     // The support arm's own reach to its grip: straight, the grip's
     // distance from the wrist beyond it.
     const limit: number =
       s.arm +
-      AutoMovieEngineVector3.length(HumanHand.offset(context.body, other, "grip").point);
-    // The least slide back along the fore-end that brings the grip within
-    // the arm's reach, in closed form (`rise`).
-    const back: number | undefined = rise(
-      AutoMovieEngineVector3.subtract(middle, shoulder),
-      AutoMovieEngineVector3.scale(axis, -1),
-      limit,
-    );
-    if (back !== undefined && back <= s.slide)
-      return { ...s.support, offset: { ...offset, x: offset.x - back } };
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "gun",
-      value: far(s.slide),
-      feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
-      reason: `the fore-end's nearest hold is ${far(s.slide).toFixed(3)} m from the ${other} shoulder, beyond the ${limit.toFixed(3)} m that arm holds at`,
-      fix: "present a shorter weapon, or a handgun",
-    });
-  };
+      AutoMovieEngineVector3.length(
+        HumanHand.prepareOffset(context.body, other, "grip")().point,
+      );
+    const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+      prepareResolveHumanTrunk(context.body);
+    return (
+      pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanStrikingBlade.ISupport | null => {
+      const shoulder: IAutoMovieVector3 = trunk(posture)[upper]!.worldPosition;
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        pose.rotation,
+        s.tool.axis,
+      );
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        pose.point,
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, grip),
+      );
+      const far = (back: number): number =>
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.subtract(
+              middle,
+              AutoMovieEngineVector3.scale(axis, back),
+            ),
+            shoulder,
+          ),
+        );
+      // The least slide back along the fore-end that brings the grip within
+      // the arm's reach, in closed form (`rise`).
+      const back: number | undefined = rise(
+        AutoMovieEngineVector3.subtract(middle, shoulder),
+        AutoMovieEngineVector3.scale(axis, -1),
+        limit,
+      );
+      if (back !== undefined && back <= s.slide)
+        return { ...support, offset: { ...offset, x: offset.x - back } };
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "gun",
+        value: far(s.slide),
+        feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
+        reason: `the fore-end's nearest hold is ${far(s.slide).toFixed(3)} m from the ${other} shoulder, beyond the ${limit.toFixed(3)} m that arm holds at`,
+        fix: "present a shorter weapon, or a handgun",
+      });
+    };
+  }
 
   /*
    * The least step along a line from a point that brings it within a distance
@@ -246,11 +279,11 @@ export namespace HumanWeaponHeld {
    * Parameter r: The distance, metres.
    * Returns: The step, metres, or undefined.
    */
-  export const rise = (
+  export function rise(
     d: IAutoMovieVector3,
     u: IAutoMovieVector3,
     r: number,
-  ): number | undefined => {
+  ): number | undefined {
     const c: number = AutoMovieEngineVector3.dot(d, d) - r * r;
     if (c <= 0) return 0;
     const b: number = AutoMovieEngineVector3.dot(d, u);
@@ -258,7 +291,7 @@ export namespace HumanWeaponHeld {
     if (disc < 0) return undefined;
     const step: number = -b - Math.sqrt(disc);
     return step >= 0 ? step : undefined;
-  };
+  }
 
   /*
    * A presenting plan over a carrier: carried by the support it is entered on
@@ -267,12 +300,12 @@ export namespace HumanWeaponHeld {
    * plan that carries the body itself is returned as made. An aimed weapon
    * keeps its line on the target at every second (`HumanSupportAim`).
    */
-  export const carried = (
+  export function carried(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWeaponPresent.IWield>,
     s: IAutoMovieMotionHumanWeaponHeld.ISetup,
     plan: IAutoMovieMotionHumanActionPlan,
     aim?: IAutoMovieMotionHumanSupportAim.IAim,
-  ): IAutoMovieMotionHumanActionPlan => {
+  ): IAutoMovieMotionHumanActionPlan {
     const side: AutoMovieHumanSide = s.tool.side;
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     // A weapon held in one hand leaves the other arm free for an action
@@ -296,7 +329,7 @@ export namespace HumanWeaponHeld {
       ],
       aim,
     );
-  };
+  }
 }
 
 /*

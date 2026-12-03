@@ -1,38 +1,43 @@
-import { lerp } from "../../math/internal/lerp";
+import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
 
 /*
- * Interpolate between two finite coupling knots with the same arithmetic in
- * either direction. The input knots may descend and the query is interior.
+ * Interpolate between two coupling knots with the same arithmetic in either
+ * direction. The input knots may descend and the query is interior.
  */
-export function interpolateAffordanceTravel(
+export function prepareInterpolateAffordanceTravel(
   inputFrom: number,
   inputTo: number,
   outputFrom: number,
   outputTo: number,
-  query: number,
-): number {
+): (query: number) => number {
   const width: number = inputTo - inputFrom;
   const span: number = outputTo - outputFrom;
-  const distance: number = query - inputFrom;
-  const product: number = span * distance;
-  const productMagnitude: number = Math.abs(product);
   const widthMagnitude: number = Math.abs(width);
+  const blend = Math.abs(span) === Infinity
+    ? AutoMovieEngineEnvelope.prepareLerp(outputFrom, outputTo)
+    : undefined;
+  const halfStart = inputFrom * 0.5;
+  const halfWidth = inputTo * 0.5 - halfStart;
+  return (query): number => {
+    const distance: number = query - inputFrom;
+    const product: number = span * distance;
+    const productMagnitude: number = Math.abs(product);
 
   // IEEE 754 binary64 loses relative precision below the least normal
   // magnitude, even when dividing later would recover a normal result.
   if (
-    widthMagnitude < Infinity &&
+    widthMagnitude !== Infinity &&
     (span === 0 ||
-      (productMagnitude >= LEAST_NORMAL && productMagnitude < Infinity))
+      (productMagnitude >= LEAST_NORMAL && productMagnitude !== Infinity))
   )
     return outputFrom + product / width;
 
   // An overflowing signed width is representable at half scale.
   const fraction: number =
-    widthMagnitude < Infinity
+    widthMagnitude !== Infinity
       ? distance / width
-      : (query * 0.5 - inputFrom * 0.5) / (inputTo * 0.5 - inputFrom * 0.5);
-  if (Math.abs(span) === Infinity) return lerp(outputFrom, outputTo, fraction);
+      : (query * 0.5 - halfStart) / halfWidth;
+  if (blend !== undefined) return blend(fraction);
 
   // A subnormal fraction loses accuracy before a large output span can
   // restore it. Divide the span first in that case.
@@ -41,6 +46,7 @@ export function interpolateAffordanceTravel(
       ? span * fraction
       : (span / width) * distance;
   return outputFrom + offset;
+  };
 }
 
 /*

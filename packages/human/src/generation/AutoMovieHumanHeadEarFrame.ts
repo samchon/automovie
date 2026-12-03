@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewCurves, AutoMovieEngineViewOutline } from "@automovie/engine";
+import {
+  AutoMovieEngineViewCurves,
+  AutoMovieEngineViewOutlineRead,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanEar,
   IAutoMovieHumanHeadEarFrame,
@@ -62,7 +65,7 @@ export namespace AutoMovieHumanHeadEarFrame {
         `Ear orientation needs the actual original head side guide: ${source.diagnostics.map((d: { detail: string }): string => d.detail).join("; ")}`,
       );
     const reading =
-      AutoMovieEngineViewOutline.at(outline, plan.landmarks.tragion[1]);
+      AutoMovieEngineViewOutlineRead.at(outline, plan.landmarks.tragion[1]);
     if (!reading.success || reading.value.stationJet === null)
       throw new Error(
         "Ear orientation needs a side-guide derivative at tragion",

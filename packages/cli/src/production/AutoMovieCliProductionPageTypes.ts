@@ -26,7 +26,10 @@ export namespace AutoMovieCliProductionPageTypes {
     /** The page's folder, the root it is served from. */
     folder: string;
 
-    /** The production's `vite.config.ts`, or `false` when it has none. */
+    /**
+     * The production's Vite config file, under any name Vite searches, or
+     * `false` when it has none.
+     */
     configFile: string | false;
 
     /** The production's `public` folder, or `false` when it has none. */
@@ -64,5 +67,20 @@ export namespace AutoMovieCliProductionPageTypes {
 
     /** The dependency scanner's entry. */
     optimizeDeps: DependencyScan;
+  }
+
+  /** How Vite bundles the CommonJS modules a page imports. */
+  export interface CommonjsOptions {
+    /** Wrap every CommonJS module, so a require cycle initializes lazily. */
+    strictRequires: true;
+  }
+
+  /** Bundling options every AutoMovie page build takes. */
+  export interface BuildOptions {
+    /** The JavaScript the bundle is written for. */
+    target: "es2022";
+
+    /** The CommonJS handling the published SDK needs. */
+    commonjsOptions: CommonjsOptions;
   }
 }

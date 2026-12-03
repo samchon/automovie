@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanCrutchWalkPlan } from "./HumanCrutchWalkPlan";
-import { crutchWalkCourse } from "./crutchWalkCourse";
+import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
 
 /*
  * Walking on two crutches: a crutch gait on the support law, the crutches
@@ -23,7 +23,7 @@ import { crutchWalkCourse } from "./crutchWalkCourse";
  * swing-through gait `THROUGH` past them. A foot is level with a line where the
  * middle of its support, between the heel and the ball it lands flat on
  * (contacts.md, "Feet"), lies on it. The crutch props share the walk's clock
- * (`track`), so a scene's crutches and the body read one course. Each station
+ * (`track`), so a scene's crutches and the body read one trajectory. Each station
  * carries both crutches and the feet rigidly with the walker: displaced by the
  * station and turned about the walk's `origin` (each crutch about its own tip
  * and the feet about the tips' midpoint when none is given). The hands hold
@@ -38,21 +38,22 @@ export const HumanCrutchWalk: IAutoMovieMotionHumanCrutchWalk.ILaw = {
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanCrutchWalk,
     _side: AutoMovieHumanSide,
-    startsAt: number = 0,
+    offset: number = 0,
     localTip?: IAutoMovieVector3,
-  ): ((filmSecond: number) => IAutoMovieRigidTransform) => {
-    const timing: crutchWalkCourse.IClock = crutchWalkCourse.clock(params);
+  ): ((t: number) => IAutoMovieRigidTransform) => {
+    const timing: crutchWalkTrajectory.IClock = crutchWalkTrajectory.clock(params);
     // A crutch moves rigidly with the walker: displaced by each station and
     // turned about the entry station (`origin`). Both crutches advance on one
     // clock, so the side selects no phase of its own.
-    const moves: crutchWalkCourse.IAdvance[] = crutchWalkCourse.advances(
+    const moves: crutchWalkTrajectory.IAdvance[] = crutchWalkTrajectory.advances(
       start,
       params,
       timing,
       localTip,
     );
-    return (filmSecond: number): IAutoMovieRigidTransform =>
-      crutchWalkCourse.frameAt(moves, start, filmSecond - startsAt);
+    const frameAt: (t: number) => IAutoMovieRigidTransform =
+      crutchWalkTrajectory.prepareFrameAt(moves, start);
+    return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
   },
 
   plan: HumanCrutchWalkPlan,

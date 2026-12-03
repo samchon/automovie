@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineFilm,
+  AutoMovieEngineShot,
   AutoMovieEngineViolationCollector,
 } from "@automovie/engine";
 import type {
@@ -22,12 +22,17 @@ import { createSkeleton } from "../../internal/createSkeleton";
  * 2. Missing nodes and bones, incomplete groups, and relative directions never
  *    invoke the live lookup.
  * 3. A formation-only group requires a framing request and a staged formation.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify live lookups with their shot clock, stage fallback and the incomplete target references that never reach a reader.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls positional target resolution with staged cameras, a moving bone and group forms, using observed reader calls and returned values to check both accepted and refused inputs.
+ * @evidence contracts/development/testing.md#independent-expectations The staged records fix which subjects, joints and formations exist. The valid bone receives the requested shot second, while missing or incomplete references cannot yield a live lookup. The fixture enables a formation-only group only for the framing route.
  */
 export function test_engine_film_resolve_perform_shot_target(): void {
-  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
+  const out: AutoMovieEngineViolationCollector =
+    new AutoMovieEngineViolationCollector();
   const liveReads: [IAutoMovieActionTarget["kind"], number][] = [];
   const context: Parameters<
-    typeof AutoMovieEngineFilm.resolvePerformShotTarget
+    typeof AutoMovieEngineShot.resolvePerformShotTarget
   >[0] = {
     out,
     nodeIds: new Set<string>(["performer"]),
@@ -48,11 +53,11 @@ export function test_engine_film_resolve_perform_shot_target(): void {
     },
   };
   const address: string = "$input.draft[0].to";
-  const resolve = (
+  function resolve(
     target: IAutoMovieActionTarget,
     formationsFramed: boolean = false,
-  ): IAutoMovieVector3 | null =>
-    AutoMovieEngineFilm.resolvePerformShotTarget(context, {
+  ): IAutoMovieVector3 | null {
+    return AutoMovieEngineShot.resolvePerformShotTarget(context, {
       target,
       path: address,
       label: "look target",
@@ -60,6 +65,7 @@ export function test_engine_film_resolve_perform_shot_target(): void {
       seconds: 0.625,
       formationsFramed,
     });
+  }
   TestValidator.equals(
     "live bone placement, static camera placement and a dyadic group centroid",
     [

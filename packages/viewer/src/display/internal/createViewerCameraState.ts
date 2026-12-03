@@ -10,13 +10,11 @@ import type { AutoMovieViewerDisplay } from "../AutoMovieViewerDisplay";
  * another owner must transfer those relationships rather than guess them. A
  * degenerate state is refused before the original camera is mutated.
  */
-export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraStateRequest): AutoMovieViewerDisplay.ICameraState {
+export function createViewerCameraState(
+  request: AutoMovieViewerDisplay.ICameraStateRequest,
+): AutoMovieViewerDisplay.ICameraState {
   const camera: THREE.Camera = request.camera;
-  const supported: () =>
-    | THREE.PerspectiveCamera
-    | THREE.OrthographicCamera = ():
-    | THREE.PerspectiveCamera
-    | THREE.OrthographicCamera => {
+  function supported(): THREE.PerspectiveCamera | THREE.OrthographicCamera {
     if (
       !(
         AutoMovieRenderThreeKind.isPerspectiveCamera(camera) ||
@@ -30,59 +28,56 @@ export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraS
         "Camera transfer requires a detached auto-updating Perspective/Orthographic camera.",
       );
     return camera;
-  };
-  const capture: () => AutoMovieViewerDisplay.ICameraStateSnapshot =
-    (): AutoMovieViewerDisplay.ICameraStateSnapshot => {
-      const owned: THREE.PerspectiveCamera | THREE.OrthographicCamera =
-        supported();
-      const natural: THREE.PerspectiveCamera | THREE.OrthographicCamera =
-        owned.clone();
-      natural.updateProjectionMatrix();
-      if (
-        !natural.projectionMatrix.elements.every(
-          (value: number, index: number): boolean =>
-            value === owned.projectionMatrix.elements[index],
-        )
+  }
+  function capture(): AutoMovieViewerDisplay.ICameraStateSnapshot {
+    const owned: THREE.PerspectiveCamera | THREE.OrthographicCamera =
+      supported();
+    const natural: THREE.PerspectiveCamera | THREE.OrthographicCamera =
+      owned.clone();
+    natural.updateProjectionMatrix();
+    if (
+      !natural.projectionMatrix.elements.every(
+        (value: number, index: number): boolean =>
+          value === owned.projectionMatrix.elements[index],
       )
-        throw new Error(
-          "A custom projection requires its original projection owner.",
-        );
-      return {
-        type: owned.type,
-        position: owned.position.toArray(),
-        quaternion: owned.quaternion.toArray(),
-        scale: owned.scale.toArray(),
-        up: owned.up.toArray(),
-        layers: owned.layers.mask,
-        projection: owned.projectionMatrix.toArray(),
-        view: owned.view === null ? null : { ...owned.view },
-        lens: AutoMovieRenderThreeKind.isPerspectiveCamera(owned)
-          ? {
-              kind: "perspective",
-              fov: owned.fov,
-              aspect: owned.aspect,
-              near: owned.near,
-              far: owned.far,
-              zoom: owned.zoom,
-              filmGauge: owned.filmGauge,
-              filmOffset: owned.filmOffset,
-              focus: owned.focus,
-            }
-          : {
-              kind: "orthographic",
-              left: owned.left,
-              right: owned.right,
-              top: owned.top,
-              bottom: owned.bottom,
-              near: owned.near,
-              far: owned.far,
-              zoom: owned.zoom,
-            },
-      };
+    )
+      throw new Error(
+        "A custom projection requires its original projection owner.",
+      );
+    return {
+      type: owned.type,
+      position: owned.position.toArray(),
+      quaternion: owned.quaternion.toArray(),
+      scale: owned.scale.toArray(),
+      up: owned.up.toArray(),
+      layers: owned.layers.mask,
+      projection: owned.projectionMatrix.toArray(),
+      view: owned.view === null ? null : { ...owned.view },
+      lens: AutoMovieRenderThreeKind.isPerspectiveCamera(owned)
+        ? {
+            kind: "perspective",
+            fov: owned.fov,
+            aspect: owned.aspect,
+            near: owned.near,
+            far: owned.far,
+            zoom: owned.zoom,
+            filmGauge: owned.filmGauge,
+            filmOffset: owned.filmOffset,
+            focus: owned.focus,
+          }
+        : {
+            kind: "orthographic",
+            left: owned.left,
+            right: owned.right,
+            top: owned.top,
+            bottom: owned.bottom,
+            near: owned.near,
+            far: owned.far,
+            zoom: owned.zoom,
+          },
     };
-  const restore: (state: AutoMovieViewerDisplay.ICameraStateSnapshot) => void = (
-    state: AutoMovieViewerDisplay.ICameraStateSnapshot,
-  ): void => {
+  }
+  function restore(state: AutoMovieViewerDisplay.ICameraStateSnapshot): void {
     const owned: THREE.PerspectiveCamera | THREE.OrthographicCamera =
       supported();
     if (state.type !== owned.type)
@@ -90,43 +85,35 @@ export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraS
     const determinant: number = new THREE.Matrix4()
       .fromArray(state.projection)
       .determinant();
-    // The rotation squares the quaternion, so one whose length overflows would
-    // turn the world transform into infinities less infinities.
+    // A zero quaternion has no rotation, and a zero scale product leaves no
+    // invertible world transform.
     const turn: number = Math.hypot(...state.quaternion);
-    // The world determinant is the scales' product; one that overflows or
-    // vanishes leaves no invertible transform.
     const volume: number = state.scale[0] * state.scale[1] * state.scale[2];
     if (
-      !(turn > 0) ||
-      turn === Infinity ||
-      !(Math.hypot(...state.up) > 0) ||
+      turn === 0 ||
+      Math.hypot(...state.up) === 0 ||
       volume === 0 ||
-      volume === Infinity ||
-      volume === -Infinity ||
-      determinant === 0 ||
-      determinant === Infinity ||
-      determinant === -Infinity
+      determinant === 0
     )
       throw new Error("Camera transfer has a degenerate pose/projection.");
     if (state.layers < -2147483648 || state.layers > 4294967295)
       throw new Error("Camera transfer has no valid layer mask.");
     const candidate: THREE.PerspectiveCamera | THREE.OrthographicCamera =
       owned.clone();
-    const lens: AutoMovieViewerDisplay.ICameraStateSnapshot["lens"] = state.lens;
+    const lens: AutoMovieViewerDisplay.ICameraStateSnapshot["lens"] =
+      state.lens;
     if (AutoMovieRenderThreeKind.isPerspectiveCamera(candidate)) {
       if (lens.kind !== "perspective")
         throw new Error("Camera transfer changed projection type.");
       if (
-        !(
-          lens.fov > 0 &&
-          lens.fov < 180 &&
-          lens.aspect > 0 &&
-          lens.near > 0 &&
-          lens.far > lens.near &&
-          lens.zoom > 0 &&
-          lens.filmGauge > 0 &&
-          lens.focus > 0
-        )
+        lens.fov <= 0 ||
+        lens.fov >= 180 ||
+        lens.aspect <= 0 ||
+        lens.near <= 0 ||
+        lens.far <= lens.near ||
+        lens.zoom <= 0 ||
+        lens.filmGauge <= 0 ||
+        lens.focus <= 0
       )
         throw new Error("Camera transfer lens is invalid.");
       Object.assign(candidate, {
@@ -143,13 +130,11 @@ export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraS
       if (lens.kind !== "orthographic")
         throw new Error("Camera transfer changed projection type.");
       if (
-        !(
-          lens.right > lens.left &&
-          lens.top > lens.bottom &&
-          lens.near >= 0 &&
-          lens.far > lens.near &&
-          lens.zoom > 0
-        )
+        lens.right <= lens.left ||
+        lens.top <= lens.bottom ||
+        lens.near < 0 ||
+        lens.far <= lens.near ||
+        lens.zoom <= 0
       )
         throw new Error("Camera transfer lens is invalid.");
       Object.assign(candidate, {
@@ -162,15 +147,14 @@ export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraS
         zoom: lens.zoom,
       });
     }
-    const view: AutoMovieViewerDisplay.ICameraStateSnapshot["view"] = state.view;
+    const view: AutoMovieViewerDisplay.ICameraStateSnapshot["view"] =
+      state.view;
     if (view !== null) {
       if (
-        !(
-          view.fullWidth > 0 &&
-          view.fullHeight > 0 &&
-          view.width > 0 &&
-          view.height > 0
-        )
+        view.fullWidth <= 0 ||
+        view.fullHeight <= 0 ||
+        view.width <= 0 ||
+        view.height <= 0
       )
         throw new Error("Camera transfer view dimensions are invalid.");
       candidate.setViewOffset(
@@ -207,14 +191,7 @@ export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraS
     candidate.layers.mask = state.layers;
     candidate.updateMatrixWorld(true);
     const worldDeterminant: number = candidate.matrixWorld.determinant();
-    if (
-      candidate.matrixWorld.elements.some(
-        (value: number): boolean => value === Infinity || value === -Infinity,
-      ) ||
-      worldDeterminant === 0 ||
-      worldDeterminant === Infinity ||
-      worldDeterminant === -Infinity
-    )
+    if (worldDeterminant === 0)
       throw new Error("The transferred camera world transform is degenerate.");
     if (
       AutoMovieRenderThreeKind.isPerspectiveCamera(owned) &&
@@ -228,6 +205,6 @@ export function createViewerCameraState(request: AutoMovieViewerDisplay.ICameraS
       owned.copy(candidate, false);
     else throw new Error("The validated camera projection changed type.");
     owned.updateMatrixWorld(true);
-  };
+  }
   return { capture, restore };
 }

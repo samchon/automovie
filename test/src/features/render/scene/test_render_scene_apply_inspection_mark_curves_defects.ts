@@ -20,8 +20,8 @@ import { readMarkPolyline } from "../../internal/readMarkPolyline";
  *
  * Scenarios:
  *
- * 1. `markConstructionCurves` turns a closed section ring, an open guide
- *    and a flagged axis of a form built into `panel` into marks of kinds
+ * 1. `markConstructionCurves` turns a closed section ring, an open guide and a
+ *    flagged axis of a form built into `panel` into marks of kinds
  *    `curve/section`, `curve/guide` and `curve/axis` at paths `panel/<id>`,
  *    anchored to `panel`, sharing the curves' points, flagged where the curve
  *    was.
@@ -37,23 +37,29 @@ import { readMarkPolyline } from "../../internal/readMarkPolyline";
  *    vertex follow it.
  * 5. Only the asked kinds are measured: `defect/degenerate` on the same quad draws
  *    nothing and adds no legend entry.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names construction curve kinds, their placement and flags, open edges and update on moving a vertex.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds construction marks through the engine owner and draws them through inspection on a placed mesh. Reads segments, colors, selected paths and legend. Repeats after changing a vertex and requests a different measured kind.
+ * @evidence contracts/development/testing.md#independent-expectations The authored section ring has four sides, and each guide or axis has one segment. Their known local coordinates translate with panel. The quad has four open boundary edges. A moved vertex changes its incident edges, while the same quad supplies no degenerate mark.
  */
 export function test_render_scene_apply_inspection_mark_curves_defects(): void {
   // 1. The producer.
-  const curve = (
+  function curve(
     id: string,
     kind: IAutoMovieConstructionCurve.Kind,
     closed: boolean,
     points: number[],
     flagged: boolean = false,
-  ): IAutoMovieConstructionCurve => ({
-    id,
-    kind,
-    part: "torso",
-    closed,
-    points,
-    flagged,
-  });
+  ): IAutoMovieConstructionCurve {
+    return {
+      id,
+      kind,
+      part: "torso",
+      closed,
+      points,
+      flagged,
+    };
+  }
   const ring: IAutoMovieConstructionCurve = curve(
     "torso/section/0",
     "section",
@@ -136,11 +142,12 @@ export function test_render_scene_apply_inspection_mark_curves_defects(): void {
   // 2. Drawn curves.
   const panel: THREE.Mesh = InspectionScene.quad("panel", 3);
   const form: THREE.Scene = InspectionScene.scene(panel);
-  const curves: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: form,
-    request: InspectionScene.ask({ marks: ["curve"] }),
-    marks,
-  });
+  const curves: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: form,
+      request: InspectionScene.ask({ marks: ["curve"] }),
+      marks,
+    });
   const lines = InspectionScene.strokes(form);
   TestValidator.equals("one line object for the anchor", lines.length, 1);
   InspectionScene.close(
@@ -166,13 +173,14 @@ export function test_render_scene_apply_inspection_mark_curves_defects(): void {
   // 3. Measured open edges.
   const open: THREE.Mesh = InspectionScene.quad("open");
   const torn: THREE.Scene = InspectionScene.scene(open);
-  const edges: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: torn,
-    request: InspectionScene.ask({ marks: ["defect/open"] }),
-  });
+  const edges: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: torn,
+      request: InspectionScene.ask({ marks: ["defect/open"] }),
+    });
   const boundary = InspectionScene.strokes(torn);
-  const sorted = (segments: number[][]): string[] =>
-    segments
+  function sorted(segments: number[][]): string[] {
+    return segments
       .map((s: number[]): string => {
         const ends: string[] = [s.slice(0, 3), s.slice(3)].map((p: number[]) =>
           p.map((v: number) => v.toFixed(6)).join(","),
@@ -182,6 +190,7 @@ export function test_render_scene_apply_inspection_mark_curves_defects(): void {
           .join("|");
       })
       .sort((a: string, b: string): number => a.localeCompare(b));
+  }
   TestValidator.equals(
     "a quad's four boundary edges are marked",
     sorted(InspectionScene.segments(boundary[0]!)),
@@ -230,10 +239,11 @@ export function test_render_scene_apply_inspection_mark_curves_defects(): void {
   edges.restore();
 
   // 5. Only asked kinds.
-  const absent: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
-    scene: torn,
-    request: InspectionScene.ask({ marks: ["defect/degenerate"] }),
-  });
+  const absent: IAutoMovieRenderInspectionHandle =
+    AutoMovieRenderInspection.apply({
+      scene: torn,
+      request: InspectionScene.ask({ marks: ["defect/degenerate"] }),
+    });
   TestValidator.equals(
     "a kind that is not found draws nothing",
     [InspectionScene.strokes(torn).length, absent.legend],

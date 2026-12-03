@@ -6,7 +6,7 @@ import type { IAutoMovieFilmOptics } from "./IAutoMovieFilmOptics";
  */
 export namespace IAutoMoviePlanFilmSamples {
   /** The frame and the film's optics at it. */
-  export type IProps = {
+  export interface IProps {
     /** The frame's second `t`, film seconds. */
     seconds: number;
 
@@ -21,10 +21,10 @@ export namespace IAutoMoviePlanFilmSamples {
      * from which the lens's full-frame equivalent focal length follows.
      */
     fovY: number;
-  };
+  }
 
   /** One sub-frame sample, in the order the host draws them. */
-  export type ISample = {
+  export interface ISample {
     /** The second the scene is placed at for this sample. */
     seconds: number;
 
@@ -39,8 +39,14 @@ export namespace IAutoMoviePlanFilmSamples {
      * right and up axes, or null without a lens.
      */
     eye: ISampleEye | null;
-  };
+  }
 
-  /** The eye object of {@link ISample}. */
-  export type ISampleEye = { x: number; y: number };
+  /** The eye's offset on the aperture disk, metres. */
+  export interface ISampleEye {
+    /** Offset along the camera's local right axis, metres. */
+    x: number;
+
+    /** Offset along the camera's local up axis, metres. */
+    y: number;
+  }
 }

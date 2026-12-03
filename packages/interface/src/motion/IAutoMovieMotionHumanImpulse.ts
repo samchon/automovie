@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { AutoMovieHumanForceSite } from "./AutoMovieHumanForceSite";
+import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 
 /**
  * An impulse delivered to a performer at a film instant, in world newton
@@ -14,10 +14,10 @@ export interface IAutoMovieMotionHumanImpulse {
   subject: string;
 
   /** Where it acts. */
-  at: AutoMovieHumanForceSite;
+  at: IAutoMovieHumanForceSite;
 
   /** Film seconds. */
-  seconds: number;
+  time: number;
 
   /** World newton seconds, on the body. */
   impulse: IAutoMovieVector3;

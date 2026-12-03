@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBuilder } from "../core";
+import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { QuadrupedEquipmentBearing } from "./quadruped/QuadrupedEquipmentBearing";
 import { QuadrupedEquipmentPlan } from "./quadruped/QuadrupedEquipmentPlan";
@@ -37,8 +37,21 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
   }
 
   /**
-   * Contact vocabulary shared with the producer; lead belongs to
-   * AutoMovieArchetypeQuadrupedLead.
+   * The affordance ids the equipment adds to a quadruped:
+   *
+   * - `lead`: the middle of the lead rope's held run, where a handler's hand
+   *   holds it; `AutoMovieArchetypeQuadrupedLead` fits the collar and lead that
+   *   carry it.
+   * - `leftLoad`, `rightLoad`: under a pack saddle, the middle of each side's pad
+   *   on `+X` and `-X`, facing out, where a side load rests.
+   * - `hitch`: in harness, the middle between the tugs, an unrotated hook where a
+   *   cart's shafts are held and its `coupling` is drawn from.
+   * - `head`: an ox's poll on the top of its head, a surface facing up as wide as
+   *   the head, which a roper's loop targets.
+   * - `horns`: the middle between an ox's horn bases on the skull, a surface
+   *   facing up as wide as the bases are apart, a head loop's target.
+   * - `hind`: the middle between an ox's hocks, a surface as wide as the hocks
+   *   are apart, where a heel loop closes.
    */
   export type Affordance =
     | "lead"
@@ -82,7 +95,10 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * hook.
    */
   export interface IYoke {
-    /** Complete lateral beam length; must span neck, beam radius and clearance. */
+    /**
+     * The beam's whole length across the neck, metres; it must span the neck,
+     * the beam's radius and the clearance.
+     */
     width: number;
 
     /** Circular crossbeam radius, metres. */
@@ -110,8 +126,8 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    */
   export interface IPack {
     /**
-     * Fore-aft pad/rail length; its crossbars fit the trunk behind the
-     * neck-root footprint.
+     * The pads' and rails' length fore and aft, metres; the crossbars must fit
+     * the trunk behind where the neck joins it.
      */
     length: number;
 
@@ -151,11 +167,10 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * @param archetype The producer identity reported by a parameter refusal.
    * @param spheres Additional emitted body spheres, in neutral model metres;
    *   defaults to an empty list and is copied during planning.
-   * @throws {AutoMovieArchetypeRefusal} For invalid dimensions, nonfinite
-   *   derived geometry, ordinary rig fit failure or insufficient authored
-   *   clearance from an additional sphere.
-   * @throws {RangeError} If an additional sphere has a nonpositive/nonfinite
-   *   radius or nonfinite centre.
+   * @throws {AutoMovieArchetypeRefusal} For invalid dimensions, ordinary rig
+   *   fit failure or insufficient authored clearance from an additional
+   *   sphere.
+   * @throws {RangeError} If an additional sphere has a nonpositive radius.
    * @throws {Error} If the producer already used one of this equipment's part
    *   identities.
    */
@@ -182,10 +197,9 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   an empty list, distinct from the ordinary rig envelope.
    * @returns A fixed-size equipment plan with independent additional-sphere
    *   copies, ready for one or more independent emissions.
-   * @throws {AutoMovieArchetypeRefusal} For invalid assembly dimensions,
-   *   nonfinite derived geometry or insufficient body clearance.
-   * @throws {RangeError} For nonpositive/nonfinite additional sphere radii or
-   *   nonfinite sphere centres.
+   * @throws {AutoMovieArchetypeRefusal} For invalid assembly dimensions or
+   *   insufficient body clearance.
+   * @throws {RangeError} For nonpositive additional sphere radii.
    */
   export function prepare(
     rig: AutoMovieArchetypeQuadrupedBody.IRig,
@@ -227,10 +241,13 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     plan.admitHook("yoke.hook", yoke.hook);
     plan.positive("rig.neckRadius", rig.neckRadius);
     plan.positive("rig.back", rig.back);
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(rig.poll, rig.neck);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      rig.poll,
+      rig.neck,
+    );
     const length: number = AutoMovieEngineVector3.length(axis);
     plan.positive("rig.neck.length", length);
-    if (axis.x !== 0 || !(axis.z > 0))
+    if (axis.x !== 0 || axis.z <= 0)
       plan.refuse(
         "rig.neckAxis",
         axis,
@@ -306,12 +323,17 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
       plan.positive(`pack.${key}`, pack[key]);
     plan.nonnegative("pack.clearance", pack.clearance);
     plan.admitHook("pack.hook", pack.hook);
-    plan.positive("rig.barrel", rig.barrel);
+    plan.positive("rig.barrel.halfWidth", rig.barrel.halfWidth);
+    plan.positive("rig.barrel.halfDepth", rig.barrel.halfDepth);
     plan.positive("rig.trunk", rig.trunk);
     plan.positive("rig.back", rig.back);
     plan.positive("rig.neckRadius", rig.neckRadius);
-    const middle: number = rig.back - rig.barrel;
-    plan.atMost("pack.width", pack.width, Math.min(2 * rig.barrel, 2 * middle));
+    const middle: number = rig.back - rig.barrel.halfDepth;
+    plan.atMost(
+      "pack.width",
+      pack.width,
+      Math.min(2 * rig.barrel.halfDepth, 2 * middle),
+    );
     const span: number = Math.min(rig.trunk, 2 * (rig.neck.z - rig.neckRadius));
     plan.atMost("pack.length", pack.length, span - 2 * pack.railRadius);
     plan.atMost("pack.railRadius", pack.railRadius, pack.thickness / 2);
@@ -321,7 +343,9 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
       pack.hook.opening,
       pack.length - 4 * pack.hook.radius,
     );
-    const x: number = rig.barrel + pack.clearance + pack.thickness / 2;
+    // The upright pads centred on the axis pass the oval's widest point, its half-width.
+    const x: number =
+      rig.barrel.halfWidth + pack.clearance + pack.thickness / 2;
     const rail: number = middle + pack.width / 2 + pack.railRadius;
     const minimum: number = rig.back + pack.railRadius + pack.clearance;
     const bridge: number = Math.max(

@@ -1,17 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanCoverBreach,
   IAutoMovieMotionHumanKick,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionPropDrive,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { kick } from "../../striking/internal/kick";
 import { coverWall } from "./coverWall";
 
@@ -30,28 +35,35 @@ import { coverWall } from "./coverWall";
  */
 export function coverBreach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-  p: IAutoMovieMotionHumanCover.IBreach,
-): IAutoMovieMotionHumanActionPlan {
+  p: IAutoMovieMotionHumanCoverBreach,
+): IAutoMovieMotionHumanPrepared {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.door);
-  const find = (id: string): IAutoMovieAffordance | undefined =>
-    reader.prop.affordances?.find(
+  function find(id: string): IAutoMovieAffordance | undefined {
+    return reader.prop.affordances?.find(
       (item: IAutoMovieAffordance): boolean => item.id === id,
     );
+  }
   if (reader.prop.hasArticulations !== true || find("push") === undefined)
     throw coverWall.refusal(
       "door",
       p.door,
       "the door has no hinged leaf with a push handle",
     );
-  const world: IAutoMovieRigidTransform = reader.frame(context.start);
-  const opens: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const world: IAutoMovieRigidTransform = reader.frame(context.offset);
+  const opens: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    world.rotation,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   if (
     AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(context.entry.posture.root, world.position),
+      AutoMovieEngineVector3.subtract(
+        context.entry.posture.root,
+        world.position,
+      ),
       opens,
     ) >= 0
   )
@@ -64,32 +76,41 @@ export function coverBreach(
     technique: "push",
     at: { kind: "prop", subject: p.door, point: "push" },
   };
-  const struck: IAutoMovieMotionHumanKick.IPlan = kick.plan({
+  const struck: IAutoMovieMotionHumanPrepared = kick({
     ...context,
     params,
   });
-  const impact: number =
+  const at: number =
     struck.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "impact",
-    )?.share ?? 0.5;
-  const travel: number = OPEN;
-  const at: number = impact * struck.duration;
-  const drive: IAutoMovieMotionPropDrive = {
+    )?.time ?? 0.5 * struck.end;
+
+  const opened: number = at + SWING;
+  // The action retains the drive through its end after the leaf opens.
+  // If it ends sooner, placement clips the drive at the action's end.
+  const drive: IAutoMovieMotionHumanPreparedDrive = {
     prop: p.door,
     articulation: "hinge",
-    from: impact,
-    to: 1,
-    travel: (seconds: number): number =>
-      travel *
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, Math.min(1, (seconds - at) / SWING))),
+    travel: prepareHumanCurve({
+      type: "scalar",
+      keys: [
+        { type: "stop", time: at, value: 0 },
+        { type: "stop", time: opened, value: OPEN },
+        ...(opened < struck.end
+          ? [{ type: "stop" as const, time: struck.end, value: OPEN }]
+          : []),
+      ],
+    }),
   };
   return {
     ...struck,
+    interrupts: {},
+    yields: [],
     events: [
       ...struck.events,
-      { name: "doorOpen", share: Math.min(1, (at + SWING) / struck.duration) },
+      { name: "doorOpen", time: Math.min(struck.end, opened) },
     ],
-    drives: [...(struck.drives ?? []), drive],
+    drives: [...struck.drives, drive],
   };
 }
 

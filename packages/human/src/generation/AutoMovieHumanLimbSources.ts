@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanArmSources } from "./AutoMovieHumanArmSources";
-import { AutoMovieHumanFootInterim } from "./AutoMovieHumanFootInterim";
 import { AutoMovieHumanLegSources } from "./AutoMovieHumanLegSources";
+import { AutoMovieHumanFootToeSources } from "./AutoMovieHumanFootToeSources";
 
 /** Invocation-owned independent limb factories, shared by selected originals and later tree assembly. */
 export namespace AutoMovieHumanLimbSources {
@@ -19,7 +19,7 @@ export namespace AutoMovieHumanLimbSources {
         "arm." + side,
         "foot." + side,
         ...AutoMovieHumanArmSources.names(side),
-        ...AutoMovieHumanFootInterim.names(side),
+        ...AutoMovieHumanFootToeSources.names(side),
       ],
     );
   }

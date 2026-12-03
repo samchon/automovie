@@ -22,39 +22,36 @@ import { OX_BODY_MEASURES } from "./constants/OX_BODY_MEASURES";
  * means.
  * Returns: Fresh coarse control data, without segment mass shares or foot
  * material.
- * For a nonpositive or nonfinite instance height.
+ * For a nonpositive instance height.
  */
 export function buildOxBody(
   withersHeight: number = OX_BODY_MEASURES.withers,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
-  const m: typeof OX_BODY_MEASURES = OX_BODY_MEASURES;
-  const limb: typeof SEGMENTS = SEGMENTS;
-  const c: typeof CONSTRUCTION = CONSTRUCTION;
-  const transfer: number = m.withers / limb.withers;
+  const transfer: number = OX_BODY_MEASURES.withers / SEGMENTS.withers;
   return QuadrupedBodyProfile({
     measures: {
-      withers: m.withers,
-      girth: m.girth,
-      body: m.body,
-      neck: limb.neck * transfer,
-      neckRadius: m.headWidth * c.neckRadius,
-      head: m.head,
-      headDiameter: m.headWidth,
-      tail: m.tail,
+      withers: OX_BODY_MEASURES.withers,
+      girth: OX_BODY_MEASURES.girth,
+      body: OX_BODY_MEASURES.body,
+      neck: SEGMENTS.neck * transfer,
+      neckRadius: OX_BODY_MEASURES.headWidth * CONSTRUCTION.neckRadius,
+      head: OX_BODY_MEASURES.head,
+      headDiameter: OX_BODY_MEASURES.headWidth,
+      tail: OX_BODY_MEASURES.tail,
     },
     fore: [
-      limb.fore[0] * transfer,
-      limb.fore[1] * transfer,
-      limb.fore[2] * transfer,
-      c.distalLength * m.withers,
+      SEGMENTS.fore[0] * transfer,
+      SEGMENTS.fore[1] * transfer,
+      SEGMENTS.fore[2] * transfer,
+      CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers,
     ],
     hind: [
-      limb.hind[0] * transfer,
-      limb.hind[1] * transfer,
-      limb.hind[2] * transfer,
-      c.distalLength * m.withers,
+      SEGMENTS.hind[0] * transfer,
+      SEGMENTS.hind[1] * transfer,
+      SEGMENTS.hind[2] * transfer,
+      CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers,
     ],
-    construction: c,
+    construction: CONSTRUCTION,
     withersHeight,
     colors: { coat: "#aaa398", tail: "#272320" },
   });

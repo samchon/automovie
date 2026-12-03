@@ -66,9 +66,10 @@ export namespace AutoMovieHumanArmConstruction {
     inputs: IAutoMovieHumanArmConstruction.IInputs,
     skeleton?: readonly IAutoMovieHumanCalibrationBone[],
   ): IAutoMovieHumanBodyCalibration {
+    const form: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form();
     const limbs: ILimb[] = (["left", "right"] as const).map(
       (side: "left" | "right"): ILimb =>
-        limb(calibration, inputs, side, skeleton),
+        limb(calibration, inputs, form, side, skeleton),
     );
 
     return {
@@ -77,7 +78,7 @@ export namespace AutoMovieHumanArmConstruction {
         ...calibration.chains,
         ...limbs.flatMap((l: ILimb): IAutoMovieLoftChain[] => l.chains),
       ],
-      events: [...calibration.events, ...AutoMovieHumanArmConstructionData.events()],
+      events: [...calibration.events, ...AutoMovieHumanArmConstructionData.events(form)],
       poles: [
         ...calibration.poles,
         ...limbs.flatMap((l: ILimb): IAutoMovieHumanSurfacePole[] => l.poles),
@@ -140,9 +141,10 @@ export namespace AutoMovieHumanArmConstruction {
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanArmConstruction.IInputs,
   ): Record<"left" | "right", IAutoMovieHumanArmConstruction.IBones> {
+    const form: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form();
     return {
-      left: limb(calibration, inputs, "left", undefined, false).bones,
-      right: limb(calibration, inputs, "right", undefined, false).bones,
+      left: limb(calibration, inputs, form, "left", undefined, false).bones,
+      right: limb(calibration, inputs, form, "right", undefined, false).bones,
     };
   }
 
@@ -150,21 +152,6 @@ export namespace AutoMovieHumanArmConstruction {
    * Chains an arm owns.
    */
   const OWNED: RegExp = /^(arm|hand|thumb|finger)\./;
-
-  /*
-   * The latest hand builds by the arm's placement: the skeleton reads the
-   * bones and the arms are lofted on the skeleton's elbow, which is the bones'
-   * own, so both read one solve of the hand.
-   */
-  const BUILT: Map<
-    string,
-    IAutoMovieHumanHandConstruction.IBuilt<IAutoMovieHumanArmLaw>
-  > = new Map();
-
-  /*
-   * Builds kept: both sides of one person.
-   */
-  const KEPT: number = 2;
 
   /*
    * One side: the law and the hand in the left frame, and from them the
@@ -180,6 +167,7 @@ export namespace AutoMovieHumanArmConstruction {
   function limb(
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanArmConstruction.IInputs,
+    form: IAutoMovieHumanHandForm,
     side: "left" | "right",
     skeleton?: readonly IAutoMovieHumanCalibrationBone[],
     lofted: boolean = true,
@@ -210,7 +198,6 @@ export namespace AutoMovieHumanArmConstruction {
             ),
             sign,
           );
-    const form: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form();
     const lawInputs: IAutoMovieHumanArmLawInputs.IInputs = {
       ...inputs,
       acromionProjection:
@@ -223,75 +210,22 @@ export namespace AutoMovieHumanArmConstruction {
       lawInputs,
       elbow,
     );
-    const laws: Map<string, IAutoMovieHumanArmLaw> = new Map();
-    const key: string = JSON.stringify([
-      side,
-      inputs[side],
-      inputs.circumference,
-      inputs.wrist,
-      inputs.scale,
-      inputs.upper,
-      inputs.lower,
-      inputs.bicep,
-      inputs.elbow,
-      inputs.forearm,
-      lawInputs.acromionProjection,
-      placed,
-      ring.centre,
-      ring.radius,
-    ]);
-
-    // The hand is composed by its own pieces; the arm it grows out of is
-    // built for every set of scales the hand's solve tries, since the crease
-    // stands on the tube's wrist whatever the scales. One lofted build per
-    // placement serves the skeleton's bones and the lofted arm.
+    // The hand's trials change the wrist tape and heel, while each trial uses
+    // the same placed arm, walk, section shape and unit hulls.
+    const makeArm: (scales: IAutoMovieHumanHandScales) => IAutoMovieHumanArmLaw =
+      AutoMovieHumanArmLaw.prepare(ring, lawInputs, form, placed);
     const built: IAutoMovieHumanHandConstruction.IBuilt<IAutoMovieHumanArmLaw> =
-      BUILT.get(key) ??
-      remember(
-        key,
-        AutoMovieHumanHandConstruction.build<IAutoMovieHumanArmLaw>({
+      AutoMovieHumanHandConstruction.build<IAutoMovieHumanArmLaw>(
+        {
           calibration,
           side,
           given: inputs[side],
           circumference: inputs.circumference,
           wristTape: inputs.wrist,
-          makeArm: (m: IAutoMovieHumanHandScales): IAutoMovieHumanArmLaw => {
-            // Every solve starts from the same scales and the skin target
-            // rounds repeat them: one law per set of scales.
-            const known: string = JSON.stringify(m);
-            const found: IAutoMovieHumanArmLaw | undefined = laws.get(known);
-            if (found !== undefined) return found;
-            const law: IAutoMovieHumanArmLaw = AutoMovieHumanArmLaw.of(
-              ring,
-              lawInputs,
-              m,
-              form,
-              placed,
-            );
-            laws.set(known, law);
-            return law;
-          },
-          // The skin targets are lengths of the hand's own section, which a
-          // reflection keeps: one side's measurement serves the other's mirror
-          // image, so their key leaves the side out and the lateral sign of
-          // the placement with it.
-          key: JSON.stringify([
-            inputs[side],
-            inputs.circumference,
-            inputs.wrist,
-            inputs.scale,
-            inputs.upper,
-            inputs.lower,
-            inputs.bicep,
-            inputs.elbow,
-            inputs.forearm,
-            lawInputs.acromionProjection,
-            [placed[0], placed[1], Math.abs(placed[2])],
-            [ring.centre[0], ring.centre[1], Math.abs(ring.centre[2])],
-            ring.radius,
-          ]),
-          lofted: true,
-        }),
+          makeArm,
+          lofted,
+        },
+        form,
       );
     const landmarks: IAutoMovieHumanArmConstruction.IBones = {
       elbow: AutoMovieHumanArmConstructionData.sided(built.law.elbow, sign),
@@ -313,21 +247,6 @@ export namespace AutoMovieHumanArmConstruction {
       nails: built.nails,
       bones: landmarks,
     };
-  }
-
-  /*
-   * Keep a build, the oldest dropped past `KEPT`.
-   * Parameter key: The build's placement key.
-   * Parameter built: The build.
-   * Returns: The build.
-   */
-  function remember(
-    key: string,
-    built: IAutoMovieHumanHandConstruction.IBuilt<IAutoMovieHumanArmLaw>,
-  ): IAutoMovieHumanHandConstruction.IBuilt<IAutoMovieHumanArmLaw> {
-    BUILT.set(key, built);
-    while (BUILT.size > KEPT) BUILT.delete(BUILT.keys().next().value!);
-    return built;
   }
 
   /*

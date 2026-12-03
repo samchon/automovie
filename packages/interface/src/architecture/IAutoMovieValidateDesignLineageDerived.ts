@@ -29,7 +29,7 @@ export namespace IAutoMovieValidateDesignLineageDerived {
    * not deliberately throw for findings; exceptions from the supplied sink
    * propagate.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed lineage whose head, subjects, derived artifacts and decisions
      * are compared without mutation.
@@ -62,5 +62,5 @@ export namespace IAutoMovieValidateDesignLineageDerived {
      * append in order and callback exceptions propagate.
      */
     out: IAutoMovieViolationAppendTextSink;
-  };
+  }
 }

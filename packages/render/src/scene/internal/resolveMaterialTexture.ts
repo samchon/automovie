@@ -1,10 +1,11 @@
-import {
+import { AutoMovieEngineRenderTexture } from "@automovie/engine";
+import type {
   AutoMovieTextureBinding,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResolver";
 
 /*
  * Resolve one material texture binding to a configured `three.js` texture.
@@ -17,23 +18,19 @@ import { IAutoMovieRenderTextureResolver } from "../IAutoMovieRenderTextureResol
  * with its resolver/cache owner, and decoding may be shared through separate
  * clones.
  */
-export const resolveMaterialTexture: (
+export function resolveMaterialTexture(
   binding: AutoMovieTextureBinding | null | undefined,
   legacyColorSpace: "srgb" | "linear",
   resolver: IAutoMovieRenderTextureResolver | undefined,
-) => THREE.Texture | null = (
-  binding: AutoMovieTextureBinding | null | undefined,
-  legacyColorSpace: "srgb" | "linear",
-  resolver: IAutoMovieRenderTextureResolver | undefined,
-): THREE.Texture | null => {
+): THREE.Texture | null {
   if (binding === null || binding === undefined || resolver === undefined)
     return null;
-  const texture: THREE.Texture | undefined = resolver(binding);
-  if (texture === undefined) return null;
+  // The slot is known here, so this is the one normalization on this path;
+  // the resolver and every state write below read the canonical reference.
   const reference: IAutoMovieTextureReference =
-    typeof binding === "string"
-      ? { asset: binding, texCoord: 0, colorSpace: legacyColorSpace }
-      : binding;
+    AutoMovieEngineRenderTexture.normalizeBinding(binding, legacyColorSpace);
+  const texture: THREE.Texture | undefined = resolver(reference);
+  if (texture === undefined) return null;
   const colorSpace: THREE.ColorSpace =
     reference.colorSpace === "srgb" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   texture.colorSpace = colorSpace;
@@ -72,22 +69,19 @@ export const resolveMaterialTexture: (
   }
   texture.needsUpdate = true;
   return texture;
-};
+}
 
-const wrapMode: (value: "clamp" | "repeat" | "mirror") => THREE.Wrapping = (
-  value: "clamp" | "repeat" | "mirror",
-): THREE.Wrapping =>
-  value === "clamp"
+function wrapMode(value: "clamp" | "repeat" | "mirror"): THREE.Wrapping {
+  return value === "clamp"
     ? THREE.ClampToEdgeWrapping
     : value === "repeat"
       ? THREE.RepeatWrapping
       : THREE.MirroredRepeatWrapping;
+}
 
-const minFilter: (
+function minFilter(
   value: "nearest" | "linear" | "nearestMipmapLinear" | "linearMipmapLinear",
-) => THREE.MinificationTextureFilter = (
-  value: "nearest" | "linear" | "nearestMipmapLinear" | "linearMipmapLinear",
-): THREE.MinificationTextureFilter => {
+): THREE.MinificationTextureFilter {
   switch (value) {
     case "nearest":
       return THREE.NearestFilter;
@@ -98,4 +92,4 @@ const minFilter: (
     case "linearMipmapLinear":
       return THREE.LinearMipmapLinearFilter;
   }
-};
+}

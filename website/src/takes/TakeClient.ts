@@ -6,16 +6,16 @@ import type { ITakeRequest } from "./structures/ITakeRequest";
 import type { ITakeResponse } from "./structures/ITakeResponse";
 
 /**
- * The page's side of the take workers: the one path by which a scene view
- * and the playground compute a composition.
+ * The page's side of the take workers: the one path by which a scene view and
+ * the playground compute a composition.
  *
- * Requests wait in one queue and run on a pool of workers made on demand,
- * each importing the packages once. A computed take, and a refusal, is kept
- * for the life of the page, so a view that scrolls back or a second view of
- * the same take asks for nothing; a failure is forgotten, so a later view
- * asks again. A take request still waiting in the queue when every view
- * asking for it has gone is dropped, so a fast scroll past a gallery does not
- * hold the views the visitor stops at.
+ * Requests wait in one queue and run on a pool of workers made on demand, each
+ * importing the packages once. A computed take, and a refusal, is kept for the
+ * life of the page, so a view that scrolls back or a second view of the same
+ * take asks for nothing; a failure is forgotten, so a later view asks again. A
+ * take request still waiting in the queue when every view asking for it has
+ * gone is dropped, so a fast scroll past a gallery does not hold the views the
+ * visitor stops at.
  */
 export namespace TakeClient {
   /** What computing a composition gives. */
@@ -40,7 +40,10 @@ export namespace TakeClient {
     /** What is asked. */
     request: ITakeRequest;
 
-    /** The worker that must answer it, as one that built the performance a verdict reads; any when null. */
+    /**
+     * The worker that must answer it, as one that built the performance a
+     * verdict reads; any when null.
+     */
     owner: IWorker | null;
 
     /** Views still waiting for it; a queued take nobody waits for is dropped. */
@@ -75,7 +78,10 @@ export namespace TakeClient {
   const pool: IWorker[] = [];
   const takes: Map<string, IEntry> = new Map();
 
-  /** The worker that last built each composition, by its JSON, so its verdicts are read where its performance is kept. */
+  /**
+   * The worker that last built each composition, by its JSON, so its verdicts
+   * are read where its performance is kept.
+   */
   const builders: Map<string, IWorker> = new Map();
   let next: number = 0;
 
@@ -84,7 +90,8 @@ export namespace TakeClient {
    *
    * @param composition The composition.
    * @param fps Frames a second of its track.
-   * @param signal Aborted when the caller stops waiting; the take is still kept if a worker already started it.
+   * @param signal Aborted when the caller stops waiting; the take is still kept
+   *   if a worker already started it.
    * @returns The take or the packages' refusal.
    * @throws {DOMException} An `AbortError` when `signal` aborts first.
    * @throws {Error} When the worker fails outside the packages' refusals.
@@ -129,7 +136,8 @@ export namespace TakeClient {
    *
    * @param composition The composition.
    * @returns The report.
-   * @throws {Error} When the packages refuse the composition or the worker fails.
+   * @throws {Error} When the packages refuse the composition or the worker
+   *   fails.
    */
   export async function verdicts(
     composition: IPlaygroundComposition,
@@ -163,7 +171,7 @@ export namespace TakeClient {
     if (signal === undefined) return entry.result;
     return new Promise(
       (resolve: (result: Result) => void, reject: (error: unknown) => void) => {
-        const abandon: () => void = (): void => {
+        function abandon(): void {
           reject(new DOMException("The view stopped waiting", "AbortError"));
           if (job === null) return;
           job.waiting--;
@@ -175,7 +183,7 @@ export namespace TakeClient {
             queue.splice(at, 1);
             takes.delete(key);
           }
-        };
+        }
         if (signal.aborted) return abandon();
         signal.addEventListener("abort", abandon, { once: true });
         entry.result.then(
@@ -232,8 +240,8 @@ export namespace TakeClient {
   }
 
   /**
-   * The most workers at once: one per logical core but one, which the
-   * page's main thread keeps for drawing and input.
+   * The most workers at once: one per logical core but one, which the page's
+   * main thread keeps for drawing and input.
    */
   function limit(): number {
     return Math.max(1, (navigator.hardwareConcurrency || 1) - 1);

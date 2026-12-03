@@ -16,5 +16,5 @@ export interface IAutoMovieSchedule {
    * zero; zero for an empty composition. Negative-time entries do not move the
    * origin.
    */
-  readonly duration: number;
+  readonly end: number;
 }

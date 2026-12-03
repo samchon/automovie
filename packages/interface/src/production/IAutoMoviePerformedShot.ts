@@ -1,7 +1,6 @@
-import type { IAutoMovieShot } from "../cinematics/IAutoMovieShot";
 import type { IAutoMovieBeatEndFootPlant } from "../harness/IAutoMovieBeatEndFootPlant";
-import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
-import type { IAutoMovieConstraintViolation } from "../validation/IAutoMovieConstraintViolation";
+import type { IAutoMoviePerformedShotFailure } from "./IAutoMoviePerformedShotFailure";
+import type { IAutoMoviePerformedShotSuccess } from "./IAutoMoviePerformedShotSuccess";
 
 /**
  * What `performShot` returns: the assembled {@link IAutoMovieShot} with the
@@ -12,57 +11,17 @@ import type { IAutoMovieConstraintViolation } from "../validation/IAutoMovieCons
  * the host registers them in whatever clip store it keeps.
  */
 export type IAutoMoviePerformedShot =
-  | IAutoMoviePerformedShot.ISuccess
-  | IAutoMoviePerformedShot.IFailure;
+  | IAutoMoviePerformedShotSuccess
+  | IAutoMoviePerformedShotFailure;
 
 /** Data and callback contracts shared by the PerformedShot operations. */
 export namespace IAutoMoviePerformedShot {
-  /**
-   * The performance compiled, every clip passed `validateMotion`, and the
-   * assembled shot passed the shot artifact contract.
-   */
-  export interface ISuccess {
-    /** Discriminator. */
-    success: true;
+  /** The `plants` of `ISuccess`. */
+  export interface ISuccessPlant {
+    /** Scene node owning these plant runs. */
+    node: string;
 
-    /** The assembled shot, ready for the cut. */
-    shot: IAutoMovieShot;
-
-    /**
-     * The synthesized clip per performing scene node, keyed by node id. A
-     * planted actor's entry is its stance-planted clip.
-     */
-    motions: Record<string, IAutoMovieMotion>;
-
-    /**
-     * World-space foot-plant runs, one entry per actor whose motion carries a
-     * gait cycle or resumed opening plants and whose rig has recognized feet,
-     * ordered by node id.
-     */
-    plants: Array<{
-      /** Scene node owning these plant runs. */
-      node: string;
-
-      /** This shot's stance runs, carried into the next beat's opening. */
-      plants: IAutoMovieBeatEndFootPlant[];
-    }>;
-  }
-
-  /**
-   * The action list contradicted the staged world, blocking or runtime
-   * capabilities, or a compiled clip broke its rig's range of motion; no shot
-   * was assembled. The list holds every violation of the first gate group that
-   * failed; later gates did not run.
-   */
-  export interface IFailure {
-    /** Discriminator. */
-    success: false;
-
-    /**
-     * Every violation of the failing gate group, with paths into the
-     * performance input (`$input...`) or a synthesized clip
-     * (`$compiled["<node>"]...`).
-     */
-    violations: IAutoMovieConstraintViolation[];
+    /** This shot's stance runs, carried into the next beat's opening. */
+    plants: IAutoMovieBeatEndFootPlant[];
   }
 }

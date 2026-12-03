@@ -4,30 +4,31 @@
  */
 export namespace IAutoMovieMotionTrajectoryPartition {
   /**
-   * Numeric interval ownership, with all times in seconds.
+   * The time intervals one shooting operation's trials share, all times in
+   * seconds.
    *
-   * Describes exact-end lookup, strict rejected-leaf bisection and explicit
-   * release. Contains only numerical time boundaries of one finite forward
-   * integration interval, never physical state or admission verdicts. Shooting
-   * owns the object and the adaptive stepper alone consumes end/split; clear
-   * releases the mesh on every exit. No trusted success flag, estimated shape
-   * or unconstrained output storage is exposed.
+   * Contains only numerical time boundaries of one finite forward integration
+   * interval, never physical state or admission verdicts. The operation makes
+   * it and passes it to every trial; the adaptive stepper alone extends and
+   * bisects it.
    */
   export interface IPartition {
-    /**
-     * Return an existing leaf's exact end, or register the controller's new
-     * proposal.
-     */
-    end(start: number, proposed: number): number;
+    /** The first second. */
+    readonly start: number;
 
-    /**
-     * Bisect the rejected start leaf until its duration meets the controller's
-     * finite positive maximumStep, or once when omitted. False means an invalid
-     * reduction or exhausted strict midpoint.
-     */
-    split(start: number, maximumStep?: number): boolean;
+    /** The last second, after `t0`. */
+    readonly end: number;
 
-    /** Release all boundaries after the shooting operation, including failure. */
-    clear(): void;
+    /** The intervals so far, by ascending start. */
+    readonly leaves: ILeaf[];
+  }
+
+  /** One interval. */
+  export interface ILeaf {
+    /** Its start. */
+    start: number;
+
+    /** Its exact end. */
+    end: number;
   }
 }

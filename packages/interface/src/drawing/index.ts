@@ -47,6 +47,7 @@ export type * from "./IAutoMovieOpeningArc";
 export type * from "./IAutoMovieOpeningExtent";
 export type * from "./IAutoMovieOpeningFillExtent";
 export type * from "./IAutoMovieOpeningNominalExtent";
+export type * from "./IAutoMovieOpeningNominalExtentResultValue";
 export type * from "./IAutoMovieQuantityContributor";
 export type * from "./IAutoMovieQuantityFinding";
 export type * from "./IAutoMovieQuantityReport";

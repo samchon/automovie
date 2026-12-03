@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeQuadruped, AutoMovieArchetypeDog } from "../../animals";
+import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 
@@ -9,20 +10,21 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 export function archetypeCaptureDogGaits(): Readonly<
   Record<string, archetypeCaptureCatalog.ISubject>
 > {
-  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> = AutoMovieArchetypeDog.create(
-    {
-      ...AutoMovieArchetypeDog.REFERENCE,
-      cohort: "pet",
-      tempo: 0,
-      collar: {
-        width: 0.02,
-        thickness: 0.003,
-        leadLength: 0.6,
-        leadRadius: 0.004,
+  const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
+    AutoMovieArchetypeDog.create(
+      {
+        ...AutoMovieArchetypeDog.REFERENCE,
+        cohort: "pet",
+        tempo: 0,
+        collar: {
+          width: 0.02,
+          thickness: 0.003,
+          leadLength: 0.6,
+          leadRadius: 0.004,
+        },
       },
-    },
-    43,
-  );
+      43,
+    );
   const subjects: Record<string, archetypeCaptureCatalog.ISubject> = {};
   for (const [gait, speed] of [
     ["trot", 2.69],

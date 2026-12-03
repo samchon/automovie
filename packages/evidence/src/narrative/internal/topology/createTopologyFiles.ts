@@ -1,5 +1,5 @@
-import type { NarrativeLayer } from "../../NarrativeLayer";
 import type { AutoMovieEvidenceNarrativeScope } from "../../AutoMovieEvidenceNarrativeScope";
+import type { NarrativeLayer } from "../NarrativeLayer";
 
 /*
  * Captures indexes and misplaced files without widening an exact pilot slice.

@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -7,19 +10,22 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { HumanTrunkLean } from "../../handling/internal/HumanTrunkLean";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
+import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
@@ -27,7 +33,7 @@ import type { placeOverHeadPath } from "./placeOverHeadPath";
  * which both hands clear the crown, each shoulder within its arm of the hand's
  * place at the path's apex or brought within it by the hip hinge, as
  * Vahrenkamp, Asfour and Dillmann 2013's Algorithm 1 tries base poses
- * (`AutoMovieMotionHumanTouchStance.choose`). Read from the plan's context,
+ * (`chooseHumanTouchStance`). Read from the plan's context,
  * arms, entry, reach and path.
  *
  * A refusal here is the geometry's, not the step's: the small woman (`f-small`,
@@ -58,46 +64,43 @@ export function placeOverHeadStance(
     holding,
     grasping,
   }: placeOverHeadStance.IScope = scope;
+  const near: IHand = prepareHand(body, side, holding(path.apex));
+  const hands: readonly IHand[] = [
+    near,
+    prepareHand(body, other, grasping(path.apex)),
+  ];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const shoulderBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    shoulders,
+  );
+
   // A stance from which both hands clear the crown: each shoulder within
   // its arm of the hand's place at the path's apex, or brought within it
-  // by the hip hinge the descent takes (`HumanTrunkLean`). A crown no
+  // by the hip hinge the descent takes (`HumanTrunkPose`). A crown no
   // hinge brings within the arm is refused, naming the partner.
-  const crowned = (
+  function crowned(
     stance: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
-    const placed: ReturnType<typeof poseBones> =
+  ): IAutoMovieMotionHumanPosture {
+    const placed: IAutoMovieResolvedBones =
       stance === entry
         ? pose
-        : poseBones(
-            body,
-            resolveHumanPosture(body, stance),
-            undefined,
-            shoulders,
-          );
+        : shoulderBones(resolve(stance).pose);
     const from: IAutoMovieMotionHumanActionContext<object> = on(stance);
-    const targets: readonly (readonly [
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanArmTarget.ITarget,
-    ])[] = [
-      [side, holding(path.apex)],
-      [other, grasping(path.apex)],
-    ];
-    for (const [arm, target] of targets) {
-      const shoulder: IAutoMovieVector3 = placed.get(
-        `${arm}UpperArm`,
-      )!.worldPosition;
-      const miss: number = AutoMovieEngineVector3.distance(shoulder, target.point) - reach;
+    for (const { shoulder, point, wrist } of hands) {
+      const miss: number =
+        AutoMovieEngineVector3.distance(
+          placed[shoulder]!.worldPosition,
+          point,
+        ) - reach;
       if (miss <= 0) continue;
+      const least: ReturnType<typeof prepareHumanTrunkPoseLeast> =
+        prepareHumanTrunkPoseLeast(from, [wrist.side]);
       if (
-        !AutoMovieMotionHumanTouchStance.reaches(
-          (wrist: HumanTrunkLean.IWrist): number =>
-            HumanTrunkLean.least(from, [wrist]),
-          {
-            side: arm,
-            point: AutoMovieMotionHumanArmTarget.goal(body, arm, target).point,
-            rotation: target.rotation,
-          },
-        )
+        !prepareHumanTouchStanceReaches(
+          (asked: IHumanTrunkPoseWrist): number => least([asked]),
+        )(wrist)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -109,24 +112,25 @@ export function placeOverHeadStance(
             maximum: reach,
             unit: "m",
           },
-          reason: `the ${arm} hand would pass ${(miss * 1000).toFixed(0)} mm beyond the arm's reach to clear the partner's crown`,
+          reason: `the ${wrist.side} hand would pass ${(miss * 1000).toFixed(0)} mm beyond the arm's reach to clear the partner's crown`,
           fix: "have the partner bow, kneel or sit first, or stand nearer",
         });
     }
     return stance;
-  };
+  }
 
   // The context as the stance a candidate stands in: the hip hinge is
   // solved on it.
-  const on = (
+  function on(
     stance: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanActionContext<object> =>
-    stance === entry
+  ): IAutoMovieMotionHumanActionContext<object> {
+    return stance === entry
       ? context
       : { ...context, entry: { ...context.entry, posture: stance } };
+  }
 
   // The dresser's stance is chosen as Vahrenkamp et al. 2013's Algorithm 1
-  // tries base poses (`AutoMovieMotionHumanTouchStance.choose`)
+  // tries base poses (`chooseHumanTouchStance`)
   // between the law's two candidates in this order: standing where it
   // entered, then one adjustment step toward the hand's place at the
   // path's apex (`pickUpAdjust.stepped`: Tomita et al. 2024's step
@@ -140,26 +144,23 @@ export function placeOverHeadStance(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture,
   };
-  const stance: IStance = AutoMovieMotionHumanTouchStance.choose<
-    Stance,
-    IStance
-  >({
+  const reaches = prepareHumanTouchStanceReaches(crowned);
+  const stance: IStance = chooseHumanTouchStance<Stance, IStance>({
     candidates: ["standing", "stepped"],
     reach: (candidate: Stance): IStance => {
       if (candidate === "standing") {
         crowned(entry);
         return { posture: entry, stride: null };
       }
-      const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
+      const stride: pickUpPosture.IStance | null = pickUpAdjustStepped(
         context,
         side,
-        AutoMovieMotionHumanArmTarget.goal(body, side, holding(path.apex))
-          .point,
+        near.wrist.point,
         standing,
         undefined,
         reach,
         (posture: IAutoMovieMotionHumanPosture): boolean =>
-          AutoMovieMotionHumanTouchStance.reaches(crowned, posture),
+          reaches(posture),
       );
       if (stride === null || stride.step === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -175,6 +176,38 @@ export function placeOverHeadStance(
   });
 
   return { on, stance };
+}
+
+/*
+ * A hand at the path's apex: its shoulder's bone, its target's point and the
+ * wrist that lays it there.
+ */
+interface IHand {
+  shoulder: number;
+  point: IAutoMovieVector3;
+  wrist: IHumanTrunkPoseWrist;
+}
+
+/*
+ * Prepare a hand's place at the path's apex.
+ */
+function prepareHand(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  target: IAutoMovieMotionHumanArmTarget.ITarget,
+): IHand {
+  return {
+    shoulder:
+      side === "left"
+        ? AutoMovieEngineBoneIndex.leftUpperArm
+        : AutoMovieEngineBoneIndex.rightUpperArm,
+    point: target.point,
+    wrist: {
+      side,
+      point: prepareHumanArmTargetGoal(body, side)(target).point,
+      rotation: target.rotation,
+    },
+  };
 }
 
 /*
@@ -218,12 +251,12 @@ export namespace placeOverHeadStance {
     /*
      * The entry pose's bones.
      */
-    pose: ReturnType<typeof poseBones>;
+    pose: IAutoMovieResolvedBones;
 
     /*
      * The shoulder joints a stance is read at.
      */
-    shoulders: ReadonlySet<AutoMovieHumanoidBone>;
+    shoulders: readonly AutoMovieHumanoidBone[];
 
     /*
      * The arm's reach, metres.
@@ -287,6 +320,7 @@ export namespace placeOverHeadStance {
     stride: pickUpPosture.IStance | null;
   }
 }
+
 
 /*
  * The dresser's chosen stance (`placeOverHeadStance.IStance`).

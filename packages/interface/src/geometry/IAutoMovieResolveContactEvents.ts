@@ -1,9 +1,96 @@
+import type { IAutoMovieMotionInterval } from "../motion/IAutoMovieMotionInterval";
+import type { IAutoMovieResolveContactEventsAffinePath } from "./IAutoMovieResolveContactEventsAffinePath";
+import type { IAutoMovieResolveContactEventsClearance } from "./IAutoMovieResolveContactEventsClearance";
+import type { IAutoMovieResolveContactEventsContinuousClear } from "./IAutoMovieResolveContactEventsContinuousClear";
+import type { IAutoMovieResolveContactEventsContinuousHits } from "./IAutoMovieResolveContactEventsContinuousHits";
+import type { IAutoMovieResolveContactEventsContinuousInvalidTime } from "./IAutoMovieResolveContactEventsContinuousInvalidTime";
+import type { IAutoMovieResolveContactEventsContinuousUnresolved } from "./IAutoMovieResolveContactEventsContinuousUnresolved";
+import type { IAutoMovieResolveContactEventsNoEntry } from "./IAutoMovieResolveContactEventsNoEntry";
+import type { IAutoMovieResolveContactEventsPolynomialPath } from "./IAutoMovieResolveContactEventsPolynomialPath";
+import type { IAutoMovieResolveContactEventsRigidPath } from "./IAutoMovieResolveContactEventsRigidPath";
 import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
 /** Data and callback contracts shared by the ResolveContactEvents operations. */
 export namespace IAutoMovieResolveContactEvents {
-  /** The stops so far: each stopped weapon's id with its contact second. */
-  export type IStops = ReadonlyMap<string, number>;
+  /** Prepared motion model supplied by a collider's pose owner. */
+  export type IContinuousPath =
+    | IAutoMovieResolveContactEventsAffinePath
+    | IAutoMovieResolveContactEventsPolynomialPath
+    | IAutoMovieResolveContactEventsRigidPath;
+
+  /** Closed enclosure of a contact or its earliest possible time. */
+  export interface IContinuousBracket {
+    readonly start: number;
+    readonly end: number;
+  }
+
+  /** Supporting sphere points and direction from A toward B at one sample. */
+  export interface IContinuousWitness {
+    readonly pointA: IAutoMovieVector3;
+    readonly pointB: IAutoMovieVector3;
+    readonly normal: IAutoMovieVector3;
+  }
+
+  /** Signed separation enclosure at a covered representable second. */
+  export interface IContinuousSample {
+    readonly time: number;
+    readonly lower: number;
+    readonly upper: number;
+    readonly witness?: IContinuousWitness;
+  }
+
+  /** A proved contact and a covered sample from its enclosure. */
+  export interface IContinuousHit extends IContinuousSample {
+    readonly pair: number;
+    readonly contact:
+      | "initial-touch"
+      | "initial-overlap"
+      | "crossing"
+      | "tangent"
+      | "touch"
+      | "terminal-touch"
+      | "terminal-overlap";
+    readonly bracket: IContinuousBracket;
+  }
+
+  /** One pair whose earliest possible contact remains unproved. */
+  export interface IContinuousIssue {
+    readonly pair: number;
+    readonly window: IContinuousBracket;
+    readonly reason: "coverage" | "pair" | "resolution" | "budget" | "ordering";
+  }
+
+  /** The outcome of a continuous contact proof. */
+  export type IContinuousResult =
+    | IAutoMovieResolveContactEventsContinuousClear
+    | IAutoMovieResolveContactEventsContinuousHits
+    | IAutoMovieResolveContactEventsContinuousUnresolved;
+
+  /** Planning queries over an already bound geometry and path pair. */
+  export interface IContinuousRead {
+    /**
+     * Find the first contact in a half-open interval of query seconds.
+     * An optional positive finite bracket width in seconds enables bounded
+     * subdivision for rigid paths. A rigid hit then requires a touching or
+     * overlapping sample inside the interval and a bracket of at most that
+     * width containing the earliest contact. These samples report `touch`
+     * and `crossing`, respectively. When coverage, resolution, or the work
+     * limit prevents a proof, the result is unresolved. Omission keeps
+     * conservative advancement. Analytic paths use their exact root proof.
+     */
+    first(
+      interval: IAutoMovieMotionInterval,
+      maximumBracket?: number,
+    ): IContinuousResult | IAutoMovieResolveContactEventsContinuousInvalidTime;
+
+    /** Check a reserved closing state at one covered second. */
+    terminal(
+      time: number,
+    ): IContinuousResult | IAutoMovieResolveContactEventsContinuousInvalidTime;
+  }
+
+  /** The stops so far: each stopped weapon's contact, in the order they fell. */
+  export type IStops = readonly IAutoMovieResolveContactEvents.IEvent[];
 
   /** Actual initial pair state, with an ungated reader of its signed gap. */
   export interface IWeaponFrame {
@@ -23,10 +110,10 @@ export namespace IAutoMovieResolveContactEvents {
     weapon: IAutoMovieResolveContactEvents.IWeapon;
 
     /** Initial search second, in the weapon's clock. */
-    from: number;
+    start: number;
 
     /** Search end, clipped to the weapon's live end. */
-    to: number;
+    end: number;
 
     /** Current stops, unchanged during this first-impact search. */
     stops: IAutoMovieResolveContactEvents.IStops;
@@ -35,25 +122,13 @@ export namespace IAutoMovieResolveContactEvents {
     gap: number;
 
     /** Actual pair gap at a second, before departure eligibility is applied. */
-    at(seconds: number): number;
+    at(t: number): number;
   }
 
-  /**
-   * Physical knowledge of this initial episode; absence keeps initial
-   * reporting.
-   */
-  export type Departure =
-    | {
-        /** No new entry occurs before this genuinely separated instant. */
-        kind: "clearance";
-
-        /** Strictly later in-span second whose actual pair gap is positive. */
-        seconds: number;
-      }
-    | {
-        /** The physical model rules out a new entry over this search span. */
-        kind: "no-entry";
-      };
+  /** A physical certificate for the departure of one initially touching pair. */
+  export type IDeparture =
+    | IAutoMovieResolveContactEventsClearance
+    | IAutoMovieResolveContactEventsNoEntry;
 
   /**
    * The seconds one search reads: `from + k * step` for k = 0, 1, 2, ..., the
@@ -62,10 +137,10 @@ export namespace IAutoMovieResolveContactEvents {
    */
   export interface IGrid {
     /** The search's first second. */
-    from: number;
+    start: number;
 
     /** The span's end, where the last step is clipped. */
-    to: number;
+    end: number;
 
     /** The step, seconds; positive. */
     step: number;
@@ -75,15 +150,15 @@ export namespace IAutoMovieResolveContactEvents {
    * A bound on a search's grid, metres a second, between two of its seconds
    * `from` and `to`: for any two grid seconds a < b in [from, to], no point of
    * the weapon's sphere or capsule, or of the body's surface, moves more than
-   * the bound times b - a from a to b. Finite and not negative, or undefined
-   * where none is certified. Only the grid's seconds are bound, because the
-   * scan reads no other second where it advances.
+   * the bound times b - a from a to b. Not negative, or undefined where none is
+   * certified; Infinity certifies no advance. Only the grid's seconds are
+   * bound, because the scan reads no other second where it advances.
    *
-   * @param from A grid second.
-   * @param to A later second.
+   * @param start A grid second.
+   * @param end A later second.
    * @returns The bound, or undefined.
    */
-  export type Speed = (from: number, to: number) => number | undefined;
+  export type Speed = (start: number, end: number) => number | undefined;
 
   /** One moving weapon. */
   export interface IWeapon {
@@ -126,16 +201,16 @@ export namespace IAutoMovieResolveContactEvents {
     ): IAutoMovieResolveContactEvents.Speed;
 
     /**
-     * When the weapon starts to be live, seconds, finite; it meets nothing
-     * before, whatever its path says. The span's start when absent.
+     * When the weapon starts to be live, seconds; it meets nothing before,
+     * whatever its path says. The span's start when absent.
      */
-    from?: number;
+    start?: number;
 
     /**
-     * When it stops being live, seconds, finite and not before `from`; it meets
-     * nothing after, whatever its path says. The span's end when absent.
+     * When it stops being live, seconds, not before `from`; it meets nothing
+     * after, whatever its path says. The span's end when absent.
      */
-    to?: number;
+    end?: number;
 
     /**
      * The rigid part this weapon is one capsule of, such as the three capsules
@@ -148,12 +223,12 @@ export namespace IAutoMovieResolveContactEvents {
     /**
      * The sphere's centre on its free path at a second, world metres.
      *
-     * @param seconds Seconds.
+     * @param t Seconds.
      * @param stops The stops so far.
      * @returns The centre.
      */
     position(
-      seconds: number,
+      t: number,
       stops: IAutoMovieResolveContactEvents.IStops,
     ): IAutoMovieVector3;
 
@@ -162,12 +237,12 @@ export namespace IAutoMovieResolveContactEvents {
      * world metres; absent for a sphere. The weapon is then every point of the
      * segment from `position` to `tail` swept by `radius`.
      *
-     * @param seconds Seconds.
+     * @param t Seconds.
      * @param stops The stops so far.
      * @returns The axis's other end.
      */
     tail?(
-      seconds: number,
+      t: number,
       stops: IAutoMovieResolveContactEvents.IStops,
     ): IAutoMovieVector3;
 
@@ -177,13 +252,25 @@ export namespace IAutoMovieResolveContactEvents {
      * query; tail presence must agree with the weapon's declared kind. The
      * resolver retains no sample across queries or changes to stops.
      */
-    sample?(seconds: number, stops: IStops): IWeaponFrame;
+    sample?(t: number, stops: IStops): IWeaponFrame;
   }
 
   /** One body the weapons may meet. */
   export interface IBody {
     /** Its id, matching the `owner` of the weapons it carries. */
     id: string;
+
+    /**
+     * The body as the stops of one search leave it, prepared where the stops
+     * change and read in the body's place until they change again; absent, the
+     * body itself.
+     *
+     * @param stops The stops of the search.
+     * @returns The body's readers under those stops.
+     */
+    stopped?(
+      stops: IAutoMovieResolveContactEvents.IStops,
+    ): Omit<IAutoMovieResolveContactEvents.IBody, "id" | "stopped">;
 
     /**
      * The body's speed bound on one search's grid (`Speed`), prepared once a
@@ -212,20 +299,20 @@ export namespace IAutoMovieResolveContactEvents {
      */
     departure?(
       contact: IAutoMovieResolveContactEvents.IInitialContact,
-    ): IAutoMovieResolveContactEvents.Departure | undefined;
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined;
 
     /**
      * The signed distance from a point to the body's surface at a second,
      * metres: positive outside.
      *
      * @param point World metres.
-     * @param seconds Seconds.
+     * @param t Seconds.
      * @param stops The stops so far.
      * @returns Metres.
      */
     distance(
       point: IAutoMovieVector3,
-      seconds: number,
+      t: number,
       stops: IAutoMovieResolveContactEvents.IStops,
     ): number;
 
@@ -240,7 +327,7 @@ export namespace IAutoMovieResolveContactEvents {
      *
      * @param a The segment's first end, world metres.
      * @param b Its other end, world metres.
-     * @param seconds Seconds.
+     * @param t Seconds.
      * @param stops The stops so far.
      * @param taper The radii at `a` and at `b`, metres, for a tapered capsule
      *   weapon.
@@ -249,7 +336,7 @@ export namespace IAutoMovieResolveContactEvents {
     axis?(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      seconds: number,
+      t: number,
       stops: IAutoMovieResolveContactEvents.IStops,
       taper?: readonly [number, number],
     ): number;
@@ -263,7 +350,7 @@ export namespace IAutoMovieResolveContactEvents {
      * @param a The striking weapon's centre, or its axis's first end, world
      *   metres.
      * @param b The axis's other end; the centre again for a sphere.
-     * @param seconds The contact second.
+     * @param t The contact second.
      * @param stops The stops before this contact.
      * @param by The id of the body carrying the striking weapon.
      * @returns The id of one of this body's weapons, or undefined.
@@ -271,7 +358,7 @@ export namespace IAutoMovieResolveContactEvents {
     carried?(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      seconds: number,
+      t: number,
       stops: IAutoMovieResolveContactEvents.IStops,
       by: string,
     ): string | undefined;
@@ -286,10 +373,10 @@ export namespace IAutoMovieResolveContactEvents {
     bodies: readonly IAutoMovieResolveContactEvents.IBody[];
 
     /** Span start, seconds. */
-    from: number;
+    start: number;
 
     /** Span end, seconds. */
-    to: number;
+    end: number;
 
     /** Scan step, seconds; positive. */
     step: number;
@@ -304,6 +391,6 @@ export namespace IAutoMovieResolveContactEvents {
     against: string;
 
     /** The contact second. */
-    seconds: number;
+    time: number;
   }
 }

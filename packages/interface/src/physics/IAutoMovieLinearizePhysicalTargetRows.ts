@@ -4,7 +4,7 @@ import type { IAutoMoviePoses } from "../geometry/IAutoMoviePoses";
 export namespace IAutoMovieLinearizePhysicalTargetRows {
   /** One residual group and its call-local witness model. */
   export interface IRows {
-    /** All candidate bones read by this group. External bodies remain actual. */ bones: ReadonlySet<string>;
+    /** All candidate bones read by this group. External bodies remain actual. */ bones: readonly string[];
     /**
      * True only for intrinsic same-body separation, invariant under a common
      * rigid motion.

@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionJointTiming,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
   IAutoMovieMotionMeetingRole,
@@ -12,24 +12,41 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { AutoMovieMotionHumanTarget } from "./AutoMovieMotionHumanTarget";
-import { AutoMovieMotionMeetingData } from "./AutoMovieMotionMeetingData";
+import { prepareHumanTargetFallback } from "./humanTargetFallback";
+import { motionMeetingMean } from "./motionMeetingMean";
+import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
+import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The meeting of a mutual action.
  * Parameter kind: The kind.
- * Parameter roles: The roles present, in any order.
- * Parameter context: The film second the meeting starts at.
- * Parameter window: The film seconds it holds over; its natural instants when
- * absent.
- * Returns: The meeting.
+ * Returns: The meeting at the roles present, in any order, each from the second
+ * it sets out (`start`), the film second a role without its own start sets out
+ * at, and the film seconds it holds over, its natural instants when absent.
  * A `participant` refusal on `roles` with the kind's
  * range of roles, with no role or more roles than the kind has; on `role`
  * listing the kind's roles, for a role it does not name; and a `parameter`
  * refusal on `window` when the window ends before the contact can be made.
  */
-export function motionMeeting(
+export function prepareMotionMeeting(
+  kind: IAutoMovieMotionMeetingKind,
+): (
+  roles: readonly IAutoMovieMotionMeetingRole[],
+  context: IAutoMovieMotionMeeting.IOfContext,
+  window?: IAutoMovieMotionMeeting.IWindow,
+) => IAutoMovieMotionMeeting {
+  return (
+    roles: readonly IAutoMovieMotionMeetingRole[],
+    context: IAutoMovieMotionMeeting.IOfContext,
+    window?: IAutoMovieMotionMeeting.IWindow,
+  ): IAutoMovieMotionMeeting => met(kind, roles, context, window);
+}
+
+/*
+ * A kind's meeting of the roles present.
+ */
+function met(
   kind: IAutoMovieMotionMeetingKind,
   roles: readonly IAutoMovieMotionMeetingRole[],
   context: IAutoMovieMotionMeeting.IOfContext,
@@ -56,7 +73,15 @@ export function motionMeeting(
         kind: "participant",
         axis: "role",
         value: role.name,
-        feasible: { kind: "alternatives", values: [...new Set(kind.roles)] },
+        feasible: {
+          kind: "alternatives",
+          values: [
+            ...kind.roles.filter(
+              (value: string, at: number, list: readonly string[]): boolean =>
+                list.indexOf(value) === at,
+            ),
+          ],
+        },
         reason: `a ${kind.name} has no role "${role.name}"; its roles are ${kind.roles.join(", ")}`,
         fix: "name one of the kind's roles",
       });
@@ -80,7 +105,7 @@ export function motionMeeting(
       z: r.posture.root.z,
     }),
   );
-  const origin: IAutoMovieVector3 = AutoMovieMotionMeetingData.mean(floors);
+  const origin: IAutoMovieVector3 = motionMeetingMean(floors);
 
   // From the first role toward the others: the second role of two, and
   // the middle of the rest when more meet, so no later role's place alone
@@ -88,7 +113,10 @@ export function motionMeeting(
   const across: IAutoMovieVector3 =
     ordered.length < 2
       ? { x: 0, y: 0, z: 0 }
-      : AutoMovieEngineVector3.subtract(AutoMovieMotionMeetingData.mean(floors.slice(1)), floors[0]!);
+      : AutoMovieEngineVector3.subtract(
+          motionMeetingMean(floors.slice(1)),
+          floors[0]!,
+        );
   const frame: IAutoMovieMotionHumanFrame = {
     origin,
     yaw:
@@ -101,6 +129,7 @@ export function motionMeeting(
     | undefined = solid ? kind.surfaces?.(ordered) : undefined;
   let world: Record<string, IAutoMovieVector3>;
   let normals: Record<string, IAutoMovieVector3> | undefined;
+  let turns: Record<string, number> | undefined;
   if (surfaces !== undefined) {
     const axes: IAutoMovieMotionHumanFrame = {
       origin: { x: 0, y: 0, z: 0 },
@@ -108,9 +137,12 @@ export function motionMeeting(
     };
     world = {};
     normals = {};
+    const turned: (world: IAutoMovieVector3) => IAutoMovieVector3 =
+      prepareHumanFrameLocal(axes);
     for (const [name, surface] of Object.entries(surfaces)) {
       world[name] = surface.point;
-      normals[name] = HumanFrame.local(axes, surface.normal);
+      normals[name] = turned(surface.normal);
+      if (surface.turn !== undefined) (turns ??= {})[name] = surface.turn;
     }
   } else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else
@@ -121,47 +153,62 @@ export function motionMeeting(
           IAutoMovieVector3,
         ] => [
           name,
-          AutoMovieMotionMeetingData.mean(
+          motionMeetingMean(
             ordered.map(
               (r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-                AutoMovieMotionHumanTarget.fallback(r.body, r.posture, place)
-                  .point,
+                prepareHumanTargetFallback(r.body, place)(r.posture).point,
             ),
           ),
         ],
       ),
     );
-  const timings: IAutoMovieMotionMeetingTiming[] = ordered.map(
-    (r: IAutoMovieMotionMeetingRole): IAutoMovieMotionMeetingTiming =>
-      kind.timing(r, world),
-  );
-  const latest = (key: keyof IAutoMovieMotionMeetingTiming): number =>
-    context.start +
-    Math.max(
-      ...timings.map((t: IAutoMovieMotionMeetingTiming): number => t[key]),
-    );
+  // The instants are agreed as three phases ending at `ready`, `stroke` and
+  // `relax` (`agreeMotionJointTiming`, the one agreement a mutual act's
+  // phases use): the contact waits for the latest role's own arrival from the
+  // second it sets out, and the dwell lasts the longest any role needs.
+  // Every role names the three phases in one order, so the agreed phases are
+  // these three in it.
+  const [readied, struck, relaxed]: readonly IAutoMovieMotionJointTiming.IPhase[] =
+    agreeMotionJointTiming(
+    ordered.map(
+      (r: IAutoMovieMotionMeetingRole): IAgreeMotionJointTimingRole => {
+        const t: IAutoMovieMotionMeetingTiming = kind.timing(r, world);
+        return {
+          subject: r.subject,
+          start: r.start ?? context.start,
+          needs: [
+            { name: "ready", least: t.ready },
+            { name: "stroke", least: t.stroke - t.ready },
+            { name: "relax", least: t.relax - t.stroke },
+          ],
+        };
+      },
+    ),
+  ).phases;
 
   // A window moves the whole meeting later to its start and holds the
   // contact to its end.
   const shift: number =
-    window?.from === undefined
+    window?.start === undefined
       ? 0
-      : Math.max(0, window.from - latest("stroke"));
-  const stroke: number = latest("stroke") + shift;
-  if (window?.to !== undefined && !(window.to >= stroke - 1e-9))
+      : Math.max(0, window.start - struck!.end);
+  const stroke: number = struck!.end + shift;
+  if (window?.end !== undefined && window.end < stroke - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "window",
-      value: window.to,
+      value: window.end,
       feasible: { kind: "range", minimum: stroke, maximum: null, unit: "s" },
-      reason: `the ${kind.name} cannot make its contact before ${stroke.toFixed(2)} s, so a window that ends at ${window.to.toFixed(2)} s holds nothing`,
+      reason: `the ${kind.name} cannot make its contact before ${stroke.toFixed(2)} s, so a window that ends at ${window.end.toFixed(2)} s holds nothing`,
       fix: "end the window later, or start the action earlier",
     });
   const instants: IAutoMovieMotionMeetingTiming = {
-    ready: latest("ready") + shift,
+    ready: readied!.end + shift,
     stroke,
-    relax: window?.to ?? latest("relax") + shift,
+    relax: window?.end ?? relaxed!.end + shift,
   };
+  const tabletop: IAutoMovieMotionMeeting.ITabletop | undefined =
+    kind.tabletop?.(ordered, instants);
 
   // A coupling is the kind's, from the ordered roles, and only when every
   // role is present.
@@ -169,23 +216,27 @@ export function motionMeeting(
     solid && kind.couple !== undefined
       ? kind.couple(ordered, instants)
       : undefined;
+  const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFrameLocal(frame);
   return {
     kind: kind.name,
     frame,
     ...(normals === undefined ? {} : { normals }),
+    ...(turns === undefined ? {} : { turns }),
+    ...(tabletop === undefined ? {} : { tabletop }),
     contacts: Object.fromEntries(
       Object.entries(world).map(
         ([name, point]: [string, IAutoMovieVector3]): [
           string,
           IAutoMovieVector3,
-        ] => [name, HumanFrame.local(frame, point)],
+        ] => [name, local(point)],
       ),
     ),
     instants,
     roles: ordered.map(
       (
         r: IAutoMovieMotionMeetingRole,
-      ): Pick<IAutoMovieMotionMeetingRole, OfResult> => ({
+      ): Pick<IAutoMovieMotionMeetingRole, "name" | "subject"> => ({
         name: r.name,
         subject: r.subject,
       }),
@@ -194,102 +245,3 @@ export function motionMeeting(
     ...(coupling === undefined ? {} : { coupling }),
   };
 }
-
-/*
- * The meeting of an action two or more performers do together: one frame with
- * the place of each shared contact, and the film seconds all arrive at, hold
- * and leave.
- *
- * A meeting is computed once, by a pure function of where the roles stand when
- * it starts, and every role's law reads the same record, so no law derives its
- * partner's side of a contact. The roles are put in one order (by role name,
- * then by subject) before anything is computed, so the record is the same
- * whichever role asks first. A role with no performer is left out: the contacts
- * are then the present role's default places and the meeting is not solid, so
- * each role's law performs alone in the air.
- */
-export namespace motionMeeting {
-  /*
-   * A contact of a meeting as the place one performer directs a movement at:
-   * the contact's world point, facing back at that performer along the floor.
-   * Parameter meeting: The meeting.
-   * Parameter contact: The contact's name.
-   * Parameter posture: Where the performer stands.
-   * Returns: The place, solid when the meeting is.
-   * A `parameter` refusal on `contact` that lists the
-   * meeting's contacts, on a contact the meeting lacks.
-   */
-  export function place(
-    meeting: IAutoMovieMotionMeeting,
-    contact: string,
-    posture: Pick<IAutoMovieMotionHumanPosture, PlacePosture>,
-  ): IAutoMovieMotionHumanTarget.IPlace {
-    const local: IAutoMovieVector3 | undefined = meeting.contacts[contact];
-    if (local === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "contact",
-        value: contact,
-        feasible: {
-          kind: "alternatives",
-          values: Object.keys(meeting.contacts),
-        },
-        reason: `the ${meeting.kind} has no contact "${contact}"; its contacts are ${Object.keys(meeting.contacts).join(", ")}`,
-        fix: "name one of the meeting's contacts",
-      });
-    const point: IAutoMovieVector3 = HumanFrame.point(meeting.frame, local);
-    const surface: IAutoMovieVector3 | undefined = meeting.normals?.[contact];
-    if (surface !== undefined)
-      return {
-        point,
-        solid: meeting.solid,
-        normal: HumanFrame.point(
-          { origin: { x: 0, y: 0, z: 0 }, yaw: meeting.frame.yaw },
-          surface,
-        ),
-      };
-    const back: IAutoMovieVector3 = {
-      x: posture.root.x - point.x,
-      y: 0,
-      z: posture.root.z - point.z,
-    };
-    return {
-      point,
-      normal:
-        AutoMovieEngineVector3.length(back) < 1e-9
-          ? HumanFrame.point(
-              { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-              { x: 0, y: 0, z: -1 },
-            )
-          : AutoMovieEngineVector3.normalize(back),
-      solid: meeting.solid,
-    };
-  }
-
-  /*
-   * A meeting's shared instants on one action's own time.
-   * Parameter meeting: The meeting.
-   * Parameter start: The film second of the action's time zero.
-   * Returns: The instants, seconds since the action's start.
-   */
-  export function local(
-    meeting: IAutoMovieMotionMeeting,
-    start: number,
-  ): IAutoMovieMotionMeetingTiming {
-    return {
-      ready: meeting.instants.ready - start,
-      stroke: meeting.instants.stroke - start,
-      relax: meeting.instants.relax - start,
-    };
-  }
-}
-
-/*
- * The alternatives of `PlacePosture`'s site.
- */
-type PlacePosture = "root" | "yaw";
-
-/*
- * The alternatives of `OfResult`'s site.
- */
-type OfResult = "name" | "subject";

@@ -1,95 +1,91 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
+
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { playgroundActionParams } from "../playground/data/playgroundActionParams";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { sceneCourseBuilder } from "./sceneCourseBuilder";
+import { sceneTrajectoryBuilder } from "./sceneTrajectoryBuilder";
 import type { ISceneChainNames } from "./structures/ISceneChainNames";
 
-/**
- * A composition as the TypeScript an agent writes against `@automovie/motions`:
- * the archetypes it places, one `AutoMovieMotionHumanChain` per performer, each vocabulary
- * action appended with `act` and each lexicon row with `registered`, cut with
- * `until`, timed with `sync` and with the actions performed over it in `over`;
- * the people's chains joined with `with`, each mutual action after them with
- * `next`; the laws the performance registers; each placed archetype as a prop
- * through `AutoMovieMotionHumanObject.prop`, with the person and bone it starts worn on, and a
- * blade that starts in its carrier staged by `HumanSheath.of`; and the authored
- * impulses. It shows the input `AutoMovieMotionHumanPerformance` is built from, as
- * `PlaygroundPerformance` builds it, ending in the one line `const performance
- * = new AutoMovieMotionHumanPerformance(input);`. A seat is written as `AutoMovieMotionHumanObject.seat` of
- * the archetype that carries it, and an opening as `HumanObstacle.apertures`.
- * Each person's body is read from `bodies`, declared as the
- * `IAutoMovieMotionHumanBody` of each of the site's body ids, since a body is
- * prepared from measures the code does not show.
- *
- * @param composition The composition.
- * @param names The exported names its code refers to, read from the packages
- *   when the site is built.
- * @returns The source text.
- */
+/** Display the scene's template playings and its performance input. */
 export function formatSceneChain(
   composition: IPlaygroundComposition,
   names: ISceneChainNames,
 ): string {
   const objects: readonly IPlaygroundComposition.IObject[] =
     composition.objects ?? [];
-  const courses: readonly IPlaygroundComposition.IObject[] = objects.filter(
+  const trajectories: readonly IPlaygroundComposition.IObject[] = objects.filter(
     (object: IPlaygroundComposition.IObject): boolean =>
-      object.course !== undefined,
+      object.trajectory !== undefined,
   );
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
-  const indent: (text: string, by: string) => string = (
-    text: string,
-    by: string,
-  ): string => text.split("\n").join(`\n${by}`);
-  const value: (v: unknown) => string = (v: unknown): string =>
-    indent(literal(v, imports), "  ");
+  const templates: Map<string, string> = new Map();
+  const requiredParts: string[] = [];
+  function indent(text: string, by: string): string {
+    return text.split("\n").join(`\n${by}`);
+  }
+  function value(v: unknown): string {
+    return indent(literal(v, imports), "  ");
+  }
 
   // The namespace a qualified name such as `HumanSocial.toast` is imported by.
-  const use: (expression: string) => string = (expression: string): string => {
+  function use(expression: string): string {
     imports.add(expression.split(".")[0]!);
     return expression;
-  };
+  }
 
-  const calls: (
+  function playing(name: string, params: object, anchor?: string): string {
+    const row = Object.hasOwn(names.rows, name) ? names.rows[name] : undefined;
+    const bound: string = value({ ...params, ...row?.fixed });
+    const label: string = JSON.stringify(name);
+    const id: string = anchor === undefined ? "" : `, anchor: ${JSON.stringify(anchor)}`;
+    if (row?.public && row.playing !== undefined)
+      return `{ ...${use(row.playing)}(${bound}), name: ${label}${id} }`;
+    let template: string;
+    if (row?.public) template = use(row.expression);
+    else {
+      template = `template${templates.size}`;
+      if (!templates.has(name)) templates.set(name, template);
+      template = templates.get(name)!;
+    }
+    return `{ name: ${label}, template: ${template}, params: ${bound}${id} }`;
+  }
+
+  function calls(
     actions: IPlaygroundComposition.IAction[],
     bodyId: string,
     by: string,
-  ) => string[] = (
-    actions: IPlaygroundComposition.IAction[],
-    bodyId: string,
-    by: string,
-  ): string[] =>
-    actions.flatMap((action: IPlaygroundComposition.IAction): string[] => {
-      const method: string =
-        names.rows[action.name] === undefined ? "act" : "registered";
-      const params: Record<string, unknown> = playgroundActionParams(
-        action,
-        names.bodySex[bodyId],
-      );
-      const out: string[] = [
-        `${by}.${method}(${JSON.stringify(action.name)}, ${indent(value(params), by)}${action.anchor === undefined ? "" : `, ${JSON.stringify(action.anchor)}`})`,
-      ];
-      if (action.until !== undefined)
-        out.push(
-          `${by}.until(${indent(
-            value(AutoMovieEngineScheduleCut.normalize(action.until)),
-            by,
-          )})`,
+  ): string[] {
+    return actions.flatMap(
+      (action: IPlaygroundComposition.IAction): string[] => {
+        const params: Record<string, unknown> = playgroundActionParams(
+          action,
+          names.bodySex[bodyId],
         );
-      if (action.over !== undefined && action.over.length !== 0)
-        out.push(
-          `${by}.over((overlay) =>`,
-          `${by}  overlay`,
-          ...calls(action.over, bodyId, `${by}    `),
-          `${by})`,
-        );
-      if (action.sync !== undefined)
-        out.push(`${by}.sync(${indent(value(action.sync), by)})`);
-      return out;
-    });
+        const out: string[] = [
+          `${by}.play(${indent(playing(action.name, params, action.anchor), by)})`,
+        ];
+        if (action.until !== undefined)
+          out.push(
+            `${by}.until(${indent(
+              value(AutoMovieEngineScheduleCut.normalize(action.until)),
+              by,
+            )})`,
+          );
+        if (action.over !== undefined && action.over.length !== 0)
+          out.push(
+            `${by}.over((overlay) =>`,
+            `${by}  overlay`,
+            ...calls(action.over, bodyId, `${by}    `),
+            `${by})`,
+          );
+        if (action.sync !== undefined)
+          out.push(`${by}.sync(${indent(value(action.sync), by)})`);
+        return out;
+      },
+    );
+  }
 
   for (const o of objects) {
     const producer: string =
@@ -107,14 +103,35 @@ export function formatSceneChain(
         : `const ${identifier(o.subject)}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
     );
   }
-  for (const object of courses) {
+  for (const object of trajectories) {
     const name: string = identifier(object.subject);
-    const course = {
-      ...object.course,
+    const { at, ...route } = object.trajectory!;
+    const trajectory = {
+      ...route,
       start: { x: object.x, z: object.z, heading: object.yaw },
     };
-    const lift: string = `archetypes.${sceneCourseBuilder(object.producer)}(${name}, ${value(course)})`;
-    body.push(`const ${name}Ride = ${lift};`);
+    const clock: string = typeof at === "number" || at === undefined
+      ? String(at ?? 0)
+      : `${name}StartTime`;
+    if (typeof at === "object")
+      body.push(
+        `// Place ${value(at)} before constructing the trajectory.`,
+        `declare const ${clock}: number;`,
+      );
+    const routeName: string = `${name}Trajectory`;
+    body.push(
+      `const ${routeName}: IAutoMovieMotionTrajectory.ITrajectory = { ...${value(trajectory)}, time: ${clock} };`,
+    );
+    const planner: string = sceneTrajectoryBuilder(object.producer);
+    if (planner === "AutoMovieArchetypeRide.along")
+      body.push(`const ${name}Ride = archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName});`);
+    else body.push(
+      `// Supply the posed model and instants from ${planner} for this trajectory.`,
+      `declare const ${name}Ride: {
+  at(seconds: number): { placement: IAutoMovieTransform; archetype: typeof ${name} };
+  instants: readonly IAutoMovieMotionTrajectory.IPlanInstant[];
+};`,
+    );
     if (object.joints === undefined) continue;
     body.push(
       `const ${name}Joints = ${value(object.joints)};`,
@@ -133,18 +150,22 @@ export function formatSceneChain(
 
   // A native ride publishes its authored gait instants on the film clock.
   const hasCues: boolean =
-    courses.length !== 0 || composition.cues !== undefined;
+    trajectories.length !== 0 || composition.cues !== undefined;
   if (hasCues) {
     body.push(
       "",
-      `const cues: Record<string, NonNullable<IAutoMovieMotionHumanPerformance.IInput["cues"]>[string]> = ${value(composition.cues ?? {})};`,
+      `const cues: Record<string, NonNullable<IAutoMovieMotionHumanPerformance.IInput["cues"]>[string]> = ${value(
+        Object.fromEntries(Object.entries(composition.cues ?? {}).map(([name, track]) => [
+          name, track.map(({ name, seconds }) => ({ name, time: seconds })),
+        ])),
+      )};`,
     );
-    for (const object of courses) {
+    for (const object of trajectories) {
       const name: string = identifier(object.subject);
       body.push(
         `const ${name}Gaits = ${name}Ride.instants`,
         '  .filter(({ label }) => label.startsWith("gait:"))',
-        "  .map(({ label, seconds }) => ({ name: label, seconds }));",
+        "  .map(({ label, time }) => ({ name: label, time }));",
         `if (${name}Gaits.length !== 0) cues[${JSON.stringify(`${object.subject}:gaits`)}] = ${name}Gaits;`,
       );
     }
@@ -154,7 +175,7 @@ export function formatSceneChain(
   for (const performer of composition.performers) {
     if (performer.actions.length === 0) continue;
     body.push(
-      `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m, facing ${performer.yaw}째, ${performer.proficiency}`,
+      `// ${performer.subject}: body ${performer.body}, at (${performer.x}, ${performer.z}) m${performer.y === undefined ? "" : `, ${performer.y} m up`}, facing ${performer.yaw}°, ${performer.proficiency}`,
       `const ${identifier(performer.subject)} = AutoMovieMotionHumanChain.subject(${JSON.stringify(performer.subject)})`,
       ...calls(performer.actions, performer.body, "  "),
     );
@@ -171,36 +192,35 @@ export function formatSceneChain(
     .map((p: IPlaygroundComposition.IPerformer): string =>
       identifier(p.subject),
     );
-  const mutuals: string[] = composition.mutuals.map(
-    (mutual: IPlaygroundComposition.IMutual): string =>
-      `AutoMovieMotionHumanChain.mutual(\n  ${use(names.mutuals[mutual.name] ?? mutual.name)},\n  { ${Object.entries(
-        mutual.cast,
-      )
-        .map(
-          ([role, subject]: [string, string]): string =>
-            `${role}: AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)})`,
-        )
-        .join(", ")} },\n  ${indent(value(mutual.params), "  ")},\n)`,
-  );
+  const mutuals: string[] = composition.mutuals.map((mutual, index) => {
+    const parts = names.mutuals[index];
+    if (parts == null) {
+      const name: string = `mutualParts${index}`;
+      requiredParts.push(
+        `declare const ${name}: readonly AutoMovieMotionHumanChain.IPart[]; // ${JSON.stringify(mutual.name)}`,
+      );
+      return `AutoMovieMotionHumanChain.together(${name})`;
+    }
+    return `AutoMovieMotionHumanChain.together([
+${parts.map(({ subject, act }) =>
+  `  { chain: AutoMovieMotionHumanChain.subject(${JSON.stringify(subject)}), playing: ${indent(playing(act.name, act.params), "  ")} },`,
+).join("\n")}
+])`;
+  });
   const people: string | undefined =
     acting.length === 0
       ? undefined
       : acting.length === 1
         ? acting[0]!
         : `${acting[0]}.with(${acting.slice(1).join(", ")})`;
-  const head: string = people ?? mutuals[0]!;
+  const head: string =
+    people ?? mutuals[0] ?? 'AutoMovieMotionHumanChain.subject("a")';
   const rest: string[] = people === undefined ? mutuals.slice(1) : mutuals;
   body.push(
     rest.length === 0
       ? `const scene = ${head};`
       : `const scene = ${head}.next(\n  ${rest.map((m: string): string => indent(m, "  ")).join(",\n  ")},\n);`,
   );
-  if (names.laws.length !== 0)
-    body.push(
-      "",
-      "// The lexicon's laws this scene's rows perform, registered with the performance.",
-      `const laws = [${names.laws.map(use).join(", ")}];`,
-    );
 
   // Each placed archetype is a prop the actions name; one worn at the start
   // rides the wearer's bone until a hand draws it.
@@ -220,27 +240,24 @@ export function formatSceneChain(
           o.joints === undefined
             ? `${name}Ride.at(0).archetype.state`
             : `${name}State(0)`;
-        const read =
-          o.joints === undefined
-            ? `${name}Ride.frame(id as Parameters<typeof ${name}Ride.frame>[0], seconds)`
-            : `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}.articulate(${state}).affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
+        // The performance's articulation state composes on the ride's own.
+        const read = `archetypes.AutoMovieArchetypeFrame.compose(${name}Ride.at(seconds).placement, ${name}Ride.at(seconds).archetype.articulate({ ...${state}, ...state }).affordance(id as Parameters<typeof ${name}.affordance>[0]).frame)`;
         const travel: string =
           aid !== undefined
-            ? ", " +
-              use("HumanAidWalk") +
-              ".track(AutoMovieMotionHumanObject.frame(" +
-              name +
-              "At), " +
-              value(aid) +
-              ")"
-            : o.course === undefined
+            ? `, ${name}AidTrack`
+            : o.trajectory === undefined
               ? ""
               : `, (seconds) => {
     const { translation, rotation } = ${name}Ride.at(seconds).placement;
     return { position: translation, rotation };
-  }, (id, seconds) => ${read}, Object.keys(${homeState}).map((articulation) => ({
+  }, (id) => (seconds, state) => ${read}, Object.keys(${homeState}).map((articulation) => ({
     articulation, start: 0, travel: (seconds) => Reflect.get(${state}, articulation) ?? 0,
   }))`;
+        if (aid !== undefined)
+          requiredParts.push(
+            `// Prepare the route for ${JSON.stringify(o.subject)} with ${value(aid)}.`,
+            `declare const ${name}AidTrack: (seconds: number) => IAutoMovieMotionHumanObject.IPlacement;`,
+          );
         const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At${travel})`;
         return o.worn === undefined
           ? `  ${made},`
@@ -264,9 +281,9 @@ export function formatSceneChain(
           clearance: o.sheath.clearance,
         };
         const staged: string = `${identifier(o.subject)}Sheath`;
-        imports.add("HumanSheath");
+        imports.add("AutoMovieMotionProp");
         body.push(
-          `const ${staged} = HumanSheath.of(props[${carrier}]!, props[${index}]!, ${literal(params, imports)});`,
+          `const ${staged} = AutoMovieMotionProp.sheathe(props[${carrier}]!, props[${index}]!, ${literal(params, imports)});`,
           `props[${carrier}] = ${staged}.carrier;`,
           `props[${index}] = ${staged}.blade;`,
         );
@@ -274,8 +291,7 @@ export function formatSceneChain(
     );
   }
 
-  // The performance is built from the people, the composition, the props
-  // and the laws, each list given only where the scene has one.
+  // The performance reads the same composition and props as the player.
   imports.add("AutoMovieMotionHumanPerformance");
   body.push(
     "",
@@ -287,7 +303,7 @@ export function formatSceneChain(
     "  performers: [",
     ...composition.performers.map(
       (p: IPlaygroundComposition.IPerformer): string =>
-        `    { subject: ${JSON.stringify(p.subject)}, body: bodies[${JSON.stringify(p.body)}]!, at: { x: ${p.x}, y: 0, z: ${p.z} }, yaw: ${p.yaw}, proficiency: { level: ${JSON.stringify(p.proficiency)} } },`,
+        `    { subject: ${JSON.stringify(p.subject)}, body: bodies[${JSON.stringify(p.body)}]!, at: { x: ${p.x}, y: ${p.y ?? 0}, z: ${p.z} }, yaw: ${p.yaw}, proficiency: { type: "level", level: ${JSON.stringify(p.proficiency)} } },`,
     ),
     "  ],",
     "  composition: scene.node,",
@@ -296,18 +312,22 @@ export function formatSceneChain(
       : [`  forces: ${value(composition.forces)},`]),
     ...(objects.length === 0 ? [] : ["  props,"]),
     ...(hasCues ? ["  cues,"] : []),
-    ...(names.laws.length === 0 ? [] : ["  laws,"]),
     "};",
     "const performance = new AutoMovieMotionHumanPerformance(input);",
   );
 
   const header: string[] = [
-    'import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance } from "@automovie/interface";',
+    `import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.length === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieTransform"}${objects.some((object) => object.aidWalk !== undefined) ? ", IAutoMovieMotionHumanObject" : ""} } from "@automovie/interface";`,
     `import { ${[...imports].sort().join(", ")} } from "@automovie/motions";`,
     ...(objects.length === 0
       ? []
       : ['import * as archetypes from "@automovie/archetypes";']),
     "",
+    ...Array.from(templates, ([name, template]) =>
+      `declare const ${template}: IAutoMovieMotionHumanTemplate; // ${JSON.stringify(name)}`,
+    ),
+    ...requiredParts,
+    ...(templates.size === 0 && requiredParts.length === 0 ? [] : [""]),
   ];
   return [...header, ...body].join("\n");
 }
@@ -349,11 +369,11 @@ function literal(value: unknown, imports: Set<string>): string {
     if (typeof seat === "string" || typeof aperture === "string") {
       const id: unknown = (value as Record<string, unknown>)["id"];
       if (typeof aperture === "string") {
-        imports.add("HumanObstacle");
-        return `HumanObstacle.apertures(${identifier(aperture)}, ${identifier(aperture)}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
+        imports.add("AutoMovieMotionHumanObject");
+        return `AutoMovieMotionHumanObject.prepareApertures(${identifier(aperture)})(${identifier(aperture)}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
       }
       imports.add("AutoMovieMotionHumanObject");
-      return `AutoMovieMotionHumanObject.seat(${identifier(seat as string)}, ${identifier(seat as string)}At${typeof id === "string" ? `, ${JSON.stringify(id)}` : ""})`;
+      return `AutoMovieMotionHumanObject.prepareSeat(${identifier(seat as string)}${typeof id === "string" ? `, ${JSON.stringify(id)}` : ""})(${identifier(seat as string)}At)`;
     }
     const entries: string[] = Object.entries(value).map(
       ([key, inner]: [string, unknown]): string =>

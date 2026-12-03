@@ -30,7 +30,7 @@ export namespace IAutoMoviePreparePhysicalGeometry {
     contact: (
       a: IAutoMoviePreparePhysicalGeometry.ICollider,
       b: IAutoMoviePreparePhysicalGeometry.ICollider,
-      seconds: number,
+      t: number,
       prediction?: number,
     ) => IAutoMovieContactReceipt | null;
     /**

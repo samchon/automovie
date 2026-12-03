@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineLoftContract,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
@@ -9,11 +10,12 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNativeScaleCentre as Centre } from "./AutoMovieHumanNativeScaleCentre";
-import { AutoMovieHumanNativeScaleProfile as Profile } from "./AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHumanNativeSourceAuthority";
+import { AutoMovieHumanNativeScaleCentre } from "./AutoMovieHumanNativeScaleCentre";
+import { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
+import { AutoMovieHumanNativeSourceAuthority } from "./conic/AutoMovieHumanNativeSourceAuthority";
 
 /**
  * One directional native source definition from complete native source
@@ -36,7 +38,7 @@ import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHuman
  * junction reads the same value and jets as this source to binary64 rounding.
  *
  * Scaling centre (optional): the scale acts about the line e(s) the consumer
- * passes, not about the course point. Each coordinate becomes e(s) + c(s)·(f(s)
+ * passes, not about the path point. Each coordinate becomes e(s) + c(s)·(f(s)
  * - e(s)) along its own chart direction (AutoMovieHumanNativeScaleCentre.apply,
  * with all three jets in the outline's parameter), for the four extremes, the
  * touch offsets and every piece point; the line's breaks become knots like the
@@ -46,7 +48,7 @@ import { AutoMovieHumanNativeSourceAuthority as A } from "./conic/AutoMovieHuman
  * takes this path; a ratio of exactly 1 returns the original outlines, and no
  * centre is the law above, number for number. The source must carry touch
  * offsets, and at a closing pole, where every radial coordinate is 0, the
- * centre must stand on the course or the ratio be 1: both are refused
+ * centre must stand on the path or the ratio be 1: both are refused
  * otherwise.
  *
  * @evidence contracts/development/implementation.md#principled-implementation Affine coordinate scaling carries every extreme, touch and split point. atan2(b*sin(theta),a*cos(theta)) with analytic first/second chain rules defines the new tangent knots and preserves the original winding branch. A varying scale uses the product rule g' = c'f + cf', g'' = c''f + 2c'f' + cf'' in the outline's own parameter, with the station chain rule c_x = c' s_x, c_xx = c'' s_x^2 + c' s_xx.
@@ -66,12 +68,12 @@ export namespace AutoMovieHumanNativeSourceLaw {
    */
   export function translate(
     original: IAutoMovieViewPart,
-    displacement: Profile.ICentre,
+    displacement: AutoMovieHumanNativeScaleProfile.ICentre,
   ): IAutoMovieViewPart {
     return varying(
       original,
       original.axis,
-      Profile.constant([1, 1]),
+      AutoMovieHumanNativeScaleProfile.constant([1, 1]),
       original.reliefs ?? [],
       undefined,
       displacement,
@@ -82,9 +84,9 @@ export namespace AutoMovieHumanNativeSourceLaw {
   export function create(
     original: IAutoMovieViewPart,
     axis: IAutoMovieViewAxis.IAxis,
-    scale: AutoMovieVector2Tuple | Profile.IScale,
+    scale: AutoMovieVector2Tuple | AutoMovieHumanNativeScaleProfile.IScale,
     features: IAutoMovieLoftRelief[],
-    centre?: Profile.ICentre,
+    centre?: AutoMovieHumanNativeScaleProfile.ICentre,
   ): IAutoMovieViewPart {
     if (!Array.isArray(scale) && scale.constant === null)
       return varying(original, axis, scale, features, centre);
@@ -97,7 +99,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
       return varying(
         original,
         axis,
-        Array.isArray(scale) ? Profile.constant(scale) : scale,
+        Array.isArray(scale) ? AutoMovieHumanNativeScaleProfile.constant(scale) : scale,
         features,
         centre,
       );
@@ -163,7 +165,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
         ...source,
         knots: source.knots.map(
           (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-            const readResult = AutoMovieEngineViewOutline.at(prepared, k.station);
+            const readResult = AutoMovieEngineViewOutlineRead.at(prepared, k.station);
             if (!readResult.success) throw new Error(readResult.reason);
             const read = readResult.value;
             const theta: number = read.value;
@@ -211,7 +213,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
       throw new Error(
         "native F1 root controls require the actual complete top source",
       );
-    const top: IAutoMovieViewPart.ITop = original.fullness;
+    const top: IAutoMovieViewPartTop = original.fullness;
     function split(
       part: IAutoMovieViewPart.ISplit,
     ): IAutoMovieViewPart.ISplit {
@@ -279,16 +281,16 @@ interface IScaleJet {
 function varying(
   original: IAutoMovieViewPart,
   axis: IAutoMovieViewAxis.IAxis,
-  scale: Profile.IScale,
+  scale: AutoMovieHumanNativeScaleProfile.IScale,
   features: IAutoMovieLoftRelief[],
-  centre?: Profile.ICentre,
-  displacement?: Profile.ICentre,
+  centre?: AutoMovieHumanNativeScaleProfile.ICentre,
+  displacement?: AutoMovieHumanNativeScaleProfile.ICentre,
 ): IAutoMovieViewPart {
   if (original.fullness.kind !== "top")
     throw new Error(
       "native F1 root controls require the actual complete top source",
     );
-  const top: IAutoMovieViewPart.ITop = original.fullness;
+  const top: IAutoMovieViewPartTop = original.fullness;
   if (centre !== undefined && top.touch === undefined)
     throw new Error(
       "a scaling centre needs the source's touch offsets: a guide moved off its axis line has nowhere to stand without them",
@@ -298,9 +300,9 @@ function varying(
 
   // A radial outline closes at the part's poles, and the engine reads it in the pole's root or angle parameter; the scaled knots are
   // read and written in that same parameter. Angles and shoulders are not radial and stay open.
-  const radial: IAutoMovieViewOutline.IEnds = A.ends(original);
+  const radial: IAutoMovieViewOutline.IEnds = AutoMovieHumanNativeSourceAuthority.ends(original);
 
-  // Without a centre the coordinate is c·f about the course point. With one it is e + c·(f - e), e the centre's coordinate along the
+  // Without a centre the coordinate is c·f about the path point. With one it is e + c·(f - e), e the centre's coordinate along the
   // same chart direction with its jet in the same parameter (AutoMovieHumanNativeScaleCentre.apply).
   const coordinate =
     (k: 0 | 1) =>
@@ -318,7 +320,7 @@ function varying(
               c.second[k] * f + 2 * c.first[k] * fx + c.value[k] * fxx,
             ]
           : [
-              ...Centre.apply(
+              ...AutoMovieHumanNativeScaleCentre.apply(
                 [c.value[k], c.first[k], c.second[k]],
                 [f, fx, fxx],
                 [e.value[k], e.first[k], e.second[k]],
@@ -405,7 +407,7 @@ function varying(
     const knots: IAutoMovieViewPart.IKnot[] = [...source.knots, ...breaks]
       .sort((x: IKnotPlace, y: IKnotPlace): number => x.station - y.station)
       .map((knot: IKnotPlace): IAutoMovieViewPart.IKnot => {
-        const result = AutoMovieEngineViewOutline.at(prepared, knot.station);
+        const result = AutoMovieEngineViewOutlineRead.at(prepared, knot.station);
         const inverse: [number, number] | null =
           AutoMovieEngineViewParameter.inverseJet(prepared.parameter, knot.station);
         if (!result.success || inverse === null)
@@ -415,7 +417,7 @@ function varying(
         const read = result.value;
         const [sx, sxx]: [number, number] = inverse;
         // A station jet in the outline's own parameter x: g_x = g' s_x and g_xx = g'' s_x^2 + g' s_xx.
-        function own(g: Profile.IJet): IScaleJet {
+        function own(g: AutoMovieHumanNativeScaleProfile.IJet): IScaleJet {
           return ({
           value: g.value,
           first: [g.first[0] * sx, g.first[1] * sx],
@@ -440,7 +442,7 @@ function varying(
           value !== 0
         )
           throw new Error(
-            `a scaling centre must stand on the course, or its ratio be 1, at the closing pole ${knot.station}: the scaled radial coordinate reads ${value} there`,
+            `a scaling centre must stand on the path, or its ratio be 1, at the closing pole ${knot.station}: the scaled radial coordinate reads ${value} there`,
           );
         const jet: IVaryingJet = {
           first: first * span,

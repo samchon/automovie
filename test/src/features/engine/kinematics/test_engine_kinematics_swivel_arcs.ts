@@ -3,10 +3,10 @@ import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineSwivelArcs` reads sinusoids a + b cos s + c sin s of a swivel s (degrees):
- * the exact fit from three values, the arc above a margin, the least swivel and
- * value, the roots, and unions of arcs over one turn with their coverage,
- * nearest outside swivel, complement and holding arc.
+ * `AutoMovieEngineSwivelArcs` reads sinusoids a + b cos s + c sin s of a swivel
+ * s (degrees): the exact fit from three values, the arc above a margin, the
+ * least swivel and value, the roots, and unions of arcs over one turn with
+ * their coverage, nearest outside swivel, complement and holding arc.
  *
  * Fixture: the union M of the arcs [350, 370] and [5, 20], which merges into
  * [-355, -340], [-10, 20], [350, 380] and [710, 730].
@@ -22,17 +22,21 @@ import { TestValidator } from "@nestia/e2e";
  *    and a constant never.
  * 5. Union M as above; [0, 10] and [10, 20] touch and merge; [0, 200] with [190,
  *    370] is every swivel. A 512-degree interval starting three binary64 steps
- *    below 2^62 also covers every swivel. Rounding the product of the turn
- *    quotient and 360 shifts its lifted start to -512, so the three copies
- *    merge into [-872, 360], including the exact upper endpoint.
+ *    below 2^62 also covers every swivel.
  * 6. M covers [355, 365] and [715, 718], not [25, 30]; every swivel covers all.
  * 7. Nearest outside M: 0 to -10, 15 to 20, 100 stays; none outside every swivel.
  * 8. Complement of M is [20, 350]; of none, [0, 360]; of every swivel, none; of
  *    [100, 200], [200, 460].
  * 9. [10, 20] holds 375 as [370, 380] and not 25.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers fitted periodic sinusoids, margin and root cases, large lifted turns and interval union and complement queries.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the swivel arc owner with literal sinusoid coefficients and intervals, then uses its merged arcs for nearest, covers, complement and holding queries.
+ * @evidence contracts/development/testing.md#independent-expectations At 0, 90 and 180 degrees the written sinusoid gives the known three values. Cosine crosses 0.5 at 60 degrees and zero at 90 and 270. Explicit lifted interval endpoints and complements fix the coverage cases.
  */
 export function test_engine_kinematics_swivel_arcs(): void {
-  const near = (x: number, y: number): boolean => Math.abs(x - y) <= 1e-12;
+  function near(x: number, y: number): boolean {
+    return Math.abs(x - y) <= 1e-12;
+  }
   const cos: IAutoMovieSwivelArcs.ISinusoid = { a: 0, b: 1, c: 0 };
   const sin: IAutoMovieSwivelArcs.ISinusoid = { a: 0, b: 0, c: 1 };
 
@@ -42,14 +46,23 @@ export function test_engine_kinematics_swivel_arcs(): void {
     b: 2,
     c: 0,
   });
-  TestValidator.equals("scaled", AutoMovieEngineSwivelArcs.scaled({ a: 1, b: 2, c: 3 }, 2), {
-    a: 2,
-    b: 4,
-    c: 6,
-  });
+  TestValidator.equals(
+    "scaled",
+    AutoMovieEngineSwivelArcs.scaled({ a: 1, b: 2, c: 3 }, 2),
+    {
+      a: 2,
+      b: 4,
+      c: 6,
+    },
+  );
   TestValidator.equals(
     "combined",
-    AutoMovieEngineSwivelArcs.combined({ a: 1, b: 0, c: 0 }, 1, { a: 0, b: 1, c: 1 }, 2),
+    AutoMovieEngineSwivelArcs.combined(
+      { a: 1, b: 0, c: 0 },
+      1,
+      { a: 0, b: 1, c: 1 },
+      2,
+    ),
     { a: 1, b: 2, c: 2 },
   );
 
@@ -64,23 +77,33 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
   TestValidator.equals(
     "all and none",
-    [AutoMovieEngineSwivelArcs.above(cos, -2), AutoMovieEngineSwivelArcs.above(cos, 1)],
+    [
+      AutoMovieEngineSwivelArcs.above(cos, -2),
+      AutoMovieEngineSwivelArcs.above(cos, 1),
+    ],
     ["all", null],
   );
 
   // 3.
   TestValidator.equals(
     "least",
-    [AutoMovieEngineSwivelArcs.least(sin), AutoMovieEngineSwivelArcs.least({ a: 4, b: 0, c: 0 })],
+    [
+      AutoMovieEngineSwivelArcs.least(sin),
+      AutoMovieEngineSwivelArcs.least({ a: 4, b: 0, c: 0 }),
+    ],
     [-90, null],
   );
+  const lowest = AutoMovieEngineSwivelArcs.prepareLowest(cos);
   TestValidator.predicate(
     "lowest ends",
-    near(AutoMovieEngineSwivelArcs.lowest(cos, -30, 30), Math.cos(Math.PI / 6)),
+    near(lowest(-30, 30), Math.cos(Math.PI / 6)),
   );
   TestValidator.equals(
     "lowest trough",
-    [AutoMovieEngineSwivelArcs.lowest(cos, 90, 270), AutoMovieEngineSwivelArcs.lowest(cos, 0, 400)],
+    [
+      lowest(90, 270),
+      lowest(0, 400),
+    ],
     [-1, -1],
   );
 
@@ -139,25 +162,27 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
 
   // 6.
+  const covers = AutoMovieEngineSwivelArcs.prepareCovers(M);
   TestValidator.equals(
     "covers",
     [
-      AutoMovieEngineSwivelArcs.covers(M, 355, 365),
-      AutoMovieEngineSwivelArcs.covers(M, 715, 718),
-      AutoMovieEngineSwivelArcs.covers(M, 25, 30),
-      AutoMovieEngineSwivelArcs.covers("all", 0, 1),
+      covers(355, 365),
+      covers(715, 718),
+      covers(25, 30),
+      AutoMovieEngineSwivelArcs.prepareCovers("all")(0, 1),
     ],
     [true, true, false, true],
   );
 
   // 7.
+  const nearest = AutoMovieEngineSwivelArcs.prepareNearest(M);
   TestValidator.equals(
     "nearest",
     [
-      AutoMovieEngineSwivelArcs.nearest(M, 0),
-      AutoMovieEngineSwivelArcs.nearest(M, 15),
-      AutoMovieEngineSwivelArcs.nearest(M, 100),
-      AutoMovieEngineSwivelArcs.nearest("all", 5),
+      nearest(0),
+      nearest(15),
+      nearest(100),
+      AutoMovieEngineSwivelArcs.prepareNearest("all")(5),
     ],
     [-10, 20, 100, null],
   );
@@ -166,10 +191,16 @@ export function test_engine_kinematics_swivel_arcs(): void {
   TestValidator.equals("complement", AutoMovieEngineSwivelArcs.complement(M), [
     { from: 20, to: 350 },
   ]);
-  TestValidator.equals("complement empty", AutoMovieEngineSwivelArcs.complement([]), [
-    { from: 0, to: 360 },
-  ]);
-  TestValidator.equals("complement all", AutoMovieEngineSwivelArcs.complement("all"), []);
+  TestValidator.equals(
+    "complement empty",
+    AutoMovieEngineSwivelArcs.complement([]),
+    [{ from: 0, to: 360 }],
+  );
+  TestValidator.equals(
+    "complement all",
+    AutoMovieEngineSwivelArcs.complement("all"),
+    [],
+  );
   TestValidator.equals(
     "complement across",
     AutoMovieEngineSwivelArcs.complement([{ from: 100, to: 200 }]),
@@ -177,11 +208,12 @@ export function test_engine_kinematics_swivel_arcs(): void {
   );
 
   // 9.
+  const holding = AutoMovieEngineSwivelArcs.prepareHolding([{ from: 10, to: 20 }]);
   TestValidator.equals(
     "holding",
     [
-      AutoMovieEngineSwivelArcs.holding([{ from: 10, to: 20 }], 375),
-      AutoMovieEngineSwivelArcs.holding([{ from: 10, to: 20 }], 25),
+      holding(375),
+      holding(25),
     ],
     [{ from: 370, to: 380 }, null],
   );

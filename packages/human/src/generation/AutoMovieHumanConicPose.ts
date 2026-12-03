@@ -1,5 +1,5 @@
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieEngineViewJointedCourse } from "@automovie/engine";
+import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
@@ -7,17 +7,17 @@ import type {
 } from "@automovie/interface";
 
 /**
- * A conic family carried to a pose: what a change of its course's joint angles asks of the family besides moving its centres.
+ * A conic family carried to a pose: what a change of its path's joint angles asks of the family besides moving its centres.
  *
- * A jointed course (`AutoMovieEngineViewAxis.jointed`) rounds each interior centre by a turn of arclength `2 half`, which leaves both
- * neighbouring segments at the set-back `d` from the centre; between two turns the course is the segment's own line, a straight run.
+ * A jointed path (`AutoMovieEngineViewAxis.jointed`) rounds each interior centre by a turn of arclength `2 half`, which leaves both
+ * neighbouring segments at the set-back `d` from the centre; between two turns the path is the segment's own line, a straight run.
  * The straight runs are bone and the turn is the joint, so a pose must keep each run on its bone:
  *
  * 1. **Set-back.** `d = half g(angle)` with `g` a function of the turn's angle alone (`share`, read from the engine's own preparation).
  *    At another angle the same `half` gives another set-back, and every station past the turn slides along its bone. A posed turn
  *    therefore takes `half' = half g(angle) / g(angle')`, which keeps `d`, and the turn's arclength changes by `2 (half' - half)`.
  * 2. **Stations.** Every station of the family (`knots`, `tips`, relief windows, roll knots) is carried by a piecewise-linear map from
- *    the reference course to the posed one (`map`). A run's skin rides one segment, the bone that ends at the run's far centre, so
+ *    the reference path to the posed one (`map`). A run's skin rides one segment, the bone that ends at the run's far centre, so
  *    every station of a run keeps its distance from that centre; the first run keeps its distances from the first centre. A turn's span
  *    is mapped linearly onto what lies between its neighbours' runs: its own changed arclength and, where a run's near centre stands on
  *    another segment than its bone (a built corner fixed in the parent), whatever length the line between the two centres gained or
@@ -39,7 +39,7 @@ export namespace AutoMovieHumanConicPose {
    */
   export function share(angle: number): number {
     if (angle === 0) return 1;
-    const madeResult = AutoMovieEngineViewJointedCourse.prepare(
+    const madeResult = AutoMovieEngineViewJointedPath.prepare(
         [
           [-1e6, 0, 0],
           [0, 0, 0],
@@ -83,7 +83,7 @@ export namespace AutoMovieHumanConicPose {
   }
 
   /**
-   * The halves that keep every turn's set-back when a course's centres move: `half' = half g(angle) / g(angle')`. At unchanged angles
+   * The halves that keep every turn's set-back when a path's centres move: `half' = half g(angle) / g(angle')`. At unchanged angles
    * the given array itself is returned.
    */
   export function halves(
@@ -100,11 +100,11 @@ export namespace AutoMovieHumanConicPose {
       : out;
   }
 
-  /** A course's runs and turns in arclength. A straight joint keeps its half as the stretch its set-backs span, which the engine walks as plain line. */
-  export function course(
+  /** A path's runs and turns in arclength. A straight joint keeps its half as the stretch its set-backs span, which the engine walks as plain line. */
+  export function path(
     centres: readonly AutoMovieVector3Tuple[],
     given: readonly number[],
-  ): IAutoMovieHumanConicPose.ICourse {
+  ): IAutoMovieHumanConicPose.IPath {
     const lengths: number[] = centres
       .slice(1)
       .map((p: AutoMovieVector3Tuple, i: number): number =>
@@ -136,15 +136,15 @@ export namespace AutoMovieHumanConicPose {
   }
 
   /**
-   * The map of stations from a reference course to its posed course, of slope 1 on every run and before the first centre and past the
-   * last, and linear across each turn's span. A run after a turn ends where the posed course's run ends, at its far centre's set-back,
+   * The map of stations from a reference path to its posed path, of slope 1 on every run and before the first centre and past the
+   * last, and linear across each turn's span. A run after a turn ends where the posed path's run ends, at its far centre's set-back,
    * and keeps its reference length back from there; the first run starts at the first centre. Each turn's span lies between its
    * neighbours' runs, so it takes the turn's own change of arclength and any change of the following segment's length. Null when the
-   * two courses' breakpoints are the same numbers, where the map is the identity; a span left without length is refused.
+   * two paths' breakpoints are the same numbers, where the map is the identity; a span left without length is refused.
    */
   export function map(
-    reference: IAutoMovieHumanConicPose.ICourse,
-    posed: IAutoMovieHumanConicPose.ICourse,
+    reference: IAutoMovieHumanConicPose.IPath,
+    posed: IAutoMovieHumanConicPose.IPath,
   ): IAutoMovieHumanConicPose.MapResult {
     const x: number[] = breaks(reference);
     const to: number[] = breaks(posed);
@@ -179,30 +179,30 @@ export namespace AutoMovieHumanConicPose {
   /**
    * The roll that brings a posed family's chart on each run to where the run's segment carries the reference chart.
    *
-   * On run `k` the angle is read at the run's middle: from the posed course's own chart `u`, carried from `up` by the turns alone, toward
-   * `v`, to the reference course's own `u` there, carried likewise, as `carried` maps it into the pose. Each angle is taken on the branch nearest the run
+   * On run `k` the angle is read at the run's middle: from the posed path's own chart `u`, carried from `up` by the turns alone, toward
+   * `v`, to the reference path's own `u` there, carried likewise, as `carried` maps it into the pose. Each angle is taken on the branch nearest the run
    * before it, and an angle under `NO_TWIST` is none. The roll's knots stand at each run's two ends, with the angle of the run before
    * (the first run: its own) at its start and its own at its end, so the roll holds across every turn; it is the local eased law
-   * (`AutoMovieHumanConicLoft.IRoll.eases`), each knot's ease the half length of the turn beside it, none at the course's two ends,
+   * (`AutoMovieHumanConicLoft.IRoll.eases`), each knot's ease the half length of the turn beside it, none at the path's two ends,
    * and where a run is shorter than its two eases together they share it in proportion. A run whose two angles are equal therefore
    * holds that angle exactly: one natural cubic through every knot stood 1e-9 rad off zero on the thigh of a leg whose foot alone
    * had turned, and a root whose planes must agree to 64 machine epsilons refused it. Absent when no run's angle reaches `NO_TWIST`.
    *
-   * @param reference The family as stored, in the reference pose.
-   * @param posed Its centres, halves and `up` at the pose, without a roll.
    * A run whose segment does not turn about its own axis on the one before it (`stiff`), as a hand does not on the radius, holds its own
    * angle along its whole length, and the run before it, the forearm that does pronate, ends at that angle: spread along the hand, the
    * wrist's 19 degrees at f1's neutral wrung the palm against the thumb's bone by 5 mm at the thenar.
    *
+   * @param reference The family as stored, in the reference pose.
+   * @param posed Its centres, halves and `up` at the pose, without a roll.
    * @param carried A direction of the reference pose on run `k`, as that run's segment carries it to the pose.
    * @param stiff Whether run `k`'s segment has no axial turn on the run before it.
    */
-  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: (run: number) => boolean = () => false): IAutoMovieHumanConicLoft.IRoll | undefined {
-    // A posed course the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
-    if (!AutoMovieEngineViewJointedCourse.prepare(posed.centres, posed.halves).success)
+  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: (run: number) => boolean = (): boolean => false): IAutoMovieHumanConicLoft.IRoll | undefined {
+    // A posed path the engine does not admit has no chart to read; the family is refused with the engine's own rule when it is lofted.
+    if (!AutoMovieEngineViewJointedPath.prepare(posed.centres, posed.halves).success)
       return undefined;
-    const [from, to]: IAutoMovieHumanConicPose.ICourse[] = [course(reference.centres, reference.halves), course(posed.centres, posed.halves)];
-    function ends(c: IAutoMovieHumanConicPose.ICourse): [number, number][] {
+    const [from, to]: IAutoMovieHumanConicPose.IPath[] = [path(reference.centres, reference.halves), path(posed.centres, posed.halves)];
+    function ends(c: IAutoMovieHumanConicPose.IPath): [number, number][] {
       return c.lengths.map((_: number, k: number): [number, number] => [k === 0 ? 0 : c.starts[k - 1]! + 2 * c.halves[k - 1]!, k < c.starts.length ? c.starts[k]! : c.total]);
     }
     const [runs, placed]: [number, number][][] = [ends(from!), ends(to!)];
@@ -246,17 +246,17 @@ export namespace AutoMovieHumanConicPose {
    *
    * A family that already rolls its chart (`roll`) keeps that roll on mapped knots; such a family whose joints also twist is refused,
    * since one roll would have to carry both. A family's origin line (`origin`) is its own array too: one shift per knot in the section
-   * chart, which the posed course carries with its frames, so it needs no mapping when the knots' stations are mapped.
+   * chart, which the posed path carries with its frames, so it needs no mapping when the knots' stations are mapped.
    *
    * `stations` says what moved the centres. A pose (`"pose"`) keeps every bone's length, so the stations are mapped by `map`, of slope
    * one on every run. A person's segment lengths (`"material"`) stretch the runs themselves: the family keeps its stations as the
-   * reference's material coordinate and its consumer reads the person's course through `AutoMovieHumanMaterialCourse`, so no station is
+   * reference's material coordinate and its consumer reads the person's path through `AutoMovieHumanMaterialPath`, so no station is
    * mapped here and `station` is null. The pose map must not carry a length: it puts a bone's whole change of length into the span of
    * the turn before it, and refuses a bone shortened by more than that span.
    */
   export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" = "pose", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
     const posed: number[] = halves(family.centres, family.halves, centres);
-    const station: ((station: number) => number) | null = centres.length < 3 || stations === "material" ? null : map(course(family.centres, family.halves), course(centres, posed));
+    const station: ((station: number) => number) | null = centres.length < 3 || stations === "material" ? null : map(path(family.centres, family.halves), path(centres, posed));
     const twisted: IAutoMovieHumanConicLoft.IRoll | undefined = centres.length < 3 ? undefined : twist(family, { centres, halves: posed, up }, carried, stiff);
     if (twisted !== undefined && family.roll !== undefined) throw new Error("pose: " + family.name + " rolls its chart and its joints twist");
     function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
@@ -287,9 +287,9 @@ export namespace AutoMovieHumanConicPose {
   const NO_TWIST: number = 1e-12;
 
   /*
-   * The stations where a course's law changes: its start, each turn's start and end, and its end.
+   * The stations where a path's law changes: its start, each turn's start and end, and its end.
    */
-  function breaks(c: IAutoMovieHumanConicPose.ICourse): number[] {
+  function breaks(c: IAutoMovieHumanConicPose.IPath): number[] {
     return [
       0,
       ...c.starts.flatMap((start: number, i: number): number[] => [

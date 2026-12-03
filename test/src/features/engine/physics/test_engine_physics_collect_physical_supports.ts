@@ -27,10 +27,10 @@ const FLOOR_FRICTION: number = 0.3;
 const BOX_FRICTION: number = 0.9;
 
 /**
- * `AutoMovieEnginePhysicalSupportCollector` reads a body's supports from one solver step: the
- * floor points that step's manifold found pressing under a downward-facing
- * normal, with the pair's own combined friction, and a support loaded only by a
- * positive floor impulse.
+ * `AutoMovieEnginePhysicalSupportCollector` reads a body's supports from one
+ * solver step: the floor points that step's manifold found pressing under a
+ * downward-facing normal, with the pair's own combined friction, and a support
+ * loaded only by a positive floor impulse.
  *
  * Scenarios, one step of 1/960 s:
  *
@@ -41,6 +41,10 @@ const BOX_FRICTION: number = 0.9;
  * 3. Every sample carries the pair's combined friction, the mean of 0.9 and 0.3.
  * 4. A sphere resting half the allowed error deep under an upward force that
  *    cancels gravity is collected unloaded; without the force it is loaded.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes support acquisition from upward floor contact, pair friction and the distinction between touching and carrying positive impulse.
+ * @evidence contracts/development/testing.md#behavioral-verification Steps native fixtures at 1/960 s with reversed collider order, a turning kinematic lifter and a sphere with or without upward load cancellation.
+ * @evidence contracts/development/testing.md#independent-expectations Top contacts qualify in either creation order and underside contacts fail. Material friction averages to 0.6 and only the positive-impulse sphere is loaded.
  */
 export async function test_engine_physics_collect_physical_supports(): Promise<void> {
   const findings: string[] = [];
@@ -114,8 +118,8 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
       segment.inertia,
       segment.inertiaRotation,
     );
-    const ground: () => AutoMovieEngineXpbdCollider = (): AutoMovieEngineXpbdCollider =>
-      world.createCollider(
+    function ground(): AutoMovieEngineXpbdCollider {
+      return world.createCollider(
         world.createBody(false, {
           position: { x: 0, y: -0.5, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -125,6 +129,7 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
         0,
         false,
       );
+    }
     const early: AutoMovieEngineXpbdCollider | undefined = floorFirst
       ? ground()
       : undefined;
@@ -150,7 +155,7 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
         0,
         false,
       );
-    world.step();
+    world.prepareStep()();
     const manifold: AutoMovieEngineXpbdWorld.IManifold | undefined = world
       .manifolds()
       .find(
@@ -168,29 +173,33 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
               (point: AutoMovieEngineXpbdWorld.IManifoldPoint): boolean =>
                 point.separation <= 0,
             )
-            .map((point: AutoMovieEngineXpbdWorld.IManifoldPoint): V => point.point)
+            .map(
+              (point: AutoMovieEngineXpbdWorld.IManifoldPoint): V =>
+                point.point,
+            )
         : [];
-    const identities: Map<number, Receipt["a"]> = new Map([
-      [
-        source.handle,
-        { body: "box", bone: "root", shape: "box", material: "solid" },
-      ],
-      [
-        floor.handle,
-        { body: "floor", bone: "floor", shape: "floor", material: "floor" },
-      ],
-    ]);
-    const actual: ReturnType<typeof Collector.collect> = Collector.collect({
+    const identities: Receipt["a"][] = [];
+    identities[source.handle] = {
+      body: "box",
+      bone: "root",
+      shape: "box",
+      material: "solid",
+    };
+    identities[floor.handle] = {
+      body: "floor",
+      bone: "floor",
+      shape: "floor",
+      material: "floor",
+    };
+    const actual = Collector.prepareCollect({
       world,
       body: "box",
       profile,
       pattern,
-      segments: new Map([["root", rigid]]),
+      segments: [rigid],
       colliders: identities,
-      contacts: [],
-      seconds: 1 / 960,
       dt: 1 / 960,
-    });
+    })([], 1 / 960);
     const label: string = JSON.stringify({ underside, floorFirst, lifted });
     if (!manifold || (!underside && !pressing.length))
       findings.push(
@@ -202,7 +211,8 @@ export async function test_engine_physics_collect_physical_supports(): Promise<v
                 point.separation,
             ),
             points: manifold?.points.map(
-              (point: AutoMovieEngineXpbdWorld.IManifoldPoint): V => point.point,
+              (point: AutoMovieEngineXpbdWorld.IManifoldPoint): V =>
+                point.point,
             ),
           },
         )}`,
@@ -292,32 +302,33 @@ function landing(): boolean[] {
     0,
     false,
   );
-  const colliders: Map<number, Receipt["a"]> = new Map([
-    [
-      source.handle,
-      { body: "assembly", bone: "root", shape: "surface", material: "solid" },
-    ],
-    [
-      floor.handle,
-      { body: "floor", bone: "floor", shape: "floor", material: "floor" },
-    ],
-  ]);
+  const colliders: Receipt["a"][] = [];
+  colliders[source.handle] = {
+    body: "assembly",
+    bone: "root",
+    shape: "surface",
+    material: "solid",
+  };
+  colliders[floor.handle] = {
+    body: "floor",
+    bone: "floor",
+    shape: "floor",
+    material: "floor",
+  };
   rigid.addForce({ x: 0, y: 9.81, z: 0 });
   const loaded: boolean[] = [];
   for (const tick of [1, 2]) {
     if (tick === 2) rigid.resetForces();
-    world.step();
-    const supports = Collector.collect({
+    world.prepareStep()();
+    const supports = Collector.prepareCollect({
       world,
       body: "assembly",
       profile,
       pattern,
-      segments: new Map([["root", rigid]]),
+      segments: [rigid],
       colliders,
-      contacts: [],
-      seconds: tick / 960,
       dt: 1 / 960,
-    });
+    })([], tick / 960);
     loaded.push(
       supports.length === 1 &&
         supports[0]!.samples.length > 0 &&

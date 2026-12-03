@@ -1,7 +1,12 @@
-import { AutoMovieArchetypeBeerTap } from "../AutoMovieArchetypeBeerTap";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, AutoMovieArchetypeUnits } from "../../core";
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBeerTap } from "../AutoMovieArchetypeBeerTap";
+import { BeerTapRecipe } from "./BeerTapRecipe";
 
 /*
  * A two-faucet beer tower on a bar counter: a column on a round base under a
@@ -25,40 +30,59 @@ import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSe
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams = {},
   seed?: number,
-): AutoMovieArchetype<AutoMovieArchetypeBeerTap.Affordance, AutoMovieArchetypeBeerTap.Dimension> {
+): AutoMovieArchetype<
+  AutoMovieArchetypeBeerTap.Affordance,
+  AutoMovieArchetypeBeerTap.Dimension
+> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension>(
       "beerTap",
-      AutoMovieArchetypeBeerTap.UNITS,
+      BeerTapRecipe.UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeBeerTap.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeBeerTap.Dimension, number> =
+    draw.dimensions(BeerTapRecipe.BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
   > = new AutoMovieArchetypeBuilder({
     material: "composite",
+    acoustic: "metal",
     id: params.id,
     name: "beer tower",
     draw,
   });
-  const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
-  const E: typeof ESTIMATES = ESTIMATES;
   const chrome: string = "#c9ccd1";
   const middle: number = TOWER.height - TOWER.head / 2;
   const half: number = (TOWER.spacing + TOWER.head) / 2;
-  builder.rod("base", TOWER.base / 2, v(0, 0, 0), v(0, E.plate, 0), {
-    color: chrome,
-  });
-  builder.rod("column", TOWER.column / 2, v(0, E.plate, 0), v(0, middle, 0), {
-    color: chrome,
-  });
-  builder.rod("head", TOWER.head / 2, v(-half, middle, 0), v(half, middle, 0), {
-    color: chrome,
-  });
+  builder.rod(
+    "base",
+    TOWER.base / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, ESTIMATES.plate, 0),
+    {
+      color: chrome,
+    },
+  );
+  builder.rod(
+    "column",
+    TOWER.column / 2,
+    AutoMovieEngineVector3.create(0, ESTIMATES.plate, 0),
+    AutoMovieEngineVector3.create(0, middle, 0),
+    {
+      color: chrome,
+    },
+  );
+  builder.rod(
+    "head",
+    TOWER.head / 2,
+    AutoMovieEngineVector3.create(-half, middle, 0),
+    AutoMovieEngineVector3.create(half, middle, 0),
+    {
+      color: chrome,
+    },
+  );
   const face: number = TOWER.head / 2;
   for (const [side, sign] of [
     ["left", 1],
@@ -70,25 +94,25 @@ export function createBeerTap(
     const top: number = tip + FAUCET.stud;
     builder.rod(
       `${side}-body`,
-      E.body / 2,
-      v(x, middle, face),
-      v(x, middle, face + FAUCET.length),
+      ESTIMATES.body / 2,
+      AutoMovieEngineVector3.create(x, middle, face),
+      AutoMovieEngineVector3.create(x, middle, face + FAUCET.length),
       { color: chrome },
     );
     builder.rod(
       `${side}-spout`,
-      E.body / 2,
-      v(x, tip, spout),
-      v(x, middle, spout),
+      ESTIMATES.body / 2,
+      AutoMovieEngineVector3.create(x, tip, spout),
+      AutoMovieEngineVector3.create(x, middle, spout),
       {
         color: chrome,
       },
     );
     builder.rod(
       `${side}-stud`,
-      E.stud / 2,
-      v(x, middle, spout),
-      v(x, top, spout),
+      ESTIMATES.stud / 2,
+      AutoMovieEngineVector3.create(x, middle, spout),
+      AutoMovieEngineVector3.create(x, top, spout),
       {
         color: chrome,
       },
@@ -97,9 +121,9 @@ export function createBeerTap(
       id: side === "left" ? "leftSpout" : "rightSpout",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, tip, spout),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(x, tip, spout),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -108,9 +132,9 @@ export function createBeerTap(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        v(x, top, spout),
-        v(0, 0, 1),
-        v(0, 1, 0),
+        AutoMovieEngineVector3.create(x, top, spout),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -126,13 +150,7 @@ export function createBeerTap(
  * `spacing`, the faucets' centres 5-1/2 in apart on a two-faucet tower
  * (https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf).
  */
-const TOWER: Readonly<{
-  height: number;
-  column: number;
-  base: number;
-  head: number;
-  spacing: number;
-}> = {
+const TOWER: Readonly<ITower> = {
   height: (12 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
   column: (4 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
   base: 6 * AutoMovieArchetypeUnits.INCH,
@@ -147,12 +165,7 @@ const TOWER: Readonly<{
  * centre; and `stud`, the lever stud's top 97.64 mm over the spout's tip
  * (https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf).
  */
-const FAUCET: Readonly<{
-  length: number;
-  spout: number;
-  drop: number;
-  stud: number;
-}> = {
+const FAUCET: Readonly<IFaucet> = {
   length: 62.67 * AutoMovieArchetypeUnits.MILLIMETRE,
   spout: 44.03 * AutoMovieArchetypeUnits.MILLIMETRE,
   drop: 42.15 * AutoMovieArchetypeUnits.MILLIMETRE,
@@ -164,8 +177,29 @@ const FAUCET: Readonly<{
  * reads and no band declares: `plate`, the base plate's thickness; `body`, a
  * faucet body's diameter; `stud`, the lever stud's diameter.
  */
-const ESTIMATES: Readonly<{ plate: number; body: number; stud: number }> = {
+const ESTIMATES: Readonly<IEstimates> = {
   plate: 0.01,
   body: 0.025,
   stud: 0.01,
 };
+
+interface ITower {
+  height: number;
+  column: number;
+  base: number;
+  head: number;
+  spacing: number;
+}
+
+interface IFaucet {
+  length: number;
+  spout: number;
+  drop: number;
+  stud: number;
+}
+
+interface IEstimates {
+  plate: number;
+  body: number;
+  stud: number;
+}

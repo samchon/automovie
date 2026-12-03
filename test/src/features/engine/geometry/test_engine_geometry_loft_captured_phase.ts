@@ -12,8 +12,9 @@ import { TestValidator } from "@nestia/e2e";
 
 /**
  * A native section source bound to a chain's endpoint layers
- * (`AutoMovieEngineLoftSectionSource.bind`) answers `AutoMovieEngineLoftSection.phase` and
- * `.jet` with the complete generating shape.
+ * (`AutoMovieEngineLoftSectionSource.bind`) answers
+ * `AutoMovieEngineLoftSection.phase` and `.jet` with the complete generating
+ * shape.
  *
  * Fixture: radius-2 circles from constant station jets. A rational quadratic
  * arc of half angle a has weight cos a and shoulder w / (1 + w). Oracle: the
@@ -29,16 +30,18 @@ import { TestValidator } from "@nestia/e2e";
  *    and 2 pi, the phase and the jet's p, t and tt match the oracle and each
  *    other within 1e-8 at both endpoints, for the chain and a structured clone
  *    of it.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names bound circle sources, multiple piece partitions, endpoint jets and structured-copy preservation.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds native sections to two layer endpoints and reads phase and both angular derivatives over the original and copied chains.
+ * @evidence contracts/development/testing.md#independent-expectations Ray-circle intersection gives radius a + sqrt(4−cx²−cy²+a²) for the stated projection a. Differentiating it twice yields reference angular jets independent of curve partition.
  */
 export function test_engine_geometry_loft_captured_phase(): void {
-  const constant = (value: number): IAutoMovieViewSectionField.IStationJet => [
-    value,
-    0,
-    0,
-  ];
-  const circle = (
+  function constant(value: number): IAutoMovieViewSectionField.IStationJet {
+    return [value, 0, 0];
+  }
+  function circle(
     mode: "plain" | "touch" | "splits" | "pieces",
-  ): IAutoMovieLoftViewRead.IJets => {
+  ): IAutoMovieLoftViewRead.IJets {
     const cx: number = mode === "touch" ? 0.2 : 0;
     const cy: number = mode === "touch" ? 0.1 : 0;
     const arcs: number = mode === "splits" ? 2 : mode === "pieces" ? 3 : 1;
@@ -66,12 +69,12 @@ export function test_engine_geometry_loft_captured_phase(): void {
     if (mode === "splits") inputs.splits = quarters.map((points) => points[0]!);
     else inputs.pieces = quarters;
     return inputs;
-  };
-  const analytic = (
+  }
+  function analytic(
     phi: number,
     cx: number,
     cy: number,
-  ): IAutoMovieLoftSectionPhase => {
+  ): IAutoMovieLoftSectionPhase {
     const c: number = Math.cos(phi);
     const s: number = Math.sin(phi);
     const a: number = cx * c + cy * s;
@@ -85,10 +88,15 @@ export function test_engine_geometry_loft_captured_phase(): void {
       t: [r1 * c - r * s, r1 * s + r * c],
       tt: [(r2 - r) * c - 2 * r1 * s, (r2 - r) * s + 2 * r1 * c],
     };
-  };
+  }
 
   // 1.
-  for (const mode of ["plain", "touch", "splits", "pieces"] satisfies ("plain" | "touch" | "splits" | "pieces")[]) {
+  for (const mode of ["plain", "touch", "splits", "pieces"] satisfies (
+    | "plain"
+    | "touch"
+    | "splits"
+    | "pieces"
+  )[]) {
     const inputs: IAutoMovieLoftViewRead.IJets = circle(mode);
     const chain: IAutoMovieLoftChain = {
       name: `captured-${mode}`,
@@ -134,12 +142,13 @@ export function test_engine_geometry_loft_captured_phase(): void {
               );
               const got: IAutoMovieLoftSectionPhase = phase(phi);
               const full = jet(phi);
-              return (["p", "t", "tt"] satisfies ("p" | "t" | "tt")[]).every((key) =>
-                [0, 1].every(
-                  (axis: number): boolean =>
-                    Math.abs(got[key][axis]! - want[key][axis]!) <= 1e-8 &&
-                    Math.abs(full[key][axis]! - want[key][axis]!) <= 1e-8,
-                ),
+              return (["p", "t", "tt"] satisfies ("p" | "t" | "tt")[]).every(
+                (key) =>
+                  [0, 1].every(
+                    (axis: number): boolean =>
+                      Math.abs(got[key][axis]! - want[key][axis]!) <= 1e-8 &&
+                      Math.abs(full[key][axis]! - want[key][axis]!) <= 1e-8,
+                  ),
               );
             },
           ),

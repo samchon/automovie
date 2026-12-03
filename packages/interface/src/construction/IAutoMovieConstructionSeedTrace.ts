@@ -1,8 +1,8 @@
 /**
  * Detached evidence from the existing bounded seed search, in chart mm/radians.
- * Null gap/chart means the actual branch had no finite reading, never zero. A
- * null candidate-completion iteration means not applicable; meet-end owns the
- * actual accepted Newton update count for that local solve.
+ * Null gap/chart means the actual branch had no reading, never zero. A null
+ * candidate-completion iteration means not applicable; meet-end owns the actual
+ * accepted Newton update count for that local solve.
  */
 export namespace IAutoMovieConstructionSeedTrace {
   /**
@@ -13,11 +13,8 @@ export namespace IAutoMovieConstructionSeedTrace {
     | "start"
     | "accepted-step"
     | "converged"
-    | "nonfinite-start"
     | "unavailable-jet"
-    | "nonfinite-gap"
     | "singular-step"
-    | "nonfinite-step"
     | "armijo-exhausted"
     | "updates-exhausted"
     | "outside-admission"
@@ -33,7 +30,7 @@ export namespace IAutoMovieConstructionSeedTrace {
     start: number | null;
     /** Current [part station mm, host station mm, host phase radians]. */
     chart: [number, number, number] | null;
-    /** Actual physical residual norm in mm, or no finite reading. */
+    /** Actual physical residual norm in mm, or null without a reading. */
     gap: number | null;
     /**
      * Accepted Newton updates; null on candidate completion, whose count

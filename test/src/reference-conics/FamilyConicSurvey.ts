@@ -12,7 +12,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * The survey of what f1's stored numbers carry (issue #3197, step 2): which heights repeat others exactly, which the figure never reads,
@@ -458,7 +458,7 @@ namespace FamilyConicSurvey {
 
   /** Read every family and write the survey. */
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const members: { family: Family; role: string; mirrored: boolean }[] = [
       ...AutoMovieHumanF1.FAMILIES.map((m: IAutoMovieHumanF1.IMember) => ({
         family: m.family,
@@ -933,7 +933,7 @@ namespace FamilyConicSurvey {
       "  Other readers of those tips (the offline fit tools, a pose's station map) were not surveyed.",
     );
     const vault: string = await fs.readFile(
-      path.join(
+      nodePath.join(
         root,
         "packages/human/src/generation/f1/AutoMovieHumanF1Vault.ts",
       ),
@@ -948,7 +948,7 @@ namespace FamilyConicSurvey {
         " numbers by its header,",
     );
     lines.push(
-      "  with its course points and `up` in the placing table. It is a constructed form kept outside the body.",
+      "  with its path points and `up` in the placing table. It is a constructed form kept outside the body.",
     );
     lines.push(
       "  Fields a layout ignores: none. resolve() reads every anchor's numbers and one shoulder per arc (AutoMovieHumanConicSection.ts:488-561);",
@@ -1761,20 +1761,20 @@ namespace FamilyConicSurvey {
     }
     json.candidates = candidates;
 
-    const base: string = path.join(
+    const base: string = nodePath.join(
       root,
       "test",
       ".shots",
       "family-conic-count",
     );
-    const out: string = path.join(
+    const out: string = nodePath.join(
       base,
       new Date().toISOString().replace(/[:.]/g, "-"),
     );
     await fs.mkdir(out, { recursive: true });
-    await fs.writeFile(path.join(out, "survey.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "survey.txt"), lines.join("\n") + "\n");
     await fs.writeFile(
-      path.join(out, "survey.json"),
+      nodePath.join(out, "survey.json"),
       JSON.stringify(json, null, 1) + "\n",
     );
     process.stdout.write(

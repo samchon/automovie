@@ -5,7 +5,7 @@ import type { AutoMovieHumanRootMerge } from "../AutoMovieHumanRootMerge";
  * it (`AutoMovieHumanRootMerge`), in the order they are merged.
  *
  * A station stands beside the digit's metacarpophalangeal or
- * metatarsophalangeal joint, the first centre of its course. A reach under 1
+ * metatarsophalangeal joint, the first centre of its path. A reach under 1
  * lets that side of the digit dive under the limb's skin; a digit at the limb's
  * edge (index, little, big toe) keeps its outer side within 5 % so the edge
  * runs straight into it. The chords are in the digit's own phases: a finger's

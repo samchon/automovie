@@ -7,10 +7,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `measureSchedule` reads pacing from a schedule: actions per minute,
- * the share of actions that follow the same subject's previous action within
- * the combination gap, each subject's lateral displacement share and idle time
- * over its presence, the share of the runtime with the camera moving (overlaps
+ * `measureSchedule` reads pacing from a schedule: actions per minute, the share
+ * of actions that follow the same subject's previous action within the
+ * combination gap, each subject's lateral displacement share and idle time over
+ * its presence, the share of the runtime with the camera moving (overlaps
  * counted once) and cuts per minute.
  *
  * Schedule, 30 s:
@@ -31,21 +31,27 @@ import { TestValidator } from "@nestia/e2e";
  *    10–25, idle 15 s, its zero-length cuts adding nothing.
  * 3. The moving union 10–25 is half the runtime; two cuts are 4 per minute.
  * 4. An empty schedule of no duration measures zero throughout.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names rates, the default combination gap, subject presence and idle time, camera span union and zero-duration results.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.measure with an in-memory classified schedule and an empty schedule, then compares the returned totals and per-subject records.
+ * @evidence contracts/development/testing.md#independent-expectations Three actions and two cuts over 30 s give rates 6 and 4 per minute. One of three actions combines. The overlapping camera spans have union length 15 s, and subject b is idle for 10 minus 4 s with lateral distance one quarter of its total.
  */
 export function test_engine_composition_measure_schedule(): void {
   let index: number = 0;
-  const entry = (
+  function entry(
     subject: string,
     capability: string,
     start: number,
     end: number,
-  ): IAutoMovieScheduleEntry => ({
-    index: index++,
-    subject,
-    intent: { subject, capability },
-    start,
-    end,
-  });
+  ): IAutoMovieScheduleEntry {
+    return {
+      index: index++,
+      subject,
+      intent: { subject, capability },
+      start,
+      end,
+    };
+  }
   const schedule: IAutoMovieSchedule = {
     entries: [
       entry("a", "kick", 0, 1),
@@ -59,7 +65,7 @@ export function test_engine_composition_measure_schedule(): void {
       entry("camera", "cut", 20, 20),
       entry("camera", "cut", 25, 25),
     ],
-    duration: 30,
+    end: 30,
   };
   const classify: IAutoMovieMeasureSchedule.IClassify = {
     action: (e: IAutoMovieScheduleEntry): boolean =>
@@ -84,10 +90,10 @@ export function test_engine_composition_measure_schedule(): void {
     actionsPerMinute: 6,
     combinationShare: 1 / 3,
     subjects: {
-      a: { lateralShare: 0, idleSeconds: 27.25 },
-      b: { lateralShare: 0.25, idleSeconds: 6 },
-      c: { lateralShare: 0, idleSeconds: 30 },
-      camera: { lateralShare: 0, idleSeconds: 15 },
+      a: { lateralShare: 0, idleDuration: 27.25 },
+      b: { lateralShare: 0.25, idleDuration: 6 },
+      c: { lateralShare: 0, idleDuration: 30 },
+      camera: { lateralShare: 0, idleDuration: 15 },
     },
     cameraMotionShare: 0.5,
     cutsPerMinute: 4,
@@ -99,7 +105,7 @@ export function test_engine_composition_measure_schedule(): void {
   );
   TestValidator.equals(
     "an empty schedule measures zero",
-    AutoMovieEngineSchedule.measure({ entries: [], duration: 0 }, classify),
+    AutoMovieEngineSchedule.measure({ entries: [], end: 0 }, classify),
     {
       actionsPerMinute: 0,
       combinationShare: 0,

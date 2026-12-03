@@ -1,5 +1,5 @@
-import type { NarrativeLayer } from "../NarrativeLayer";
 import type { AutoMovieEvidenceNarrativeScope } from "../AutoMovieEvidenceNarrativeScope";
+import type { NarrativeLayer } from "./NarrativeLayer";
 
 /*
  * Selects the authored unit files of one narrative layer.
@@ -17,17 +17,9 @@ import type { AutoMovieEvidenceNarrativeScope } from "../AutoMovieEvidenceNarrat
  *
  * The selector is relative to the body root.
  */
-export function createNarrativeUnitFiles(props: {
-  /*
-   * The narrative layer whose unit files are selected.
-   */
-  layer: NarrativeLayer;
-
-  /*
-   * The complete work, or the exact first part a pilot authors.
-   */
-  scope: AutoMovieEvidenceNarrativeScope;
-}): string[] {
+export function createNarrativeUnitFiles(
+  props: ICreateNarrativeUnitFilesProps,
+): string[] {
   const { layer, scope } = props;
   if (
     scope.mode !== "complete-work" &&
@@ -45,4 +37,16 @@ export function createNarrativeUnitFiles(props: {
   return scope.mode === "complete-work"
     ? [`${layer}/*/???-*.md`]
     : [`${layer}/${scope.part}/???-*.md`];
+}
+
+interface ICreateNarrativeUnitFilesProps {
+  /*
+   * The narrative layer whose unit files are selected.
+   */
+  layer: NarrativeLayer;
+
+  /*
+   * The complete work, or the exact first part a pilot authors.
+   */
+  scope: AutoMovieEvidenceNarrativeScope;
 }

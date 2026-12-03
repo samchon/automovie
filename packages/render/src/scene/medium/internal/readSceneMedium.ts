@@ -7,7 +7,6 @@ import { AUTOMOVIE_SCENE_MEDIUM_KEY } from "../AUTOMOVIE_SCENE_MEDIUM_KEY";
  * The physical haze `applySceneMedium` attached to a scene, or null when it
  * carries none.
  */
-export const readSceneMedium: (
-  scene: THREE.Scene,
-) => IAutoMovieMedium | null = (scene: THREE.Scene): IAutoMovieMedium | null =>
-  scene.userData[AUTOMOVIE_SCENE_MEDIUM_KEY] ?? null;
+export function readSceneMedium(scene: THREE.Scene): IAutoMovieMedium | null {
+  return scene.userData[AUTOMOVIE_SCENE_MEDIUM_KEY] ?? null;
+}

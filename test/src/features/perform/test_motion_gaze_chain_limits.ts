@@ -1,4 +1,7 @@
-import { AutoMovieEngineValidation, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEnginePerformance,
+  AutoMovieEngineValidation,
+} from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieActionCall,
@@ -24,22 +27,20 @@ const WALK: IAutoMovieGait = {
   limbs: [{ bone: "leftUpperLeg", phase: 0, duty: 0.5, amplitude: 25 }],
 };
 
-const range: (min: number, max: number) => IAutoMovieAngleRange = (
-  min: number,
-  max: number,
-): IAutoMovieAngleRange => ({
-  min,
-  max,
-});
+function range(min: number, max: number): IAutoMovieAngleRange {
+  return {
+    min,
+    max,
+  };
+}
 
 /** A cervical constraint: `lookAt` drives flexion and twist, never abduction. */
-const cervical: (
+function cervical(
   flexion: IAutoMovieAngleRange | null,
   twist: IAutoMovieAngleRange | null,
-) => IAutoMovieJointConstraint = (
-  flexion: IAutoMovieAngleRange | null,
-  twist: IAutoMovieAngleRange | null,
-): IAutoMovieJointConstraint => ({ flexion, abduction: null, twist });
+): IAutoMovieJointConstraint {
+  return { flexion, abduction: null, twist };
+}
 
 /** The gaze chain the S-06 run declared, the one the reproduction ran on. */
 const S06: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>> = {
@@ -47,17 +48,12 @@ const S06: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>> = {
   head: cervical(range(-30, 30), range(-30, 30)),
 };
 
-const rigWith: (
-  constraints: Partial<
-    Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>
-  >,
-  drop?: AutoMovieHumanoidBone | null,
-) => IAutoMovieSkeleton = (
+function rigWith(
   constraints: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointConstraint>
   >,
   drop: AutoMovieHumanoidBone | null = null,
-): IAutoMovieSkeleton => {
+): IAutoMovieSkeleton {
   const base: IAutoMovieSkeleton = createSkeleton();
   return {
     ...base,
@@ -70,23 +66,23 @@ const rigWith: (
         }),
       ),
   };
-};
+}
 
 /** Eyes at 1.6 m, the height every geometry below is measured from. */
 const EYE_HEIGHT: number = 1.6;
 
-const contextOf: (rig: IAutoMovieSkeleton | null) => IAutoMovieActorContext = (
-  rig: IAutoMovieSkeleton | null,
-): IAutoMovieActorContext => ({
-  skeleton: "skeleton-1",
-  gaits: [WALK],
-  position: { x: 0, y: 0, z: 0 },
-  speed: 1,
-  facingDeg: 0,
-  eyeHeight: EYE_HEIGHT,
-  restPose: makePose([joint("spine", { flexion: 0 })]),
-  ...(rig === null ? {} : { rig }),
-});
+function contextOf(rig: IAutoMovieSkeleton | null): IAutoMovieActorContext {
+  return {
+    skeleton: "skeleton-1",
+    gaits: [WALK],
+    position: { x: 0, y: 0, z: 0 },
+    speed: 1,
+    facingDeg: 0,
+    eyeHeight: EYE_HEIGHT,
+    restPose: makePose([joint("spine", { flexion: 0 })]),
+    ...(rig === null ? {} : { rig }),
+  };
+}
 
 const NODES: Map<string, IAutoMovieVector3> = new Map<
   string,
@@ -94,13 +90,10 @@ const NODES: Map<string, IAutoMovieVector3> = new Map<
 >([["hero", { x: 0, y: 0, z: 0 }]]);
 
 /** The pose one `lookAt` at an explicit point synthesises for this rig. */
-const aim: (
+function aim(
   rig: IAutoMovieSkeleton | null,
   point: IAutoMovieVector3,
-) => IAutoMoviePose = (
-  rig: IAutoMovieSkeleton | null,
-  point: IAutoMovieVector3,
-): IAutoMoviePose => {
+): IAutoMoviePose {
   const action: IAutoMovieActionCall = {
     verb: "lookAt",
     to: { kind: "point", point },
@@ -112,30 +105,32 @@ const aim: (
     string,
     IAutoMovieActorContext
   >([["hero", contextOf(rig)]]);
-  return AutoMovieEngineFilm.makeActorSynthesizer(contexts, NODES)(action, "hero")!.keyframes[0]!
-    .pose;
-};
+  return AutoMovieEnginePerformance.makeActorSynthesizer(contexts, NODES)(
+    action,
+    "hero",
+  )!.keyframes[0]!.pose;
+}
 
-const boneOf: (
+function boneOf(
   pose: IAutoMoviePose,
   bone: AutoMovieHumanoidBone,
-) => IAutoMovieJointPose | undefined = (
-  pose: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieJointPose | undefined =>
-  pose.joints.find(
+): IAutoMovieJointPose | undefined {
+  return pose.joints.find(
     (entry: IAutoMovieJointPose): boolean => entry.bone === bone,
   );
+}
 
 /**
  * Allocates the requested eye angle to the head, then its actual parent neck.
  * Scenarios:
- * - Positive and negative flexion, head-only flexion, lateral gaze and a locked head axis.
- * - An exhausted neck leaves an observable violation; absent and disconnected necks cannot carry the residual.
- * @evidence contracts/development/testing.md#behavioral-verification Reads each joint and the independent public pose validator.
+ *
+ * - Positive and negative flexion, head-only flexion, lateral gaze and a locked
+ *   head axis.
+ * - An exhausted neck leaves an observable violation; absent and disconnected
+ *   necks cannot carry the residual.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Reads each joint and the independent public pose validator. The same skeleton topology supplies both signed ranges, saturation with excess gaze and a missing cervical parent. The test reads the compiled clinical axes and the public pose validator.
  * @evidence contracts/development/testing.md#independent-expectations Arc tangent yields the requested angle; subtracting the available head range gives the neck share.
- * @evidence contracts/development/testing.md#distinguishing-cases Samples both range signs, excess demand and absent cervical hierarchy.
- * @evidence contracts/development/testing.md#execution-ownership Uses one skeleton topology with surgical variations to its range or parent.
  * @evidence contracts/development/common.md#meaningful-documentation Identifies angular and anatomy boundaries.
  */
 export function test_motion_gaze_chain_limits(): void {
@@ -185,7 +180,9 @@ export function test_motion_gaze_chain_limits(): void {
     );
     TestValidator.equals(
       "twist inside each joint limit",
-      violationCount(AutoMovieEngineValidation.validatePoseResult(pose, skeleton)),
+      violationCount(
+        AutoMovieEngineValidation.validatePoseResult(pose, skeleton),
+      ),
       0,
     );
   }
@@ -202,7 +199,9 @@ export function test_motion_gaze_chain_limits(): void {
   );
   TestValidator.equals(
     "unattainable direction reports one violation",
-    violationCount(AutoMovieEngineValidation.validatePoseResult(pose, restricted)),
+    violationCount(
+      AutoMovieEngineValidation.validatePoseResult(pose, restricted),
+    ),
     1,
   );
   const detached: IAutoMovieSkeleton = {

@@ -1,9 +1,12 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
-import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidJoinWidthLaw } from "./IAutoMovieSolidJoinWidthLaw";
 import type { IAutoMovieSolidRail } from "./IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailLegacyStation } from "./IAutoMovieSolidRailLegacyStation";
+import type { IAutoMovieSolidRailStation } from "./IAutoMovieSolidRailStation";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** Kept-side rail joins between a periodic part and a host surface atlas. */
@@ -24,15 +27,15 @@ export namespace IAutoMovieSolidJoin {
     continuity: "G2";
 
     /**
-     * Read the rails at finite curve parameter t in radians, or null on a local
-     * solve failure.
+     * Read the rails at curve parameter t in radians, or null on a local solve
+     * failure.
      */
     rail(t: number): IAutoMovieSolidRail.IRail | null;
 
     /**
      * Solve the rails at radian parameter t again, reporting the quantities
-     * read and the failed premise (`AutoMovieEngineSolidRail.explain`); null when the
-     * curve has no point at t.
+     * read and the failed premise (`AutoMovieEngineSolidRail.explain`); null
+     * when the curve has no point at t.
      */
     explain(t: number): IAutoMovieSolidRail.IExplanation | null;
 
@@ -52,19 +55,7 @@ export namespace IAutoMovieSolidJoin {
      * Read current chord laws at radian t, in mm; part is null for a fixed
      * station.
      */
-    widths(t: number): {
-      /**
-       * Current host chord-law value in millimetres, read without a new
-       * finite/positive admission check.
-       */
-      host: number;
-
-      /**
-       * Current part chord-law value in millimetres, or null when its rail uses
-       * an absolute station.
-       */
-      part: number | null;
-    };
+    widths(t: number): IJoinWidthsResult;
   }
 
   /** The blend's two edge ribbons and outward source at one curve parameter. */
@@ -88,7 +79,7 @@ export namespace IAutoMovieSolidJoin {
      * The host or base: one surface, or an atlas of the faces of a solid
      * already merged (`IAutoMovieSolidAtlas`).
      */
-    host: IAutoMovieSolidSurface | IAutoMovieSolidAtlas;
+    host: IAutoMovieSolidHost.IInput;
 
     /** The intersection's seed, from the landmarks that locate the contact. */
     seed: IAutoMovieSolidIntersection.IInput["seed"];
@@ -98,7 +89,7 @@ export namespace IAutoMovieSolidJoin {
      * angle and arc use the original square rail direction in the part's chart.
      * Width laws use that same curve parameter in radians.
      */
-    parameter?: IAutoMovieSolidIntersection.Parameter;
+    parameter?: IAutoMovieSolidIntersection.IParameter;
 
     /** Traced points over one turn, at least 8. */
     count: number;
@@ -144,30 +135,20 @@ export namespace IAutoMovieSolidJoin {
   }
 
   /** The width object of {@link IInput}. */
-  export type IInputWidth = {
+  export interface IInputWidth {
     /**
      * On the part: a chord per parameter, or `{ station }` (phase parameter
      * only), the part's rail at one station for every phase, where a lofted
-     * part's first own section stands, beyond the curve's farthest reach
-     * along the part.
+     * part's first own section stands, beyond the curve's farthest reach along
+     * the part.
      */
-    part:
-      | ((t: number) => number)
-      | {
-          /**
-           * Absolute part u-coordinate, usually station millimetres; it must
-           * lie beyond each traced point toward the kept side and is only
-           * accepted in station mode.
-           */
-          station: number;
-        };
+    part: IPartWidth;
 
     /**
-     * Positive finite chord in millimetres at trace parameter t in radians.
-     * The retained callback is read repeatedly and must remain stable;
-     * exceptions propagate. Rail results may be cached while widths reads
-     * this law again, so changing the law invalidates the join's
-     * consistency.
+     * Positive finite chord in millimetres at trace parameter t in radians. The
+     * retained callback is read repeatedly and must remain stable; exceptions
+     * propagate. Rail results may be cached while widths reads this law again,
+     * so changing the law invalidates the join's consistency.
      */
     host(t: number): number;
 
@@ -176,7 +157,17 @@ export namespace IAutoMovieSolidJoin {
      * keeps at a parameter; absent, all of it.
      */
     lean?: (t: number) => number;
-  };
+  }
+
+  /**
+   * The part's rail width: a tagged chord law or fixed station, or their
+   * earlier spellings, a bare law function and an untagged `{ station }`.
+   */
+  export type IPartWidth =
+    | IAutoMovieSolidJoinWidthLaw
+    | IAutoMovieSolidRailStation
+    | IAutoMovieSolidRailLegacyStation
+    | ((t: number) => number);
 
   /** The nullable contact and its ordered observed diagnostics. */
   export interface IResult {
@@ -192,5 +183,20 @@ export namespace IAutoMovieSolidJoin {
 
     /** Diagnostics observed by this execution path, in order. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
+  }
+
+  /** The result of `IJoin.widths`. */
+  export interface IJoinWidthsResult {
+    /**
+     * Current host chord-law value in millimetres, read without a new positive
+     * admission check.
+     */
+    host: number;
+
+    /**
+     * Current part chord-law value in millimetres, or null when its rail uses
+     * an absolute station.
+     */
+    part: number | null;
   }
 }

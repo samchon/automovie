@@ -17,8 +17,8 @@ export namespace ArmourCell {
     high: IAutoMovieVector3,
   ): ArmourProfile.ICell {
     for (const axis of ["x", "y", "z"] as const)
-      if (!(low[axis] < high[axis]))
-        throw new RangeError(`Armour ${id} requires a positive finite panel`);
+      if (low[axis] >= high[axis])
+        throw new RangeError(`Armour ${id} requires a positive panel`);
     const points: IAutoMovieVector3[] = [];
     for (const x of [low.x, high.x])
       for (const y of [low.y, high.y])
@@ -36,7 +36,7 @@ export namespace ArmourCell {
     let minimum: number = Infinity;
     for (const face of faces) {
       const support: number = distance(face, centre);
-      if (!(support > 0))
+      if (support <= 0)
         throw new RangeError(
           "Armour outer course requires positive face support",
         );
@@ -78,7 +78,7 @@ export namespace ArmourCell {
         : course === "lattice"
           ? cavity / (cavity + wall)
           : cavity / (support * outward);
-    if (!(factor > 0 && factor < 1 && wall > 0))
+    if (factor <= 0 || factor >= 1 || wall <= 0)
       throw new RangeError(
         `Armour ${id} cannot retain its cavity inside the actual wall`,
       );
@@ -105,7 +105,10 @@ export namespace ArmourCell {
     ): IAutoMovieVector3 {
       const moved: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         centre,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(point, centre), factorValue),
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.subtract(point, centre),
+          factorValue,
+        ),
       );
       return course === "axis" ? { ...moved, y: point.y } : moved;
     }
@@ -123,8 +126,12 @@ export namespace ArmourCell {
       AutoMovieEngineVector3.subtract(face[2]!, face[0]!),
     );
     return (
-      Math.abs(AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.subtract(face[0]!, centre))) /
-      Math.hypot(normal.x, normal.y, normal.z)
+      Math.abs(
+        AutoMovieEngineVector3.dot(
+          normal,
+          AutoMovieEngineVector3.subtract(face[0]!, centre),
+        ),
+      ) / Math.hypot(normal.x, normal.y, normal.z)
     );
   }
 }

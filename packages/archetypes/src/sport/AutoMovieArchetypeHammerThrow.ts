@@ -1,14 +1,20 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype, AutoMovieArchetypeBuilder, AutoMovieArchetypeDrawSession, AutoMovieArchetypeFrame, type IAutoMovieArchetypeBand } from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHammerThrowData } from "./internal/AutoMovieArchetypeHammerThrowData";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
 export namespace AutoMovieArchetypeHammerThrow {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's hammer, at most 1215 mm long and 7.26 kg.
+   * - `women`: the women's hammer, at most 1195 mm long and 4 kg.
+   */
   export type Kind = "men" | "women";
 
   /**
@@ -72,7 +78,12 @@ export namespace AutoMovieArchetypeHammerThrow {
         1.215,
         "the men's at most 1215 mm measured from the inside of the handle, the limit the model takes",
       ),
-      diameter: AutoMovieArchetypeHammerThrowData.band("m", 0.11, 0.13, "the men's head 110 to 130 mm across"),
+      diameter: AutoMovieArchetypeHammerThrowData.band(
+        "m",
+        0.11,
+        0.13,
+        "the men's head 110 to 130 mm across",
+      ),
       mass: AutoMovieArchetypeHammerThrowData.band(
         "kg",
         7.26,
@@ -87,7 +98,12 @@ export namespace AutoMovieArchetypeHammerThrow {
         1.195,
         "the women's at most 1195 mm measured from the inside of the handle, the limit the model takes",
       ),
-      diameter: AutoMovieArchetypeHammerThrowData.band("m", 0.095, 0.11, "the women's head 95 to 110 mm across"),
+      diameter: AutoMovieArchetypeHammerThrowData.band(
+        "m",
+        0.095,
+        0.11,
+        "the women's head 95 to 110 mm across",
+      ),
       mass: AutoMovieArchetypeHammerThrowData.band(
         "kg",
         4,
@@ -101,10 +117,10 @@ export namespace AutoMovieArchetypeHammerThrow {
    * A competition hammer of the hammer throw, the men's or the women's: a metal
    * head on a steel wire with a two-hand handle.
    *
-   * It stands on its head with the wire straight up along `+Y`, the handle level
-   * along `X` at the top. `handle` is the loop both hands close on; `head` the
-   * ball's centre, its `+Y` out along the wire's line away from the handle, the
-   * end a swing whirls.
+   * It stands on its head with the wire straight up along `+Y`, the handle
+   * level along `X` at the top. `handle` is the loop both hands close on;
+   * `head` the ball's centre, its `+Y` out along the wire's line away from the
+   * handle, the end a swing whirls.
    *
    * @param params The category and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
@@ -126,51 +142,58 @@ export namespace AutoMovieArchetypeHammerThrow {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeHammerThrow.Kind = ArchetypeDraw.choice(
-      "hammerThrow",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeHammerThrow.KINDS,
-    );
-    const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeHammerThrow.BANDS[kind],
-    );
+    const kind: AutoMovieArchetypeHammerThrow.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeHammerThrow.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeHammerThrow.Affordance,
       AutoMovieArchetypeHammerThrow.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind}'s hammer`,
       draw,
     });
-    const v: typeof AutoMovieEngineVector3.create = AutoMovieEngineVector3.create;
     const radius: number = d.diameter / 2;
-    const bar: number = AutoMovieArchetypeHammerThrow.HANDLE;
-    const top: number = d.length + bar / 2;
-    builder.ball("head", radius, v(0, radius, 0), { color: "#4a4d52" });
+    const top: number = d.length + AutoMovieArchetypeHammerThrow.HANDLE / 2;
+    builder.ball("head", radius, AutoMovieEngineVector3.create(0, radius, 0), {
+      color: "#4a4d52",
+    });
     builder.rod(
       "wire",
       AutoMovieArchetypeHammerThrow.WIRE / 2,
-      v(0, d.diameter, 0),
-      v(0, d.length, 0),
+      AutoMovieEngineVector3.create(0, d.diameter, 0),
+      AutoMovieEngineVector3.create(0, d.length, 0),
       { color: "#8a8d91" },
     );
     builder.rod(
       "handle",
-      bar / 2,
-      v(-AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2, top, 0),
-      v(AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2, top, 0),
+      AutoMovieArchetypeHammerThrow.HANDLE / 2,
+      AutoMovieEngineVector3.create(
+        -AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
+        top,
+        0,
+      ),
+      AutoMovieEngineVector3.create(
+        AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
+        top,
+        0,
+      ),
       { color: "#2c2f33" },
     );
     builder.affordance({
       id: "handle",
       kind: "bar",
       symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(v(0, top, 0), v(0, 1, 0), v(1, 0, 0)),
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(0, top, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
       extent: null,
       grip: "two-hand",
-      aperture: bar,
+      aperture: AutoMovieArchetypeHammerThrow.HANDLE,
       length: AutoMovieArchetypeHammerThrow.HANDLE_WIDTH,
     });
     builder.affordance({
@@ -178,9 +201,9 @@ export namespace AutoMovieArchetypeHammerThrow {
       kind: "surface",
       direction: "along",
       frame: AutoMovieArchetypeFrame.facing(
-        v(0, radius, 0),
-        v(0, -1, 0),
-        v(1, 0, 0),
+        AutoMovieEngineVector3.create(0, radius, 0),
+        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
     });

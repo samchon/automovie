@@ -8,22 +8,43 @@ import { AutoMovieRecoveryConicApproximation as C } from "@automovie/recovery";
 
 import { ConicPaperInput as I } from "./ConicPaperInput";
 
-/** Bounded paper experiments; unsupported source charts remain missing rather than becoming source-mesh fallbacks. */
+/**
+ * Bounded paper experiments; unsupported source charts remain missing rather
+ * than becoming source-mesh fallbacks.
+ */
 export namespace ConicPaperFit {
   /** Independently saved rational coefficients and explicit incomplete coverage. */
   export interface Record {
-    /** Original section/closed-loop identity, shared with the input and generated surfaces. */
+    /**
+     * Original section/closed-loop identity, shared with the input and
+     * generated surfaces.
+     */
     key: string;
-    /** Complete covers every source chart; partial/refused omit charts; unattempted reached the global wall budget. */
+    /**
+     * Complete covers every source chart; partial/refused omit charts;
+     * unattempted reached the global wall budget.
+     */
     status: "complete" | "partial" | "refused" | "unattempted";
-    /** Accepted rational quadratics only, with no cubic or mesh fallback for missing intervals. */
+    /**
+     * Accepted rational quadratics only, with no cubic or mesh fallback for
+     * missing intervals.
+     */
     arcs: IAutoMovieRegisteredConicArc[];
-    /** Actual source evaluation and derivative callbacks, including a budget-triggering call. */
+    /**
+     * Actual source evaluation and derivative callbacks, including a
+     * budget-triggering call.
+     */
     queries: number;
-    /** Distinct algorithm admission failures, numerical qualifications and experiment limits. */
+    /**
+     * Distinct algorithm admission failures, numerical qualifications and
+     * experiment limits.
+     */
     diagnostics: string[];
   }
-  /** Aggregation separates anatomical label, source quality and actual algorithm status. */
+  /**
+   * Aggregation separates anatomical label, source quality and actual algorithm
+   * status.
+   */
   export interface Count {
     /** Number of original closed-loop curve records in this category. */
     curves: number;
@@ -37,7 +58,10 @@ export namespace ConicPaperFit {
     refused: number;
     /** Curves not started after the global fitting wall budget expired. */
     unattempted: number;
-    /** Number of admitted rational quadratic arcs, including arcs on partial curves. */
+    /**
+     * Number of admitted rational quadratic arcs, including arcs on partial
+     * curves.
+     */
     conicArcs: number;
   }
   /** Measured fitting scope, cost and finite independent polyline comparisons. */
@@ -50,21 +74,39 @@ export namespace ConicPaperFit {
     toleranceMm: number;
     /** Per-source-chart adaptive subdivision depth limit. */
     maximumDepth: number;
-    /** Global elapsed-time limit checked before starting each closed source curve, in milliseconds. */
+    /**
+     * Global elapsed-time limit checked before starting each closed source
+     * curve, in milliseconds.
+     */
     wallBudgetMs: number;
     /** Maximum source callbacks allowed on one original closed-loop record. */
     queryBudgetPerCurve: number;
-    /** One attributed result for every original closed loop, including unattempted records. */
+    /**
+     * One attributed result for every original closed loop, including
+     * unattempted records.
+     */
     records: Record[];
-    /** Aggregate counts for all curves and independently for each region and saved quality status. */
+    /**
+     * Aggregate counts for all curves and independently for each region and
+     * saved quality status.
+     */
     groups: { [name: string]: Count };
     /** Total actual source callbacks over the fitting run. */
     queries: number;
-    /** Largest solver-reported finite sample error, in millimetres; not a continuous certificate. */
+    /**
+     * Largest solver-reported finite sample error, in millimetres; not a
+     * continuous certificate.
+     */
     maximumReportedSampleErrorMm: number;
-    /** Method-specific mandatory source-critical boundaries and shared preprocessing cost; no source smoothing is performed. */
+    /**
+     * Method-specific mandatory source-critical boundaries and shared
+     * preprocessing cost; no source smoothing is performed.
+     */
     critical: I.CriticalSummary;
-    /** Bidirectional held-out polyline estimates for the first complete curve of each region; not population-wide bounds. */
+    /**
+     * Bidirectional held-out polyline estimates for the first complete curve of
+     * each region; not population-wide bounds.
+     */
     independent: {
       region: string;
       key: string;
@@ -73,7 +115,10 @@ export namespace ConicPaperFit {
     }[];
   }
 
-  /** Fit all closed inputs in source order, preserving every omitted and unattempted chart in the receipt. */
+  /**
+   * Fit all closed inputs in source order, preserving every omitted and
+   * unattempted chart in the receipt.
+   */
   export function run(
     packet: I.Packet,
     method: "ahn" | "ghosh",
@@ -81,9 +126,7 @@ export namespace ConicPaperFit {
   ): Result {
     const started: number = performance.now();
     const solver: typeof C.approximateAhn =
-      method === "ahn"
-        ? C.approximateAhn
-        : C.approximateGhosh;
+      method === "ahn" ? C.approximateAhn : C.approximateGhosh;
     const result: Result = {
       method,
       milliseconds: 0,
@@ -152,7 +195,7 @@ export namespace ConicPaperFit {
               maximumDepth: result.maximumDepth,
             });
             record.arcs.push(...fitted.arcs);
-            if (fitted.status !== "complete") ++failures;
+            if (!fitted.success || fitted.type !== "complete") ++failures;
             for (const message of fitted.diagnostics)
               if (!record.diagnostics.includes(message))
                 record.diagnostics.push(message);
@@ -230,7 +273,10 @@ export namespace ConicPaperFit {
     return result;
   }
 
-  /** A finite bidirectional point-to-polyline estimate on one independently selected complete curve per region. */
+  /**
+   * A finite bidirectional point-to-polyline estimate on one independently
+   * selected complete curve per region.
+   */
   function compare(
     loop: I.Loop,
     arcs: readonly IAutoMovieRegisteredConicArc[],

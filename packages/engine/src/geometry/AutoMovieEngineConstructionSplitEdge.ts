@@ -2,11 +2,13 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortField,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstructionPortField as Field } from "./AutoMovieEngineConstructionPortField";
+import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { invertConstructionRailPhase } from "./construction/internal/invertConstructionRailPhase";
 
 /**
  * A split band whose end edge is its child's rail curve at every clock, not
@@ -56,12 +58,12 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     child: IAutoMovieSolidSurface,
     rail: (psi: number) => [number, number, number],
     childPhases: readonly number[],
-    start?: (clock: number) => { p: Vec3; d1: Vec3; d2: Vec3 },
-  ): IAutoMovieConstructionBandEdge | string {
+    start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
+  ): IAutoMovieResult<IAutoMovieConstructionBandEdge> {
     const n: number = childPhases.length;
     const turn: number = 2 * Math.PI;
     const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
-    const delta: IAutoMovieConstructionPortField.IField = Field.periodic(
+    const delta: IAutoMovieConstructionPortField.IField = AutoMovieEngineConstructionPortField.periodic(
       childPhases.map(
         (phase: number, k: number): number => phase - (sense * turn * k) / n,
       ),
@@ -72,29 +74,33 @@ export namespace AutoMovieEngineConstructionSplitEdge {
         (sense > 0 ? 1 + delta.slopes[0] > 0 : 1 - delta.slopes[1] > 0)
       )
     )
-      return "the child's phase between the band's columns does not advance with its clock";
+      return {
+        success: false,
+        reason:
+          "the child's phase between the band's columns does not advance with its clock",
+      };
 
     /*
      * The child's phase at a band clock with two derivatives.
      */
-    const phase = (c: number): [number, number, number] => {
+    function phase(c: number): [number, number, number] {
       const [x, x1, x2]: [number, number, number] = delta.at(c);
       return [sense * c + x, sense + x1, x2];
-    };
+    }
 
     /*
      * The child's point on its rail at a band clock with its first and second
      * clock derivatives.
      */
-    const edge = (c: number): { p: Vec3; d1: Vec3; d2: Vec3 } => {
+    function edge(c: number): ICarriedEdgeResult {
       const [chi, chi1, chi2]: [number, number, number] = phase(c);
       const [r, r1, r2]: [number, number, number] = rail(chi);
       const j: IAutoMovieSolidSurface.IJet = child.jet(r, chi);
-      const along: Vec3 = combine([
+      const along: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [r1, j.u],
         [1, j.v],
       ]);
-      const bend: Vec3 = combine([
+      const bend: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
         [r1 * r1, j.uu],
         [2 * r1, j.uv],
         [1, j.vv],
@@ -102,37 +108,29 @@ export namespace AutoMovieEngineConstructionSplitEdge {
       ]);
       return {
         p: [j.p[0], j.p[1], j.p[2]],
-        d1: combine([[chi1, along]]),
-        d2: combine([
+        d1: AutoMovieEngineSolidVector.combine([[chi1, along]]),
+        d2: AutoMovieEngineSolidVector.combine([
           [chi1 * chi1, bend],
           [chi2, along],
         ]),
       };
-    };
-    return {
+    }
+    const value: IAutoMovieConstructionBandEdge = {
       surface: carrySurface(strip, length, edge, start),
       rail: (c: number): [number, number] => {
         const chi: number = phase(c)[0];
         return [rail(chi)[0], chi];
       },
-      clock: (target: number): number => {
-        // The clock in [0, 2 pi) whose phase stands at the target's turn: phase(c) - phase(0) runs monotonically through one turn.
-        const base: number = phase(0)[0];
-        const x: number = sense * (target - base);
-        const goal: number = base + sense * (x - turn * Math.floor(x / turn));
-        let [lo, hi]: [number, number] = [0, turn];
-        for (let step: number = 0; step < 200; ++step) {
-          const mid: number = (lo + hi) / 2;
-          if (mid === lo || mid === hi) break;
-          if (sense * (phase(mid)[0] - goal) < 0) lo = mid;
-          else hi = mid;
-        }
-        return Math.abs(sense * (phase(lo)[0] - goal)) <=
-          Math.abs(sense * (phase(hi)[0] - goal))
-          ? lo
-          : hi % turn;
-      },
+      clock: (target: number): number =>
+        invertConstructionRailPhase(phase, sense, turn, target),
     };
+    return { success: true, value };
+  }
+
+  interface ICarriedEdgeResult {
+    p: AutoMovieVector3Tuple;
+    d1: AutoMovieVector3Tuple;
+    d2: AutoMovieVector3Tuple;
   }
   /**
    * Carry the ends of a strip onto their actual curves with a quintic cross
@@ -215,7 +213,5 @@ export namespace AutoMovieEngineConstructionSplitEdge {
   }
 }
 
-const { combine, sub } = AutoMovieEngineSolidVector;
-
-/** World point or derivative, mm. */
 type Vec3 = AutoMovieVector3Tuple;
+const { combine, sub } = AutoMovieEngineSolidVector;

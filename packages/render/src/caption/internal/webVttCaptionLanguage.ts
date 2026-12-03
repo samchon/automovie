@@ -1,4 +1,4 @@
-import { parseCaptionLanguage } from "./parseCaptionLanguage";
+import { AutoMovieRenderCaption } from "../AutoMovieRenderCaption";
 
 /*
  * Return one caption language tag, in its authored spelling, for a WebVTT
@@ -9,14 +9,12 @@ import { parseCaptionLanguage } from "./parseCaptionLanguage";
  * span it cannot interpret. The authored case is kept; only identity comparison
  * folds case.
  */
-export const webVttCaptionLanguage: (value: string) => string = (
-  value: string,
-): string => {
-  const identity: ReturnType<typeof parseCaptionLanguage> =
-    parseCaptionLanguage(value);
+export function webVttCaptionLanguage(value: string): string {
+  const identity: ReturnType<typeof AutoMovieRenderCaption.parseLanguage> =
+    AutoMovieRenderCaption.parseLanguage(value);
   if (identity === null)
     throw new Error(
       `Caption language "${value}" is not a well-formed RFC 5646 tag.`,
     );
   return identity.display;
-};
+}

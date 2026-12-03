@@ -1,4 +1,7 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineValidation } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineShapeValidation,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieMesh,
@@ -32,30 +35,42 @@ import { hasViolation, violationCount } from "../../internal/predicates";
  *    passes, and under `expectClosed` reports exactly its three open edges.
  * 6. A tessellated unit box (corners emitted per face, more than eight vertices)
  *    is watertight once welded.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers welded topology, winding, manifoldness and open-boundary requirements with malformed-buffer controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls validateMeshTopology on handwritten triangle meshes and a tessellated box, including `expectClosed` and an explicit path.
+ * @evidence contracts/development/testing.md#independent-expectations Opposite directed uses of an edge pair correctly, same direction disagrees, and three uses are non-manifold. Removing a tetrahedral face exposes exactly three edges, while duplicate face corners of a box weld to its closed shell.
  */
 export function test_engine_validation_validate_mesh_topology(): void {
-  const mesh = (
-    positions: number[],
-    indices: number[] | null,
-  ): IAutoMovieMesh => ({
-    positions,
-    normals: null,
-    uvs: null,
-    indices,
-    skin: null,
-  });
+  function mesh(positions: number[], indices: number[] | null): IAutoMovieMesh {
+    return {
+      positions,
+      normals: null,
+      uvs: null,
+      indices,
+      skin: null,
+    };
+  }
   const P: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1];
-  const topo = (
+  function topo(
     m: IAutoMovieMesh,
     expectClosed: boolean = false,
-  ): IAutoMovieValidation => AutoMovieEngineValidation.validateMeshTopology({ mesh: m, expectClosed });
-  const says = (result: IAutoMovieValidation, word: string): boolean =>
-    result.success === false &&
-    result.violations.some((v: IAutoMovieConstraintViolation): boolean =>
-      v.expected.includes(word),
+  ): IAutoMovieValidation {
+    return AutoMovieEngineShapeValidation.validateMeshTopology({
+      mesh: m,
+      expectClosed,
+    });
+  }
+  function says(result: IAutoMovieValidation, word: string): boolean {
+    return (
+      result.success === false &&
+      result.violations.some((v: IAutoMovieConstraintViolation): boolean =>
+        v.expected.includes(word),
+      )
     );
-  const pass = (label: string, result: IAutoMovieValidation): void =>
-    TestValidator.equals(label, result, { success: true });
+  }
+  function pass(label: string, result: IAutoMovieValidation): void {
+    return TestValidator.equals(label, result, { success: true });
+  }
 
   // 1.
   const pair: IAutoMovieMesh = mesh(P.slice(0, 12), [0, 1, 2, 1, 3, 2]);
@@ -75,7 +90,10 @@ export function test_engine_validation_validate_mesh_topology(): void {
   TestValidator.predicate(
     "explicit path",
     hasViolation(
-      AutoMovieEngineValidation.validateMeshTopology({ mesh: fin, path: "$mesh" }),
+      AutoMovieEngineShapeValidation.validateMeshTopology({
+        mesh: fin,
+        path: "$mesh",
+      }),
       "topology",
       "$mesh.indices",
     ),
@@ -87,7 +105,12 @@ export function test_engine_validation_validate_mesh_topology(): void {
 
   // 3.
   pass("degenerate", topo(mesh(P, [0, 1, 2, 3, 3, 4])));
-  pass("soup", AutoMovieEngineValidation.validateMeshTopology({ mesh: mesh(P.slice(0, 9), null) }));
+  pass(
+    "soup",
+    AutoMovieEngineShapeValidation.validateMeshTopology({
+      mesh: mesh(P.slice(0, 9), null),
+    }),
+  );
 
   // 4.
   pass("empty", topo(mesh([], [])));

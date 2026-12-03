@@ -5,7 +5,7 @@ import type {
   IAutoMovieSpotLight,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieRenderThreeKind, AutoMovieRenderSceneLayout } from "@automovie/render";
+import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import {
   type DirectionalLight,
@@ -14,6 +14,7 @@ import {
   Vector3,
 } from "three";
 
+import { buildLight } from "../../../../../packages/render/src/scene/internal/buildLight";
 import { nclose, vclose } from "../../internal/predicates";
 
 /** Eight arithmetic stages at magnitude at most four, including normalization. */
@@ -71,6 +72,10 @@ function directional(
  * 2. A translated spot aims along diagonal negative X and Y. Its target is a child
  *    of the light, so moving the source retains that direction.
  * 3. A point has no aiming target and preserves its position and range.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names aimed native targets, translation-relative direction and point-light behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds typed directional, spot and point lights through the scene layout builder. Reads target-relative directions, hierarchy and native point fields.
+ * @evidence contracts/development/testing.md#independent-expectations Rotating local −Z by the two X quarter-turns gives opposite Y axes. Normalizing a supplied diagonal determines the expected direction independently. Moving a spot with its attached target preserves its relative direction. The point retains its declared position and range.
  */
 export function test_render_scene_build_light_aim(): void {
   const diagonal: IAutoMovieVector3 = unit({ x: -1, y: -2, z: 0.5 });
@@ -95,7 +100,7 @@ export function test_render_scene_build_light_aim(): void {
     ],
   ];
   for (const [rotation, expected] of cases) {
-    const light: Light = AutoMovieRenderSceneLayout.buildLight(directional(rotation));
+    const light: Light = buildLight(directional(rotation));
     if (!AutoMovieRenderThreeKind.isDirectionalLight(light))
       throw new Error("Expected a directional light");
     const shine: IAutoMovieVector3 = shineDirection(light);
@@ -125,7 +130,7 @@ export function test_render_scene_build_light_aim(): void {
     range: 0,
     coneAngle: 30,
   };
-  const spot: Light = AutoMovieRenderSceneLayout.buildLight(spotSpec);
+  const spot: Light = buildLight(spotSpec);
   if (!AutoMovieRenderThreeKind.isSpotLight(spot))
     throw new Error("Expected a spot light");
   TestValidator.predicate(
@@ -150,7 +155,7 @@ export function test_render_scene_build_light_aim(): void {
     intensity: 3,
     range: 8,
   };
-  const point: Light = AutoMovieRenderSceneLayout.buildLight(pointSpec);
+  const point: Light = buildLight(pointSpec);
   if (!AutoMovieRenderThreeKind.isPointLight(point))
     throw new Error("Expected a point light");
   TestValidator.predicate(

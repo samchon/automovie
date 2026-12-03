@@ -1,11 +1,17 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
-  type IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -28,7 +34,9 @@ interface ICase {
   motion: string;
 }
 
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
+function v(x: number, y: number, z: number): IAutoMovieVector3 {
+  return { x, y, z };
+}
 
 /**
  * The figure's left is +X and its front +Z; the palms face −Y and the fingers
@@ -192,8 +200,8 @@ const ANGLE = 30;
 
 /**
  * Pins that every paired humanoid joint's clinical angle means the same
- * anatomical motion on the left and the right, through `AutoMovieEngineHumanoidJointAxes`
- * and `AutoMovieEngineHumanoidRestFrame`.
+ * anatomical motion on the left and the right, through
+ * `AutoMovieEngineHumanoidJointAxes` and `AutoMovieEngineHumanoidRestFrame`.
  *
  * The rig is synthetic: every bone in the canonical T-pose with an identity
  * rest rotation, so each bone's world rotation is its joint's articulation
@@ -210,13 +218,36 @@ const ANGLE = 30;
  * 2. The same clinical value on the right bone gives the mirror image of the left
  *    rotation across the body's midplane, so the right probe turns the mirrored
  *    way and the motion is the same.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers handed clinical signs across paired joints without treating the synthetic T-pose as a human measurement.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads world rotations for named joint-axis cases from a prepared identity-rest rig, then compares its rotated probes with specified anatomical directions.
+ * @evidence contracts/development/testing.md#independent-expectations The anatomical signs are explicitly assigned to named motions in the T-pose. Reflecting the left probe across the body's midplane supplies the expected common clinical meaning on the right.
  */
 export function test_engine_kinematics_resolve_pose_side_convention(): void {
   const skeleton: IAutoMovieSkeleton = rig();
+  const prepared: IAutoMovieSkeletonPoseResolution.IRig =
+    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+    );
+  const moved: IAutoMovieVector3 = v(0, 0, 0);
   for (const c of CASES) {
-    const left: IAutoMovieQuaternion = rotation(skeleton, `left${c.bone}`, c);
-    const right: IAutoMovieQuaternion = rotation(skeleton, `right${c.bone}`, c);
-    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(left, c.probe);
+    const leftBone: AutoMovieHumanoidBone =
+      `left${c.bone}` as AutoMovieHumanoidBone;
+    const rightBone: AutoMovieHumanoidBone =
+      `right${c.bone}` as AutoMovieHumanoidBone;
+    const left: IAutoMovieQuaternion = prepared.resolveMap({
+      skeleton: skeleton.id,
+      root: null,
+      joints: [joint(leftBone, c.axis)],
+    })[AutoMovieEngineBoneIndex[leftBone]]!.worldRotation;
+    const right: IAutoMovieQuaternion = prepared.resolveMap({
+      skeleton: skeleton.id,
+      root: null,
+      joints: [joint(rightBone, c.axis)],
+    })[AutoMovieEngineBoneIndex[rightBone]]!.worldRotation;
+    AutoMovieEngineQuaternion.rotateVectorInto(left, c.probe, moved);
     const [axis, sign] = c.toward;
     TestValidator.predicate(
       `left ${c.bone} ${c.axis} is ${c.motion}`,
@@ -229,28 +260,17 @@ export function test_engine_kinematics_resolve_pose_side_convention(): void {
   }
 }
 
-/** World rotation of one bone after its clinical angle on one axis. */
-function rotation(
-  skeleton: IAutoMovieSkeleton,
-  bone: string,
-  c: ICase,
-): IAutoMovieQuaternion {
+/** The test angle relative to one bone's clinical neutral. */
+function joint(bone: AutoMovieHumanoidBone, axis: Axis): IAutoMovieJointPose {
   const neutral: number =
-    AutoMovieEngineHumanoidRestFrame[bone as AutoMovieHumanoidBone]?.[c.axis]?.neutral ?? 0;
-  const joint: IAutoMovieJointPose = {
-    bone: bone as AutoMovieHumanoidBone,
+    AutoMovieEngineHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
+  return {
+    bone,
     flexion: null,
     abduction: null,
     twist: null,
-    [c.axis]: neutral + ANGLE,
+    [axis]: neutral + ANGLE,
   };
-  return AutoMovieEngineKinematics.resolvePose(
-    { skeleton: skeleton.id, root: null, joints: [joint] },
-    skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-    AutoMovieEngineHumanoidRestFrame,
-  ).find((r: IAutoMovieResolvedBone): boolean => r.bone === bone)!
-    .worldRotation;
 }
 
 /** A T-pose rig of both arms and legs with identity rest rotations. */
@@ -260,7 +280,7 @@ function rig(): IAutoMovieSkeleton {
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const chain = (list: [string, string, IAutoMovieVector3][]): void => {
+    function chain(list: [string, string, IAutoMovieVector3][]): void {
       for (const [name, parent, t] of list)
         bones.push(
           make(
@@ -269,7 +289,7 @@ function rig(): IAutoMovieSkeleton {
             t,
           ),
         );
-    };
+    }
     chain([
       ["Shoulder", "hips", v(0.05 * s, 0.4, 0)],
       ["UpperArm", "Shoulder", v(0.12 * s, 0, 0)],

@@ -24,12 +24,9 @@ import { createContractRoot } from "../utilities/createContractRoot";
  * would claim a result it never had; a duty that states what every work owes
  * has no such negative, and a host that cannot assert it is defective.
  */
-export function createSharedReference(props: {
-  contracts: IContractLocation;
-  file: string;
-  checklist: boolean;
-  exclusion: boolean;
-}): IEvidenceMarkdownReference {
+export function createSharedReference(
+  props: ICreateSharedReferenceProps,
+): IEvidenceMarkdownReference {
   return {
     type: "markdown",
     root: createContractRoot(props.contracts, "shared"),
@@ -38,4 +35,11 @@ export function createSharedReference(props: {
     ...(props.checklist ? { checklist: true } : {}),
     ...(props.exclusion ? {} : { noEvidenceExclude: true }),
   };
+}
+
+interface ICreateSharedReferenceProps {
+  contracts: IContractLocation;
+  file: string;
+  checklist: boolean;
+  exclusion: boolean;
 }

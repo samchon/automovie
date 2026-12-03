@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
 
   /** Shift the body over the planted hooves. */
   export interface IShift extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a weight shift. */
     kind: "shift";
 
     /** Leftward shift, metres. */
@@ -48,22 +48,22 @@ export namespace AutoMovieArchetypeEquineStanceCue {
 
   /** Startle in place: drop and draw back over the planted hooves. */
   export interface IStartle extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a startle in place. */
     kind: "startle";
   }
 
   /** Baulk: brace back against going forward. */
   export interface IBaulk extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a baulk. */
     kind: "baulk";
   }
 
   /** Lift one hoof, after moving the weight onto the other three. */
   export interface IHoof extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: one hoof lifted. */
     kind: "hoof";
 
-    /** The limb lifted. */
+    /** The limb whose hoof is lifted. */
     limb: AutoMovieArchetypeQuadrupedBody.Limb;
   }
 
@@ -72,7 +72,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * three.
    */
   export interface IStepAside extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a step aside. */
     kind: "stepAside";
 
     /** The side stepped to. */
@@ -87,7 +87,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * with the forelimbs folded, both hind hooves planted.
    */
   export interface IRear extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a rear. */
     kind: "rear";
 
     /** The held trunk pitch, degrees. */
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * the hind limbs kicking back, both fore hooves planted.
    */
   export interface IBuck extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a buck. */
     kind: "buck";
 
     /** The held trunk pitch, degrees. */
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * hooves or of all four, every hoof stepping around in turn.
    */
   export interface ISpin extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a spin in place. */
     kind: "spin";
 
     /**
@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * hindquarters lifted and set down each time.
    */
   export interface ICrowHops extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: crow hops. */
     kind: "crowHops";
 
     /** How many hops, a whole number from one. */
@@ -152,7 +152,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * again.
    */
   export interface ISetBack extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a set back against a rope. */
     kind: "setBack";
 
     /**
@@ -170,10 +170,10 @@ export namespace AutoMovieArchetypeEquineStanceCue {
 
   /** Raise the forehand into a pesade or a levade and hold it. */
   export interface IAir extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: a held school air. */
     kind: "air";
 
-    /** Which air. */
+    /** Which air: the pesade or the levade. */
     air: Air;
   }
 
@@ -182,7 +182,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * forelegs touching down, then the forehand comes down where the leaps end.
    */
   export interface ICourbette extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: the courbette. */
     kind: "courbette";
 
     /** How many leaps, a positive whole number. */
@@ -194,14 +194,14 @@ export namespace AutoMovieArchetypeEquineStanceCue {
    * with the hind legs at the top and lands on all four.
    */
   export interface ICapriole extends IPhases {
-    /** Discriminator. */
+    /** Selects this response: the capriole. */
     kind: "capriole";
   }
 
   /** A school air: a held pesade or levade, a courbette or a capriole. */
   export type School = IAir | ICourbette | ICapriole;
 
-  /** Any response. */
+  /** Any whole-body response of the stance, told apart by its `kind`. */
   export type Cue =
     | IShift
     | IStartle

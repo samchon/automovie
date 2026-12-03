@@ -1,7 +1,6 @@
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieSeamStation,
 } from "@automovie/interface";
 
@@ -9,6 +8,9 @@ import { AutoMovieEngineLoftContract } from "./AutoMovieEngineLoftContract";
 import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
 import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
+import { loftSeamSpline } from "./internal/loftSeamSpline";
+import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
+import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
 
 /**
  * The station rule along a chain and the copy of a shared layer (rule J3).
@@ -46,39 +48,7 @@ export namespace AutoMovieEngineSeamStation {
     t: readonly number[],
     values: readonly (readonly number[])[],
   ): number[][] {
-    const n: number = t.length;
-    const width: number = values[0]!.length;
-    const out: number[][] = t.map((): number[] =>
-      new Array<number>(width).fill(0),
-    );
-    if (n < 3) return out;
-    const h: number[] = t
-      .slice(1)
-      .map((v: number, i: number): number => v - t[i]!);
-    const m: number = n - 2;
-    const c: number[] = new Array<number>(m);
-    const d: number[] = new Array<number>(m);
-    for (let col: number = 0; col < width; col++) {
-      // Row i (interior): h_{i-1} M_{i-1} + 2 (h_{i-1} + h_i) M_i + h_i M_{i+1}
-      // = 6 (secant_i - secant_{i-1}).
-      for (let r: number = 0; r < m; r++) {
-        const i: number = r + 1;
-        const rhs: number =
-          6 *
-          ((values[i + 1]![col]! - values[i]![col]!) / h[i]! -
-            (values[i]![col]! - values[i - 1]![col]!) / h[i - 1]!);
-        const diagonal: number = 2 * (h[i - 1]! + h[i]!);
-        const lower: number = h[i - 1]!;
-        const upper: number = h[i]!;
-        const denom: number = r === 0 ? diagonal : diagonal - lower * c[r - 1]!;
-        c[r] = upper / denom;
-        d[r] = (r === 0 ? rhs : rhs - lower * d[r - 1]!) / denom;
-      }
-      out[m]![col] = d[m - 1]!;
-      for (let r: number = m - 2; r >= 0; r--)
-        out[r + 1]![col] = d[r]! - c[r]! * out[r + 2]![col]!;
-    }
-    return out;
+    return loftSeamSpline.curvatures(t, values);
   }
 
   /**
@@ -95,18 +65,7 @@ export namespace AutoMovieEngineSeamStation {
     values: readonly (readonly number[])[],
     M: readonly (readonly number[])[] = curvatures(t, values),
   ): number[][] {
-    const n: number = t.length;
-    return t.map((_: number, i: number): number[] => {
-      // Left end of the interval to the right, or right end of the last.
-      const lo: number = Math.min(i, n - 2);
-      const h: number = t[lo + 1]! - t[lo]!;
-      return values[i]!.map((_v: number, col: number): number => {
-        const secant: number = (values[lo + 1]![col]! - values[lo]![col]!) / h;
-        return i === lo
-          ? secant - (h * (2 * M[lo]![col]! + M[lo + 1]![col]!)) / 6
-          : secant + (h * (M[lo]![col]! + 2 * M[lo + 1]![col]!)) / 6;
-      });
-    });
+    return loftSeamSpline.slopes(t, values, M);
   }
 
   /**
@@ -130,17 +89,19 @@ export namespace AutoMovieEngineSeamStation {
       throw new Error("A shared layer's owner carries no jets");
     return {
       coefficients: [...owner.coefficients],
-      plane: flat(owner.frame ?? horizontal(owner.y)),
+      plane: AutoMovieEngineStationHermite.flat(
+        owner.frame ?? AutoMovieEngineLoftFrame.horizontal(owner.y),
+      ),
       slopes: owner.slopes.map((v: number): number => v * factor),
       curvatures: owner.curvatures.map(
         (v: number): number => v * factor * factor,
       ),
-      frameSlopes: flat(owner.frameSlopes).map(
+      frameSlopes: AutoMovieEngineStationHermite.flat(owner.frameSlopes).map(
         (v: number): number => v * factor,
       ),
-      frameCurvatures: flat(owner.frameCurvatures!).map(
-        (v: number): number => v * factor * factor,
-      ),
+      frameCurvatures: AutoMovieEngineStationHermite.flat(
+        owner.frameCurvatures!,
+      ).map((v: number): number => v * factor * factor),
     };
   }
 
@@ -164,13 +125,14 @@ export namespace AutoMovieEngineSeamStation {
     keep: readonly number[] = [],
   ): IAutoMovieLoftChain {
     const rows: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-    const t: IAutoMovieLoftContract.Stations = AutoMovieEngineLoftContract.stations(
-      chain.name,
-      rows.map((l: IAutoMovieLoftChain.ILayer): number => l.y),
-      AutoMovieEngineLoftContract.splineGap(
+    const t: IAutoMovieLoftContract.IStations =
+      AutoMovieEngineLoftContract.stations(
+        chain.name,
         rows.map((l: IAutoMovieLoftChain.ILayer): number => l.y),
-      ),
-    );
+        AutoMovieEngineLoftContract.splineGap(
+          rows.map((l: IAutoMovieLoftChain.ILayer): number => l.y),
+        ),
+      );
     const kept: Set<number> = new Set(keep);
     for (let q: number = 0; q + 1 < rows.length; q++)
       AutoMovieEngineLoftSectionSource.validate(chain, q, q + 1);
@@ -211,7 +173,9 @@ export namespace AutoMovieEngineSeamStation {
         (l: IAutoMovieLoftChain.ILayer): boolean => l.frameSource === undefined,
       );
     const planes: number[][] = planeSpline
-      ? rows.map((l: IAutoMovieLoftChain.ILayer): number[] => flat(l.frame!))
+      ? rows.map((l: IAutoMovieLoftChain.ILayer): number[] =>
+          AutoMovieEngineStationHermite.flat(l.frame!),
+        )
       : [];
     const pM: number[][] = planeSpline ? curvatures(t, planes) : [];
     const pS: number[][] = planeSpline ? slopes(t, planes, pM) : [];
@@ -258,35 +222,14 @@ export namespace AutoMovieEngineSeamStation {
             curvatures: coefficientCurvatures,
             ...(lifted ? { lift: lifts[k]!, liftSlopes: lS[k]! } : {}),
             ...(planeSpline && l.frameSource === undefined
-              ? { frameSlopes: unflat(pS[k]!), frameCurvatures: unflat(pM[k]!) }
+              ? {
+                  frameSlopes: AutoMovieEngineStationHermite.unflat(pS[k]!),
+                  frameCurvatures: AutoMovieEngineStationHermite.unflat(pM[k]!),
+                }
               : {}),
           };
         },
       ),
     });
   }
-
-  /** Copy a plane or plane-derivative record to nine numbers `[origin, u, v]`. */
-  export function flat(f: IAutoMovieLoftSectionFrame): number[] {
-    return [...f.origin, ...f.u, ...f.v];
-  }
-
-  /**
-   * Copy nine `[origin, u, v]` components into a frame-shaped record,
-   * preserving axes as given.
-   */
-  export function unflat(x: readonly number[]): IAutoMovieLoftSectionFrame {
-    return {
-      origin: [x[0]!, x[1]!, x[2]!],
-      u: [x[3]!, x[4]!, x[5]!],
-      v: [x[6]!, x[7]!, x[8]!],
-    };
-  }
-}
-
-/*
- * Horizontal plane at a station, the default of an unframed layer.
- */
-function horizontal(y: number): IAutoMovieLoftSectionFrame {
-  return { origin: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1] };
 }

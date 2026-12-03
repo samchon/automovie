@@ -1,9 +1,6 @@
 /**
- * One homogeneous layer of an envelope assembly.
- *
- * Contributes `thickness / conductivity` m^2*K/W to its assembly's series
- * resistance. The production declares both values; the engine ships no material
- * table.
+ * One homogeneous layer; contributes `thickness / conductivity` m^2*K/W to its
+ * assembly's series resistance.
  */
 export interface IAutoMovieEnvelopeLayer {
   /** Stable layer identity, unique within its assembly. */

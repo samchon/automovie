@@ -28,13 +28,11 @@ export namespace IAutoMovieMeasureRenderInventory {
    * toward the crowd, which is exactly the frame anyone would have wanted the
    * budget to catch.
    *
-   * Simulated drawables — cloth panels, planting clusters and water surfaces —
-   * are measured beside the staged ones. They are held by no scene node, so
-   * leaving them out was never "not yet supported": it was a triangle count for
-   * a room the curtain, the fern bed and the pond are missing from, checked
-   * against a budget and reported as cleared. Their cost comes from the domain
-   * record alone and no solve has to run, which is what lets a production be
-   * refused before the first step is integrated.
+   * Simulated drawables, such as cloth panels, planting clusters and water
+   * surfaces, are measured beside the staged ones. No scene node holds them, so
+   * a count without them would clear a budget the curtain or the pond exceeds.
+   * Their cost comes from the domain record alone, without a solve. A
+   * production can therefore be refused before the first step is integrated.
    *
    * Owners are the semantic ids of the mask, so a cost in the report and a
    * colour in the mask name the same thing. Shared resources that draw no
@@ -49,12 +47,12 @@ export namespace IAutoMovieMeasureRenderInventory {
    * own complexity, so the report keeps its attribution without ranking it as
    * an editable owner.
    */
-  export type IProps = {
+  export interface IProps {
     /** The drawable world. */
     subject: IAutoMovieRenderSubject;
     /** Semantic palette derived from the same subject. */
     mask: IAutoMovieSemanticMask;
     /** Renderer fallback when the scene declares no environment. */
     settings?: IAutoMovieRenderTargetSettings;
-  };
+  }
 }

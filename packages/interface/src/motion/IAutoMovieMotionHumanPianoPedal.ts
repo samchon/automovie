@@ -29,15 +29,15 @@ export namespace IAutoMovieMotionHumanPianoPedal {
    */
   export interface IPress {
     /** The forefoot starts depressing the pedal from its rest height. */
-    from: number;
+    start: number;
 
     /** The pedal reaches its full depression. */
-    at: number;
+    time: number;
 
     /** The pedal starts to rise. */
     release: number;
 
     /** The pedal returns to its rest height beneath the forefoot. */
-    to: number;
+    end: number;
   }
 }

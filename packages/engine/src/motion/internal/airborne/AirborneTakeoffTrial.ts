@@ -6,17 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AirborneShapeHistory } from "./AirborneShapeHistory";
-import { AirborneTakeoffAngles } from "./AirborneTakeoffAngles";
-import { AirborneTakeoffJacobian } from "./AirborneTakeoffJacobian";
-import { MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
-import { IntegrateAirborneRotationImplementation } from "../IntegrateAirborneRotationImplementation";
+import { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
+import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
+import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
+import { prepareAirborneTakeoffJacobian } from "./AirborneTakeoffJacobian";
+import { prepareMotionTrajectoryPartition, type MotionTrajectoryPartition } from "../trajectory/MotionTrajectoryPartition";
 
 /*
  * Evaluate shooting points with optional momentum sensitivities. A search point
  * is integrated under the embedded error estimate alone (the integration
- * tolerance); the sampled dense momentum control, which certifies the momentum
- * a displayed flight carries, is paid only by the judged evaluation of the
+ * tolerance). Only the judged evaluation runs the sampled dense momentum check on the
  * solution (`judged`), the one flight that is played back and refused or
  * accepted.
  * Parameter props: One unchanged physical history, flight and numerical budgets.
@@ -24,15 +23,32 @@ import { IntegrateAirborneRotationImplementation } from "../IntegrateAirborneRot
  * Parameter frame: Their world orientation at takeoff.
  * Returns: Call-local trial, retarget and mesh-release operations.
  */
-export function AirborneTakeoffTrial(
+export function prepareAirborneTakeoffTrial(
   props: IAutoMovieSolveAirborneTakeoff.IProps,
   axes: IAutoMovieQuaternion,
   frame: IAutoMovieQuaternion,
 ): AirborneTakeoffTrial.IOperation {
   const partition: MotionTrajectoryPartition.IPartition | undefined =
-    props.integration !== undefined && AirborneShapeHistory.owned(props.history)
-      ? MotionTrajectoryPartition(props.t0, props.t1)
+    props.integration !== undefined && isNativeAirborneHistory(props.history)
+      ? prepareMotionTrajectoryPartition(props.start, props.end)
       : undefined;
+  const readJacobian: (
+    end: IAutoMovieSolveAirborneTakeoff.IAngles,
+    variations: readonly IAutoMovieVector3[],
+  ) => number[][] = prepareAirborneTakeoffJacobian(axes);
+  const flown: Pick<
+    IAutoMovieIntegrateAirborneRotation.IProps,
+    "history" | "start" | "end" | "q0" | "h" | "tolerance" | "errorScope" | "partition"
+  > = {
+    history: props.history,
+    start: props.start,
+    end: props.end,
+    q0: props.q0,
+    h: props.h,
+    tolerance: props.integration,
+    errorScope: props.errorScope,
+    partition,
+  };
   const directions: IAutoMovieVector3[] = [0, 1, 2].map(
     (i: number): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(frame, {
@@ -41,6 +57,10 @@ export function AirborneTakeoffTrial(
         z: i === 2 ? 1 : 0,
       }),
   );
+  const unwrap: (
+    orientation: IAutoMovieIntegrateAirborneRotation.IFlight["orientation"],
+  ) => IAutoMovieSolveAirborneTakeoff.IAngles =
+    AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped(frame, props);
   const retarget: AirborneTakeoffTrial.IOperation["retarget"] = (
     point: AirborneTakeoffTrial.IPoint,
     target: readonly number[],
@@ -52,9 +72,22 @@ export function AirborneTakeoffTrial(
       point.end.twist - target[2]!,
     ],
   });
+  const reuses = (
+    point: AirborneTakeoffTrial.IPoint | undefined,
+    local: readonly number[],
+    sensitive: boolean,
+  ): point is AirborneTakeoffTrial.IPoint =>
+    point !== undefined &&
+    (!sensitive || point.jacobian !== undefined) &&
+    point.local.length === local.length &&
+    local.every((v: number, i: number): boolean =>
+      Object.is(v, point.local[i]),
+    );
   return {
     retarget,
-    clear: (): void => partition?.clear(),
+    clear: (): void => {
+      partition?.leaves.splice(0);
+    },
     evaluate: (
       local: readonly number[],
       target: readonly number[],
@@ -63,48 +96,27 @@ export function AirborneTakeoffTrial(
       rejected?: AirborneTakeoffTrial.IPoint,
       judged?: boolean,
     ): AirborneTakeoffTrial.IPoint => {
-      const known: AirborneTakeoffTrial.IPoint | undefined = [
-        current,
-        rejected,
-      ].find(
-        (point: AirborneTakeoffTrial.IPoint | undefined): boolean =>
-          judged !== true &&
-          point !== undefined &&
-          (!sensitive || point.jacobian !== undefined) &&
-          point.local.length === local.length &&
-          local.every((v: number, i: number): boolean =>
-            Object.is(v, point.local[i]),
-          ),
-      );
-      if (known !== undefined) return retarget(known, target);
+      if (judged !== true) {
+        if (reuses(current, local, sensitive)) return retarget(current, target);
+        if (reuses(rejected, local, sensitive))
+          return retarget(rejected, target);
+      }
       const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-        IntegrateAirborneRotationImplementation.integrateAirborneRotation({
-          history: props.history,
-          t0: props.t0,
-          t1: props.t1,
-          q0: props.q0,
+        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+          ...flown,
           momentum: AutoMovieEngineQuaternion.rotateVector(frame, {
             x: local[0]!,
             y: local[1]!,
             z: local[2]!,
           }),
-          h: props.h,
-          tolerance: props.integration,
           momentumTolerance:
             judged === true ? props.momentumTolerance : undefined,
-          errorScope: props.errorScope,
           variations: sensitive ? directions : undefined,
-          partition,
         });
-      const end: IAutoMovieSolveAirborneTakeoff.IAngles =
-        AirborneTakeoffAngles.unwrapped(
-          {
-            ...flight,
-            orientation: (seconds: number): IAutoMovieQuaternion =>
-              AutoMovieEngineQuaternion.multiply(flight.orientation(seconds), axes),
-          },
-          frame,
-        );
+      const end: IAutoMovieSolveAirborneTakeoff.IAngles = unwrap(
+        (t: number): IAutoMovieQuaternion =>
+          AutoMovieEngineQuaternion.multiply(flight.orientation(t), axes),
+      );
       return retarget(
         {
           local: [...local],
@@ -115,7 +127,7 @@ export function AirborneTakeoffTrial(
           // carries the integrated momentum sensitivities for public playback.
           jacobian:
             sensitive && judged !== true
-              ? AirborneTakeoffJacobian(end, axes, flight.variations(props.t1))
+              ? readJacobian(end, flight.variations(props.end))
               : undefined,
         },
         target,

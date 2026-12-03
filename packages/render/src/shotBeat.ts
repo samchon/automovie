@@ -7,5 +7,6 @@
  * The caption plan and the pose-keypoint plan label their frames with it, so
  * the two sidecars name the same beat for the same frame.
  */
-export const shotBeat: (shotId: string) => string = (shotId: string): string =>
-  shotId.startsWith("shot:") ? shotId.slice("shot:".length) : shotId;
+export function shotBeat(shotId: string): string {
+  return shotId.startsWith("shot:") ? shotId.slice("shot:".length) : shotId;
+}

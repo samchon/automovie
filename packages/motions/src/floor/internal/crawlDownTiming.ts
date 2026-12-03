@@ -1,15 +1,17 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
 /*
  * Time the crawl's support-transfer keys by cumulative limb-joint travel. The
@@ -25,28 +27,11 @@ export function crawlDownTiming(
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
 ): number[] {
-  const resolution: ReturnType<typeof prepareHumanPoseResolution> =
-    prepareHumanPoseResolution();
-  const projection: ReturnType<typeof prepareHumanPostureProjection> =
-    prepareHumanPostureProjection(body);
-  const frames: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-    body,
-    DEMAND,
-  );
-  const bones: ReturnType<typeof poseBones>[] = keys.map(
-    (key: IAutoMovieMotionHumanPosture): ReturnType<typeof poseBones> =>
-      frames(
-        resolveHumanPosture.seeded(
-          body,
-          key,
-          undefined,
-          undefined,
-          resolution,
-          undefined,
-          projection,
-        ).pose,
-        resolution(),
-      ),
+  const frames: IHumanPoseBones = preparePoseBones(body, TRAVELLING);
+  const resolve = prepareResolveHumanPosture(body);
+  const bones: IAutoMovieResolvedBones[] = keys.map(
+    (key: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+      frames(resolve(key).pose),
   );
   const travel: number[] = [0];
   for (let i: number = 1; i < bones.length; i++)
@@ -57,8 +42,8 @@ export function crawlDownTiming(
             sum +
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                bones[i]!.get(bone)!.worldPosition,
-                bones[i - 1]!.get(bone)!.worldPosition,
+                bones[i]![AutoMovieEngineBoneIndex[bone]]!.worldPosition,
+                bones[i - 1]![AutoMovieEngineBoneIndex[bone]]!.worldPosition,
               ),
             ),
           0,
@@ -82,8 +67,3 @@ const TRAVELLING: readonly AutoMovieHumanoidBone[] = (
   `${side}LowerArm`,
   `${side}Hand`,
 ]);
-
-/*
- * FK returns the same twelve travel joints used by the ordered reduction.
- */
-const DEMAND: ReadonlySet<AutoMovieHumanoidBone> = new Set(TRAVELLING);

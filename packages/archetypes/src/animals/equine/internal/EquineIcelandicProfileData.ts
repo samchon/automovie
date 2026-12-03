@@ -1,5 +1,7 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../AutoMovieArchetypeQuadrupedGait";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+
 import { AutoMovieArchetypeEquineGait } from "../../AutoMovieArchetypeEquineGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../AutoMovieArchetypeQuadrupedGait";
 
 export namespace EquineIcelandicProfileData {
   /*
@@ -56,7 +58,7 @@ export namespace EquineIcelandicProfileData {
     spread: number,
     fore: number,
     hind: number,
-  ): AutoMovieArchetypeQuadrupedGait.IRow {
+  ): IAutoMovieGaitTable.IRow {
     return {
       speed,
       stride: period / 1_000,

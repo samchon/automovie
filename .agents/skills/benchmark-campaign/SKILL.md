@@ -5,69 +5,84 @@ description: Measures AutoMovie on real productions and traces observed failures
 
 # Benchmark campaign
 
-## Examples workspace
-
-`examples/` is the independent [AutoMovie examples repository](https://github.com/samchon/automovie-examples). Run commissions there to measure what AutoMovie delivers. Productions under `movies/shorts/` and `movies/series/` share agent instructions and each have a `PROJECT.md`.
+Measure what AutoMovie delivers by running commissions in the [examples workspace](../project/SKILL.md#productions).
 
 ## Scaffold wiring
 
-If the checkout is missing, clone it at the AutoMovie root.
+If `examples/` is missing, clone it at the AutoMovie root:
 
 ```powershell
 git clone https://github.com/samchon/automovie-examples.git examples
 ```
 
-Install root dependencies and run `pnpm run build` from the SDK checkout linked by examples.
+Build this checkout, which examples links: install its dependencies and run `pnpm run build`.
 
-On a fresh checkout or after a scaffold change, generate a comparison workspace from the AutoMovie root. Generate a separate comparison production when updating existing productions. Use unused paths for both.
+On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root under [scaffold distribution](../development/testing.md#scaffold-distribution).
 
 ```powershell
-pnpm automovie create $unusedDirectory --workspace --name automovie-examples
-pnpm automovie create $unusedProduction --name scaffold-comparison
+pnpm automovie create examples --workspace --name automovie-examples --force
 ```
 
-Merge the generated `AGENTS.md`, `CLAUDE.md` and `.agents/skills/` into `examples/`, preserving local changes. Compare the generated dependency catalogs with examples. Update incompatible shared pins while preserving local catalog choices and the relative links to the target SDK and CLI adapter. Verify [scaffold distribution](../development/validation.md#scaffold-distribution).
+To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. The examples wrapper also edits the member's `tsconfig.json` on `add`.
 
-Merge relevant changes to `vite.config.ts`, `package.json` scripts and `src/executable/check.ts`. Preserve authored source and settings.
+```powershell
+& ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
+  ../packages/cli/src/bin.ts add $member --force
+```
 
-Run `pnpm install` and `pnpm peers check` in `examples/`. To add a production, follow its workspace README. The CLI fills missing catalog entries and leaves existing pins in place.
+Verify that existing SDK links and production files keep their values. Run `pnpm install` and `pnpm peers check` in `examples/`.
+
+To add a production, follow the workspace README.
 
 ## Director process
 
-Start one [director](../../../packages/template/scaffold/instructions/.agents/skills/production/director.md) process per production. Films under one brief share that director. From its directory, send the commission, user decisions and worker requirements. Use a runtime that can dispatch the required workers. Use fresh output paths for each invocation.
+- Start one [director](../../../packages/template/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory.
+- Films under one brief share that director.
+- Send it the commission, user decisions and worker requirements.
+- Use a runtime that can dispatch the required workers.
+- Write no log or result file; read each run's events from the console.
 
-Take `$model` and `$effort` from the commission or [Codex settings](codex-run.json). Choose `$result` and `$log` paths. `thread.started` gives the session ID.
+By default run Codex, with `$model` and `$effort` from the commission. Read the session ID from the `thread.started` event.
 
 ```powershell
-$brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -o $result - > $log
+$brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -
 ```
 
-When the user selects Claude Code, use their chosen model and effort. Normal project loading lets `CLAUDE.md` import `AGENTS.md`. Use `acceptEdits` for production files and set `$allowedTools` to the approved tool rules for the commission, including agent dispatch and the verification commands it needs.
+When the user selects Claude Code, use their model and effort. Set `$allowedTools` to the commission's approved tool rules, including agent dispatch and its verification commands.
 
 ```powershell
 $sessionId = [guid]::NewGuid().ToString()
-$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --session-id $sessionId --verbose --output-format stream-json > $log
+$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --session-id $sessionId --verbose --output-format stream-json
 ```
 
 ## Monitoring and resumption
 
-Keep the session ID and observed runtime settings in the [run record](../../../packages/template/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user. Return the answer to the same session and monitor through handoff.
+Record the session ID and observed runtime settings in the [run record](../../../packages/template/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer to the same session. Monitor the run through handoff.
 
 ```powershell
 # Codex
-$answer | codex exec --sandbox workspace-write resume --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -o $result $sessionId - > $log
+$answer | codex exec --sandbox workspace-write resume --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json $sessionId -
 # Claude Code
-$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --resume $sessionId --verbose --output-format stream-json > $log
+$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --resume $sessionId --verbose --output-format stream-json
 ```
 
 ## Findings and improvements
 
-Record the task, expected result, SDK revision, scaffold revision and observed artifact or log. Compare runs using the same inputs and conditions where possible. Write each lesson a run teaches into its owning page under [rule ownership](../prompting/structure.md#rule-ownership).
+Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
+
+Record each lesson at the [owner](../prompting/structure.md#rule-ownership) of the rule it changes.
 
 ### Blocking defects
 
-Pause the affected production step and continue independent work. Preserve its reproducer and last valid output. Trace the cause to the scaffold or [owning package](../project/SKILL.md#packages). For a broken viewer or capture, follow [instrument restoration](../visual-debugging/capture.md#restoring-the-instrument) before proceeding with visual work.
-
-Repair and verify the product through the failing production entry point. If the commission authorizes a patch release, follow [pull request delivery](../pull-request/SKILL.md), publish the patch and update the benchmark checkout. Repeat [scaffold wiring](#scaffold-wiring) when shipped instructions or runtime files change. Reinstall the benchmark dependencies after applying the updates.
-
-Restart any running production viewer after reconnecting the SDK so it loads the updated packages. Verify the installed commands and dependency revisions actually used in examples. Repeat the failing case under the same conditions before resuming from the last valid output. Report the original failure, repair revision and repeated result.
+1. Pause the affected production step and continue independent work.
+2. Keep the step's reproducer and last valid output.
+3. Trace the cause to the scaffold or [owning package](../project/SKILL.md#packages).
+   - For a broken viewer or capture, first [restore the instrument](../visual-debugging/capture.md#restoring-the-instrument).
+4. Repair the product and verify it through the failing production entry point.
+5. With an authorized patch release, [merge](../pull-request/SKILL.md) and publish the fix.
+6. Repeat [scaffold wiring](#scaffold-wiring) if shipped files changed.
+7. Update and reinstall examples' dependencies; restart any running viewer.
+8. Verify which commands and dependency revisions examples uses.
+9. Repeat the failing case under the same conditions.
+10. Resume from the last valid output.
+11. Report the original failure, the repair revision and the repeated result.

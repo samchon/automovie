@@ -46,30 +46,11 @@ export namespace IAutoMovieConstructionState {
     profileEnds?: IAutoMovieConstructionProfileBody.IEnd[];
 
     /**
-     * The regions the drawn skin is faired over (`fairSolidMesh`),
-     * each about its sources, mesh vertices, or about every vertex a surface
-     * owns once the skin is drawn (a merge's blend), each radius mm; absent,
-     * none.
+     * The regions the drawn skin is faired over (`fairSolidMesh`), each about
+     * its sources, mesh vertices, or about every vertex a surface owns once the
+     * skin is drawn (a merge's blend), each radius mm; absent, none.
      */
-    fairs?: {
-      /**
-       * Explicit body-mesh vertex IDs used when surface is absent; absent means
-       * no seeds and that empty region is dropped before fairing.
-       */
-      vertices?: number[];
-
-      /**
-       * When present, overrides vertices with every drawn vertex whose
-       * registered owner is this same surface object.
-       */
-      surface?: IAutoMovieSolidSurface;
-
-      /**
-       * Positive finite reach along mesh edges in millimetres, checked by
-       * fairSolidMesh for retained nonempty regions.
-       */
-      radius: number;
-    }[];
+    fairs?: IStateFair[];
 
     /** The kept joins. */
     joins: IAutoMovieConstructionRealization.IJoin[];
@@ -163,5 +144,26 @@ export namespace IAutoMovieConstructionState {
 
     /** The kept trim list's length. */
     trims: number;
+  }
+
+  /** One element of `fairs` of `IState`. */
+  export interface IStateFair {
+    /**
+     * Explicit body-mesh vertex IDs used when surface is absent; absent means
+     * no seeds and that empty region is dropped before fairing.
+     */
+    vertices?: number[];
+
+    /**
+     * When present, overrides vertices with every drawn vertex whose registered
+     * owner is this same surface object.
+     */
+    surface?: IAutoMovieSolidSurface;
+
+    /**
+     * Positive reach along mesh edges in millimetres, checked by fairSolidMesh
+     * for retained nonempty regions.
+     */
+    radius: number;
   }
 }

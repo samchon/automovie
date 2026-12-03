@@ -1,22 +1,21 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import {
-  AutoMovieArchetype,
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeDrawSession,
-  AutoMovieArchetypeFrame,
-  type IAutoMovieArchetypeBand,
-} from "../core";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeJavelinData } from "./internal/AutoMovieArchetypeJavelinData";
-
 
 /** Canonical producer and authoring contract for Javelin. */
 export namespace AutoMovieArchetypeJavelin {
-  /** The categories. */
+  /**
+   * The categories:
+   *
+   * - `men`: the men's javelin, 800 g.
+   * - `women`: the women's javelin, 600 g.
+   */
   export type Kind = "men" | "women";
 
   /**
@@ -82,7 +81,11 @@ export namespace AutoMovieArchetypeJavelin {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      length: AutoMovieArchetypeJavelinData.m(2.6, 2.7, "the men's 2.60 to 2.70 m long"),
+      length: AutoMovieArchetypeJavelinData.m(
+        2.6,
+        2.7,
+        "the men's 2.60 to 2.70 m long",
+      ),
       diameter: AutoMovieArchetypeJavelinData.m(
         0.025,
         0.03,
@@ -101,7 +104,11 @@ export namespace AutoMovieArchetypeJavelin {
       ),
     },
     women: {
-      length: AutoMovieArchetypeJavelinData.m(2.2, 2.3, "the women's 2.20 to 2.30 m long"),
+      length: AutoMovieArchetypeJavelinData.m(
+        2.2,
+        2.3,
+        "the women's 2.20 to 2.30 m long",
+      ),
       diameter: AutoMovieArchetypeJavelinData.m(
         0.02,
         0.025,
@@ -124,8 +131,8 @@ export namespace AutoMovieArchetypeJavelin {
   /**
    * A competition javelin, the men's or the women's.
    *
-   * It stands on its point at the origin, the shaft straight up along `+Y` to its
-   * tail. `grip` is the cord binding over the centre of gravity, where the
+   * It stands on its point at the origin, the shaft straight up along `+Y` to
+   * its tail. `grip` is the cord binding over the centre of gravity, where the
    * throwing hand closes, taken from `-Z`; `point` the metal tip, its `+Y`
    * running out of the javelin, which the throw leads with and the landing
    * plants.
@@ -139,7 +146,10 @@ export namespace AutoMovieArchetypeJavelin {
   export function create(
     params: AutoMovieArchetypeJavelin.IParams,
     seed?: number,
-  ): AutoMovieArchetype<AutoMovieArchetypeJavelin.Affordance, AutoMovieArchetypeJavelin.Dimension> {
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeJavelin.Affordance,
+    AutoMovieArchetypeJavelin.Dimension
+  > {
     const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension> =
       new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension>(
         "javelin",
@@ -147,20 +157,15 @@ export namespace AutoMovieArchetypeJavelin {
         seed,
         params,
       );
-    const kind: AutoMovieArchetypeJavelin.Kind = ArchetypeDraw.choice(
-      "javelin",
-      "kind",
-      params.kind,
-      AutoMovieArchetypeJavelin.KINDS,
-    );
-    const d: Record<AutoMovieArchetypeJavelin.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeJavelin.BANDS[kind],
-    );
+    const kind: AutoMovieArchetypeJavelin.Kind = params.kind;
+    const d: Record<AutoMovieArchetypeJavelin.Dimension, number> =
+      draw.dimensions(AutoMovieArchetypeJavelin.BANDS[kind]);
     const builder: AutoMovieArchetypeBuilder<
       AutoMovieArchetypeJavelin.Affordance,
       AutoMovieArchetypeJavelin.Dimension
     > = new AutoMovieArchetypeBuilder({
       material: "composite",
+      acoustic: "metal",
       id: params.id,
       name: `${kind}'s javelin`,
       draw,

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryAtlasPrimitiveRange } from "..";
+import type { IAutoMovieRealizeBicubicAtlas64 } from "..";
 
 /**
  * Independent ownership, observation and realization status for one analytic
@@ -28,5 +28,5 @@ export interface IAutoMovieRecoveryAnalyticReport {
   diagnostics: string[];
 
   /** Retained triangle intervals and generating patch bounds. */
-  primitiveRanges: IAutoMovieRecoveryAtlasPrimitiveRange[];
+  primitiveRanges: IAutoMovieRealizeBicubicAtlas64.IPrimitiveRange[];
 }

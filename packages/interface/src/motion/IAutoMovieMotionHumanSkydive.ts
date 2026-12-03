@@ -16,7 +16,7 @@ export namespace IAutoMovieMotionHumanSkydive {
   /** One toggle pull under the canopy. */
   export interface IToggle {
     /** Seconds after the canopy has opened. */
-    at: number;
+    time: number;
 
     /** The toggle pulled; the canopy turns toward it. */
     side: "left" | "right";

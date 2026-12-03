@@ -1,10 +1,10 @@
 # Coarse forms
 
-A coarse form is the few primitives that tell a reader of the hint what a subject is, how big it is and where its parts are. It serves every subject that is neither a person nor an object an installed archetype offers.
+A coarse form shows a subject's identity, dimensions and moving parts in the staged performance. It can also serve a finished picture when the adopted look uses simple forms.
 
 ## Parts
 
-Use two to four simple volumes in their real arrangement to distinguish the subject ([Biederman 1987](https://doi.org/10.1037/0033-295X.94.2.115)). Name it in the generation prompt.
+Choose volumes that make the subject recognizable in the staged view. Keep the arrangement that distinguishes it and the dimensions the staged action needs.
 
 Add only parts a scene interacts with or moves separately, at any size. Define their affordances under entity work.
 
@@ -18,8 +18,8 @@ Size the form from the subject's record.
 
 Use primitives or straight extrusions with only the sides needed at the scene's camera distance. A correctly sized low-poly piece from [Sources](sources.md) also works.
 
-Leave out bevels, surface relief, ornament, texture and any interior no camera sees. Entity work says how the facts a coarse form cannot show reach the film.
+For the motion pass, leave surface detail and unseen interiors out. Include detail in the finished representation when the chosen look, silhouette or acting surface needs it.
 
 ## Outline check
 
-Render its outline from the actual scene cameras beside the polygon man. Confirm the silhouette identifies it without the screenplay and the scale is correct. Follow entity inspection and handoff.
+Check the silhouette from the scene cameras. Check the scale beside a staged figure or an object of known size.

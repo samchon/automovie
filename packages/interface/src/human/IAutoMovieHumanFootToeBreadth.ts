@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanFootFrame } from "./IAutoMovieHumanFootFrame";
 import type { IAutoMovieHumanFootToeLines } from "./IAutoMovieHumanFootToeLines";
+import type { IAutoMovieHumanFootToeTaper } from "./IAutoMovieHumanFootToeTaper";
 
 /**
  * Toe-line geometry and independent versus neighbour-constrained half-breadth
@@ -36,6 +37,9 @@ export namespace IAutoMovieHumanFootToeBreadth {
 
     /** The point at a length along the line. */
     pointAt: (s: number) => AutoMovieVector3Tuple;
+
+    /** Width and depth shares at a length along the line. */
+    taper: (s: number) => IAutoMovieHumanFootToeTaper.AtResult;
 
     /**
      * The toe's own half breadth at a length along the line, mm, before the

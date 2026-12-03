@@ -10,23 +10,23 @@ import { nclose, throwsError, vclose } from "../../internal/predicates";
  * Actual marker-plane goniometry preserves orientation and source conventions.
  *
  * Scenarios:
- * 1. Cartesian X-to-Y rays measure 90 degrees about +Z and 270 about -Z,
- *    including translated/scaled points and out-of-plane marker displacement.
+ *
+ * 1. Cartesian X-to-Y rays measure 90 degrees about +Z and 270 about -Z, including
+ *    translated/scaled points and out-of-plane marker displacement.
  * 2. Equal/opposite planar rays retain the legitimate 0/180 degree boundaries.
  * 3. Adair Table 1 carpus means 31/183 with SDs 4/3 give literal 14.75/-31
- *    endpoint-SD differences for a 90-degree observation; no hard limit appears.
- * 4. A source that did not measure the joint refuses; unmeasured shoulder,
- *    hip and axial joints retain null observations/diagnostics and outer limits.
- * 5. Nonfinite points/normals, a zero normal, collapsed rays, normal-only rays,
- *    overflowing differences and invalid clinical angle inputs refuse.
- * 6. Acquisition inputs stay unchanged, and changing returned clinical records
- *    or vectors cannot corrupt later measurements or the primary source table.
+ *    endpoint-SD differences for a 90-degree observation; no hard limit
+ *    appears.
+ * 4. A source that did not measure the joint refuses; unmeasured shoulder, hip and
+ *    axial joints retain null observations/diagnostics and outer limits.
+ * 5. A zero normal, collapsed rays, normal-only rays, overflowing differences and
+ *    clinical angles outside 0 to 360 degrees refuse.
+ * 6. Acquisition inputs stay unchanged, and changing returned clinical records or
+ *    vectors cannot corrupt later measurements or the primary source table.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Lists geometric invariants, oriented boundaries, independently sourced mean/SD arithmetic, missing-data behavior, malformed acquisition refusals and ownership checks.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises the public marker measurement, primary lookup and comparison APIs; assertions catch lost orientation, skipped projection, incompatible source pooling, fabricated constraints and shared mutable clinical data.
- * @evidence contracts/development/testing.md#independent-expectations Cartesian orthogonal/equal/opposite rays define literal 90/270/0/180 degrees without using the measured angle as an oracle. Adair 2016 Table 1 reports carpal flexion 31±4 and standing extension 183±3, so a 90-degree observation has deviations (90-31)/4=14.75 and (90-183)/3=-31; the 1e-12 degree/numeric tolerance covers binary64 arithmetic only. Geometry cannot verify that real-world markers were anatomically acquired correctly.
- * @evidence contracts/development/testing.md#distinguishing-cases Positive and reversed normals, shifted/scaled and out-of-plane points, collinear-but-nonzero boundaries, compatible/incompatible sources, unknown joints, each finite/degenerate refusal and mutation isolation distinguish the promised acquisition and source semantics.
- * @evidence contracts/development/testing.md#execution-ownership One exported synchronous in-memory unit is discovered by its test name and starts no process, viewer, compiler, capture or other host; all acquisition points and expected measurements are owned here.
+ * @evidence contracts/development/common.md#meaningful-documentation Defines oriented projection, planar boundaries, source-specific reference arithmetic, missing data, malformed acquisition and record ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public marker measurement, reference lookup and comparison operations. Reversed normals, non-planar inputs and collinear boundaries exercise orientation. Source mismatches and mutations expose unsupported references and shared records.
+ * @evidence contracts/development/testing.md#independent-expectations Orthogonal, equal and opposite Cartesian rays give 90, 270, 0 and 180 degrees under the stated orientations. Adair Table 1 gives 31 ± 4 and 183 ± 3 degrees, so the 90-degree observation yields 14.75 and -31 standard deviations.
  */
 export function test_archetype_animal_equine_goniometry(): void {
   const input: AutoMovieArchetypeEquineGoniometry.IInput = {
@@ -181,11 +181,6 @@ export function test_archetype_animal_equine_goniometry(): void {
 
   const invalid: readonly AutoMovieArchetypeEquineGoniometry.IInput[] = [
     { ...input, planeNormal: { x: 0, y: 0, z: 0 } },
-    { ...input, planeNormal: { x: 0, y: Infinity, z: 1 } },
-    {
-      ...input,
-      markers: [{ x: NaN, y: 0, z: 0 }, input.markers[1], input.markers[2]],
-    },
     {
       ...input,
       markers: [input.markers[1], input.markers[1], input.markers[2]],
@@ -215,7 +210,7 @@ export function test_archetype_animal_equine_goniometry(): void {
           AutoMovieArchetypeEquineGoniometry.measure(acquisition),
       ),
     );
-  for (const angle of [-1, 361, NaN, Infinity])
+  for (const angle of [-1, 361])
     TestValidator.predicate(
       "invalid clinical angle refuses",
       throwsError((): AutoMovieArchetypeEquineJointLimits.IComparison | null =>

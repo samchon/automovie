@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionName,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
@@ -20,26 +19,28 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanThrowObject,
   IAutoMovieMotionHumanThrowObjectForm,
+  IAutoMovieMotionHumanThrowObjectLaunch,
   IAutoMovieMotionHumanThrowObjectParams,
   IAutoMovieMotionManner,
   IAutoMovieProjectile,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanBendTrack } from "../../compose/internal/motionHumanBendTrack";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionManner } from "../../compose/internal/motionManner";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { motionManner } from "../../compose/internal/motionManner";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { throwObjectAim } from "../throwObject/throwObjectAim";
 import { throwObjectBalance } from "../throwObject/throwObjectBalance";
 import { throwObjectForm } from "../throwObject/throwObjectForm";
@@ -47,8 +48,11 @@ import { throwObjectLever } from "../throwObject/throwObjectLever";
 import { throwObjectRelease } from "../throwObject/throwObjectRelease";
 import { throwObjectSwing } from "../throwObject/throwObjectSwing";
 import { precisionThrow } from "./precisionThrow";
-import { throwObjectCurve } from "./throwObjectCurve";
+import { prepareThrowObjectCurve } from "./throwObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
+import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
  * Throwing a held object to a target: overarm, underarm, or a gentle toss.
@@ -131,17 +135,6 @@ export namespace throwObject {
   export const overlay: boolean = true;
 
   /*
-   * Seconds before and after the release through which the hand carries its
-   * launch velocity (`throwObjectForm.CARRY`).
-   */
-  export const CARRY: number = throwObjectForm.CARRY;
-
-  /*
-   * A point of a launch's drag-free path (`throwObjectLaunch.path`).
-   */
-  export const path = throwObjectLaunch.path;
-
-  /*
    * Plan a throw.
    * Parameter context: The action's context.
    * Returns: The plan with its launch.
@@ -155,7 +148,8 @@ export namespace throwObject {
     const style: IAutoMovieMotionHumanThrowObjectForm.Style =
       context.params.style ?? "overarm";
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    const outward: number = side === "left" ? 1 : -1;
+    const left: boolean = side === "left";
+    const outward: number = left ? 1 : -1;
     const arm: number = m.upperArm + m.forearm;
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
@@ -186,50 +180,44 @@ export namespace throwObject {
     );
 
     // The styled windup leads into the fixed acceleration and release phases.
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.sequence([
-        { name: "windup", seconds: throwObjectForm.WINDUP[style] },
-        { name: "cocked", seconds: accelerate },
-        { name: "release", seconds: 2 * accelerate },
-        { name: "followThrough", seconds: 0.15 },
-        { name: "recover", seconds: 0.5 },
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockSequence([
+        { name: "windup", duration: throwObjectForm.WINDUP[style] },
+        { name: "cocked", duration: accelerate },
+        { name: "release", duration: 2 * accelerate },
+        { name: "followThrough", duration: 0.15 },
+        { name: "recover", duration: 0.5 },
       ]),
       modifiers,
       { holds: ["followThrough"], fixed: ["cocked", "release"] },
     );
-    const duration: number = clock.duration;
-    const cockedAt: number = clock.at("cocked");
-    const releasedAt: number = clock.at("release");
-    const followedAt: number = clock.at("followThrough");
-    const base: IAutoMovieMotionHumanActionPlan =
-      AutoMovieMotionHumanBase.under(context, duration);
+    const duration: number = clock.end;
+    const cockedAt: number = clock.time("cocked");
+    const releasedAt: number = clock.time("release");
+    const followedAt: number = clock.time("followThrough");
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+      context,
+      duration,
+    );
 
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const accelerating: number = releasedAt - throwObjectForm.CARRY - cockedAt;
+    // The carry's interval about the release.
+    const carryStart: number = releasedAt - throwObjectForm.CARRY;
+    const carryEnd: number = releasedAt + throwObjectForm.CARRY;
+    const accelerating: number = carryStart - cockedAt;
     const following: number = followedAt - releasedAt - throwObjectForm.CARRY;
-    const accelerateCurve: ReturnType<typeof throwObjectCurve> =
-      throwObjectCurve(chamber, still, before, velocity, accelerating);
-    const followCurve: ReturnType<typeof throwObjectCurve> = throwObjectCurve(
-      after,
-      velocity,
-      finish,
-      still,
-      following,
-    );
-    const restBones: ReturnType<typeof poseBones> = poseBones(
-      body,
-      context.entry.pose,
-      undefined,
-      new Set<AutoMovieHumanoidBone>([`${side}Hand`]),
-    );
+    const accelerateCurve: ReturnType<typeof prepareThrowObjectCurve> =
+      prepareThrowObjectCurve(chamber, still, before, velocity, accelerating);
+    const followCurve: ReturnType<typeof prepareThrowObjectCurve> =
+      prepareThrowObjectCurve(after, velocity, finish, still, following);
+    const restBones: IAutoMovieResolvedBones = preparePoseBones(body, [
+      `${side}Hand`,
+    ])(context.entry.pose);
     const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-      AutoMovieMotionHumanArm.origin(
-        body,
-        restBones,
-        { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
-        side,
-        "grip",
-      );
+      prepareHumanArmTargetOrigin(body, side, "grip")(restBones, {
+        origin: context.entry.posture.root,
+        yaw: context.entry.posture.yaw,
+      });
     // Carry uses the lever's rotation, or the held orientation without an implement.
     const cocking: IAutoMovieQuaternion = lever.rotation(
       -throwObjectForm.CARRY,
@@ -237,109 +225,120 @@ export namespace throwObject {
     const carriedOut: IAutoMovieQuaternion = lever.rotation(
       throwObjectForm.CARRY,
     );
-    const finished: IAutoMovieQuaternion = HumanHand.rotation(side, {
+    const finished: IAutoMovieQuaternion = HumanHand.prepareRotation(side)({
       fingers: toward,
       palm: AutoMovieEngineVector3.scale(up, -1),
     });
+    const turning: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(carriedOut, finished);
     /*
      * Actual world grip-surface point and hand attitude, before inverse wrist
      * placement.
      */
     type GripFrame = Pick<IAutoMovieMotionHumanArmTarget.ITarget, GripFrame2>;
-    const restAt: (posture: IAutoMovieMotionHumanPosture) => GripFrame = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): GripFrame => ({
-      point: AutoMovieMotionHumanArm.point(posture, origin),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        HumanFrame.turn(posture.yaw),
-        origin.rotation,
-      ),
-    });
+    const restPoint = prepareHumanArmTargetPoint(origin);
+    function restAt(posture: IAutoMovieMotionHumanPosture): GripFrame {
+      return {
+        point: restPoint(posture),
+        rotation: AutoMovieEngineQuaternion.multiply(
+          humanFrameTurn(posture.yaw),
+          origin.rotation,
+        ),
+      };
+    }
     const swing: throwObjectSwing.ISwing = throwObjectSwing(body, side, style);
-    const grip: (
+    const circle =
+      style === "windmill"
+        ? precisionThrow.prepareWindmill(frame, arm, chamber)
+        : undefined;
+    const windup = circle === undefined ? swing.prepareWindup(chamber) : undefined;
+    const chambering = prepareMotionClock(clock, "windup", "cocked").progress;
+    const recovering = prepareMotionClock(clock, "recover", "end").progress;
+    const followed = prepareMotionClock(
+      clock,
+      "release",
+      "followThrough",
+    ).linear;
+    const jerk = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    function grip(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ) => GripFrame = (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-    ): GripFrame => {
-      if (seconds <= cockedAt) {
+      t: number,
+    ): GripFrame {
+      if (t < cockedAt) {
         const rest: GripFrame = restAt(posture);
-        const u: number = clock.progress("windup", "cocked", seconds);
+        const ratio: number = chambering(t);
         return {
           point:
-            style === "windmill"
-              ? precisionThrow.windmill(frame, arm, chamber, rest.point, u)
-              : swing.windup(posture, rest.point, chamber, u),
-          rotation: AutoMovieEngineQuaternion.slerp(rest.rotation, cocking, u),
+            circle === undefined
+              ? windup!(posture, rest.point, ratio)
+              : circle(rest.point, ratio),
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+            rest.rotation,
+            cocking,
+          )(ratio),
         };
       }
+      if (t < carryStart)
+        return {
+          point: accelerateCurve(t - cockedAt),
+          rotation: cocking,
+        };
+      const carried: number = t - releasedAt;
       // The carry: the hand's share of the launch held through the release,
       // turning with the lever.
-      const carried: number = seconds - releasedAt;
-      if (Math.abs(carried) <= throwObjectForm.CARRY)
+      if (t < carryEnd)
         return {
-          point: AutoMovieEngineVector3.add(release, AutoMovieEngineVector3.scale(velocity, carried)),
+          point: AutoMovieEngineVector3.add(
+            release,
+            AutoMovieEngineVector3.scale(velocity, carried),
+          ),
           rotation:
             carried <= 0
               ? lever.rotation(carried)
-              : AutoMovieEngineQuaternion.slerp(
-                  lever.rotation(carried),
-                  finished,
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
-                    clock.linear("release", "followThrough", seconds),
-                  ),
-                ),
+              : (implement === undefined
+                  ? turning
+                  : AutoMovieEngineQuaternion.prepareSlerp(
+                      lever.rotation(carried),
+                      finished,
+                    ))(jerk(followed(t))),
         };
-      if (seconds <= releasedAt) {
+      if (t < followedAt)
         return {
-          point: accelerateCurve((seconds - cockedAt) / accelerating),
-          rotation: cocking,
+          point: followCurve(carried - throwObjectForm.CARRY),
+          rotation: turning(jerk(followed(t))),
         };
-      }
-      if (seconds <= followedAt) {
-        return {
-          point: followCurve((carried - throwObjectForm.CARRY) / following),
-          rotation: AutoMovieEngineQuaternion.slerp(
-            carriedOut,
-            finished,
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              clock.linear("release", "followThrough", seconds),
-            ),
-          ),
-        };
-      }
       const rest: GripFrame = restAt(posture);
-      const u: number = clock.progress("recover", "end", seconds);
+      const ratio: number = recovering(t);
       return {
-        point: AutoMovieEngineVector3.lerp(finish, rest.point, u),
-        rotation: AutoMovieEngineQuaternion.slerp(finished, rest.rotation, u),
+        point: AutoMovieEngineVector3.prepareLerp(finish, rest.point)(ratio),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          finished,
+          rest.rotation,
+        )(ratio),
       };
-    };
+    }
     const prop: string | undefined = context.params.prop;
     const gripOffset: IAutoMovieVector3 = {
-      ...HumanHand.offset(body, side, "grip", "relaxed").point,
+      ...HumanHand.prepareOffset(body, side, "grip", "relaxed")().point,
     };
+    const seat = preparePlaceHumanHandSurface(gripOffset);
+    const fromWrist = prepareHumanArmTargetFromWrist(gripOffset);
+    const bend = AutoMovieMotionHumanBend.prepareSolve({
+      body,
+      side,
+      fallback: "hang",
+    });
     function wristAt(
       posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
     ): IAutoMovieMotionHumanHand.IWrist {
-      const g: GripFrame = grip(posture, seconds);
-      return placeHumanHandSurface(gripOffset, g.point, g.rotation);
+      const g: GripFrame = grip(posture, t);
+      return seat(g.point, g.rotation);
     }
-    const elbow: motionHumanBendTrack.ITrack =
-      motionHumanBendTrack({
-        body,
-        side,
-        from: 0,
-        to: duration,
-        goal: wristAt,
-        fallback: "hang",
-      });
     const throwing: IAutoMovieMotionHumanPrimitive = {
       channels: [`${side}Arm`, `${side}Hand`],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
 
       // A thrown prop rides the hand until the release; an implement stays
       // in it throughout.
@@ -347,27 +346,22 @@ export namespace throwObject {
         implement === undefined
           ? throwObjectLaunch.held(prop, side, releasedAt / duration)
           : throwObjectLaunch.held(implement.prop, side, 1),
-
-      // The elbow is solved once over the span, when the action is planned,
-      // and continued through it (`motionHumanBendTrack`).
-      prepare: (before: IAutoMovieMotionHumanPrimitive.Reader): void =>
-        elbow.prepare(before),
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieMotionHumanPosture => {
-        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(
-          posture,
-          seconds,
+        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(posture, t);
+        const goal: IAutoMovieHumanLimbGoal = fromWrist(
+          wrist,
+          bend({ posture, ...wrist }),
         );
-        const goal: IAutoMovieHumanLimbGoal =
-          AutoMovieMotionHumanArmTarget.fromWrist(
-            wrist,
-            elbow.elbow(posture, seconds, wrist),
-            { ...gripOffset! },
-          );
         const arm: IAutoMovieHumanLimbGoal = swing.elbow(posture, goal);
-        return { ...posture, limbs: { ...posture.limbs, [`${side}Arm`]: arm } };
+        return {
+          ...posture,
+          limbs: left
+            ? { ...posture.limbs, leftArm: arm }
+            : { ...posture.limbs, rightArm: arm },
+        };
       },
     };
 
@@ -376,101 +370,80 @@ export namespace throwObject {
     // ahead of the arm; it inclines forward from the cocking to the release
     // and rises again in the recovery.
     const turn: number = outward * throwObjectForm.TURN[style];
+    const through: number = 0.6 * turn;
+    const tilt: number = throwObjectForm.TILT[style];
+    const away = clock.envelope(["windup", "cocked"], ["cocked", "release"]);
+    const across = clock.envelope(
+      ["release", "followThrough"],
+      ["recover", "end"],
+    );
+    const incline = clock.envelope(["cocked", "release"], ["recover", "end"]);
+    const trunkOf = throwObjectRelease.prepareTrunk();
     const trunk: IAutoMovieMotionHumanPrimitive = {
       channels:
         stance === undefined
           ? ["trunk"]
           : ["root", "trunk", "leftLeg", "rightLeg"],
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       write: (
         posture: IAutoMovieMotionHumanPosture,
-        seconds: number,
+        t: number,
       ): IAutoMovieMotionHumanPosture => {
-        const degrees: number =
-          turn *
-            clock.envelope(
-              ["windup", "cocked"],
-              ["cocked", "release"],
-              seconds,
-            ) -
-          0.6 *
-            turn *
-            clock.envelope(
-              ["release", "followThrough"],
-              ["recover", "end"],
-              seconds,
-            );
-        const inclined: number = clock.envelope(
-          ["cocked", "release"],
-          ["recover", "end"],
-          seconds,
-        );
+        const degrees: number = turn * away(t) - through * across(t);
+        const inclined: number = incline(t);
         const sunk: IAutoMovieMotionHumanPosture =
           stance?.(posture, inclined) ?? posture;
         return {
           ...sunk,
-          joints: throwObjectRelease.trunk(
-            sunk.joints,
-            degrees,
-            throwObjectForm.TILT[style] * inclined,
-          ),
+          joints: trunkOf(sunk.joints, degrees, tilt * inclined),
         };
       },
     };
 
     const asked: IAutoMovieMotionHumanThrowObjectParams["attitude"] =
       context.params.attitude;
-    const attitude: IAutoMovieProjectile.Attitude | undefined =
+    const attitude: IAutoMovieProjectile.IAttitude | undefined =
       asked?.kind !== "turns"
         ? asked
         : prop === undefined
           ? undefined
           : throwObjectLever.spin(context, side, prop, lever, target);
-    const composed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base,
-        clock,
-        contact: "release",
-        primitives: [trunk, throwing, ...throwObjectBalance(context, clock)],
-      });
+    const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base,
+      clock,
+      contact: "release",
+      primitives: [trunk, throwing, ...throwObjectBalance(context, clock)],
+    });
+    const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch = {
+      point: lever.point,
+      velocity: AutoMovieEngineVector3.add(
+        lever.velocity,
+        HumanSupportFrame.prepareAt(context)(context.offset + releasedAt)
+          .velocity,
+      ),
+      time: releasedAt,
+      target,
+    };
     return {
       ...composed,
       ...(style === "windmill"
         ? {
             events: [
               ...composed.events,
-              { name: "windmillApex", share: cockedAt / (2 * duration) },
-            ].sort((a, b): number => a.share - b.share),
+              { name: "windmillApex", time: cockedAt / 2 },
+            ].sort((a, b): number => a.time - b.time),
           }
         : {}),
       ...(implement === undefined
         ? {}
-        : { holds: [{ side, prop: implement.prop, from: 1 }] }),
-      physicalWindow: {
-        from: cockedAt,
-        to: releasedAt + throwObjectForm.CARRY,
-      },
-      launch: {
-        point: lever.point,
-        velocity: lever.velocity,
-        seconds: releasedAt,
-        target,
-      },
-      // The prop leaves the lever's end with the support's velocity added
-      //, turning as asked or at the act's chosen spin.
+        : { holds: [{ side, prop: implement.prop, start: 1 }] }),
+      physicalWindow: { start: cockedAt, end: carryEnd },
+      launch,
       launches: precisionThrow.launches(
         context,
         style,
-        throwObjectLaunch.launches(prop, attitude, {
-          point: lever.point,
-          velocity: AutoMovieEngineVector3.add(
-            lever.velocity,
-            HumanSupportFrame.at(context, context.start + releasedAt).velocity,
-          ),
-          seconds: releasedAt,
-          target,
-        }),
+        throwObjectLaunch.launches(prop, attitude, launch),
       ),
     };
   }
@@ -483,7 +456,7 @@ export namespace throwObject {
       window: { start: "followThrough", end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: AutoMovieMotionHumanInterrupt.BLENDS.deliberate,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
     };
   }
 }

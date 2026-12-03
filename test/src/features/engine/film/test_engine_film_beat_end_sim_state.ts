@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   type IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndFootPlant,
@@ -67,35 +67,32 @@ const scene: IAutoMovieScene = {
   lights: [],
 };
 
-const shotOf: (duration: number) => IAutoMovieShot = (
-  duration: number,
-): IAutoMovieShot => ({
-  id: "shot:beat-1",
-  name: null,
-  scene: "scene",
-  camera: "cam",
-  cameraMotion: null,
-  performances: [{ node: "hero", motion: "dash", startOffset: 0 }],
-  objectMotions: [],
-  duration,
-});
+function shotOf(duration: number): IAutoMovieShot {
+  return {
+    id: "shot:beat-1",
+    name: null,
+    scene: "scene",
+    camera: "cam",
+    cameraMotion: null,
+    performances: [{ node: "hero", motion: "dash", startOffset: 0 }],
+    objectMotions: [],
+    duration,
+  };
+}
 
-const plant: (
-  foot: IAutoMovieBeatEndFootPlant["foot"],
-  start: number,
-  x: number,
-  end?: number,
-) => IAutoMovieBeatEndFootPlant = (
+function plant(
   foot: IAutoMovieBeatEndFootPlant["foot"],
   start: number,
   x: number,
   end: number = start + 0.4,
-): IAutoMovieBeatEndFootPlant => ({
-  foot,
-  start,
-  end,
-  position: { x, y: 0, z: 0 },
-});
+): IAutoMovieBeatEndFootPlant {
+  return {
+    foot,
+    start,
+    end,
+    position: { x, y: 0, z: 0 },
+  };
+}
 
 /**
  * A one-shot snapshot carries velocity until the clip end and selects supplied
@@ -122,44 +119,53 @@ const plant: (
  *    zero velocity) instead of dividing by its empty period.
  * 10. A performance that starts exactly at shot end (local time 0) has an empty
  *     velocity window: zero, not NaN.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios state incoming and clamped velocity, active foot-plant boundaries and tie rules, mounted and absent state and duplicate-data refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification The test samples prepared beat-end snapshots with a one-shot clip and supplied simulation data. It inspects velocities, phase, held state, plants and mount records and calls the same owner with malformed duplicate inputs.
+ * @evidence contracts/development/testing.md#independent-expectations A two-metre move over one second gives 2 m/s before and at the cut, then a held zero once time lies beyond its end. Input run endpoints and ordering identify active and later-equal-start plants. A zero-duration cycle or zero-width velocity window supplies no motion interval.
  */
 export function test_engine_film_beat_end_sim_state(): void {
-  const flight: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(0.5),
-    motions: [dash],
-  }).actors[0]!;
+  const flight: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(0.5),
+      motions: [dash],
+    }).actors[0]!;
   TestValidator.equals("one-shot clip has no phase", flight.gaitPhase, null);
   TestValidator.predicate(
     "one-shot velocity mid-flight",
     vclose(flight.rootVelocity!, { x: 2, y: 0, z: 0 }, 1e-9),
   );
 
-  const atCut: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(1),
-    motions: [dash],
-  }).actors[0]!;
+  const atCut: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd(
+    {
+      beat: "beat-1",
+      scene,
+      shot: shotOf(1),
+      motions: [dash],
+    },
+  ).actors[0]!;
   TestValidator.predicate(
     "one-shot velocity at the exact cut uses the incoming left derivative",
     vclose(atCut.rootVelocity!, { x: 2, y: 0, z: 0 }, 1e-9),
   );
 
-  const ended: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(2),
-    motions: [dash],
-  }).actors[0]!;
+  const ended: IAutoMovieBeatEndActorState = AutoMovieEngineBeat.resolveBeatEnd(
+    {
+      beat: "beat-1",
+      scene,
+      shot: shotOf(2),
+      motions: [dash],
+    },
+  ).actors[0]!;
   TestValidator.equals("ended clip has no phase", ended.gaitPhase, null);
   TestValidator.predicate(
     "ended clip holds still",
     vclose(ended.rootVelocity!, { x: 0, y: 0, z: 0 }),
   );
 
-  const withData: IAutoMovieBeatEndState = AutoMovieEngineFilm.resolveBeatEnd({
+  const withData: IAutoMovieBeatEndState = AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: shotOf(2),
@@ -218,27 +224,29 @@ export function test_engine_film_beat_end_sim_state(): void {
     bone: "spine",
   });
 
-  const noData: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(2),
-    motions: [dash],
-  }).actors[0]!;
+  const noData: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(2),
+      motions: [dash],
+    }).actors[0]!;
   TestValidator.equals("no plant data yields null", noData.footPlants, null);
   TestValidator.equals("no mount data yields null", noData.mount, null);
 
-  const inactive: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(2),
-    motions: [dash],
-    plants: [
-      {
-        node: "hero",
-        plants: [plant("leftFoot", 0.1, 1), plant("rightFoot", 3, 2)],
-      },
-    ],
-  }).actors[0]!;
+  const inactive: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(2),
+      motions: [dash],
+      plants: [
+        {
+          node: "hero",
+          plants: [plant("leftFoot", 0.1, 1), plant("rightFoot", 3, 2)],
+        },
+      ],
+    }).actors[0]!;
   TestValidator.equals(
     "past and future plant runs yield no opening pin",
     inactive.footPlants,
@@ -249,7 +257,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     "duplicated plant node throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({
+        AutoMovieEngineBeat.resolveBeatEnd({
           beat: "beat-1",
           scene,
           shot: shotOf(2),
@@ -266,7 +274,7 @@ export function test_engine_film_beat_end_sim_state(): void {
     "duplicated mount node throws",
     throwsError(
       (): IAutoMovieBeatEndState =>
-        AutoMovieEngineFilm.resolveBeatEnd({
+        AutoMovieEngineBeat.resolveBeatEnd({
           beat: "beat-1",
           scene,
           shot: shotOf(2),
@@ -281,15 +289,16 @@ export function test_engine_film_beat_end_sim_state(): void {
   );
 
   const still: IAutoMovieMotion = {
-    ...makeMotion([keyframe(0, makePose([]))], 0, true),
+    ...makeMotion([keyframe(0, makePose([]))], 0, "repeat"),
     id: "dash",
   };
-  const degenerate: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: shotOf(2),
-    motions: [still],
-  }).actors[0]!;
+  const degenerate: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: shotOf(2),
+      motions: [still],
+    }).actors[0]!;
   TestValidator.equals(
     "zero-duration loop has no phase",
     degenerate.gaitPhase,
@@ -300,15 +309,16 @@ export function test_engine_film_beat_end_sim_state(): void {
     vclose(degenerate.rootVelocity!, { x: 0, y: 0, z: 0 }),
   );
 
-  const unstarted: IAutoMovieBeatEndActorState = AutoMovieEngineFilm.resolveBeatEnd({
-    beat: "beat-1",
-    scene,
-    shot: {
-      ...shotOf(1),
-      performances: [{ node: "hero", motion: "dash", startOffset: 1 }],
-    },
-    motions: [dash],
-  }).actors[0]!;
+  const unstarted: IAutoMovieBeatEndActorState =
+    AutoMovieEngineBeat.resolveBeatEnd({
+      beat: "beat-1",
+      scene,
+      shot: {
+        ...shotOf(1),
+        performances: [{ node: "hero", motion: "dash", startOffset: 1 }],
+      },
+      motions: [dash],
+    }).actors[0]!;
   TestValidator.predicate(
     "a clip at local time 0 has an empty velocity window",
     vclose(unstarted.rootVelocity!, { x: 0, y: 0, z: 0 }),

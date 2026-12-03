@@ -73,7 +73,7 @@ for (let i: number = 0; i < argv.length; i++) {
   }
 }
 
-const main = async (): Promise<void> => {
+async function main(): Promise<void> {
   const out: string = path.resolve(__dirname, "..", ".shots");
   fs.mkdirSync(out, { recursive: true });
   const browser: Browser = await chromium.launch({
@@ -138,5 +138,5 @@ const main = async (): Promise<void> => {
     await browser.close();
   }
   process.exit(failed ? 1 : 0);
-};
+}
 void main();

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionClock,
@@ -10,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../AutoMovieMotionHumanRefusal";
 import { HumanPhysicsActionSecond } from "./HumanPhysicsActionSecond";
 import { HumanPhysicsAdmitWindow } from "./HumanPhysicsAdmitWindow";
 import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
 import { HumanPhysicsMissing } from "./HumanPhysicsMissing";
-import { AutoMovieMotionHumanRefusal } from "../AutoMovieMotionHumanRefusal";
 
 /*
  * The one reader of the balance option (`IAutoMovieMotionHumanBalance`): the
@@ -59,22 +62,6 @@ export namespace HumanPhysics {
   }
 
   /*
-   * An action as the audit reads it, a placed action also carrying its law and
-   * params.
-   */
-  export interface ISpan extends IAutoMovieMotionHumanAuditMotion.ISpan {
-    /*
-     * The placed action's law, when the span is one.
-     */
-    law?: ILaw;
-
-    /*
-     * The placed action's params, when the span is one.
-     */
-    params?: IBalanced;
-  }
-
-  /*
    * A shift with its author bounds' names and admitted numeric terms.
    */
   export interface IShift {
@@ -110,21 +97,13 @@ export namespace HumanPhysics {
   export type Shift = IShift | null;
 
   /*
-   * The resolver of a scheduled instant, film seconds
-   * (`AutoMovieMotionHumanPerformance.instant`).
-   */
-  export type Instant = IAutoMovieMotionHumanActionContext.Instant;
-
-  /*
    * An action's named events and duration are sufficient to resolve its own
    * bounds.
    */
-  export interface ITiming {
-    /*
-     * The full duration of the action in seconds.
-     */
-    duration: number;
-
+  export interface ITiming extends Pick<
+    IAutoMovieMotionHumanActionPlan,
+    "end"
+  > {
     /*
      * The events on that clock, in order and expressed as duration shares.
      */
@@ -134,12 +113,7 @@ export namespace HumanPhysics {
   /*
    * The duration and named events a correction can read from its clock.
    */
-  export type IClock = Pick<IAutoMovieMotionClock, "duration" | "events">;
-
-  /*
-   * The prepared window, or null when a correction cannot contribute.
-   */
-  export type Window = IAutoMovieMotionHumanBalance.Window;
+  export type IClock = Pick<IAutoMovieMotionClock, "end" | "events">;
 
   /*
    * Name the requested part when the action cannot balance it on its actual
@@ -169,29 +143,12 @@ export namespace HumanPhysics {
   }
 
   /*
-   * A registered planner or composite must publish the window it actually
-   * applies when an author requests balance.
-   */
-  export function admitted(
-    params: IBalanced,
-    law: ILaw,
-    plan: IAutoMovieMotionHumanActionPlan,
-  ): void {
-    if (plan.balanceWindow === undefined)
-      fixed(
-        params,
-        "this action did not prepare a correction for its own body and support phase",
-        law,
-      );
-  }
-
-  /*
    * Only a planner which received the option declares its result, including an
    * explicitly inactive window.
    */
   export function declared(
     params: IBalanced,
-    window: Window,
+    window: IAutoMovieMotionHumanBalance.Window,
   ): Pick<IAutoMovieMotionHumanActionPlan, "balanceWindow"> {
     return params.balance === undefined ? {} : { balanceWindow: window };
   }
@@ -201,13 +158,13 @@ export namespace HumanPhysics {
    */
   export interface IJudgedInterval {
     /*
-     * First candidate second.
+     * The second it starts at.
      */
-    from: number;
+    start: number;
     /*
-     * Last candidate second.
+     * The second it ends at.
      */
-    to: number;
+    end: number;
   }
 
   /*
@@ -220,27 +177,34 @@ export namespace HumanPhysics {
    * Project the centre onto the closest part of its support hull reachable
    * along a horizontal unit direction. A point already inside moves zero.
    */
-  export function supportOffset(
+  export function prepareSupportOffset(): (
     support: IAutoMovieMotionHumanBalance.ISupport,
     direction: IAutoMovieVector3,
-  ): SupportOffset {
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support.points);
-    if (hull.length < 3) return null;
-    let from: number = -Infinity;
-    let to: number = Infinity;
-    for (let i: number = 0; i < hull.length; ++i) {
-      const a: IAutoMovieVector3 = hull[i]!;
-      const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-      const dx: number = b.x - a.x;
-      const dz: number = b.z - a.z;
-      const offset: number =
-        dx * (support.centre.z - a.z) - dz * (support.centre.x - a.x);
-      const slope: number = dx * direction.z - dz * direction.x;
-      if (slope > 0) from = Math.max(from, -offset / slope);
-      else if (slope < 0) to = Math.min(to, -offset / slope);
-      else if (offset < 0) return null;
-    }
-    return from <= to ? Math.max(from, Math.min(0, to)) : null;
+  ) => SupportOffset {
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
+    return (
+      support: IAutoMovieMotionHumanBalance.ISupport,
+      direction: IAutoMovieVector3,
+    ): SupportOffset => {
+      const hull: IAutoMovieVector3[] = hullOf(support.points);
+      if (hull.length < 3) return null;
+      let from: number = -Infinity;
+      let to: number = Infinity;
+      for (let i: number = 0; i < hull.length; ++i) {
+        const a: IAutoMovieVector3 = hull[i]!;
+        const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+        const dx: number = b.x - a.x;
+        const dz: number = b.z - a.z;
+        const offset: number =
+          dx * (support.centre.z - a.z) - dz * (support.centre.x - a.x);
+        const slope: number = dx * direction.z - dz * direction.x;
+        if (slope > 0) from = Math.max(from, -offset / slope);
+        else if (slope < 0) to = Math.min(to, -offset / slope);
+        else if (offset < 0) return null;
+      }
+      return from <= to ? Math.max(from, Math.min(0, to)) : null;
+    };
   }
 
   /*
@@ -270,19 +234,19 @@ export namespace HumanPhysics {
     if (to === undefined) throw HumanPhysicsMissing("to");
     if (by !== "hips" && by !== "trunk")
       throw HumanPhysicsInvalid("by", by, "name hips or trunk");
-    if (!(weight >= 0 && weight <= 1))
+    if (weight < 0 || weight > 1)
       throw HumanPhysicsInvalid("weight", weight, "give a weight from 0 to 1");
-    if (!(ramp.in >= 0))
+    if (ramp.in < 0)
       throw HumanPhysicsInvalid(
         "ramp.in",
         ramp.in,
-        "give a nonnegative finite duration in seconds",
+        "give a nonnegative duration in seconds",
       );
-    if (!(ramp.out >= 0))
+    if (ramp.out < 0)
       throw HumanPhysicsInvalid(
         "ramp.out",
         ramp.out,
-        "give a nonnegative finite duration in seconds",
+        "give a nonnegative duration in seconds",
       );
     return { by, weight, from: { ...from }, to: { ...to }, ramp: { ...ramp } };
   }
@@ -294,11 +258,11 @@ export namespace HumanPhysics {
   export function prepare(
     params: IBalanced,
     law: ILaw,
-    start: number,
+    offset: number,
     timing: ITiming,
-    resolve?: Instant,
-  ): Window {
-    return prepareWindow(shift(params, law), start, timing, resolve);
+    resolve?: IAutoMovieMotionHumanActionContext.Instant,
+  ): IAutoMovieMotionHumanBalance.Window {
+    return prepareWindow(shift(params, law), offset, timing, resolve);
   }
 
   /*
@@ -308,14 +272,14 @@ export namespace HumanPhysics {
   export function fromClock(
     params: IBalanced,
     law: ILaw,
-    start: number,
+    offset: number,
     clock: IClock,
-    resolve?: Instant,
-  ): Window {
-    const timing: ITiming = { duration: clock.duration, events: [] };
+    resolve?: IAutoMovieMotionHumanActionContext.Instant,
+  ): IAutoMovieMotionHumanBalance.Window {
+    const timing: ITiming = { end: clock.end, events: [] };
     return prepareWindow(
       shift(params, law),
-      start,
+      offset,
       timing,
       resolve,
       (): readonly IAutoMovieMotionEvent[] => clock.events(),
@@ -323,59 +287,78 @@ export namespace HumanPhysics {
   }
 
   /*
-   * The needed shift's share at one action second. Only the active edge's
+   * The needed shift's weight at one action second. Only the active edge's
    * minimum-jerk polynomial is evaluated. Overlapping ramps are shortened
    * proportionally, so the two eased edges meet at full weight.
    */
-  export function weightAt(window: Window, seconds: number): number {
-    if (window === null || !(window.from <= seconds && seconds <= window.to))
-      return 0;
-    if (
-      window.phase !== undefined &&
-      (seconds < window.phase.from || seconds > window.phase.to)
-    )
-      return 0;
-    const into: number = seconds - window.from;
-    const out: number = window.to - seconds;
+  export function prepareWeightAt(
+    window: IAutoMovieMotionHumanBalance.Window,
+  ): (t: number) => number {
+    if (window === null) return (): number => 0;
+    const { start, end, phase, weight }: NonNullable<IAutoMovieMotionHumanBalance.Window> =
+      window;
     const rise: number = window.ramp.in;
     const fall: number = window.ramp.out;
-    if (into < rise) return window.weight * AutoMovieEngineMotionSampling.minimumJerkShare(into / rise);
-    if (out < fall) return window.weight * AutoMovieEngineMotionSampling.minimumJerkShare(out / fall);
-    return window.weight;
+    const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => {
+      if (t < start || end <= t) return 0;
+      if (phase !== undefined && (t < phase.start || phase.end <= t)) return 0;
+      const into: number = t - start;
+      const out: number = end - t;
+      if (into < rise) return weight * ease(into / rise);
+      if (out < fall) return weight * ease(out / fall);
+      return weight;
+    };
   }
 
   /*
-   * Does any instant of a closed action-local interval carry a positive
-   * requested weight?
+   * Does any instant of an action-local interval, its start in and its end out,
+   * or the one instant of a touch carry a positive requested weight?
    */
-  export function intersects(
-    window: Window,
-    from: number,
-    to: number,
-  ): boolean {
-    if (window === null) return false;
-    const a: number = Math.max(
-      from,
-      window.phase?.from ?? window.from,
-      window.from,
-    );
-    const b: number = Math.min(to, window.phase?.to ?? window.to, window.to);
-    return a < b || (a === b && weightAt(window, a) > 0);
+  export function prepareIntersects(
+    window: IAutoMovieMotionHumanBalance.Window,
+  ): (start: number, end: number) => boolean {
+    if (window === null) return (): boolean => false;
+    const requested: IAutoMovieMotionHumanBalance.IInterval =
+      window.phase ?? window;
+    const weightAt: (t: number) => number = prepareWeightAt(window);
+    return (start: number, end: number): boolean => {
+      const shared: { start: number; end: number } = {
+        start: Math.max(start, requested.start, window.start),
+        end: Math.min(end, requested.end, window.end),
+      };
+      return (
+        shared.start < shared.end ||
+        (start === end && shared.start === shared.end && weightAt(start) > 0)
+      );
+    };
   }
 
   /*
    * Limit the requested correction to a support phase while preserving the
    * author's easing origins.
    */
-  export function during(window: Window, from: number, to: number): Window {
-    if (window === null || !intersects(window, from, to)) return null;
-    const phase: IAutoMovieMotionHumanBalance.IInterval = {
-      from: Math.max(window.phase?.from ?? window.from, from),
-      to: Math.min(window.phase?.to ?? window.to, to),
+  export function prepareDuring(
+    window: IAutoMovieMotionHumanBalance.Window,
+  ): (start: number, end: number) => IAutoMovieMotionHumanBalance.Window {
+    if (window === null) return (): null => null;
+    const requested: IAutoMovieMotionHumanBalance.IInterval =
+      window.phase ?? window;
+    const intersects: (start: number, end: number) => boolean =
+      prepareIntersects(window);
+    return (
+      start: number,
+      end: number,
+    ): IAutoMovieMotionHumanBalance.Window => {
+      if (!intersects(start, end)) return null;
+      const phase: IAutoMovieMotionHumanBalance.IInterval = {
+        start: Math.max(requested.start, start),
+        end: Math.min(requested.end, end),
+      };
+      return phase.start === window.start && phase.end === window.end
+        ? window
+        : { ...window, phase };
     };
-    return phase.from === window.from && phase.to === window.to
-      ? window
-      : { ...window, phase };
   }
 
   /*
@@ -398,88 +381,73 @@ export namespace HumanPhysics {
   }
 
   /*
-   * The share of the full balancing shift applied at a film second: the shift's
-   * weight between its two resolved bounds, 0 outside them or where no shift
-   * applies. The shift is one closed-form evaluation scaled by this, never
-   * iterated.
-   * Parameter resolved: The action's shift (`shift`).
-   * Parameter seconds: Film seconds.
-   * Parameter own: This action's id, for bounds that name no action.
-   * Parameter resolve: The scheduled-instant resolver (`AutoMovieMotionHumanPerformance.instant`).
-   * Returns: The weight applied there, 0 to 1.
-   */
-  export function weight(
-    resolved: Shift,
-    seconds: number,
-    own: string,
-    resolve: Instant,
-  ): number {
-    if (resolved === null || resolved.weight === 0) return 0;
-    const from: number = resolve(instant(resolved.from, own));
-    const to: number = resolve(instant(resolved.to, own));
-    return weightAt(HumanPhysicsAdmitWindow(resolved, from, to), seconds);
-  }
-
-  /*
    * Whether the audit judges the body's balance over an action: the span says
    * so (`IAutoMovieMotionHumanAuditMotion.ISpan.physical`), or, for a placed
    * action read as a span, its law stages a physical outcome or it applies a
    * shift.
    * Parameter span: The action as the audit reads it.
-   * Parameter seconds: The film second being judged. Omit to ask whether any of the
-   * action is judged.
-   * Returns: Whether its balance is judged.
+   * Returns: Whether its balance is judged at a film second.
    * As `shift` does.
    */
-  export function judged(span: ISpan, seconds?: number): boolean {
-    if (
-      seconds !== undefined &&
-      (seconds < span.entryTime || span.end < seconds)
-    )
-      return false;
-    if (span.physical !== undefined) return span.physical;
+  export function prepareJudged(span: IAutoMovieMotionHumanAuditMotion.ISpan): IJudged {
+    const { entryTime, end, offset, physical: judged } = span;
     const physical: IAutoMovieMotionHumanActionPlan["physicalWindow"] =
       span.plan.physicalWindow;
-    const local: number | undefined =
-      seconds === undefined ? undefined : seconds - span.start;
-    if (
-      span.law?.physical === true &&
-      (physical === undefined ||
-        (physical !== null &&
-          (local === undefined
-            ? physical.from <= span.end - span.start &&
-              span.entryTime - span.start <= physical.to
-            : physical.from <= local && local <= physical.to)))
-    )
-      return true;
-    const window: Window | undefined = span.plan.balanceWindow;
-    if (window !== undefined)
-      return local === undefined
-        ? intersects(window, span.entryTime - span.start, span.end - span.start)
-        : weightAt(window, local) > 0;
-    return false;
+    const staged: boolean = span.plan.physical === true;
+    const window: IAutoMovieMotionHumanBalance.Window | undefined =
+      span.plan.balanceWindow;
+    const weightAt: (t: number) => number = prepareWeightAt(window ?? null);
+    return {
+      at: (t: number): boolean => {
+        if (t < entryTime || end <= t) return false;
+        if (judged !== undefined) return judged;
+        const actionTime: number = t - offset;
+        if (
+          staged &&
+          (physical === undefined ||
+            (physical !== null &&
+              physical.start <= actionTime &&
+              actionTime < physical.end))
+        )
+          return true;
+        return weightAt(actionTime) > 0;
+      },
+    };
+  }
+
+  /*
+   * Whether an action's balance is judged.
+   */
+  export interface IJudged {
+    /*
+     * Whether it is at a film second.
+     */
+    at(t: number): boolean;
   }
 
   /*
    * The parts of the placed span that can contribute to a balance audit.
    * `judged` still checks the precise weight at the individual sample.
    */
-  export function intervals(span: ISpan): IJudgedInterval[] {
+  export function intervals(
+    span: IAutoMovieMotionHumanAuditMotion.ISpan,
+  ): IJudgedInterval[] {
     const physical:
       | IAutoMovieMotionHumanActionPlan.IPhysicalWindow
       | null
       | undefined =
-      span.law?.physical === true ? span.plan.physicalWindow : null;
-    const balance: Window | undefined = span.plan.balanceWindow;
+      span.plan.physical === true ? span.plan.physicalWindow : null;
+    const balance: IAutoMovieMotionHumanBalance.Window | undefined =
+      span.plan.balanceWindow;
     if (span.physical === false) return [];
     if (span.physical === true || physical === undefined)
-      return [{ from: span.entryTime, to: span.end }];
+      return [{ start: span.entryTime, end: span.end }];
     const result: IJudgedInterval[] = [];
     for (const local of [physical, balance?.phase ?? balance]) {
       if (local === null || local === undefined) continue;
-      const from: number = Math.max(span.entryTime, span.start + local.from);
-      const to: number = Math.min(span.end, span.start + local.to);
-      if (from <= to) result.push({ from, to });
+      const start: number = Math.max(span.entryTime, span.offset + local.start);
+      const end: number = Math.min(span.end, span.offset + local.end);
+      if (start <= end) result.push({ start, end });
     }
     return result;
   }
@@ -490,38 +458,38 @@ export namespace HumanPhysics {
  */
 function prepareWindow(
   active: HumanPhysics.Shift,
-  start: number,
+  offset: number,
   timing: HumanPhysics.ITiming,
-  resolve: HumanPhysics.Instant | undefined,
+  resolve: IAutoMovieMotionHumanActionContext.Instant | undefined,
   clockEvents?: () => readonly IAutoMovieMotionEvent[],
-): HumanPhysics.Window {
+): IAutoMovieMotionHumanBalance.Window {
   if (active === null || active.weight === 0) return null;
   const opening: HumanPhysicsActionSecond.Bound = HumanPhysicsActionSecond(
     active.from,
     "from",
-    start,
+    offset,
     timing,
     resolve,
   );
   const events: readonly IAutoMovieMotionEvent[] | undefined =
     opening.kind === "events" ? clockEvents?.() : undefined;
-  const from: number =
+  const start: number =
     opening.kind === "second"
       ? opening.value
       : opening.read(events ?? timing.events);
   const closing: HumanPhysicsActionSecond.Bound = HumanPhysicsActionSecond(
     active.to,
     "to",
-    start,
+    offset,
     timing,
     resolve,
   );
-  const to: number =
+  const end: number =
     closing.kind === "second"
       ? closing.value
       : closing.read(events ?? clockEvents?.() ?? timing.events);
-  if (to < from)
-    throw HumanPhysicsInvalid("to", to, "end at or after the opening bound");
-  if (to < 0 || timing.duration < from) return null;
-  return HumanPhysicsAdmitWindow(active, from, to);
+  if (end < start)
+    throw HumanPhysicsInvalid("to", end, "end at or after the opening bound");
+  if (end < 0 || timing.end < start) return null;
+  return HumanPhysicsAdmitWindow(active, start, end);
 }

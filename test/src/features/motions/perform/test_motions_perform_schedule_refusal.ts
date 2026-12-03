@@ -1,12 +1,18 @@
-import { AutoMovieEngineScheduleError } from "@automovie/engine";
-import type { IAutoMovieScheduleError } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanRefusal
+  AutoMovieEngineComposition,
+  AutoMovieEngineSchedule,
+  AutoMovieEngineScheduleError,
+} from "@automovie/engine";
+import type { IAutoMovieMotionHumanPerformer, IAutoMovieScheduleError } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
-import {
-  HumanScheduleRefusal
-} from "../../../../../packages/motions/src/perform/internal/HumanScheduleRefusal";
 import { TestValidator } from "@nestia/e2e";
+
+import { HumanScheduleRefusal } from "../../../../../packages/motions/src/perform/internal/HumanScheduleRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
  * `HumanScheduleRefusal` turns the resolver's error into the refusal that
@@ -18,24 +24,32 @@ import { TestValidator } from "@nestia/e2e";
  * 1. A missing anchor is a `participant` refusal on `of`, located at the
  *    performer, act and the instance the caller counts for them, offering the
  *    anchors and tracks there are.
- * 2. Without a subject or capability nothing is located and the counter is not
- *    asked.
- * 3. An empty hit track is a `hit` refusal with no alternatives; a hit track
- *    with instants, or another track, is an `event` refusal offering them.
+ * 2. A missing subject prevents location and leaves the counter uncalled.
+ * 3. An empty hit track is a `hit` refusal with no alternatives; a hit track with
+ *    instants, or another track, is an `event` refusal offering them.
  * 4. An occurrence past a name's instants is an `index` refusal whose whole range
  *    ends one below their count.
- * 5. A taken anchor is an `anchor` refusal; a share outside the action is a
- *    `cut` refusal on `until` over [0, 1].
+ * 5. A taken anchor is an `anchor` refusal; a share outside the action is a `cut`
+ *    refusal on `until` over [0, 1].
  * 6. A timing or law error is returned itself.
+ * 7. An action plan can throw its own scheduler error or forward one from
+ *    another schedule. The performance caller receives the original object.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names actionable missing reference, event, index, duplicate and share cases, and errors returned by identity.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls `HumanScheduleRefusal` directly with typed scheduler errors and a recording instance callback. It reads the refusal class, axis and feasible alternatives or bounds, and checks that timing and law errors survive unchanged.
+ * @evidence contracts/development/testing.md#independent-expectations Three occurrences admit whole indices 0 through 2, so index 5 offers that range. Share 1.25 is beyond [0, 1]. The authored anchor alternative gate and drum alternative beat remain literal, and the instance callback supplies 4 for a/wave.
  */
-export function test_motions_perform_schedule_refusal(): void {
+export async function test_motions_perform_schedule_refusal(): Promise<void> {
   const asked: string[] = [];
-  const counter = (subject: string, capability: string): number => {
+  function counter(subject: string, capability: string): number {
     asked.push(`${subject}/${capability}`);
     return 4;
-  };
-  const error = (props: IAutoMovieScheduleError.IProps): AutoMovieEngineScheduleError =>
-    new AutoMovieEngineScheduleError("schedule", props);
+  }
+  function error(
+    props: IAutoMovieScheduleError.IProps,
+  ): AutoMovieEngineScheduleError {
+    return new AutoMovieEngineScheduleError("schedule", props);
+  }
 
   // 1. An anchor.
   const anchor: Error = HumanScheduleRefusal(
@@ -150,11 +164,61 @@ export function test_motions_perform_schedule_refusal(): void {
   );
 
   // 6. Unrepairable.
-  const timing: AutoMovieEngineScheduleError = error({ code: "timing", value: 0 });
+  const timing: AutoMovieEngineScheduleError = error({
+    code: "timing",
+    value: 0,
+  });
   const law: AutoMovieEngineScheduleError = error({ code: "law", value: "x" });
   TestValidator.predicate(
     "timing and law errors pass through",
     HumanScheduleRefusal(timing, counter) === timing &&
       HumanScheduleRefusal(law, counter) === law,
+  );
+
+  const performer: IAutoMovieMotionHumanPerformer = {
+    subject: "actor",
+    body: await humanFixtureBody("m-average"),
+    at: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    proficiency: { type: "level", level: "trained" },
+  };
+  const intent = { subject: performer.subject, capability: "attempt" };
+  function play(plan: () => never): unknown {
+    try {
+      new AutoMovieMotionHumanPerformance({
+        seed: "schedule-refusal",
+        performers: [performer],
+        composition: AutoMovieMotionHumanChain.subject(performer.subject)
+          .play({ name: intent.capability, template: plan, params: {} }).node,
+      });
+    } catch (cause) {
+      return cause;
+    }
+    return undefined;
+  }
+  const fresh = error({ code: "anchor", value: "missing" });
+  const direct = play(() => {
+    throw fresh;
+  });
+  let nested: unknown;
+  const forwarded = play(() => {
+    try {
+      AutoMovieEngineSchedule.resolve(
+        AutoMovieEngineComposition.sequence({
+          ...intent,
+          until: { type: "share", ratio: 1.25 },
+        }),
+        { timing: () => ({ duration: 1 }) },
+      );
+    } catch (cause) {
+      nested = cause;
+      throw cause;
+    }
+    throw new Error("Expected the nested schedule to reject the cut");
+  });
+  TestValidator.predicate("action plan error identity", direct === fresh);
+  TestValidator.predicate(
+    "nested schedule error identity",
+    nested instanceof AutoMovieEngineScheduleError && forwarded === nested,
   );
 }

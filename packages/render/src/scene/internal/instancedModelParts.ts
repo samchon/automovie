@@ -9,12 +9,10 @@ import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
  * cycle bake writes one matrix row per part, so the two have to walk the model
  * the same way or every member wears another member's arm. They walk it here.
  */
-export const instancedModelParts: (root: THREE.Object3D) => THREE.Mesh[] = (
-  root: THREE.Object3D,
-): THREE.Mesh[] => {
+export function instancedModelParts(root: THREE.Object3D): THREE.Mesh[] {
   const parts: THREE.Mesh[] = [];
   root.traverse((object: THREE.Object3D): void => {
     if (AutoMovieRenderThreeKind.isMesh(object)) parts.push(object);
   });
   return parts;
-};
+}

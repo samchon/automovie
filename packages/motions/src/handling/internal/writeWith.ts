@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -19,13 +22,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import type { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryTerms } from "../../posture/internal/HumanArmTrajectoryTerms";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { pickUp } from "./pickUp";
+import { pickUpPosture } from "./pickUpPosture";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * The parts a held tool's work shares between `write` and `workHeld`: a surface
@@ -36,10 +44,10 @@ import { pickUp } from "./pickUp";
  * A held tool rides its hand rigidly, so its working point lies at a fixed
  * lever from the wrist for the whole work: the wrist goal is the point less
  * that lever, as `write` aims it, and a point is within reach exactly when that
- * wrist is (`pickUp.reachable`). A drive moves an articulation from where the
- * performance has it at the work's start to its target across the work's span,
- * on the clock's stroke progress. A mount sets its prop on the socket at the
- * instant the work ends, so the prop rides from where it lies then
+ * wrist is (`pickUpPosture.prepareReachable`). A drive moves an articulation
+ * from where the performance has it at the work's start to its target across
+ * the work's span, on the clock's stroke progress. A mount sets its prop on the
+ * socket at the instant the work ends, so the prop rides from where it lies then
  * (`IAutoMovieMotionPropMount`).
  */
 export namespace writeWith {
@@ -81,8 +89,11 @@ export namespace writeWith {
     points: readonly IAutoMovieVector3[],
     lever: IAutoMovieVector3,
   ): void {
+    if (points.length === 0) return;
+    const check: (wrist: IAutoMovieVector3) => void =
+      pickUpPosture.prepareReachable(context, side)(context.entry.posture);
     for (const point of points)
-      pickUp.reachable(context, side, AutoMovieEngineVector3.subtract(point, lever));
+      check(AutoMovieEngineVector3.subtract(point, lever));
   }
 
   /*
@@ -110,7 +121,7 @@ export namespace writeWith {
     facing: IAutoMovieQuaternion,
     clock: IAutoMovieMotionClock,
     turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity(),
-    together?: ReturnType<typeof AutoMovieMotionHumanArm.together>,
+    together?: ReturnType<typeof humanArmPlannedTogether>,
   ): writeWith.ISteadied {
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     const aim: writeWith.IAim = steadyAim(
@@ -125,7 +136,10 @@ export namespace writeWith {
       AutoMovieEngineQuaternion.multiply(turn, aim.rotation),
     );
     const contact: IAutoMovieVector3 = aim.contact;
-    const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, contact);
+    const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      contact,
+    );
     // The steadying tip presses over the radius it declares; none, a point.
     const radius: number =
       held.affordances.find(
@@ -134,35 +148,30 @@ export namespace writeWith {
       )?.radius ?? 0;
     const target: IAutoMovieVector3 = aim.target;
     reach(context, other, [target], lever);
-    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      context.entry.posture,
       other,
-    );
-    const kept: IAutoMovieMotionPropHold = motionHumanHeld.hold(
-      context,
-      held,
-    );
+    )(context.entry.posture);
+    const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
     return {
-      primitive: AutoMovieMotionHumanArm.carried({
+      primitive: humanArmCarryCarried({
         body: context.body,
         side: other,
-        from: 0,
-        to: clock.duration,
+        start: 0,
+        end: clock.end,
         ...(together === undefined ? {} : { together }),
         span: {
           start: 0,
-          ready: clock.at("strokeStart"),
-          relax: clock.at("strokeEnd"),
-          end: clock.duration,
+          ready: clock.time("strokeStart"),
+          relax: clock.time("strokeEnd"),
+          end: clock.end,
         },
-        rest: AutoMovieMotionHumanArm.angles(context.entry.pose, other),
+        rest: prepareHumanArmAnglesAngles(other)(context.entry.pose),
         disc: radius,
-        weight: (seconds: number): number =>
-          clock.envelope(["start", "ready"], ["relax", "end"], seconds),
+        weight: clock.envelope(["start", "ready"], ["relax", "end"]),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
-          _seconds: number,
+          _t: number,
         ): IAutoMovieHumanLimbGoal => ({
           point: AutoMovieEngineVector3.subtract(target, lever),
           rotation,
@@ -170,7 +179,7 @@ export namespace writeWith {
           bend,
         }),
       }),
-      contact: motionHumanHeld.grip(held),
+      contact: humanHeldGrip(held),
       hold: kept,
     };
   }
@@ -203,7 +212,7 @@ export namespace writeWith {
     );
     const frame: IAutoMovieRigidTransform = context
       .prop(steady.tool)
-      .frame(context.entry.seconds);
+      .frame(context.entry.time);
     return {
       held,
       rotation: AutoMovieEngineQuaternion.normalize(
@@ -213,8 +222,8 @@ export namespace writeWith {
         ),
       ),
       contact: AutoMovieEngineVector3.add(
-        HumanHand.offset(context.body, other, "grip").point,
-        motionHumanHeld.point(held, steady.tip).point,
+        HumanHand.prepareOffset(context.body, other, "grip")().point,
+        prepareHumanHeldPoint(held)(steady.tip).point,
       ),
       target: AutoMovieEngineVector3.add(
         origin,
@@ -239,7 +248,7 @@ export namespace writeWith {
    * levers, so turning each lever about the normal through its point moves its
    * grip on a circle; the least equal turn of both that keeps the grips'
    * centres a hand's length and the arm planner's clearance
-   * (`HumanArmTrajectoryTerms.DEPTH` for each hand) apart over the whole stroke
+   * (`HUMAN_ARM_TRAJECTORY_DEPTH` for each hand) apart over the whole stroke
    * is found by bisection on that separation, which grows with the turn up to a
    * right angle. A hand closed on a handle lies within half its length of the
    * grip's centre, the palm's middle, so two hands whose grips stand a hand's
@@ -267,44 +276,69 @@ export namespace writeWith {
     steady: writeWith.ILever,
     path: readonly IAutoMovieVector3[] = [stroke.point],
   ): writeWith.ISplay {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(facing, {
-      x: 0,
-      y: 1,
-      z: 0,
-    });
-    const flat = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(v, AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(v, up)));
-    const need: number = body.measure.hand + 2 * HumanArmTrajectoryTerms.DEPTH;
-    const grip = (
+    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      facing,
+      {
+        x: 0,
+        y: 1,
+        z: 0,
+      },
+    );
+    function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        v,
+        AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(v, up)),
+      );
+    }
+    const need: number = body.measure.hand + 2 * HUMAN_ARM_TRAJECTORY_DEPTH;
+    function grip(
       l: writeWith.ILever,
       q: IAutoMovieQuaternion,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(l.point, AutoMovieEngineQuaternion.rotateVector(q, l.lever));
+    ): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.subtract(
+        l.point,
+        AutoMovieEngineQuaternion.rotateVector(q, l.lever),
+      );
+    }
     // The least flat distance of the stroking grip, carried along the path
     // with its lever fixed, from the steadying grip.
-    const apart = (
-      a: IAutoMovieQuaternion,
-      b: IAutoMovieQuaternion,
-    ): number => {
+    function apart(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
       const fixed: IAutoMovieVector3 = grip(steady, b);
-      const at = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        flat(AutoMovieEngineVector3.subtract(grip({ point, lever: stroke.lever }, a), fixed));
+      const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        a,
+        stroke.lever,
+      );
+      function at(point: IAutoMovieVector3): IAutoMovieVector3 {
+        return flat(
+          AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.subtract(point, lever),
+            fixed,
+          ),
+        );
+      }
       let least: number = Infinity;
+      let next: IAutoMovieVector3 | undefined;
       for (let i: number = 0; i < path.length; ++i) {
-        const p: IAutoMovieVector3 = at(path[i]!);
+        const p: IAutoMovieVector3 = next ?? at(path[i]!);
         least = Math.min(least, AutoMovieEngineVector3.length(p));
         if (i + 1 === path.length) break;
-        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at(path[i + 1]!), p);
+        next = at(path[i + 1]!);
+        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(next, p);
         const dd: number = AutoMovieEngineVector3.dot(d, d);
-        if (!(dd > 0)) continue;
-        const u: number = Math.max(0, Math.min(1, -AutoMovieEngineVector3.dot(p, d) / dd));
+        if (dd <= 0) continue;
+        const u: number = Math.max(
+          0,
+          Math.min(1, -AutoMovieEngineVector3.dot(p, d) / dd),
+        );
         least = Math.min(
           least,
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d, u))),
+          AutoMovieEngineVector3.length(
+            AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d, u)),
+          ),
         );
       }
       return least;
-    };
+    }
     const none: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
     if (apart(none, none) >= need) return { stroke: none, steady: none };
     // Each grip swings toward its own side of the other's: the sense whose
@@ -312,16 +346,27 @@ export namespace writeWith {
     const away: IAutoMovieVector3 = flat(
       AutoMovieEngineVector3.subtract(grip(stroke, none), grip(steady, none)),
     );
-    const sense = (l: writeWith.ILever, outward: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.scale(AutoMovieEngineVector3.cross(up, l.lever), -1), outward) >= 0
+    function sense(l: writeWith.ILever, outward: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.scale(
+          AutoMovieEngineVector3.cross(up, l.lever),
+          -1,
+        ),
+        outward,
+      ) >= 0
         ? 1
         : -1;
+    }
     const s: number = sense(stroke, away);
     const f: number = sense(steady, AutoMovieEngineVector3.scale(away, -1));
-    const turns = (degrees: number): writeWith.ISplay => ({
-      stroke: AutoMovieEngineQuaternion.fromAxisAngle(up, s * degrees),
-      steady: AutoMovieEngineQuaternion.fromAxisAngle(up, f * degrees),
-    });
+    const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(up);
+    function turns(degrees: number): writeWith.ISplay {
+      return {
+        stroke: about(s * degrees),
+        steady: about(f * degrees),
+      };
+    }
     let lo: number = 0;
     let hi: number = 90;
     for (let i: number = 0; i < 24; ++i) {
@@ -394,8 +439,8 @@ export namespace writeWith {
    * Parameter tool: The held tool's subject.
    * Parameter drive: The articulations and their target travels.
    * Parameter duration: The work's duration, seconds.
-   * Parameter from: Seconds at which the drives start.
-   * Parameter to: Seconds at which they reach their targets.
+   * Parameter start: Seconds at which the drives start.
+   * Parameter end: Seconds at which they reach their targets.
    * Returns: One drive per articulation.
    * When the tool has no such articulation or a target
    * lies outside its travel.
@@ -405,12 +450,12 @@ export namespace writeWith {
     tool: string,
     drive: readonly IAutoMovieMotionHumanHeldWork.IDrive[],
     duration: number,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieMotionPropDrive[] {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(tool);
     const state: Readonly<Record<string, number>> =
-      reader.state?.(context.start) ?? {};
+      reader.state?.(context.offset) ?? {};
     return drive.map(
       (d: IAutoMovieMotionHumanHeldWork.IDrive): IAutoMovieMotionPropDrive => {
         const site: IAutoMovieAffordance | undefined =
@@ -427,7 +472,7 @@ export namespace writeWith {
             reason: `${tool} has no articulation called ${d.articulation}`,
             fix: "name an articulation the held prop declares with its travel",
           });
-        if (!(d.to >= 0 && d.to <= travel))
+        if (d.to < 0 || d.to > travel)
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: "drive",
@@ -436,21 +481,19 @@ export namespace writeWith {
             reason: `${d.articulation} travels from 0 to ${travel}`,
             fix: "drive the articulation within its travel",
           });
-        const start: number = state[d.articulation] ?? 0;
+        const rest: number = state[d.articulation] ?? 0;
+        const span: number = Math.max(end - start, 1e-9);
         return {
           prop: tool,
           articulation: d.articulation,
-          from: from / duration,
-          to: to / duration,
-          travel: (seconds: number): number => {
-            const u: number = Math.min(
-              1,
-              Math.max(0, (seconds - from) / Math.max(to - from, 1e-9)),
-            );
+          start: start / duration,
+          end: end / duration,
+          travel: (t: number): number => {
+            const u: number = Math.min(1, Math.max(0, (t - start) / span));
             // A blend of the two ends lands on each exactly, so a drive
             // back to a stop never overshoots it by a rounding.
             const s: number = u * u * (3 - 2 * u);
-            return start * (1 - s) + d.to * s;
+            return rest * (1 - s) + d.to * s;
           },
         };
       },
@@ -464,7 +507,7 @@ export namespace writeWith {
    * Parameter context: The action's context.
    * Parameter mount: The prop and the socket.
    * Parameter onto: The socket's prop.
-   * Parameter share: The share of the work it is set at.
+   * Parameter ratio: The share of the work it is set at.
    * Returns: The mount.
    * When the socket is not on `onto`.
    */
@@ -472,7 +515,7 @@ export namespace writeWith {
     context: IAutoMovieMotionHumanActionContext<object>,
     mount: IAutoMovieMotionHumanHeldWork.IMount,
     onto: string,
-    share: number,
+    ratio: number,
   ): IAutoMovieMotionPropMount {
     const sites: readonly IAutoMovieAffordance[] =
       context.prop(onto).prop.affordances ?? [];
@@ -488,7 +531,7 @@ export namespace writeWith {
         reason: `${onto} has no contact called ${mount.point}`,
         fix: "name a contact the receiving prop declares",
       });
-    return { prop: mount.prop, onto, point: mount.point, from: share };
+    return { prop: mount.prop, onto, point: mount.point, start: ratio };
   }
 
   /*

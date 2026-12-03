@@ -92,9 +92,10 @@ export default function GalleryMovie(props: {
 
   // The page is named after the archetype it shows, in its heading and its
   // title, with the way back to every object above it.
-  const head: (title: string) => ReactElement = (
+  function head(
     title: string,
-  ): ReactElement => (
+  ): ReactElement {
+    return (
     <header className="am-archetype-head">
       <nav aria-label="Breadcrumb" className="am-crumbs">
         {/* A full navigation, as a card's link takes: each archetype's page
@@ -104,6 +105,7 @@ export default function GalleryMovie(props: {
       <h1>{title}</h1>
     </header>
   );
+  }
 
   if (loaded.kind !== "ready" || request === null)
     return (

@@ -1,18 +1,29 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCover,
+  IAutoMovieMotionHumanCoverSidle,
+  IAutoMovieMotionHumanCoverWindow,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkParams,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walk } from "../../gait/internal/walk";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { coverWall } from "./coverWall";
 
@@ -34,8 +45,8 @@ export namespace coverTravel {
    */
   export function sidle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-    p: IAutoMovieMotionHumanCover.ISidle,
-  ): IAutoMovieMotionHumanActionPlan {
+    p: IAutoMovieMotionHumanCoverSidle,
+  ): IAutoMovieMotionHumanPrepared {
     const face: coverWall.IFace = coverWall.read(context, p.wall, p.face);
     if (Math.abs(p.along) > face.half)
       throw coverWall.refusal(
@@ -43,28 +54,27 @@ export namespace coverTravel {
         p.along,
         "the stop is beyond the wall's ends",
       );
+    const offset: IAutoMovieMotionHumanDefault.INumbered | undefined =
+      p.offset === undefined
+        ? AutoMovieMotionHumanDefaults.number(context, { key: "cover.offset" })
+        : undefined;
     const gap: number =
-      (p.offset ?? OFFSET) + context.body.measure.chestDepth / 2;
-    const lane = (along: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        face.center,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(face.axis, along),
-          AutoMovieEngineVector3.scale(face.normal, gap),
-        ),
-      );
+      (p.offset ?? offset!.value) + context.body.measure.chestDepth / 2;
     // The walk sidles straight from where the body stands to the stop on
     // the lane: a leg onto the lane first would be a step of a few
     // centimetres, too short to step.
     const away: number = yawOf(face.normal);
-    return walk.plan({
-      ...context,
-      params: {
-        to: lane(p.along),
-        facing: { yaw: (p.against ?? "back") === "back" ? away : away + 180 },
+    const yaw: number = p.against === "chest" ? away + 180 : away;
+    return travel(
+      context,
+      {
+        target: world(lane(face, gap, p.along)),
+        facing: { type: "yaw", yaw },
+        arrivalFacing: "path",
         pace: "slow",
       },
-    });
+      offset === undefined ? [] : [offset.use],
+    );
   }
 
   /*
@@ -77,8 +87,8 @@ export namespace coverTravel {
    */
   export function window(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-    p: IAutoMovieMotionHumanCover.IWindow,
-  ): IAutoMovieMotionHumanActionPlan {
+    p: IAutoMovieMotionHumanCoverWindow,
+  ): IAutoMovieMotionHumanPrepared {
     const body: IAutoMovieMotionHumanBody = context.body;
     const face: coverWall.IFace = coverWall.read(context, p.window, "aperture");
     const reader: IAutoMovieMotionHumanPropReader = context.prop(p.window);
@@ -88,21 +98,33 @@ export namespace coverTravel {
       );
     if (sill === undefined)
       throw coverWall.refusal("window", p.window, "the window has no sill");
-    const world: IAutoMovieRigidTransform = reader.frame(context.start);
-    const sillHeight: number = world.position.y + sill.frame.translation.y;
+    const sillHeight: number = AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: {
+        type: "offset",
+        of: { type: "root", entity: p.window },
+        transform: {
+          position: sill.frame.translation,
+          rotation: sill.frame.rotation,
+        },
+      },
+    })(0).position.y;
+    const margin: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "cover.sillMargin" });
+    const crouch: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "cover.crouch" });
+    const deepest: number = crouch.value * body.measure.hipHeight;
     const drop: number = Math.max(
       0,
-      body.measure.headHeight - (sillHeight - BELOW),
+      body.measure.headHeight - (sillHeight - margin.value),
     );
-    if (drop > CROUCH * body.measure.hipHeight)
+    if (drop > deepest)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "window",
         value: p.window,
         feasible: {
           kind: "range",
-          minimum:
-            body.measure.headHeight - CROUCH * body.measure.hipHeight + BELOW,
+          minimum: body.measure.headHeight - deepest + margin.value,
           maximum: null,
           unit: "m",
         },
@@ -112,33 +134,28 @@ export namespace coverTravel {
 
     // The lane runs along the room's side of the window wall, a step off it.
     const gap: number = body.measure.chestDepth + body.measure.footLength;
-    const lane = (along: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        face.center,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(face.axis, along),
-          AutoMovieEngineVector3.scale(face.normal, gap),
-        ),
-      );
     const here: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(context.entry.posture.root, face.center),
       face.axis,
     );
-    const params: IAutoMovieMotionHumanWalkParams = {
-      to: lane(p.along),
-      via: [lane(here)],
-      pace: "slow",
-    };
-    // A crouched creep: the walk's own pelvis rides lower by the drop, so the
-    // feet are planned for the crouch and the trunk leans over it.
-    const walking: IAutoMovieMotionHumanWalkGait = walk.walking(CREEP);
-    return walk.locomote(
-      { ...context, params },
+    const pitch: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "cover.pitch" });
+    const creep: IAutoMovieMotionHumanDefault.INumbered =
+      AutoMovieMotionHumanDefaults.number(context, { key: "cover.creep" });
+    return travel(
+      context,
       {
-        ...walking,
-        lean: PITCH * (drop / (CROUCH * body.measure.hipHeight)),
-        bob: { mean: -drop / body.measure.hipHeight, amplitude: 0 },
+        target: world(lane(face, gap, p.along)),
+        via: [world(lane(face, gap, here))],
+        arrivalFacing: "path",
+        pace: "slow",
+        gait: {
+          froude: creep.value,
+          lean: pitch.value * (drop / deepest),
+          bob: { mean: -drop / body.measure.hipHeight, amplitude: 0 },
+        },
       },
+      [margin.use, crouch.use, pitch.use, creep.use],
     );
   }
 
@@ -150,29 +167,49 @@ export namespace coverTravel {
   }
 }
 
-/*
- * The trunk's default gap from the face while sidling, metres (provisional).
- */
-const OFFSET: number = 0.05;
+/* Express a lane's stop in the floor's frame. */
+function lane(
+  face: coverWall.IFace,
+  gap: number,
+  along: number,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    face.center,
+    AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(face.axis, along),
+      AutoMovieEngineVector3.scale(face.normal, gap),
+    ),
+  );
+}
 
-/*
- * How far below the sill the head passes, metres (provisional: the crown hidden
- * from a level view).
- */
-const BELOW: number = 0.05;
+/* Give Base a fixed world point on the floor. */
+function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+  return {
+    type: "world",
+    transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+  };
+}
 
-/*
- * The deepest crouch the walk carries, hip heights (provisional: a half squat).
- */
-const CROUCH: number = 0.45;
-
-/*
- * The trunk's forward pitch at the deepest crouch, degrees (provisional).
- */
-const PITCH: number = 30;
-
-/*
- * The crouched creep's Froude number (provisional: the stalk's slow creep,
- * HumanHorrorGait.STALK).
- */
-const CREEP: number = 0.08;
+/* Use the measured route's existing gait clock and plants. */
+function travel(
+  context: IAutoMovieMotionHumanActionContext,
+  route: IAutoMovieMotionHumanBase.IRoute,
+  defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
+): IAutoMovieMotionHumanPrepared {
+  const { duration: seconds } = AutoMovieMotionHumanBase.route(context, route);
+  const phases: IAutoMovieMotionHumanPhases<"move" | "start" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "move", length: seconds, fixed: true, event: false }],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    yields: [],
+    phases,
+    base: AutoMovieMotionHumanBase.travel(context, {
+      ...route,
+      phases,
+      start: "start",
+      end: "end",
+    }),
+    parts: defaults.length === 0 ? [] : [prepareHumanPart({ defaults })],
+  });
+}

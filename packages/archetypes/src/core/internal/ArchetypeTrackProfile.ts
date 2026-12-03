@@ -1,5 +1,7 @@
-import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+
 import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
+import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
 
 /*
  * Compile the same minimum-jerk quintic in a scale-aware, endpoint-anchored
@@ -7,7 +9,7 @@ import { AutoMovieArchetypeRefusal } from "../AutoMovieArchetypeRefusal";
  * Parameter archetype: The refusal name.
  * Parameter from: Initial finite travel.
  * Parameter to: Final finite travel.
- * Parameter seconds: Admitted finite positive duration.
+ * Parameter duration: Admitted positive duration.
  * Returns: Scalar playback and a monotone crossing computation.
  * For an unrepresentable span, unsupported
  * crossing or rate/offset.
@@ -16,39 +18,30 @@ export function ArchetypeTrackProfile(
   archetype: string,
   from: number,
   to: number,
-  seconds: number,
+  duration: number,
 ): IProfile {
   const span: number = to - from;
   const magnitude: number = Math.abs(span);
   if (magnitude === Infinity)
     refuse("travel", span, "the endpoint difference is not representable");
 
+  const remainder: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerkRemainder();
   return { value, crossing };
-
-  /*
-   * The positive remainder factor of the quintic, in [4,10] on its nearer half.
-   */
-  function polynomial(r: number): number {
-    return 10 - 15 * r + 6 * r * r;
-  }
 
   /*
    * Evaluate displacement before rounding a tiny polynomial into a standalone
    * scalar.
    */
   function value(r: number, fromEnd: boolean): number {
-    if (!(r >= 0 && r <= 1))
-      refuse(
-        "seconds",
-        r,
-        "the mechanism phase must be finite and inside its interval",
-      );
+    if (r < 0 || r > 1)
+      refuse("seconds", r, "the mechanism phase must be inside its interval");
     if (r === 0) return fromEnd ? to : from;
     const offset: number = ArchetypeMassArithmetic.product(
       span,
       r,
       r,
-      r * polynomial(r),
+      r * remainder(r),
     );
     const result: number = fromEnd ? to - offset : from + offset;
     return result;
@@ -60,11 +53,9 @@ export function ArchetypeTrackProfile(
    */
   function crossing(requested: number): IEvent {
     if (
-      !(
-        magnitude > 0 &&
-        requested >= Math.min(from, to) &&
-        requested <= Math.max(from, to)
-      )
+      magnitude <= 0 ||
+      requested < Math.min(from, to) ||
+      requested > Math.max(from, to)
     )
       refuse(
         "launch",
@@ -86,13 +77,18 @@ export function ArchetypeTrackProfile(
       for (let k: number = 0; k < 60; k++) {
         const middle: number = low + (high - low) / 2;
         const r: number = Math.exp(middle);
-        if (3 * middle + Math.log(polynomial(r)) < target) low = middle;
+        if (
+          3 * middle +
+            Math.log(remainder(r)) <
+          target
+        )
+          low = middle;
         else high = middle;
       }
       root = Math.exp(high);
     }
-    const offset: number = ArchetypeMassArithmetic.product(seconds, root);
-    if (!(offset > 0 && offset < seconds))
+    const offset: number = ArchetypeMassArithmetic.product(duration, root);
+    if (offset <= 0 || offset >= duration)
       refuse(
         "launch",
         requested,
@@ -103,8 +99,8 @@ export function ArchetypeTrackProfile(
       ArchetypeMassArithmetic.ratio(
         distance,
         30 * (1 - root) * (1 - root),
-        seconds,
-        root * polynomial(root),
+        duration,
+        root * remainder(root),
       );
     if (Math.abs(rate) === Infinity)
       refuse("launch", requested, "the crossing rate is not representable");

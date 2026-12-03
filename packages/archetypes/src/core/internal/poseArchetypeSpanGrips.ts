@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -47,7 +51,10 @@ export function poseArchetypeSpanGrips(
       const contact: IAutoMovieAffordance = contacts.get(end.affordance)!;
       const previous: IAutoMovieVector3 | undefined = axes.get(end.affordance);
       if (previous !== undefined) {
-        const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(previous, axis);
+        const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+          previous,
+          axis,
+        );
         if (Math.hypot(cross.x, cross.y, cross.z) > 64 * Number.EPSILON)
           refuse(
             end.affordance,
@@ -57,7 +64,7 @@ export function poseArchetypeSpanGrips(
       }
       if (contact.kind === "rein") {
         const point: IAutoMovieVector3 = contact.frame.translation;
-        const held: number = contact.length ?? NaN;
+        const held: number | undefined = contact.length;
         const before: number = AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(point, current.from),
           axis,
@@ -77,7 +84,8 @@ export function poseArchetypeSpanGrips(
             current.length,
           );
         if (
-          !(held > 0) ||
+          held === undefined ||
+          held <= 0 ||
           before < held / 2 - roundoff ||
           after < held / 2 - roundoff
         )
@@ -99,7 +107,7 @@ export function poseArchetypeSpanGrips(
         contact.frame.rotation;
       const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
       if (
-        !(Math.abs(norm - 1) <= 64 * Number.EPSILON) ||
+        Math.abs(norm - 1) > 64 * Number.EPSILON ||
         ![
           contact.frame.scale.x,
           contact.frame.scale.y,
@@ -116,13 +124,18 @@ export function poseArchetypeSpanGrips(
         "x",
       );
       const next: IAutoMovieVector3 =
-        AutoMovieEngineVector3.dot(old, line) < 0 ? AutoMovieEngineVector3.scale(line, -1) : line;
+        AutoMovieEngineVector3.dot(old, line) < 0
+          ? AutoMovieEngineVector3.scale(line, -1)
+          : line;
       return {
         ...contact,
         frame: {
           translation: { ...contact.frame.translation },
           rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(AutoMovieEngineMath.rotationBetween(old, next), q),
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineMath.rotationBetween(old, next),
+              q,
+            ),
           ),
           scale: { ...contact.frame.scale },
         },

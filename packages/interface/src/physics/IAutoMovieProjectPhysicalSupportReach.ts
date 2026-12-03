@@ -13,25 +13,16 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
    * iterations is an integer in [1,64] and tolerance is nonnegative metres.
    * projectPhysicalSupportReach borrows support geometry and allocates a
    * translation without changing goals or a simulated body. The producer checks
-   * finite inputs, positive radii and valid work limits. Empty supports yield
-   * zero translation/excess and convergence; incompatible balls may leave a
-   * nonzero residual.
+   * positive radii and valid work limits. Empty supports yield zero
+   * translation/excess and convergence; incompatible balls may leave a nonzero
+   * residual.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Current limb origins, independent goals and positive maximum reach,
      * metres.
      */
-    supports: readonly {
-      /** Current world joint. */
-      origin: IAutoMovieVector3;
-
-      /** Fixed world endpoint. */
-      target: IAutoMovieVector3;
-
-      /** Maximum straight reach, metres. */
-      radius: number;
-    }[];
+    supports: readonly IInputSupport[];
 
     /** Nonnegative common root travel cap, metres. */
     maximumTranslation: number;
@@ -41,7 +32,7 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
 
     /** Nonnegative residual allowance, metres. */
     tolerance: number;
-  };
+  }
 
   /**
    * Common-root seed translation and the remaining worst support-reach
@@ -54,7 +45,7 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
    * seed. converged means maximumExcess <= the declared tolerance, not
    * successful native movement or a proof of globally optimal translation.
    */
-  export type IResult = {
+  export interface IResult {
     /**
      * New world displacement in metres to add equally to all limb origins; norm
      * is capped by maximumTranslation.
@@ -72,5 +63,17 @@ export namespace IAutoMovieProjectPhysicalSupportReach {
      * the best produced seed and its unresolved violation.
      */
     converged: boolean;
-  };
+  }
+
+  /** One element of `supports` of `IInput`. */
+  export interface IInputSupport {
+    /** Current world joint. */
+    origin: IAutoMovieVector3;
+
+    /** Fixed world endpoint. */
+    target: IAutoMovieVector3;
+
+    /** Maximum straight reach, metres. */
+    radius: number;
+  }
 }

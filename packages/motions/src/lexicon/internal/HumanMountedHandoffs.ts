@@ -3,11 +3,13 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { humanLimbChain } from "../../posture/internal/humanLimbChain";
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 
 /*
  * Each transfer's limb hand-offs: a limb a goal moves at one end of a transfer
@@ -25,28 +27,21 @@ export function HumanMountedHandoffs(
   keys: readonly IAutoMovieMotionHumanPosture[],
 ): Partial<Record<AutoMovieHumanLimb, Joints>>[] {
   // A limb a goal moves at one end of a transfer and its joints at the other: the goal's end fitted once here, so the transfer blends joints to joints instead of holding the goal and dropping it at an end.
-  const handoff: (
-    index: number,
-  ) => Partial<Record<AutoMovieHumanLimb, Joints>> = (
-    index: number,
-  ): Partial<Record<AutoMovieHumanLimb, Joints>> => {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  function handoff(index: number): Partial<Record<AutoMovieHumanLimb, Joints>> {
     const before: IAutoMovieMotionHumanPosture =
       index === 0 ? entry : keys[index - 1]!;
     const after: IAutoMovieMotionHumanPosture = keys[index]!;
     const out: Partial<Record<AutoMovieHumanLimb, Joints>> = {};
-    const fitted: Map<IAutoMovieMotionHumanPosture, IAutoMoviePose> = new Map();
-    for (const limb of LIMBS) {
+    for (const limb of HUMAN_POSTURE_LIMBS) {
       const a: IAutoMovieHumanLimbGoal | undefined = before.limbs[limb];
       const b: IAutoMovieHumanLimbGoal | undefined = after.limbs[limb];
       if ((a === undefined) === (b === undefined)) continue;
       const end: IAutoMovieMotionHumanPosture =
         a === undefined ? after : before;
-      let pose: IAutoMoviePose | undefined = fitted.get(end);
-      if (pose === undefined) {
-        pose = resolveHumanPosture(body, end);
-        fitted.set(end, pose);
-      }
-      const chain: HumanLimbFit.IChain = HumanLimbFit.chain(limb);
+      const pose: IAutoMoviePose = resolve(end).pose;
+      const chain: IAutoMoviePlantChain = humanLimbChain(limb);
       const joints: Joints = {};
       for (const joint of pose.joints)
         if (
@@ -62,7 +57,7 @@ export function HumanMountedHandoffs(
       out[limb] = joints;
     }
     return out;
-  };
+  }
   return keys.map(
     (
       _: IAutoMovieMotionHumanPosture,
@@ -75,13 +70,3 @@ export function HumanMountedHandoffs(
  * A limb's joints by bone, clinical degrees `[flexion, abduction, twist]`.
  */
 type Joints = IAutoMovieMotionHumanPosture["joints"];
-
-/*
- * The four limbs a key may move by a goal.
- */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];

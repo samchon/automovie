@@ -15,7 +15,6 @@ import type { IAutoMovieMotionHumanRest } from "./IAutoMovieMotionHumanRest";
 import type { IAutoMovieMotionHumanRise } from "./IAutoMovieMotionHumanRise";
 import type { IAutoMovieMotionHumanShift } from "./IAutoMovieMotionHumanShift";
 import type { IAutoMovieMotionHumanSit } from "./IAutoMovieMotionHumanSit";
-import type { IAutoMovieMotionHumanStepOver } from "./IAutoMovieMotionHumanStepOver";
 import type { IAutoMovieMotionHumanTypeText } from "./IAutoMovieMotionHumanTypeText";
 import type { IAutoMovieMotionHumanExercise } from "./IAutoMovieMotionHumanExercise";
 import type { IAutoMovieMotionHumanStretch } from "./IAutoMovieMotionHumanStretch";
@@ -66,6 +65,7 @@ import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionH
 import type { IAutoMovieMotionHumanHighFive } from "./IAutoMovieMotionHumanHighFive";
 import type { IAutoMovieMotionHumanKiss } from "./IAutoMovieMotionHumanKiss";
 import type { IAutoMovieMotionHumanSelfAction } from "./IAutoMovieMotionHumanSelfAction";
+import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
  * The parameters of every action by its name: the one table that types a
@@ -171,8 +171,11 @@ export interface IAutoMovieMotionHumanActionParams {
   /** Receiving a prop. */
   receive: IAutoMovieMotionHumanReceive.IParams;
 
-  /** Stepping over an obstacle. */
-  stepOver: IAutoMovieMotionHumanStepOver.IParams;
+  /** Stepping over an obstacle with swing times set by the template. */
+  stepOver: Pick<IAutoMovieMotionHumanStep.IOver, "obstacle" | "lead" | "onto"> & {
+    /** Scales the time of every crossing phase by the same factor. */
+    manner?: IAutoMovieMotionManner;
+  };
 
   /** Bracing for a force. */
   brace: IAutoMovieMotionHumanBrace.IParams;

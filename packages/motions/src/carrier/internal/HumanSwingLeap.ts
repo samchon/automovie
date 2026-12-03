@@ -1,8 +1,9 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -14,17 +15,18 @@ import type {
   IAutoMovieMotionHumanPlayground,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { shankTilt } from "./shankTilt";
-import { unloadedFoot } from "./unloadedFoot";
 import { HumanSwingLeapData } from "./HumanSwingLeapData";
+import { prepareShankTilt } from "./shankTilt";
+import { prepareUnloadedFoot } from "./unloadedFoot";
 
 /*
  * Leap off a moving swing seat: the pelvis leaves with the velocity of the
@@ -40,42 +42,46 @@ import { HumanSwingLeapData } from "./HumanSwingLeapData";
  * When the pelvis starts below its landing height.
  */
 export function HumanSwingLeap(
-  context: IAutoMovieMotionHumanActionContext<Params>,
-): Plan {
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.ISwingLeapParams>,
+): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const ground: number = context.params.ground ?? 0;
-  const start: Posture = context.entry.posture;
+  const start: IAutoMovieMotionHumanPosture = context.entry.posture;
 
   // The posture's root is the skeleton's origin; the pelvis flies, and the
   // root follows it by the pelvis's rest offset turned by the posture.
-  const standing: number = body.rest.get("hips")!.y;
-  const entered: ReturnType<typeof poseBones> = poseBones(
-    body,
+  const standing: number = body.rest[AutoMovieEngineBoneIndex.hips]!.y;
+  const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     context.entry.pose,
   );
-  const pelvis: IAutoMovieVector3 = entered.get("hips")!.worldPosition;
-  const rest: IAutoMovieVector3 = body.rest.get("hips")!;
+  const pelvis: IAutoMovieVector3 =
+    entered[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
 
   // The release velocity: the velocity of the seat's material point under
   // the pelvis, a point rigid with the seat's displayed frame.
-  const frame = (seconds: number): IAutoMovieRigidTransform =>
-    context.prop(context.params.on).frame(seconds);
-  const held: IAutoMovieRigidTransform = frame(context.start);
+  const seat: IAutoMovieRigidTransform = context
+    .prop(context.params.on)
+    .frame(context.offset);
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(held.rotation),
-    AutoMovieEngineVector3.subtract(pelvis, held.position),
+    AutoMovieEngineQuaternion.inverse(seat.rotation),
+    AutoMovieEngineVector3.subtract(pelvis, seat.position),
   );
-  const seat = (seconds: number): IAutoMovieVector3 => {
-    const at: IAutoMovieRigidTransform = frame(seconds);
-    return AutoMovieEngineVector3.add(
-      at.position,
-      AutoMovieEngineQuaternion.rotateVector(at.rotation, local),
-    );
-  };
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(seat(context.start), seat(context.start - HumanSwingLeapData.RATE)),
-    1 / HumanSwingLeapData.RATE,
-  );
+  // The seat point's velocity at the release, read by the frame owner from
+  // the seat's displayed motion (`AutoMovieMotionHumanFrame.prepareSample`).
+  const velocity: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareSample(
+    context,
+    {
+      target: {
+        type: "offset",
+        of: { type: "root", entity: context.params.on },
+        transform: {
+          position: local,
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    },
+  )(0).velocity;
   const landing: number = ground + HumanSwingLeapData.LAND * standing;
   const flight: number = HumanSwingLeap.flight(
     pelvis.y,
@@ -83,67 +89,113 @@ export function HumanSwingLeap(
     landing,
     context.params.on,
   );
-  const duration: number = flight + HumanSwingLeapData.SETTLE;
-  const flown = (t: number): IAutoMovieVector3 => ({
-    x: pelvis.x + velocity.x * t,
-    y: pelvis.y + velocity.y * t - (AutoMovieEngineGravity.STANDARD * t * t) / 2,
-    z: pelvis.z + velocity.z * t,
-  });
+  const end: number = flight + HumanSwingLeapData.SETTLE;
+  const flown: (t: number) => IAutoMovieVector3 = prepareFlown(
+    pelvis,
+    velocity,
+  );
   const touchdown: IAutoMovieVector3 = flown(flight);
 
   // Each ankle's place from the pelvis: as the seat held it, and at
   // touchdown on the ground under its knee, so the shank stands upright as
   // the foot lands flat and the knee gives above it.
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(HumanSwingLeapData.UP, start.yaw);
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
+  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    HumanSwingLeapData.UP,
+  )(start.yaw);
+  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    heading,
+    {
+      x: 0,
+      y: 0,
+      z: 1,
+    },
+  );
   const flat: IAutoMovieQuaternion = heading;
-  const seated: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: AutoMovieEngineVector3.subtract(entered.get("leftFoot")!.worldPosition, pelvis),
-    right: AutoMovieEngineVector3.subtract(entered.get("rightFoot")!.worldPosition, pelvis),
-  };
   const drop: number = touchdown.y - ground - body.measure.ankleHeight;
   const ahead: number = Math.sqrt(
     Math.max(0, body.measure.thigh ** 2 - (drop - body.measure.shank) ** 2),
   );
-  const under = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+  const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    HumanSwingLeapData.UP,
+    facing,
+  );
+  const tilting: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(left);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const tiltOf: (
+    hip: IAutoMovieVector3,
+    ankle: IAutoMovieVector3,
+    facing: IAutoMovieVector3,
+  ) => number = prepareShankTilt(body);
+  const unloaded: (
+    hip: IAutoMovieVector3,
+    goal: IAutoMovieHumanLimbGoal,
+    weight?: number,
+  ) => IAutoMovieHumanLimbGoal = prepareUnloadedFoot(body);
+  // Each side's place from the pelvis as the seat held it and at touchdown, the
+  // foot's turn as the seat held it and the lean of its shank there.
+  function prepareSide(
+    leg: `${AutoMovieHumanSide}Leg`,
+    upperArm: `${AutoMovieHumanSide}UpperArm`,
+    sign: 1 | -1,
+    foot: number,
+  ): ISide {
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      left,
+      sign * body.measure.hipHalfWidth,
+    );
+    const seated: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      entered[foot]!.worldPosition,
+      pelvis,
+    );
+    const hanging: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       {
         ...AutoMovieEngineQuaternion.rotateVector(
           heading,
-          AutoMovieEngineVector3.subtract(body.rest.get(`${side}Foot`)!, rest),
+          AutoMovieEngineVector3.subtract(body.rest[foot]!, rest),
         ),
         y: -drop,
       },
       AutoMovieEngineVector3.scale(facing, ahead),
     );
-  const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(HumanSwingLeapData.UP, facing);
-  const hipAt = (
-    pelvisAt: IAutoMovieVector3,
-    side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      pelvisAt,
-      AutoMovieEngineVector3.scale(
-        left,
-        (side === "left" ? 1 : -1) * body.measure.hipHalfWidth,
+    return {
+      leg,
+      upperArm,
+      offset,
+      seated,
+      hanging,
+      unfolding: AutoMovieEngineVector3.prepareLerp(seated, hanging),
+      turned: entered[foot]!.worldRotation,
+      tilt: tiltOf(
+        AutoMovieEngineVector3.add(pelvis, offset),
+        AutoMovieEngineVector3.add(pelvis, seated),
+        facing,
       ),
-    );
-  const hanging: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: under("left"),
-    right: under("right"),
-  };
-  const turned: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-    left: entered.get("leftFoot")!.worldRotation,
-    right: entered.get("rightFoot")!.worldRotation,
-  };
+    };
+  }
+  const sides: ISide[] = [
+    prepareSide("leftLeg", "leftUpperArm", 1, AutoMovieEngineBoneIndex.leftFoot),
+    prepareSide(
+      "rightLeg",
+      "rightUpperArm",
+      -1,
+      AutoMovieEngineBoneIndex.rightFoot,
+    ),
+  ];
+  // The knee leads the ankle by a thigh's length along the facing, and the
+  // ankle never sinks below its height over the ground.
+  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    facing,
+    body.measure.thigh,
+  );
+  const floor: number = ground + body.measure.ankleHeight;
+  const rise: number = ground + standing - landing;
   // The arms and hands let go as the entry shows them: the ride held the
   // chains by goals its posture's joints do not carry, so the leap unfolds
   // them from the displayed angles, not from the posture's.
-  const released: Posture["joints"] = { ...start.joints };
+  const released: IAutoMovieMotionHumanPosture["joints"] = { ...start.joints };
   for (const joint of context.entry.pose.joints)
     if (HumanSwingLeapData.ARM.test(joint.bone))
       released[joint.bone] = [
@@ -151,54 +203,56 @@ export function HumanSwingLeap(
         joint.abduction ?? 0,
         joint.twist ?? 0,
       ];
-  const byBone: Readonly<
-    Record<string, readonly [number, number, number] | undefined>
-  > = released;
-  const fold = prepareHumanShapeBlend(
-    {},
-    Object.fromEntries(
-      Object.entries(byBone).filter(([, angles]) => angles !== undefined),
-    ),
-  );
+  const targets: Record<string, readonly [number, number, number]> = {};
+  for (const [bone, angles] of Object.entries(released))
+    if (angles !== undefined) targets[bone] = angles;
+  const fold = prepareHumanShapeBlend({}, targets);
   const contacts: IAutoMovieMotionHumanContactWindow[] = (
     ["left", "right"] as const
   ).map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
       part: `${side}Foot`,
       kind: "plant",
-      from: flight / duration,
-      to: 1,
+      start: flight / end,
+      end: 1,
       support: { kind: "ground", height: ground },
     }),
   );
   return {
-    duration,
+    end: end,
     events: [
-      { name: "release", share: 0 },
-      { name: "touchdown", share: flight / duration },
+      { name: "release", time: 0 },
+      { name: "touchdown", time: flight },
     ],
     contacts,
     physicalWindow: null,
-    posture: (at: number): Posture => {
-      const t: number = Math.max(0, Math.min(duration, at));
-      const unfold: number = flight > 0 ? AutoMovieEngineMotionSampling.minimumJerkShare(t / flight) : 1;
-      const joints: Posture["joints"] = fold(1 - unfold);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const held: number = Math.max(0, Math.min(end, t));
+      const unfold: number = flight > 0 ? share(held / flight) : 1;
+      const joints: IAutoMovieMotionHumanPosture["joints"] = fold(1 - unfold);
       // The arms open out for the landing, clear of the thighs the knees
       // bring forward as they give.
-      for (const side of ["left", "right"] as const) {
+      for (const side of sides) {
         const arm: readonly [number, number, number] = joints[
-          `${side}UpperArm`
+          side.upperArm
         ] ?? [0, 0, 0];
-        joints[`${side}UpperArm`] = [arm[0], arm[1] + HumanSwingLeapData.OPEN * unfold, arm[2]];
+        joints[side.upperArm] = [
+          arm[0],
+          arm[1] + HumanSwingLeapData.OPEN * unfold,
+          arm[2],
+        ];
       }
       // Settling, the pelvis rises to standing over the feet.
-      const settled: number = AutoMovieEngineMotionSampling.minimumJerkShare((t - flight) / HumanSwingLeapData.SETTLE);
+      const settled: number = share((held - flight) / HumanSwingLeapData.SETTLE);
       const hips: IAutoMovieVector3 =
-        t <= flight
-          ? flown(t)
+        held < flight
+          ? flown(held)
           : {
-              ...AutoMovieEngineVector3.add(touchdown, AutoMovieEngineVector3.scale(facing, ahead * settled)),
-              y: landing + (ground + standing - landing) * settled,
+              ...AutoMovieEngineVector3.add(
+                touchdown,
+                AutoMovieEngineVector3.scale(facing, ahead * settled),
+              ),
+              y: landing + rise * settled,
             };
       const turn: IAutoMovieMotionHumanPosture = {
         ...start,
@@ -214,47 +268,40 @@ export function HumanSwingLeap(
       // and from touchdown stays where it landed. In the air the foot turns
       // with its shank, so the ankle keeps the angle the seat gave it, and
       // it comes flat as it lands.
-      const limbs: Posture["limbs"] = {};
-      for (const side of ["left", "right"] as const) {
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+      for (const side of sides) {
         const free: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          t <= flight ? hips : touchdown,
-          AutoMovieEngineVector3.lerp(seated[side], hanging[side], unfold),
+          held < flight ? hips : touchdown,
+          side.unfolding(unfold),
         );
         const point: IAutoMovieVector3 = {
           ...free,
-          y: Math.max(free.y, ground + body.measure.ankleHeight),
+          y: Math.max(free.y, floor),
         };
+        const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          hips,
+          side.offset,
+        );
         const leg: IAutoMovieHumanLimbGoal = {
           point,
           bend: AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.lerp(hips, point, 0.5),
-            AutoMovieEngineVector3.scale(facing, body.measure.thigh),
+            AutoMovieEngineVector3.prepareLerp(hips, point)(0.5),
+            knee,
           ),
           rotation:
-            t >= flight
+            held >= flight
               ? flat
-              : AutoMovieEngineQuaternion.slerp(
+              : AutoMovieEngineQuaternion.prepareSlerp(
                   AutoMovieEngineQuaternion.multiply(
-                    AutoMovieEngineQuaternion.fromAxisAngle(
-                      left,
-                      shankTilt(body, hipAt(hips, side), point, facing) -
-                        shankTilt(
-                          body,
-                          hipAt(pelvis, side),
-                          AutoMovieEngineVector3.add(pelvis, seated[side]),
-                          facing,
-                        ),
-                    ),
-                    turned[side],
+                    tilting(tiltOf(hip, point, facing) - side.tilt),
+                    side.turned,
                   ),
                   flat,
-                  unfold,
-                ),
-          ...(t >= flight ? { planted: true } : {}),
+                )(unfold),
+          ...(held >= flight ? { planted: true } : {}),
         };
         // In the air the foot bears nothing.
-        limbs[`${side}Leg`] =
-          t >= flight ? leg : unloadedFoot(body, hipAt(hips, side), leg);
+        limbs[side.leg] = held >= flight ? leg : unloaded(hip, leg);
       }
       return {
         root,
@@ -267,6 +314,43 @@ export function HumanSwingLeap(
     },
   };
 }
+/*
+ * The projectile the pelvis follows from the release under standard gravity.
+ * Parameter pelvis: The pelvis at the release, world metres.
+ * Parameter velocity: Its velocity there, metres per second.
+ * Returns: A reader of the pelvis at a second from the release.
+ */
+function prepareFlown(
+  pelvis: IAutoMovieVector3,
+  velocity: IAutoMovieVector3,
+): (t: number) => IAutoMovieVector3 {
+  return (t: number): IAutoMovieVector3 => ({
+    x: pelvis.x + velocity.x * t,
+    y:
+      pelvis.y +
+      velocity.y * t -
+      (AutoMovieEngineGravity.STANDARD * t * t) / 2,
+    z: pelvis.z + velocity.z * t,
+  });
+}
+
+/*
+ * One side of the leap: the keys of its limb and upper arm, the offset of its
+ * hip from the pelvis, its ankle's place from the pelvis as the seat held it
+ * and at touchdown, the foot's turn the seat gave it and the lean of its shank
+ * there.
+ */
+interface ISide {
+  leg: `${AutoMovieHumanSide}Leg`;
+  upperArm: `${AutoMovieHumanSide}UpperArm`;
+  offset: IAutoMovieVector3;
+  seated: IAutoMovieVector3;
+  hanging: IAutoMovieVector3;
+  unfolding: (ratio: number) => IAutoMovieVector3;
+  turned: IAutoMovieQuaternion;
+  tilt: number;
+}
+
 /*
  * Vertical flight admission and timing for the displayed swing release.
  */
@@ -281,7 +365,7 @@ export namespace HumanSwingLeap {
     on: string,
   ): number {
     const rise: number = height - landing;
-    if (!(rise >= 0))
+    if (rise < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis: "on",
@@ -295,9 +379,3 @@ export namespace HumanSwingLeap {
     return speed < 0 ? (2 * rise) / (root - speed) : (speed + root) / g;
   }
 }
-
-type Params = IAutoMovieMotionHumanPlayground.ISwingLeapParams;
-
-type Plan = IAutoMovieMotionHumanActionPlan;
-
-type Posture = IAutoMovieMotionHumanPosture;

@@ -2,22 +2,14 @@
  * How a capture's stills are laid out on contact sheets, derived from the
  * reader budget and the stills' raster by `planCaptureLayout`.
  *
- * Every sheet holds at most `perSheet` cells in `columns` columns, each cell
- * with its caption strip under it, so it is at most `columns × cell.width` by
- * `rows × (cell.height + caption)` pixels; the last sheet is cut to the cells
+ * Every sheet holds at most `perSheet` cells in `columns` columns, each with
+ * its caption strip under it. A sheet is at most `columns × cell.width` by
+ * `rows × (cell.height + caption)` pixels. The last sheet is cut to the cells
  * it holds.
  */
 export interface IAutoMovieCaptureLayout {
   /** Size of one cell in pixels, the still's proportions. */
-  cell: {
-    /**
-     * Cell width in output pixels, preserving the source aspect to integer
-     * rounding.
-     */
-    width: number;
-    /** Cell height in output pixels, excluding its caption strip. */
-    height: number;
-  };
+  cell: IAutoMovieCaptureLayout.ICellSize;
 
   /**
    * Height in pixels of the caption strip under each cell, outside the picture,
@@ -46,4 +38,18 @@ export interface IAutoMovieCaptureLayout {
 
   /** How a still is reduced into its cell. */
   reduction: "area" | "nearest";
+}
+
+/** Cell size of a capture sheet layout. */
+export namespace IAutoMovieCaptureLayout {
+  /** One cell's still area on a sheet, in output pixels. */
+  export interface ICellSize {
+    /**
+     * Cell width in output pixels, preserving the source aspect to integer
+     * rounding.
+     */
+    width: number;
+    /** Cell height in output pixels, excluding its caption strip. */
+    height: number;
+  }
 }

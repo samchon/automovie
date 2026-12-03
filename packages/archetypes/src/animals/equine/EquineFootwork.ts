@@ -1,32 +1,30 @@
 import {
-  AutoMovieEngineQuaternion,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeCourse,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquineBank } from "../AutoMovieArchetypeEquineBank";
 import { AutoMovieArchetypeEquineScramble } from "../AutoMovieArchetypeEquineScramble";
+import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
+import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
 import { EquineEdge } from "./EquineEdge";
 import { EquineJump } from "./EquineJump";
 import { EquineLateral } from "./EquineLateral";
-import type { QuadrupedRidePose } from "../quadruped/QuadrupedRidePose";
-import type { AutoMovieArchetypeQuadruped } from "../AutoMovieArchetypeQuadruped";
 
 /*
  * Admission and sample goals for individually authored equine footwork.
  */
 export namespace EquineFootwork {
-  /** Named equine film-animation technique on one course leg. */
+  /** Named equine film-animation technique on one trajectory leg. */
   export type Technique =
     | IReinBack
     | ISlideStop
@@ -42,7 +40,7 @@ export namespace EquineFootwork {
     /*
      * Film second.
      */
-    seconds: number;
+    time: number;
     /*
      * The cue's name.
      */
@@ -51,16 +49,16 @@ export namespace EquineFootwork {
 
   /** Backing on alternating diagonals from rest to rest. */
   export interface IReinBack {
-    /** The discriminator. */
+    /** Selects this technique: a rein-back. */
     kind: "rein-back";
   }
 
   /** A terminal arena slide on both hind feet. */
   export interface ISlideStop {
-    /** The discriminator. */
+    /** Selects this technique: a sliding stop. */
     kind: "slide-stop";
     /** Seconds from the first slide cue through the terminal stop. */
-    seconds: number;
+    duration: number;
     /** Seconds allotted to blend from the stride to the two-hindfoot slide. */
     entry: number;
     /** Authored model-space advance of the hind footprints, metres. */
@@ -72,7 +70,7 @@ export namespace EquineFootwork {
    */
   export interface IPlan {
     /*
-     * Original course leg numbers, zero-based, explicitly authored for
+     * Original trajectory leg numbers, zero-based, explicitly authored for
      * rein-back.
      */
     readonly backing: ReadonlySet<number>;
@@ -106,16 +104,16 @@ export namespace EquineFootwork {
      */
     readonly edges: readonly EquineEdge.IEdge[];
     /*
-     * The root's course distance at a film second.
+     * The root's trajectory distance at a film second.
      */
-    readonly distance: (second: number) => number;
+    readonly distance: (t: number) => number;
   }
 
   /*
    * Freeze authored equine technique choices after validating their route
    * context.
    * Parameter archetype: Exact source archetype identity.
-   * Parameter course: Caller-owned course before sampling.
+   * Parameter trajectory: Caller-owned trajectory before sampling.
    * Parameter plan: Its admitted geometry and speed profile.
    * Parameter gait: Optional fixed gait in the public ride request.
    * Parameter hooves: The neutral hoof endpoints in model metres, which fix the
@@ -133,8 +131,8 @@ export namespace EquineFootwork {
    */
   export function prepare(
     archetype: string,
-    course: AutoMovieArchetypeQuadruped.IRideCourse,
-    plan: AutoMovieArchetypeCourse.IPlan,
+    trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory,
+    plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     hooves: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
@@ -153,15 +151,15 @@ export namespace EquineFootwork {
     const cues: IInstant[] = [];
     let jump: EquineJump.IRequest | undefined;
     let slide: ISlide | undefined;
-    for (let index: number = 0; index < course.legs.length; ++index) {
-      const leg: AutoMovieArchetypeQuadruped.IRideLeg = course.legs[index]!;
+    for (let index: number = 0; index < trajectory.legs.length; ++index) {
+      const leg: AutoMovieArchetypeQuadruped.IRideLeg = trajectory.legs[index]!;
       const technique: Technique | undefined = leg.equineFootwork;
       if (technique === undefined) continue;
       if (technique === null)
         refuse(index, "Equine footwork requires an authored technique record");
       if (archetype !== "horse" && archetype !== "pony")
         refuse(index, "Equine footwork requires a horse or pony source");
-      const span: AutoMovieArchetypeCourse.ILegSpan = plan.legSpans[index]!;
+      const span: AutoMovieArchetypeTrajectory.ILegSpan = plan.legSpans[index]!;
       const first: number = plan.when(span.from);
       const end: number = plan.when(span.from + span.span);
       if (
@@ -181,8 +179,8 @@ export namespace EquineFootwork {
         );
         lateral.push(window);
         cues.push(
-          { seconds: window.from, label: `${window.kind}Start` },
-          { seconds: window.to, label: `${window.kind}End` },
+          { time: window.from, label: `${window.kind}Start` },
+          { time: window.to, label: `${window.kind}End` },
         );
         continue;
       }
@@ -193,12 +191,12 @@ export namespace EquineFootwork {
           leg,
           technique,
           plan,
-          course.footing,
+          trajectory.footing,
         );
         if (request === undefined)
           cues.push(
-            { seconds: end, label: "baulkStop" },
-            { seconds: end + leg.pause!, label: "baulkSettle" },
+            { time: end, label: "baulkStop" },
+            { time: end + leg.pause!, label: "baulkSettle" },
           );
         else if (jump !== undefined) refuse(index, "One ride plans one jump");
         else jump = request;
@@ -211,19 +209,19 @@ export namespace EquineFootwork {
             index,
             leg,
             technique,
-            course.legs.length,
+            trajectory.legs.length,
             plan,
-            course.footing,
+            trajectory.footing,
             hooves.leftHind.z,
             tail,
           );
         bank.push(window);
-        edges.push(...EquineEdge.of(course.legs, index, plan, hooves));
+        edges.push(...EquineEdge.of(trajectory.legs, index, plan, hooves));
         cues.push(
-          { seconds: window.from, label: "bankSlideStart" },
-          { seconds: window.from + window.entry, label: "bankSlideSat" },
-          { seconds: window.to - window.exit, label: "bankSlideRise" },
-          { seconds: window.to, label: "bankSlideEnd" },
+          { time: window.from, label: "bankSlideStart" },
+          { time: window.from + window.entry, label: "bankSlideSat" },
+          { time: window.to - window.exit, label: "bankSlideRise" },
+          { time: window.to, label: "bankSlideEnd" },
         );
         continue;
       }
@@ -234,26 +232,26 @@ export namespace EquineFootwork {
             index,
             leg,
             technique,
-            course.legs.length,
+            trajectory.legs.length,
             plan,
-            course.footing,
+            trajectory.footing,
             reach,
           );
         scramble.push(window);
-        edges.push(...EquineEdge.of(course.legs, index, plan, hooves));
+        edges.push(...EquineEdge.of(trajectory.legs, index, plan, hooves));
         cues.push(
-          { seconds: window.from, label: "bankScrambleStart" },
+          { time: window.from, label: "bankScrambleStart" },
           ...window.bounds
             .slice(1, -1)
             .map(
-              (seconds: number): IInstant => ({ seconds, label: "bankBound" }),
+              (time: number): IInstant => ({ time, label: "bankBound" }),
             ),
-          { seconds: window.to, label: "bankScrambleEnd" },
+          { time: window.to, label: "bankScrambleEnd" },
         );
         continue;
       }
       if (leg.kind !== "straight" || (leg.rise ?? 0) !== 0)
-        refuse(index, "Equine footwork requires a level straight course leg");
+        refuse(index, "Equine footwork requires a level straight trajectory leg");
       switch (technique.kind) {
         case "rein-back": {
           if (
@@ -270,27 +268,23 @@ export namespace EquineFootwork {
           break;
         }
         case "slide-stop": {
-          const { seconds, entry, advance } = technique;
-          const from: number = end - seconds;
+          const { duration, entry, advance } = technique;
+          const from: number = end - duration;
           const contact: number = from + entry;
           if (
             leg.reverse ||
-            index !== course.legs.length - 1 ||
-            !(
-              advance > 0 &&
-              from >= first &&
-              contact > from &&
-              end > contact
-            ) ||
+            index !== trajectory.legs.length - 1 ||
+            advance <= 0 ||
+            from < first ||
+            contact <= from ||
+            end <= contact ||
             plan.at(end).speed !== 0 ||
-            !(
-              plan.at(from).speed > plan.at(contact).speed &&
-              plan.at(contact).speed > 0
-            )
+            plan.at(from).speed <= plan.at(contact).speed ||
+            plan.at(contact).speed <= 0
           )
             refuse(
               index,
-              "A slide needs a finite entry and positive stance advance inside a terminal deceleration to rest",
+              "A slide needs an entry and positive stance advance inside a terminal deceleration to rest",
             );
           slide = { from, contact, advance };
           break;
@@ -306,11 +300,11 @@ export namespace EquineFootwork {
         ...(slide === undefined
           ? []
           : [
-              { seconds: slide.from, label: "slideStopEntry" },
-              { seconds: slide.contact, label: "slideStopContact" },
-              { seconds: slide.contact, label: "leftHindOn" },
-              { seconds: slide.contact, label: "rightHindOn" },
-              { seconds: plan.duration, label: "slideStopEnd" },
+              { time: slide.from, label: "slideStopEntry" },
+              { time: slide.contact, label: "slideStopContact" },
+              { time: slide.contact, label: "leftHindOn" },
+              { time: slide.contact, label: "rightHindOn" },
+              { time: plan.end, label: "slideStopEnd" },
             ]),
       ],
       slide,
@@ -318,7 +312,7 @@ export namespace EquineFootwork {
       bank,
       scramble,
       edges,
-      distance: (second: number): number => plan.at(second).distance,
+      distance: (t: number): number => plan.at(t).distance,
       ...(jump === undefined ? {} : { jump }),
     };
 
@@ -333,7 +327,7 @@ export namespace EquineFootwork {
         value: null,
         feasible: null,
         reason,
-        fix: "Choose a matching route and finite film-animation parameters.",
+        fix: "Choose a matching route and film-animation parameters.",
       });
     }
   }
@@ -354,40 +348,43 @@ export namespace EquineFootwork {
    * Blend a hind hoof into an explicitly moving floor contact and retain it
    * through the stop.
    * Parameter slide: Admitted sliding window, if supplied.
-   * Parameter second: The film second for the current pose.
    * Parameter neutral: The neutral terminal point in model metres.
-   * Parameter goal: Current gait's candidate foot goal.
-   * Returns: Current foot goal, with the two stance channels blended only
-   * inside the authored slide.
+   * Returns: Reader of the film second for the current pose and the current
+   * gait's candidate foot goal: the foot goal, with the two stance channels
+   * blended only inside the authored slide.
    */
-  export function slideGoal(
+  export function prepareSlideGoal(
     slide: ISlide | undefined,
-    second: number,
     neutral: IAutoMovieVector3,
-    goal: QuadrupedRidePose.IGoal,
-  ): QuadrupedRidePose.IGoal {
-    if (slide === undefined || second <= slide.from) return goal;
-    const amount: number =
-      second >= slide.contact
-        ? 1
-        : AutoMovieEngineMotionSampling.minimumJerk((second - slide.from) / (slide.contact - slide.from)).s;
-    return {
-      ...goal,
-      ...(goal.x === undefined
-        ? {}
-        : { x: goal.x + (neutral.x - goal.x) * amount }),
-      ...(goal.orientation === undefined
-        ? {}
-        : {
-            orientation: AutoMovieEngineQuaternion.slerp(
-              goal.orientation,
-              { x: 0, y: 0, z: 0, w: 1 },
-              amount,
-            ),
-          }),
-      z: goal.z + (neutral.z + slide.advance - goal.z) * amount,
-      lift: (1 - amount) * goal.lift,
-      fold: (1 - amount) * goal.fold,
+  ): (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal {
+    const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (
+      t: number,
+      goal: QuadrupedRidePose.IGoal,
+    ): QuadrupedRidePose.IGoal => {
+      if (slide === undefined || t <= slide.from) return goal;
+      const amount: number =
+        t >= slide.contact
+          ? 1
+          : profile((t - slide.from) / (slide.contact - slide.from)).s;
+      return {
+        ...goal,
+        ...(goal.x === undefined
+          ? {}
+          : { x: goal.x + (neutral.x - goal.x) * amount }),
+        ...(goal.orientation === undefined
+          ? {}
+          : {
+              orientation: AutoMovieEngineQuaternion.prepareSlerp(
+                goal.orientation,
+                { x: 0, y: 0, z: 0, w: 1 },
+              )(amount),
+            }),
+        z: goal.z + (neutral.z + slide.advance - goal.z) * amount,
+        lift: (1 - amount) * goal.lift,
+        fold: (1 - amount) * goal.fold,
+      };
     };
   }
 
@@ -397,16 +394,18 @@ export namespace EquineFootwork {
    * `AutoMovieArchetypeEquineBank.SIT`, and a bank face's edges pitch the trunk
    * along its support as it crosses them (`EquineEdge`).
    * Parameter plan: The admitted technique plan.
-   * Parameter second: The film second.
-   * Returns: The pitch, zero outside a slide.
+   * Returns: Reader of the film second: the pitch, zero outside a slide.
    */
-  export function sit(plan: IPlan, second: number): number {
-    return (
-      AutoMovieArchetypeEquineBank.pitch(plan.bank, second) +
-      (plan.edges.length === 0
-        ? 0
-        : EquineEdge.pitch(plan.edges, plan.distance(second)))
+  export function prepareSit(plan: IPlan): (t: number) => number {
+    const pitch: (t: number) => number = AutoMovieArchetypeEquineBank.preparePitch(
+      plan.bank,
     );
+    const edged: ((distance: number) => number) | undefined =
+      plan.edges.length === 0
+        ? undefined
+        : EquineEdge.preparePitch(plan.edges);
+    return (t: number): number =>
+      pitch(t) + (edged === undefined ? 0 : edged(plan.distance(t)));
   }
 
   /*
@@ -414,48 +413,63 @@ export namespace EquineFootwork {
    * pair, then, for a hind, an arena slide's moving contact and a bank slide's
    * sliding seat.
    * Parameter plan: The admitted technique plan.
-   * Parameter second: The film second.
    * Parameter fore: Whether the hoof is a fore.
    * Parameter neutral: The hoof's neutral point, model metres.
    * Parameter attachment: The limb's attachment, model metres.
-   * Parameter goal: The gait's goal.
-   * Parameter placement: The body's world placement.
-   * Parameter footing: The course's prepared footing.
-   * Returns: The goal.
+   * Parameter footing: The trajectory's prepared footing.
+   * Returns: Reader of the film second, the gait's goal and the body's world
+   * placement: the goal.
    */
-  export function limbGoal(
+  export function prepareLimbGoal(
     plan: IPlan,
-    second: number,
     fore: boolean,
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+    fixedFooting: boolean = false,
+  ): LimbGoal {
+    const scramble: LimbGoal = AutoMovieArchetypeEquineScramble.prepareGoal(
+      plan.scramble,
+      fore,
+      neutral,
+      attachment,
+      footing,
+      fixedFooting,
+    );
+    if (fore) {
+      const step: (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal =
+         AutoMovieArchetypeEquineBank.prepareStep(plan.bank);
+      return (
+        t: number,
+        goal: QuadrupedRidePose.IGoal,
+        placement: IAutoMovieTransform,
+      ): QuadrupedRidePose.IGoal => step(t, scramble(t, goal, placement));
+    }
+    const slide: (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal =
+       prepareSlideGoal(plan.slide, neutral);
+    const bank: LimbGoal = AutoMovieArchetypeEquineBank.prepareGoal(
+      plan.bank,
+      neutral,
+      attachment,
+      footing,
+    );
+    return (
+      t: number,
+      goal: QuadrupedRidePose.IGoal,
+      placement: IAutoMovieTransform,
+    ): QuadrupedRidePose.IGoal =>
+      bank(t, slide(t, scramble(t, goal, placement)), placement);
+  }
+
+  /*
+   * A hoof's goal at a film second, from its gait's goal in the body's world
+   * placement.
+   */
+  export type LimbGoal = (
+    t: number,
     goal: QuadrupedRidePose.IGoal,
     placement: IAutoMovieTransform,
-    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): QuadrupedRidePose.IGoal {
-    const bounding: QuadrupedRidePose.IGoal =
-      AutoMovieArchetypeEquineScramble.goal(
-        plan.scramble,
-        second,
-        fore,
-        neutral,
-        attachment,
-        goal,
-        placement,
-        footing,
-      );
-    return fore
-      ? AutoMovieArchetypeEquineBank.step(plan.bank, second, bounding)
-      : AutoMovieArchetypeEquineBank.goal(
-          plan.bank,
-          second,
-          neutral,
-          attachment,
-          slideGoal(plan.slide, second, neutral, bounding),
-          placement,
-          footing,
-        );
-  }
+  ) => QuadrupedRidePose.IGoal;
 
   /*
    * An admitted slide interval with its terminal stop already fixed by the

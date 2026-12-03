@@ -1,4 +1,9 @@
-import { type IAutoMovieRenderScenePassRenderer, type IAutoMovieRenderShadowTextureHost, AutoMovieRenderScenePass, AutoMovieRenderSceneShadow } from "@automovie/render";
+import {
+  AutoMovieRenderScenePass,
+  AutoMovieRenderSceneShadow,
+  type IAutoMovieRenderScenePassRenderer,
+  type IAutoMovieRenderShadowTextureHost,
+} from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
@@ -6,25 +11,22 @@ import { createScenePassRendererDouble } from "../../internal/createScenePassRen
 import { observeThrownValue as caughtFailure } from "../../internal/observeThrownValue";
 
 /** Observe the public mutable slots after an operation that owns their change. */
-const readShadowSlots: (shadow: THREE.LightShadow) => {
+function readShadowSlots(shadow: THREE.LightShadow): {
   map: THREE.RenderTarget | null;
   mapPass: THREE.RenderTarget | null;
   needsUpdate: boolean;
-} = (
-  shadow: THREE.LightShadow,
-): {
-  map: THREE.RenderTarget | null;
-  mapPass: THREE.RenderTarget | null;
-  needsUpdate: boolean;
-} => ({
-  map: shadow.map,
-  mapPass: shadow.mapPass,
-  needsUpdate: shadow.needsUpdate,
-});
+} {
+  return {
+    map: shadow.map,
+    mapPass: shadow.mapPass,
+    needsUpdate: shadow.needsUpdate,
+  };
+}
 
 /** Reuse the existing inline orchestration facts with an owned draw callback. */
 /** A scene-pass renderer that also reports its texture size limit. */
-type Renderer = IAutoMovieRenderScenePassRenderer & IAutoMovieRenderShadowTextureHost;
+type Renderer = IAutoMovieRenderScenePassRenderer &
+  IAutoMovieRenderShadowTextureHost;
 
 function rendererFacts(draw: () => void): Renderer {
   return {
@@ -48,6 +50,10 @@ function rendererFacts(draw: () => void): Renderer {
  *    draw.
  * 4. Failed retirement keeps its original outcome without another disposal
  *    attempt; later scene passes, including another scene, request no draw.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases describe filter changes, shared shadow/depth targets, disposal failures, and retained failure on later passes.
+ * @evidence contracts/development/testing.md#behavioral-verification Checks that filter transitions clear public slots and dispose each owned shadow target once, retain all failures, and block future draws after unsuccessful retirement.
+ * @evidence contracts/development/testing.md#independent-expectations Uses fixture target identities, event counters and separately created disposal failures to specify exactly-once retirement and preserved failure.
  */
 export function test_render_scene_render_scene_pass_shadow_target_lifecycle(): void {
   let draws: number = 0;
@@ -156,7 +162,11 @@ export function test_render_scene_render_scene_pass_shadow_target_lifecycle(): v
   );
   const budget: ReturnType<typeof caughtFailure> = caughtFailure(
     (): ReturnType<typeof AutoMovieRenderSceneShadow.readTextureTargets> =>
-      AutoMovieRenderSceneShadow.readTextureTargets("failed", renderer, new Map()),
+      AutoMovieRenderSceneShadow.readTextureTargets(
+        "failed",
+        renderer,
+        new Map(),
+      ),
   );
   TestValidator.predicate(
     "cleared public slots cannot certify a released budget after failure",

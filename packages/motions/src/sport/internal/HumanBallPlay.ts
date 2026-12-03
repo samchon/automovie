@@ -1,16 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanBallPlay,
+  IAutoMovieMotionHumanBallPlayContact,
+  IAutoMovieMotionHumanBallPlayDisc,
+  IAutoMovieMotionHumanBallPlayHold,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
+import { prepareReadHumanGrips } from "../../perform/internal/readHumanGrips";
 
 /*
  * Read one ball's play from a placed performance and test it against the gates
@@ -32,41 +38,41 @@ export namespace HumanBallPlay {
     self: IAutoMovieMotionHumanPerformanceState,
     ball: string,
   ): IAutoMovieMotionHumanBallPlay {
-    const events: IAutoMovieMotionHumanBallPlay.Event[] = [];
+    const events: IAutoMovieMotionHumanBallPlay.IEvent[] = [];
 
     // A possession is one performer's unbroken custody: hand grips by the
     // same performer that overlap or touch (a pickup handing over to a
     // two-hand pass hold) join into one span.
-    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-      ...HumanPerformanceRead.grips(self, ball),
-    ]
-      .filter(
-        (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-          grip.bone === undefined && grip.mount === undefined,
-      )
-      .sort(
-        (
-          a: IAutoMovieMotionHumanPerformanceState.IGrip,
-          b: IAutoMovieMotionHumanPerformanceState.IGrip,
-        ): number => a.from - b.from,
-      );
+    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      prepareReadHumanGrips(self, ball)()
+        .filter(
+          (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+            grip.bone === undefined && grip.mount === undefined,
+        )
+        .sort(
+          (
+            a: IAutoMovieMotionHumanPerformanceState.IGrip,
+            b: IAutoMovieMotionHumanPerformanceState.IGrip,
+          ): number => a.start - b.start,
+        );
     // A launch ends a possession: a grip that closes after the ball left the
     // hand begins a new one, however the hands' windows overlap (a dribbler
     // releasing and gathering the bounce).
-    const flights: ReturnType<typeof HumanPropFlight.flights> =
-      HumanPropFlight.flights(self, ball);
-    let open: IAutoMovieMotionHumanBallPlay.IHold | undefined;
+    const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+      HumanPropFlight.prepareFlights(self, ball)();
+    let flight: number = 0;
+    let latestLaunch: number = -Infinity;
+    let open: IAutoMovieMotionHumanBallPlayHold | undefined;
     for (const grip of grips) {
+      while (flight < flights.length && flights[flight]!.launch <= grip.start)
+        latestLaunch = flights[flight++]!.launch;
       if (
         open !== undefined &&
         open.subject === grip.subject &&
-        grip.from <= open.to &&
-        !flights.some(
-          (flight: (typeof flights)[number]): boolean =>
-            flight.launch > open!.from && flight.launch <= grip.from,
-        )
+        grip.start <= open.end &&
+        latestLaunch <= open.start
       ) {
-        open.to = Math.max(open.to, grip.to);
+        open.end = Math.max(open.end, grip.end);
         if (!open.hands.includes(grip.side)) open.hands.push(grip.side);
         continue;
       }
@@ -74,9 +80,9 @@ export namespace HumanBallPlay {
         kind: "hold",
         subject: grip.subject,
         hands: [grip.side],
-        from: grip.from,
-        to: grip.to,
-        caught: grip.capture !== undefined,
+        start: grip.start,
+        end: grip.end,
+        caught: grip.caught !== undefined,
       };
       events.push(open);
     }
@@ -89,9 +95,9 @@ export namespace HumanBallPlay {
     for (const flight of flights) {
       events.push({
         kind: "launch",
-        seconds: flight.launch,
+        time: flight.launch,
         subject: flight.source.subject,
-        action: flight.source.law.name,
+        action: flight.source.name,
         point: flight.projectile.origin,
         velocity: flight.projectile.velocity,
       });
@@ -105,11 +111,61 @@ export namespace HumanBallPlay {
     }
     events.sort(
       (
-        a: IAutoMovieMotionHumanBallPlay.Event,
-        b: IAutoMovieMotionHumanBallPlay.Event,
+        a: IAutoMovieMotionHumanBallPlay.IEvent,
+        b: IAutoMovieMotionHumanBallPlay.IEvent,
       ): number => start(a) - start(b),
     );
     return { ball, events };
+  }
+
+  /*
+   * The scoring gate of a placed prop's published circular opening for a whole
+   * ball. The opening states its centre, its +Y normal out of the side a ball
+   * enters from and the clear radius inside its material. The gate credits a
+   * passage from that side, against +Y, and a ball's centre inside its disc
+   * clears the rim with its whole sphere. A grasp site, a cup or any other
+   * role is no opening, and a ball wider than the opening cannot score.
+   * Parameter opening: The prop's `circular-aperture` affordance.
+   * Parameter frame: The prop's world frame.
+   * Parameter ball: The ball's sphere radius, metres.
+   * Returns: The disc gate for the ball's centre.
+   * When the affordance is not a circular aperture with a radius, or the ball
+   * does not fit through it.
+   */
+  export function opening(
+    opening: IAutoMovieAffordance,
+    frame: IAutoMovieRigidTransform,
+    ball: number,
+  ): IAutoMovieMotionHumanBallPlayDisc {
+    if (opening.kind !== "circular-aperture" || opening.radius === undefined)
+      throw new RangeError(
+        `${opening.id} is a ${opening.kind}, not a circular opening a ball scores through`,
+      );
+    const radius: number = opening.radius - ball;
+    if (radius <= 0)
+      throw new RangeError(
+        `a ${(2 * ball).toFixed(3)} m ball does not fit through ${opening.id}'s ${(2 * opening.radius).toFixed(3)} m clear opening`,
+      );
+    return {
+      kind: "disc",
+      centre: AutoMovieEngineVector3.add(
+        frame.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          frame.rotation,
+          opening.frame.translation,
+        ),
+      ),
+      normal: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.multiply(
+            frame.rotation,
+            opening.frame.rotation,
+          ),
+          { x: 0, y: -1, z: 0 },
+        ),
+      ),
+      radius,
+    };
   }
 
   /*
@@ -134,15 +190,14 @@ export namespace HumanBallPlay {
    * rectangle whose up is not in its plane.
    */
   export function crossing(
-    performance: Pick<IAutoMovieMotionHumanPerformance, "prop">,
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "prop">,
     ball: string,
-    gate: IAutoMovieMotionHumanBallPlay.Gate,
+    gate: IAutoMovieMotionHumanBallPlay.IGate,
     from: number,
     to: number,
     offset: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
   ): IAutoMovieMotionHumanBallPlay.ICrossing | undefined {
-    if (!(to > from))
-      throw new RangeError("A gate window needs finite seconds with to > from");
+    if (to <= from) throw new RangeError("A gate window needs to > from");
     if (Math.abs(AutoMovieEngineVector3.length(gate.normal) - 1) > 1e-9)
       throw new RangeError("A gate normal must be a unit vector");
     if (
@@ -154,15 +209,22 @@ export namespace HumanBallPlay {
         "A rectangle gate's up must be a unit vector in its plane",
       );
 
-    const point = (seconds: number): IAutoMovieVector3 => {
-      const frame: IAutoMovieRigidTransform = performance.prop(ball, seconds);
+    const inside: ReturnType<typeof prepareInside> = prepareInside(gate);
+    const ballAt: (t: number) => IAutoMovieRigidTransform =
+      performance.prop(ball);
+    function point(t: number): IAutoMovieVector3 {
+      const frame: IAutoMovieRigidTransform = ballAt(t);
       return AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, offset),
       );
-    };
-    const side = (at: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(at, gate.centre), gate.normal);
+    }
+    function side(at: IAutoMovieVector3): number {
+      return AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(at, gate.centre),
+        gate.normal,
+      );
+    }
 
     const count: number = Math.ceil((to - from) / STEP);
     let before: number = from;
@@ -179,7 +241,7 @@ export namespace HumanBallPlay {
           else high = middle;
         }
         const met: IAutoMovieVector3 = point(high);
-        if (inside(gate, met)) return { seconds: high, point: met };
+        if (inside(met)) return { time: high, point: met };
       }
       before = after;
       distance = next;
@@ -190,34 +252,49 @@ export namespace HumanBallPlay {
   /*
    * Whether a point on the gate plane lies inside the gate's region.
    */
-  function inside(
-    gate: IAutoMovieMotionHumanBallPlay.Gate,
-    at: IAutoMovieVector3,
-  ): boolean {
-    const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, gate.centre);
+  function prepareInside(
+    gate: IAutoMovieMotionHumanBallPlay.IGate,
+  ): (at: IAutoMovieVector3) => boolean {
     if (gate.kind === "disc") {
-      const along: number = AutoMovieEngineVector3.dot(local, gate.normal);
-      return (
-        AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <= gate.radius ** 2 + 1e-12
-      );
+      const radiusSquared: number = gate.radius ** 2 + 1e-12;
+      return (at: IAutoMovieVector3): boolean => {
+        const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          at,
+          gate.centre,
+        );
+        const along: number = AutoMovieEngineVector3.dot(local, gate.normal);
+        return (
+          AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <=
+          radiusSquared
+        );
+      };
     }
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(gate.up, gate.normal);
-    return (
-      Math.abs(AutoMovieEngineVector3.dot(local, across)) <= gate.halfWidth &&
-      Math.abs(AutoMovieEngineVector3.dot(local, gate.up)) <= gate.halfHeight
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+      gate.up,
+      gate.normal,
     );
+    return (at: IAutoMovieVector3): boolean => {
+      const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        at,
+        gate.centre,
+      );
+      return (
+        Math.abs(AutoMovieEngineVector3.dot(local, across)) <= gate.halfWidth &&
+        Math.abs(AutoMovieEngineVector3.dot(local, gate.up)) <= gate.halfHeight
+      );
+    };
   }
 
   /*
    * A flight or leg contact as a play event.
    */
   function contact(
-    seconds: number,
+    t: number,
     met: IAutoMovieMotionHumanPropFlight.IContact,
-  ): IAutoMovieMotionHumanBallPlay.IContact {
+  ): IAutoMovieMotionHumanBallPlayContact {
     return {
       kind: "contact",
-      seconds,
+      time: t,
       struck: met.struck,
       point: met.point,
       outcome: met.outcome,
@@ -227,8 +304,8 @@ export namespace HumanBallPlay {
   /*
    * An event's first film second.
    */
-  function start(event: IAutoMovieMotionHumanBallPlay.Event): number {
-    return event.kind === "hold" ? event.from : event.seconds;
+  function start(event: IAutoMovieMotionHumanBallPlay.IEvent): number {
+    return event.kind === "hold" ? event.start : event.time;
   }
 }
 

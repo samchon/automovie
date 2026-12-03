@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,17 +15,17 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { stand } from "../../actions/internal/stand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { precisionThrow } from "../internal/precisionThrow";
 import { throwObjectForm } from "./throwObjectForm";
 import { throwObjectLever } from "./throwObjectLever";
 import { throwObjectRelease } from "./throwObjectRelease";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Resolve the throw's chamber, finish, grip release and launch.
@@ -46,72 +49,58 @@ export function throwObjectAim(
   const probe: IAutoMovieMotionHumanPosture =
     style === "gridironSnap"
       ? (context.carrier?.posture(0) ?? context.entry.posture)
-      : stand.plan({ ...context, params: { hold: 1 } }).posture(0);
+      : AutoMovieMotionHumanBase.standEntry(context);
   const yaw: number = probe.yaw;
   const frame: IAutoMovieMotionHumanFrame = { origin: probe.root, yaw };
-  const shoulderBones: ReadonlySet<AutoMovieHumanoidBone> =
-    new Set<AutoMovieHumanoidBone>([`${side}UpperArm`]);
-  const shoulder: IAutoMovieVector3 = HumanFrame.local(
-    frame,
-    poseBones(
-      body,
-      resolveHumanPosture.seeded(
-        body,
-        probe,
-        undefined,
-        {},
-        undefined,
-        shoulderBones,
-      ).pose,
-      undefined,
-      shoulderBones,
-    ).get(`${side}UpperArm`)!.worldPosition,
+  const upperArm: AutoMovieHumanoidBone = `${side}UpperArm`;
+  const world = prepareHumanFramePoint(frame);
+  const shoulder: IAutoMovieVector3 = prepareHumanFrameLocal(frame)(
+    preparePoseBones(body, [upperArm])(
+      prepareResolveHumanPosture(body, [upperArm])(probe).pose,
+    )[AutoMovieEngineBoneIndex[upperArm]]!.worldPosition,
   );
-  const place: (share: IAutoMovieVector3) => IAutoMovieVector3 = (
-    share: IAutoMovieVector3,
-  ): IAutoMovieVector3 =>
-    HumanFrame.point(frame, {
-      x: shoulder.x + outward * share.x * arm,
-      y: shoulder.y + share.y * arm,
-      z: shoulder.z + share.z * arm,
+  function place(shares: IAutoMovieVector3): IAutoMovieVector3 {
+    return world({
+      x: shoulder.x + outward * shares.x * arm,
+      y: shoulder.y + shares.y * arm,
+      z: shoulder.z + shares.z * arm,
     });
-  const chamber: IAutoMovieVector3 = place(
-    throwObjectForm.PLACES[style].chamber,
-  );
-  const finish: IAutoMovieVector3 = place(throwObjectForm.PLACES[style].finish);
-  const target: IAutoMovieVector3 = context.aim(
+  }
+  const places = throwObjectForm.PLACES[style];
+  const chamber: IAutoMovieVector3 = place(places.chamber);
+  const finish: IAutoMovieVector3 = place(places.finish);
+  const target: IAutoMovieVector3 = context.prepareAim(
     context.params.target,
-    context.start,
-  ).point;
+  )(context.offset).point;
 
   // The palm faces the target across the floor; the release is read from
   // the trunk's release pose ({@link throwObjectRelease}).
-  const from: IAutoMovieVector3 = HumanFrame.point(frame, shoulder);
+  const from: IAutoMovieVector3 = world(shoulder);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
     x: target.x - from.x,
     y: 0,
     z: target.z - from.z,
   });
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const held: IAutoMovieQuaternion = HumanHand.rotation(
-    side,
+  const held: IAutoMovieQuaternion = HumanHand.prepareRotation(side)(
     style === "overarm" || style === "gridironPass" || style === "cricket"
       ? { fingers: up, palm: toward }
       : { fingers: AutoMovieEngineVector3.scale(up, -1), palm: toward },
   );
-  const stance: ReturnType<typeof precisionThrow.stance> =
-    precisionThrow.stance(context, style);
-  const release: IAutoMovieVector3 = throwObjectRelease.point({
+  const stance: ReturnType<typeof precisionThrow.prepareStance> =
+    precisionThrow.prepareStance(context, style);
+  const release: IAutoMovieVector3 = throwObjectRelease.preparePoint({
     body,
     side,
     style,
-    standing: stance?.(probe, 1) ?? probe,
-    held,
-  });
+  })(stance?.(probe, 1) ?? probe, held);
 
   // The launch velocity by the range equation at the style's angle, from
   // the lever's end; the hand carries its share (`throwObjectLever`).
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, release);
+  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target,
+    release,
+  );
   const d: number = Math.hypot(delta.x, delta.z);
   const degrees: number = context.params.angle ?? throwObjectForm.ANGLE[style];
   const implement:
@@ -152,7 +141,11 @@ export function throwObjectAim(
 
   const accelerate: number =
     throwObjectForm.CARRY +
-    (2 * AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(before, chamber))) / speed;
+    (2 *
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(before, chamber),
+      )) /
+      speed;
 
   return {
     frame,
@@ -209,7 +202,7 @@ interface IThrowObjectAim {
   /*
    * The optional style-specific stance, also used by the trunk primitive.
    */
-  stance: ReturnType<typeof precisionThrow.stance>;
+  stance: ReturnType<typeof precisionThrow.prepareStance>;
 
   /*
    * The grip point at release, in world metres.

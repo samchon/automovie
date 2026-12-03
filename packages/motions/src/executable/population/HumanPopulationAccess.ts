@@ -1,3 +1,4 @@
+import { AutoMovieEngineGeometry } from "@automovie/engine";
 import { AutoMovieHumanBodyAnatomy } from "@automovie/human";
 import type {
   IAutoMovieHumanBodyMeasures,
@@ -62,7 +63,7 @@ export namespace HumanPopulationAccess {
   }
 
   /*
-   * The reference people of each sex, whose inputs calibrate the courses the
+   * The reference people of each sex, whose inputs calibrate the trajectories the
    * survey does not measure.
    */
   export const REFERENCES: Record<
@@ -125,6 +126,6 @@ export namespace HumanPopulationAccess {
    * Returns: The perimeter, mm.
    */
   export function ellipse(a: number, b: number): number {
-    return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+    return AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b);
   }
 }

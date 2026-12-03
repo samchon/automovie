@@ -7,7 +7,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { HumanRideHands } from "./HumanRideHands";
+import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
+import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
 
 /*
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):
@@ -26,13 +27,16 @@ export function readRideHandles(
   on: string,
   support: IAutoMovieMotionHumanPropReader,
   hands: Partial<Record<AutoMovieHumanSide, string>> | undefined,
-): Partial<Record<AutoMovieHumanSide, HumanRideHands.IHandle>> {
-  const handles: Partial<Record<AutoMovieHumanSide, HumanRideHands.IHandle>> =
+): Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> {
+  const handles: Partial<Record<AutoMovieHumanSide, IHumanRideHandsHandle>> =
     {};
   for (const side of ["left", "right"] as const) {
-    const id: string | undefined = hands?.[side];
+    const id: string | undefined =
+      side === "left" ? hands?.left : hands?.right;
     if (id === undefined) continue;
-    if (support.prop.points[id] === undefined)
+    const rest: IAutoMovieMotionHumanPropReader["prop"]["points"][string] | undefined =
+      support.prop.points[id];
+    if (rest === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "hands",
@@ -48,15 +52,21 @@ export function readRideHandles(
       support.prop.affordances?.find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
       );
-    handles[side] = {
+    const handle: IHumanRideHandsHandle = {
       id,
       side,
-      rest: support.prop.points[id]!,
+      rest,
       affordance,
       ...(affordance?.kind === "rein"
-        ? { reinPalm: HumanHand.offset(body, side, "palm") }
+        ? {
+            reinPalm: preparePlaceRideReinPalm(
+              HumanHand.prepareOffset(body, side, "palm")(),
+            ),
+          }
         : {}),
     };
+    if (side === "left") handles.left = handle;
+    else handles.right = handle;
   }
   return handles;
 }

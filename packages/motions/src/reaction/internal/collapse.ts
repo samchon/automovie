@@ -1,327 +1,364 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanActionKey,
-  IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCollapse,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanJoints,
-  IAutoMovieMotionHumanLean,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieVector3,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { AutoMovieMotionHumanJoints } from "../../compose/internal/AutoMovieMotionHumanJoints";
-import { AutoMovieMotionHumanLean } from "../../compose/internal/AutoMovieMotionHumanLean";
-import { AutoMovieMotionHumanRoot } from "../../compose/internal/AutoMovieMotionHumanRoot";
-import { AutoMovieMotionHumanTarget } from "../../compose/internal/AutoMovieMotionHumanTarget";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import { CollapseFold } from "./CollapseFold";
-import { KnockdownFloor } from "./KnockdownFloor";
-import { ReactionFeet } from "./ReactionFeet";
-import { ReactionSource } from "./ReactionSource";
-import { collapseClock } from "./collapseClock";
-import { knockdown } from "./knockdown";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A staged collapse in a chosen direction and tone, for a faint or a fatal hit
- * (`IAutoMovieMotionHumanCollapse`). `backward` is the knockdown itself; the
- * other directions drop onto the knees by `knockdown.SEATED`, about the
- * free-fall time of the pelvis slowed by the buckling legs, and lay the trunk
- * on the floor by `knockdown.DOWN`, while an optional sag softens the knees
- * first. The pelvis drops where it stood, the heading turns so the body falls
- * away from the blow, and the root height rests each pose's lowest collider on
- * the floor (`knockdown.rest`), so no pose penetrates it. The fold's angles are
- * `CollapseFold`'s.
+ * (`IAutoMovieMotionHumanCollapse`).
+ *
+ * An optional sag softens the knees and inclines the trunk first
+ * (`AutoMovieMotionHumanTrunk.crouch`), the feet still bearing. The legs then give way: the knees, or
+ * for `backward` the seat, meet the floor `LANDED` after the sag, about the
+ * pelvis's free fall slowed by the buckling legs, a protective body's hands
+ * reach it `HANDS` later and the body is down `SETTLE` after that; these are
+ * physical times the manner never stretches, and they, the sag, the fold's
+ * and the brace's sizes scatter from one fall to the next (`SIZE`). The
+ * way down is a floor transition (`AutoMovieMotionHumanBase.lieDown`): onto
+ * the seat and the back for `backward` (the knockdown's buckle), onto the
+ * knees and face down for `forward`, onto the knees and the side the body
+ * falls to for `sideways`. The feet keep their place until the first landing,
+ * every pose rests its lowest collider on the floor and the plan ends lying.
+ * `inPlace` folds onto the knees with the trunk over them and stays there
+ * (`AutoMovieMotionHumanPose.keys` on the floor, `FOLD`). A protective body
+ * brings its arms toward the floor ahead of the trunk while it goes down
+ * (`AutoMovieMotionHumanPose.add`, `BRACE`): both arms falling forward, the
+ * arm on the falling side falling sideways; a limp body lets the transition's
+ * arms trail. A sideways fall goes to the side away from the blow (the
+ * `target`), or to the left without one, unless `side` names it.
+ *
+ * Events: `sag` when the legs give way, `knees` (also `stroke`) at the first
+ * landing, `down` when the body is down. Nothing cancels it: a collapsed
+ * performer stays down.
  */
-export namespace collapse {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionKey = "collapse";
+/*
+ * A time of the fall, the same at every skill, scattered from one fall to the
+ * next.
+ */
+function timed(
+  key: string,
+  duration: number,
+  missing: string,
+): IAutoMovieMotionHumanVariation.IRange {
+  return {
+    key: `collapse.${key}`,
+    novice: duration,
+    elite: duration,
+    unit: "s",
+    axis: "timing",
+    scatter: [0.12, 0.1],
+    source: { type: "provisional", missing },
+  };
+}
 
-  /*
-   * A collapse is a staged fall, so its balance is judged over the fall
-   * (`IAutoMovieMotionHumanActionLaw.physical`).
-   */
-  export const physical: boolean = true;
+/*
+ * Seconds from the legs' giving way to the first landing.
+ */
+const LANDED: IAutoMovieMotionHumanVariation.IRange = timed(
+  "landed",
+  0.45,
+  "a measured collapse knee- or seat-contact time",
+);
 
-  /*
-   * Cancel table: none; a collapsed performer stays down.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
+/*
+ * Seconds from the first landing to a protective body's hands on the floor,
+ * before its trunk: 0.6 of the time to lying.
+ */
+const HANDS: IAutoMovieMotionHumanVariation.IRange = timed(
+  "hands",
+  0.39,
+  "a measured time from a collapse's knee contact to its hands' contact",
+);
 
-  /*
-   * A collapse interrupts whatever the body was doing, at any instant.
-   */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] = {
-    any: [AutoMovieMotionHumanInterrupt.row("anytime", "reflex")],
+/*
+ * Seconds from the hands' contact to the body's being down.
+ */
+const SETTLE: IAutoMovieMotionHumanVariation.IRange = timed(
+  "settle",
+  0.26,
+  "a measured time from a collapse's hands' contact to lying",
+);
+
+/*
+ * How far this fall's sag, fold and brace go as a share of their stage
+ * readings, scattered from one fall to the next.
+ */
+const SIZE: IAutoMovieMotionHumanVariation.IRange = {
+  key: "collapse.size",
+  novice: 1,
+  elite: 1,
+  unit: "",
+  scatter: [0.15, 0.08],
+  source: {
+    type: "provisional",
+    missing: "the trial-to-trial scatter of a staged collapse's angles",
+  },
+};
+
+/*
+ * The sag at full weight: the knees' flexion and the trunk's forward
+ * inclination, degrees (provisional stage readings).
+ */
+const SAG: { knee: number; pitch: number } = { knee: 15, pitch: 4 };
+
+/*
+ * The in-place fold at the knees' landing and at rest, degrees: the hips'
+ * and knees' flexion and the trunk's forward pitch over them (provisional
+ * stage readings).
+ */
+const FOLD: Readonly<Record<"knees" | "down", { hip: number; knee: number; pitch: number }>> =
+  {
+    knees: { hip: 95, knee: 130, pitch: 30 },
+    down: { hip: 95, knee: 135, pitch: 25 },
   };
 
-  /*
-   * Plan a collapse.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * On `sag` or `seconds` when negative.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const direction: IAutoMovieMotionHumanCollapse.Direction =
-      context.params.direction ?? "forward";
-    if (direction === "backward")
-      return knockdown.plan({
-        ...context,
-        params: {
-          ...(context.params.target === undefined
-            ? {}
-            : { target: context.params.target }),
-          ...(context.params.hold === undefined
-            ? {}
-            : { hold: context.params.hold }),
+/*
+ * A protective arm at its fullest, degrees: a forward fall's shoulder
+ * flexion toward the floor ahead, a sideways fall's abduction toward the
+ * floor at the side, and the elbow's slight bend (provisional).
+ */
+const BRACE: { ahead: number; aside: number; elbow: number } = {
+  ahead: 90,
+  aside: 50,
+  elbow: 15,
+};
+
+/*
+ * A collapse's act: the sag, the fall onto the floor along the direction's
+ * route, the protective arms, then the body held down.
+ * Parameter context: The authored direction, tone, side, target, sag and
+ * hold.
+ * Returns: The act.
+ * When the sag or the hold is negative.
+ */
+export function collapse(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const p: IAutoMovieMotionHumanCollapse.IParams = context.params;
+  const direction: IAutoMovieMotionHumanCollapse.Direction =
+    p.direction ?? "forward";
+  const sag: number = AutoMovieMotionHumanRefusal.Bound.least("sag", p.sag ?? 0, 0, "s");
+  const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 1, 0, "s");
+  const phases: IAutoMovieMotionHumanPhases<CollapseInstant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      names: { knees: "stroke" },
+      phases: [
+        { name: "sagging", length: sag, event: false },
+        {
+          name: "sag",
+          length: { type: "range", range: LANDED },
+          fixed: true,
         },
-      });
-    const clock: IAutoMovieMotionClock = collapseClock(context.params);
-
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const tone: IAutoMovieMotionHumanCollapse.Tone =
-      context.params.tone ?? "limp";
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const kneel: number = clock.at("knees");
-    const down: number = clock.at("down");
-
-    const duration: number = clock.duration;
-    const sagging: (seconds: number) => number = motionClock.prepare(
-      clock,
-      motionClock.START,
-      "sag",
-    ).progress;
-    const drop: (seconds: number) => number = motionClock.prepare(
-      clock,
-      "sag",
-      "knees",
-    ).progress;
-    const lay: (seconds: number) => number = motionClock.prepare(
-      clock,
-      "knees",
-      "down",
-    ).progress;
-
-    // The direction the blow pushes the body, read once: the body falls that
-    // way, turning to face it forward, or toppling to that side.
-    const away: IAutoMovieVector3 = AutoMovieMotionHumanTarget.away(
-      ReactionSource.at(
-        context,
-        context.params.target,
-        context.start - StrikingTarget.LOOK,
-        entry,
-        AutoMovieMotionHumanTarget.DEFAULTS.ahead,
-      ),
-      entry.root,
-      entry.yaw,
-    );
-    const local: IAutoMovieVector3 = HumanFrame.local(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      away,
-    );
-    const side: AutoMovieHumanSide =
-      context.params.side ?? (local.x >= 0 ? "left" : "right");
-    const turn: number =
-      direction === "forward"
-        ? angle((Math.atan2(away.x, away.z) * 180) / Math.PI - entry.yaw)
-        : 0;
-    const fold = (seconds: number): CollapseFold.IFold =>
-      CollapseFold(
-        direction,
-        tone,
-        side,
-        sagging(seconds),
-        drop(seconds),
-        lay(seconds),
-      );
-    const rest: ReturnType<typeof knockdown.prepareRest> =
-      knockdown.prepareRest(body);
-
-    // The feet stay where they stood until the knees land: the root moves
-    // back along the heading by the ankles' travel in the trunk's frame.
-    const measure: ReturnType<typeof KnockdownFloor.prepareMeasure> =
-      KnockdownFloor.prepareMeasure(body);
-    const ankle = (seconds: number): number => {
-      const now: CollapseFold.IFold = fold(seconds);
-      return measure({ pitch: now.pitch, joints: now.joints }).ankle;
-    };
-    const standing: number = ankle(0);
-    const landed: number = ankle(kneel);
-
-    const plan: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: {
-          ...AutoMovieMotionHumanBase.still(
-            duration,
-            {
-              root: entry.root,
-              yaw: entry.yaw,
-              pitch: 0,
-              roll: 0,
-              joints: {},
-              limbs: {},
-            },
-            [
-              ...ReactionFeet.plants(kneel / duration),
-              ...contacts(direction, tone, side, kneel, down, duration),
-            ],
-          ),
+        {
+          name: "knees",
+          length: { type: "range", range: HANDS },
+          fixed: true,
         },
-        clock,
-        primitives: [
-          // The pelvis drops where it stood, the body turning away from the
-          // blow; the height rests the pose of each second on the floor.
-          {
-            channels: ["root"],
-            reads: ["root"],
-            from: 0,
-            to: duration,
-            write: (
-              posture: IAutoMovieMotionHumanPosture,
-              seconds: number,
-              _before?: IAutoMovieMotionHumanPrimitive.Reader,
-              resolution?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[2],
-              projection?: Parameters<
-                IAutoMovieMotionHumanActionPlan["posture"]
-              >[3],
-            ): IAutoMovieMotionHumanPosture => {
-              const now: CollapseFold.IFold = fold(seconds);
-              const shaped: IAutoMovieMotionHumanPosture = {
-                ...posture,
-                pitch: now.pitch,
-                roll: now.roll,
-                joints: { ...posture.joints, ...now.joints },
-              };
-              const back: number =
-                standing -
-                (seconds < kneel || direction === "inPlace"
-                  ? ankle(seconds)
-                  : landed);
-              const yaw: number = entry.yaw + turn * drop(seconds);
-              const world: IAutoMovieVector3 = HumanFrame.point(
-                { origin: { x: 0, y: 0, z: 0 }, yaw },
-                { x: 0, y: 0, z: back },
-              );
-              return AutoMovieMotionHumanRoot.place(posture, {
-                point: {
-                  ...HumanFrame.local(
-                    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-                    world,
-                  ),
-                  y: rest(shaped, resolution, projection) - entry.root.y,
-                },
-                yaw: turn * drop(seconds),
-              });
-            },
-          },
-          AutoMovieMotionHumanLean.tilt({
-            from: 0,
-            to: duration,
-            angles: (seconds: number): IAutoMovieMotionHumanLean.IAngles => {
-              const now: CollapseFold.IFold = fold(seconds);
-              return { pitch: now.pitch, roll: now.roll };
-            },
-          }),
-          AutoMovieMotionHumanJoints.add({
-            channels: ["head", "leftLeg", "rightLeg", "leftArm", "rightArm"],
-            from: 0,
-            to: duration,
-            delta: (seconds: number): IAutoMovieMotionHumanJoints.Angles =>
-              fold(seconds).joints,
-          }),
-        ],
-      });
-    // The fold pitches and rolls the body about its root; the feet stay
-    // flat where they stood until the knees land, so no heel skates.
-    return {
-      ...ReactionFeet.hold(
-        plan,
-        context.entry,
-        context.body,
-        kneel,
-        0.5 * context.body.measure.hipHeight,
-      ),
-      physicalWindow: { from: 0, to: down },
-    };
-  }
-
-  /*
-   * The floor contacts a collapse declares: the knees from their landing, a
-   * protective body's hands before its trunk, and the trunk's lie.
-   */
-  function contacts(
-    direction: IAutoMovieMotionHumanCollapse.Direction,
-    tone: IAutoMovieMotionHumanCollapse.Tone,
-    side: AutoMovieHumanSide,
-    kneel: number,
-    down: number,
-    duration: number,
-  ): IAutoMovieMotionHumanContactWindow[] {
-    const knees: IAutoMovieMotionHumanContactWindow[] = (
-      ["leftLowerLeg", "rightLowerLeg"] as const
-    ).map(
-      (
-        part: IAutoMovieMotionHumanContactWindow["part"],
-      ): IAutoMovieMotionHumanContactWindow => ({
-        part,
-        kind: "bear",
-        from: kneel / duration,
-        to: direction === "inPlace" ? 1 : down / duration,
-        support: { kind: "ground" },
-      }),
-    );
-    const hands: IAutoMovieMotionHumanContactWindow[] =
-      tone === "protective" && direction !== "inPlace"
-        ? (direction === "forward"
-            ? (["leftHand", "rightHand"] as const)
-            : ([side === "left" ? "leftHand" : "rightHand"] as const)
-          ).map(
-            (
-              part: IAutoMovieMotionHumanContactWindow["part"],
-            ): IAutoMovieMotionHumanContactWindow => ({
-              part,
-              kind: "plant",
-              from: (kneel + (down - kneel) * CollapseFold.HANDS) / duration,
-              to: 1,
-              support: { kind: "ground" },
-            }),
-          )
-        : [];
-    const trunk: IAutoMovieMotionHumanContactWindow[] =
+        {
+          name: "hands",
+          length: { type: "range", range: SETTLE },
+          fixed: true,
+          event: false,
+        },
+        { name: "down", length: hold, still: true },
+      ],
+    });
+  const side: AutoMovieHumanSide = p.side ?? away(context);
+  const size: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base:
       direction === "inPlace"
-        ? []
-        : [
-            {
-              part: "back",
-              kind: "lie",
-              from: down / duration,
-              to: 1,
-              support: { kind: "ground" },
-            },
-          ];
-    return [...knees, ...hands, ...trunk];
-  }
-
-  /*
-   * A heading difference wrapped into (-180, 180].
-   */
-  function angle(degrees: number): number {
-    return ((((degrees + 180) % 360) + 360) % 360) - 180;
-  }
+        ? AutoMovieMotionHumanBase.entered(context, { phases })
+        : AutoMovieMotionHumanBase.lieDown(context, {
+            phases,
+            start: "sag",
+            route: route(direction, side),
+          }),
+    decisive: "knees",
+    physical: true,
+    physicalWindow: { start: 0, end: phases.time("down") },
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
+    parts: [
+      prepareHumanPart({ variations: [size.use] }),
+      ...(sag > 0
+        ? [
+            AutoMovieMotionHumanTrunk.crouch(context, {
+              phases,
+              start: "start",
+              end: "knees",
+              rise: phases.time("sag"),
+              fall: phases.time("knees") - phases.time("sag"),
+              depth: {
+                type: "knee",
+                degrees: SAG.knee * size.value,
+                heels: "flat",
+              },
+              pitch: SAG.pitch * size.value,
+            }),
+          ]
+        : []),
+      ...(direction === "inPlace" ? [folded(context, phases)] : []),
+      ...((p.tone ?? "limp") === "protective" && direction !== "inPlace"
+        ? [braced(context, phases, direction, side, size.value)]
+        : []),
+    ],
+  });
 }
+
+/*
+ * The side a sideways fall goes to: away from the blow, to the left with no
+ * blow or one from straight ahead.
+ */
+function away(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
+): AutoMovieHumanSide {
+  if (context.params.target === undefined) return "left";
+  const across: number = AutoMovieMotionHumanFrame.prepareRelative(context, {
+    target: AutoMovieMotionHumanFrame.of(context, {
+      target: context.params.target,
+    }),
+    in: { type: "root" },
+  })(0).position.x;
+  return across > 0 ? "right" : "left";
+}
+
+/*
+ * The floor postures a staged fall goes through: onto the seat and the back
+ * backward, onto the knees and face down forward, onto the knees and the
+ * falling side sideways.
+ */
+function route(
+  direction: Exclude<IAutoMovieMotionHumanCollapse.Direction, "inPlace">,
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanBase.IFloorStage<CollapseInstant>[] {
+  if (direction === "backward")
+    return [
+      { posture: "sit", time: "knees" },
+      { posture: "supine", time: "down" },
+    ];
+  return [
+    { posture: "kneel", time: "knees" },
+    {
+      posture:
+        direction === "forward"
+          ? "prone"
+          : side === "left"
+            ? "lateralLeft"
+            : "lateralRight",
+      time: "down",
+    },
+  ];
+}
+
+/*
+ * An in-place collapse's fold: the entry, the knees' landing and the rest
+ * over them, keyed on the floor with the pelvis over where it stood.
+ */
+function folded(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
+  phases: IAutoMovieMotionHumanPhases<CollapseInstant>,
+): IAutoMovieMotionHumanPreparedPart {
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  function key(
+    at: "knees" | "hands" | "down",
+  ): IAutoMovieMotionHumanPose.IKey<CollapseInstant> {
+    const fold: { hip: number; knee: number; pitch: number } =
+      FOLD[at === "down" ? "down" : "knees"];
+    const legs: IAutoMovieMotionHumanJoints.Angles = {
+      leftUpperLeg: [fold.hip, 5, 0],
+      rightUpperLeg: [fold.hip, 5, 0],
+      leftLowerLeg: [fold.knee, 0, 0],
+      rightLowerLeg: [fold.knee, 0, 0],
+    };
+    return {
+      time: at,
+      posture: {
+        ...entry,
+        pitch: fold.pitch,
+        roll: 0,
+        joints: { ...entry.joints, ...legs },
+        limbs: {},
+      },
+    };
+  }
+  return AutoMovieMotionHumanPose.keys(context, {
+    phases,
+    keys: [
+      { time: "sag", posture: { ...entry, limbs: {} } },
+      // The knees land and stop before the trunk settles over them.
+      key("knees"),
+      key("hands"),
+      key("down"),
+    ],
+    support: { type: "surface", under: entry.root },
+    pivot: "hips",
+  });
+}
+
+/*
+ * A protective body's arms: raised toward the floor from the legs' giving
+ * way, fullest as the hands reach it, back on the transition's arms as the
+ * body is down.
+ */
+function braced(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
+  phases: IAutoMovieMotionHumanPhases<CollapseInstant>,
+  direction: Exclude<IAutoMovieMotionHumanCollapse.Direction, "inPlace">,
+  side: AutoMovieHumanSide,
+  size: number,
+): IAutoMovieMotionHumanPreparedPart {
+  const angles: IAutoMovieMotionHumanJoints.Angles = {};
+  for (const arm of ["left", "right"] as const) {
+    if (direction === "sideways" && arm !== side) continue;
+    angles[`${arm}UpperArm` as const] =
+      direction === "sideways"
+        ? [0, BRACE.aside * size, 0]
+        : [BRACE.ahead * size, 0, 0];
+    angles[`${arm}LowerArm` as const] = [BRACE.elbow * size, 0, 0];
+  }
+  return AutoMovieMotionHumanPose.add(context, {
+    phases,
+    start: "sag",
+    end: "down",
+    rise: phases.time("hands") - phases.time("sag"),
+    fall: phases.time("down") - phases.time("hands"),
+    angles,
+  });
+}
+
+/*
+ * The collapse's instants.
+ */
+type CollapseInstant =
+  | "start"
+  | "sagging"
+  | "sag"
+  | "knees"
+  | "stroke"
+  | "hands"
+  | "down"
+  | "end";

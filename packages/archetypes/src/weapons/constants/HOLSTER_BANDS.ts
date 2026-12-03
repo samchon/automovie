@@ -1,8 +1,6 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeUnits,
-  type IAutoMovieArchetypeBand,
-} from "../../core";
+import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../AutoMovieArchetypeHolster";
 import { HolsterBandsData } from "./internal/HolsterBandsData";
 
@@ -15,7 +13,11 @@ import { HolsterBandsData } from "./internal/HolsterBandsData";
 export const HOLSTER_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHolster.Kind,
-    Readonly<Partial<Record<AutoMovieArchetypeHolster.Dimension, IAutoMovieArchetypeBand>>>
+    Readonly<
+      Partial<
+        Record<AutoMovieArchetypeHolster.Dimension, IAutoMovieArchetypeBand>
+      >
+    >
   >
 > = {
   holster: {
@@ -35,12 +37,34 @@ export const HOLSTER_BANDS: Readonly<
     ),
   },
   scabbard: {
-    thickness: AutoMovieArchetypeBand.metres(0.015, 0.025, HolsterBandsData.UNREAD, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.6, HolsterBandsData.UNREAD, true),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.015,
+      0.025,
+      HolsterBandsData.UNREAD,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.3,
+      0.6,
+      HolsterBandsData.UNREAD,
+      true,
+    ),
   },
   sheath: {
-    thickness: AutoMovieArchetypeBand.metres(0.012, 0.02, HolsterBandsData.UNREAD, true),
-    mass: AutoMovieArchetypeBand.of("kg", 0.05, 0.15, HolsterBandsData.UNREAD, true),
+    thickness: AutoMovieArchetypeBand.metres(
+      0.012,
+      0.02,
+      HolsterBandsData.UNREAD,
+      true,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      0.05,
+      0.15,
+      HolsterBandsData.UNREAD,
+      true,
+    ),
   },
   quiver: {
     length: AutoMovieArchetypeBand.metres(

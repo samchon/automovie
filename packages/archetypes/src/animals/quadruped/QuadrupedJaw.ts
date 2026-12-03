@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBuilder } from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 
 /*
@@ -71,17 +71,25 @@ export namespace QuadrupedJaw {
     profile: IProfile,
   ): IGeometry {
     if (
-      !(profile.radius > 0 && profile.radius < 1) ||
-      !(profile.hinge >= 0 && profile.hinge < 1)
+      profile.radius <= 0 ||
+      profile.radius >= 1 ||
+      profile.hinge < 0 ||
+      profile.hinge >= 1
     )
       throw new RangeError(
         "A jaw needs 0 < radius < 1 and 0 <= hinge < 1 of its head",
       );
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(head.nose, head.poll);
+    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      head.nose,
+      head.poll,
+    );
     const length: number = AutoMovieEngineVector3.length(span);
-    if (!(length > 0))
-      throw new RangeError("A jaw needs a head with a finite positive length");
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(span, 1 / length);
+    if (length <= 0)
+      throw new RangeError("A jaw needs a head with a positive length");
+    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      span,
+      1 / length,
+    );
 
     // World down with its component along the head removed: the head's ventral direction in its sagittal plane.
     const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -94,12 +102,18 @@ export namespace QuadrupedJaw {
     );
     return {
       hinge: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.addScaled(head.poll, along, profile.hinge * length),
+        AutoMovieEngineVector3.addScaled(
+          head.poll,
+          along,
+          profile.hinge * length,
+        ),
         offset,
       ),
       chin: AutoMovieEngineVector3.add(head.nose, offset),
       radius,
-      axis: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(along, down)),
+      axis: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(along, down),
+      ),
     };
   }
 

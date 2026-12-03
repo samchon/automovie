@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineBeat } from "@automovie/engine";
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieGaitCycle,
@@ -17,19 +17,19 @@ import {
 } from "../../internal/fixtures";
 import { nclose } from "../../internal/predicates";
 
-const withCycle: (gaitCycle: IAutoMovieGaitCycle) => IAutoMovieMotion = (
-  gaitCycle: IAutoMovieGaitCycle,
-): IAutoMovieMotion => ({
-  ...makeMotion(
-    [
-      keyframe(0, makePose([joint("leftUpperLeg", { flexion: 0 })])),
-      keyframe(1, makePose([joint("leftUpperLeg", { flexion: 20 })])),
-    ],
-    1,
-  ),
-  id: "clip",
-  gaitCycle,
-});
+function withCycle(gaitCycle: IAutoMovieGaitCycle): IAutoMovieMotion {
+  return {
+    ...makeMotion(
+      [
+        keyframe(0, makePose([joint("leftUpperLeg", { flexion: 0 })])),
+        keyframe(1, makePose([joint("leftUpperLeg", { flexion: 20 })])),
+      ],
+      1,
+    ),
+    id: "clip",
+    gaitCycle,
+  };
+}
 
 const scene: IAutoMovieScene = {
   id: "scene",
@@ -58,14 +58,11 @@ const shot: IAutoMovieShot = {
   duration: 0.5,
 };
 
-const phaseOf: (
-  gaitCycle: IAutoMovieGaitCycle,
-  duration?: number,
-) => number | null = (
+function phaseOf(
   gaitCycle: IAutoMovieGaitCycle,
   duration: number = shot.duration,
-): number | null =>
-  AutoMovieEngineFilm.resolveBeatEnd({
+): number | null {
+  return AutoMovieEngineBeat.resolveBeatEnd({
     beat: "beat-1",
     scene,
     shot: { ...shot, duration },
@@ -73,6 +70,7 @@ const phaseOf: (
   }).actors.find(
     (a: IAutoMovieBeatEndActorState): boolean => a.node === "hero",
   )!.gaitPhase;
+}
 
 /**
  * A carried cycle determines beat-end phase and invalid cycle scalars return
@@ -83,6 +81,10 @@ const phaseOf: (
  * 1. Preserve an in-range phase at zero and one whole period.
  * 2. Wrap the authored .7+.5 time over period .8 to .4.
  * 3. Return null for a zero or negative period.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify phase retention, wrapping of the supplied offset and null result for nonpositive periods.
+ * @evidence contracts/development/testing.md#behavioral-verification The test resolves actual beat-end samples for authored cycles with zero, full-period and shifted elapsed times and for invalid period values.
+ * @evidence contracts/development/testing.md#independent-expectations The supplied carried phase returns after exactly one period. The literal elapsed sum 0.7 + 0.5 modulo 0.8 is 0.4. A path with zero or negative period has no valid phase interval.
  */
 export function test_engine_film_gait_phase_degenerate(): void {
   TestValidator.predicate(

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBicycleEffort,
 } from "@automovie/interface";
 
-import { HumanBound } from "../../law/internal/HumanBound";
 import { HumanRide } from "./HumanRide";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A bicycle effort's timeline: the rider rises off the seat no sooner than the
@@ -22,17 +22,17 @@ export function humanBicycleEffortTimeline(
     "duration" | "seatOff" | "up" | "lower" | "seatOn" | "lift"
   >,
 ): IAutoMovieMotionEvent[] {
-  const { duration: seconds, seatOff, up, lower, seatOn, lift } = params;
-  HumanBound.above("duration", seconds, HumanRide.TAKE, "s");
-  HumanBound.least("seatOff", seatOff, HumanRide.TAKE, "s");
-  HumanBound.above("up", up, seatOff, "s");
-  HumanBound.least("lower", lower, up, "s");
-  HumanBound.within("seatOn", seatOn, lower, seconds, "s", "minimum");
-  HumanBound.above("lift", lift, 0, "m");
+  const { duration, seatOff, up, lower, seatOn, lift } = params;
+  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, HumanRide.TAKE, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("seatOff", seatOff, HumanRide.TAKE, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("up", up, seatOff, "s");
+  AutoMovieMotionHumanRefusal.Bound.least("lower", lower, up, "s");
+  AutoMovieMotionHumanRefusal.Bound.within("seatOn", seatOn, lower, duration, "s", "minimum");
+  AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "m");
   return [
-    { name: "seatOff", share: seatOff / seconds },
-    { name: "standing", share: up / seconds },
-    { name: "lower", share: lower / seconds },
-    { name: "seatOn", share: seatOn / seconds },
+    { name: "seatOff", time: seatOff },
+    { name: "standing", time: up },
+    { name: "lower", time: lower },
+    { name: "seatOn", time: seatOn },
   ];
 }

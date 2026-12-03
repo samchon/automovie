@@ -1,6 +1,7 @@
-import { type AutoMovieArchetype } from "../core/index";
-import { createCostumeMail as createCostumeMailImplementation } from "./internal/createCostumeMail";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
+import { CostumeConstruction } from "./internal/CostumeConstruction";
+import { ArmourTorso } from "./internal/ArmourTorso";
 
 /** Public operations for Auto Movie Archetype Costume Mail. */
 export namespace AutoMovieArchetypeCostumeMail {
@@ -10,21 +11,28 @@ export namespace AutoMovieArchetypeCostumeMail {
    * A torso-mounted costume shirt with a cavity, sleeve openings and existing
    * wear frame.
    *
-   * @param params The scene id and optional measurements and model choice of this
-   *   costume.
-   * @param seed Uses the original named draw session to resolve omitted settings.
+   * @param params The scene id and optional measurements and model choice of
+   *   this costume.
+   * @param seed Uses the original named draw session to resolve omitted
+   *   settings.
    * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
-   *   cannot use.
+   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
+   *   profile cannot use.
    */
-  export function create(params?: AutoMovieArchetypeCostumeMail.IParams, seed?: number): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeMail.Affordance,
-  AutoMovieArchetypeCostumeMail.Dimension
-> {
-    return createCostumeMailImplementation(params, seed);
+  export function create(
+    params: AutoMovieArchetypeCostumeMail.IParams = {},
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeCostumeMail.Affordance,
+    AutoMovieArchetypeCostumeMail.Dimension
+  > {
+    return CostumeConstruction("mail", params, seed, ArmourTorso);
   }
 
-  /** The `model` choices this producer admits. */
+  /**
+   * The catalogued mail shirts, each the Metropolitan Museum object of that id:
+   * `met34324`, `met22415`, `met633538` and `met27635`.
+   */
   export type Model = "met34324" | "met22415" | "met633538" | "met27635";
 
   /**
@@ -34,8 +42,9 @@ export namespace AutoMovieArchetypeCostumeMail {
   export type Dimension = "depth" | "height" | "mass" | "width";
 
   /**
-   * The contacts this producer builds; a numbered family's count follows its
-   * inputs.
+   * The affordance id `wear`: the centre of the torso the mail shirt covers, an
+   * unrotated socket at the model's origin with `+Y` up the torso, where the
+   * piece rides the torso's bone.
    */
   export type Affordance = "wear";
 
@@ -46,4 +55,5 @@ export namespace AutoMovieArchetypeCostumeMail {
   > {
     /** A model from this form's catalogue. */
     model?: Model;
-  }}
+  }
+}

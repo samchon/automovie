@@ -25,12 +25,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function bowlingSlideSchedule(
   params: Pick<
     IAutoMovieMotionHumanBowlingSlide.IParams,
-    "distance" | "duration" | "from" | "to" | "hand"
+    "distance" | "duration" | "start" | "end" | "hand"
   >,
   leg: number,
 ): bowlingSlideSchedule.ISchedule {
-  const { distance, duration: seconds, from, to } = params;
-  if (!(from > 0 && to > from && seconds > to))
+  const { distance, duration, start: from, end: to } = params;
+  if (from <= 0 || to <= from || duration <= to)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",
@@ -38,9 +38,9 @@ export function bowlingSlideSchedule(
       feasible: null,
       reason:
         "the final slide needs an ordered preparation, glide and recovery",
-      fix: "give finite action-local times with 0 < from < to < seconds",
+      fix: "give action-local times with 0 < from < to < seconds",
     });
-  if (!(distance > 0 && distance <= 0.4 * leg))
+  if (distance <= 0 || distance > 0.4 * leg)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "distance",
@@ -51,27 +51,29 @@ export function bowlingSlideSchedule(
     });
   const lead: AutoMovieHumanSide = params.hand === "left" ? "right" : "left";
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-  const settle: number = (to + seconds) / 2;
-  const window = (
+  const settle: number = (to + duration) / 2;
+  function window(
     side: AutoMovieHumanSide,
     kind: "plant" | "bear",
-    begin: number,
+    start: number,
     end: number,
-  ): IAutoMovieMotionHumanContactWindow => ({
-    part: `${side}Foot`,
-    kind,
-    from: begin / seconds,
-    to: end / seconds,
-    support: { kind: "ground" },
-  });
+  ): IAutoMovieMotionHumanContactWindow {
+    return {
+      part: `${side}Foot`,
+      kind,
+      start: start / duration,
+      end: end / duration,
+      support: { kind: "ground" },
+    };
+  }
   return {
     lead,
     trail,
     settle,
     events: [
-      { name: "slideStarted", share: from / seconds },
-      { name: "slideStopped", share: to / seconds },
-      { name: "recoveryPlant", share: settle / seconds },
+      { name: "slideStarted", time: from },
+      { name: "slideStopped", time: to },
+      { name: "recoveryPlant", time: settle },
     ],
     contacts: [
       window(lead, "plant", 0, from),
@@ -83,8 +85,8 @@ export function bowlingSlideSchedule(
         from,
         to + (settle - to) * bowlingSlideSchedule.TERMINAL,
       ),
-      window(lead, "plant", to, seconds),
-      window(trail, "plant", settle, seconds),
+      window(lead, "plant", to, duration),
+      window(trail, "plant", settle, duration),
     ],
   };
 }

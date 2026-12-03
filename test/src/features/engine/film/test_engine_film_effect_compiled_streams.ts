@@ -25,6 +25,10 @@ import { shotContractFixture } from "../../internal/shotContractFixture";
  * 2. Check shot/film domain-separated seeds, canonical digests and requested
  *    clocks.
  * 3. Mutate emitted bounds, recipe and intensity without changing authored inputs.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify sorted declared cues, missing binding cases, shot and film identity, and independent output data.
+ * @evidence contracts/development/testing.md#behavioral-verification The test materializes effects under both ownership protocols and observes order, seeds, digests, event references and clocks. It mutates the returned bounds, recipe and intensity, then checks the original input.
+ * @evidence contracts/development/testing.md#independent-expectations The authored cue IDs and protocol inputs establish the expected order, selected resources and independent digest. Distinct shot and film domains require their distinct seeds. A returned copy must preserve the original authored records after mutation.
  */
 export function test_engine_film_effect_compiled_streams(): void {
   const contract: IAutoMovieShotContract = shotContractFixture("shot-1");
@@ -62,56 +66,59 @@ export function test_engine_film_effect_compiled_streams(): void {
     },
   ];
 
-  const shot: IAutoMovieCompiledEffect[] = AutoMovieEngineEffect.materializeCompiledEffects({
-    world,
-    contract,
-    fixedStepSeconds: 1 / 30,
-    cues,
-  });
+  const shot: IAutoMovieCompiledEffect[] =
+    AutoMovieEngineEffect.materializeCompiledEffects({
+      type: "shot",
+      world,
+      contract,
+      fixedStepSeconds: 1 / 30,
+      cues,
+    });
   TestValidator.equals(
     "shot streams are ordered, filtered, and carry their event",
     shot.map(
-        (
-          stream: IAutoMovieCompiledEffect,
-        ): {
-          id: string;
-          zone: string;
-          kind: IAutoMovieCompiledEffect["kind"];
-          event: string | null;
-          window: number[];
-          step: number;
-        } => ({
-          id: stream.id,
-          zone: stream.zone,
-          kind: stream.kind,
-          event: stream.event ?? null,
-          window: [stream.start, stream.end],
-          step: stream.fixedStepSeconds,
-        }),
-      ),
-      [
-        {
-          id: "a",
-          zone: "yard",
-          kind: "fog",
-          event: "door-opens",
-          window: [0, 1],
-          step: 1 / 30,
-        },
-        {
-          id: "b",
-          zone: "gate",
-          kind: "fog",
-          event: null,
-          window: [1, 2],
-          step: 1 / 30,
-        },
-      ],
+      (
+        stream: IAutoMovieCompiledEffect,
+      ): {
+        id: string;
+        zone: string;
+        kind: IAutoMovieCompiledEffect["kind"];
+        event: string | null;
+        window: number[];
+        step: number;
+      } => ({
+        id: stream.id,
+        zone: stream.zone,
+        kind: stream.kind,
+        event: stream.event ?? null,
+        window: [stream.start, stream.end],
+        step: stream.fixedStepDuration,
+      }),
+    ),
+    [
+      {
+        id: "a",
+        zone: "yard",
+        kind: "fog",
+        event: "door-opens",
+        window: [0, 1],
+        step: 1 / 30,
+      },
+      {
+        id: "b",
+        zone: "gate",
+        kind: "fog",
+        event: null,
+        window: [1, 2],
+        step: 1 / 30,
+      },
+    ],
   );
-  const zoneSeed: (id: string) => number = (id: string): number =>
-    world.effectZones.find(
+  function zoneSeed(id: string): number {
+    return world.effectZones.find(
       (zone: IAutoMovieWorldEffectZone): boolean => zone.id === id,
     )!.seed;
+  }
   TestValidator.equals(
     "shot seeds and digests follow the shot stream protocol",
     shot.map((stream: IAutoMovieCompiledEffect): (string | number)[] => [
@@ -138,10 +145,10 @@ export function test_engine_film_effect_compiled_streams(): void {
   TestValidator.equals(
     "emitted data does not alias the authored world or cue",
     [
-        world.effectZones[0]!.bounds.min.x,
-        world.effectRecipes[0]!.seed,
-        cues[1]!.intensity.from,
-      ],
+      world.effectZones[0]!.bounds.min.x,
+      world.effectRecipes[0]!.seed,
+      cues[1]!.intensity.from,
+    ],
     [-1, 7, 1],
   );
 
@@ -149,29 +156,31 @@ export function test_engine_film_effect_compiled_streams(): void {
     production: "p",
     film: "f",
   };
-  const film: IAutoMovieCompiledEffect = AutoMovieEngineEffect.materializeCompiledEffects({
-    world,
-    seedOwner: owner,
-    fixedStepSeconds: 0.125,
-    cues: [cues[1]!],
-  })[0]!;
+  const film: IAutoMovieCompiledEffect =
+    AutoMovieEngineEffect.materializeCompiledEffects({
+      type: "film",
+      world,
+      seedOwner: owner,
+      fixedStepSeconds: 0.125,
+      cues: [cues[1]!],
+    })[0]!;
   TestValidator.equals(
     "film streams follow the film seed protocol and the supplied step",
-    [film.seed, film.fixedStepSeconds, film.digest],
-      [
-        Number.parseInt(
-          nodeCanonicalDigest({
-            protocol: "automovie.film-effect-seed.v1",
-            owner,
-            cue: "a",
-            recipe: filmEffectRecipe(),
-            zone: filmEffectZone("yard"),
-          }).slice(7, 20),
-          16,
-        ),
-        0.125,
-        nodeCanonicalDigest({ ...film, digest: undefined }),
-      ],
+    [film.seed, film.fixedStepDuration, film.digest],
+    [
+      Number.parseInt(
+        nodeCanonicalDigest({
+          protocol: "automovie.film-effect-seed.v1",
+          owner,
+          cue: "a",
+          recipe: filmEffectRecipe(),
+          zone: filmEffectZone("yard"),
+        }).slice(7, 20),
+        16,
+      ),
+      0.125,
+      nodeCanonicalDigest({ ...film, digest: undefined }),
+    ],
   );
   TestValidator.equals(
     "owners separate seeds",

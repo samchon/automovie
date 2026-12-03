@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import {
-  HumanArmTrajectoryKnots
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -26,6 +24,10 @@ import { nclose } from "../../internal/nclose";
  *    the velocity's, 0.00048828125 on the acceleration's; its band is one
  *    knot's three values.
  * 3. The row on the middle frame reads the middle knot's position alone.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines transform of grid curvature, linear terms and constraints to endpoint knot coordinates.
+ * @evidence contracts/development/testing.md#behavioral-verification Reduces a one-coordinate, three-knot fixture with identity grid curvature and one fixed middle-frame row.
+ * @evidence contracts/development/testing.md#independent-expectations Manual midpoint basis gives Wᵀq = (4, 0.3125, 0.0625); WᵀW and the pinned position row determine curvature and bandwidth independently.
  */
 export function test_motions_posture_arm_knot_reduce(): void {
   const knots: number[] = [0, 0.5, 1];
@@ -38,11 +40,10 @@ export function test_motions_posture_arm_knot_reduce(): void {
     rows: [{ index: [1], coef: [1], l: 0, u: 0, key: "held" }],
   };
   const reduced: IAutoMovieMotionHumanQuadraticProgram.IProblem =
-    HumanArmTrajectoryKnots.reduce(
+    HumanArmTrajectoryKnots.prepareReduce(
       { width: 1, n: 3, open: false },
-      HumanArmTrajectoryKnots.weights(knots, grid),
-      model,
-    );
+      grid.map(HumanArmTrajectoryKnots.prepareWeights(knots)),
+    )(model);
   TestValidator.predicate(
     "the linear term",
     reduced.n === 3 &&
@@ -50,7 +51,9 @@ export function test_motions_posture_arm_knot_reduce(): void {
       nclose(reduced.q[1]!, 0.3125, 1e-12) &&
       nclose(reduced.q[2]!, 0.0625, 1e-12),
   );
-  const at = (i: number, j: number): number => reduced.p[i]![j - i] ?? 0;
+  function at(i: number, j: number): number {
+    return reduced.p[i]![j - i] ?? 0;
+  }
   TestValidator.predicate(
     "the curvature and its band",
     reduced.band <= 2 &&

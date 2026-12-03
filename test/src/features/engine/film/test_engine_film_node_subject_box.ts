@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilm } from "@automovie/engine";
+import { AutoMovieEngineFraming } from "@automovie/engine";
 import type {
   IAutoMovieSubjectBox,
   IAutoMovieTransform,
@@ -18,30 +18,39 @@ import { vclose } from "../../internal/vclose";
  *    to (2, 2.3, -3).
  * 2. The extent x 0…2, y 0…1, z -1…1 turned a quarter about +Y, which takes (x, y,
  *    z) to (z, y, -x), and placed at (10, 0, 0) fills x 9…11, y 0…1, z -2…0.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify a height-only segment and the transformed corners of a three-dimensional extent.
+ * @evidence contracts/development/testing.md#behavioral-verification The test calls nodeSubjectBox with explicit local extents and placement inputs and compares both authored world boxes.
+ * @evidence contracts/development/testing.md#independent-expectations Adding a 0.5-metre Y placement to height 0 through 1.8 gives 0.5 through 2.3. A positive Y quarter turn maps local coordinates by (x, y, z) to (z, y, -x), so applying the ten-metre X placement fixes the other case's literal world bounds.
  */
 export function test_engine_film_node_subject_box(): void {
-  const place = (
+  function place(
     x: number,
     y: number,
     z: number,
     turned: boolean,
-  ): IAutoMovieTransform => ({
-    translation: { x, y, z },
-    rotation: turned
-      ? { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }
-      : { x: 0, y: 0, z: 0, w: 1 },
-    scale: { x: 1, y: 1, z: 1 },
-  });
-  const close = (
+  ): IAutoMovieTransform {
+    return {
+      translation: { x, y, z },
+      rotation: turned
+        ? { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }
+        : { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
+  function close(
     actual: IAutoMovieSubjectBox,
     expected: IAutoMovieSubjectBox,
-  ): boolean =>
-    vclose(actual.min, expected.min, 1e-12) &&
-    vclose(actual.max, expected.max, 1e-12);
+  ): boolean {
+    return (
+      vclose(actual.min, expected.min, 1e-12) &&
+      vclose(actual.max, expected.max, 1e-12)
+    );
+  }
   TestValidator.predicate(
     "a heights-only extent is a segment at the node",
     close(
-      AutoMovieEngineFilm.nodeSubjectBox(place(2, 0.5, -3, false), {
+      AutoMovieEngineFraming.nodeSubjectBox(place(2, 0.5, -3, false), {
         min: { x: 0, y: 0, z: 0 },
         max: { x: 0, y: 1.8, z: 0 },
       }),
@@ -51,7 +60,7 @@ export function test_engine_film_node_subject_box(): void {
   TestValidator.predicate(
     "a turned box is bounded by its placed corners",
     close(
-      AutoMovieEngineFilm.nodeSubjectBox(place(10, 0, 0, true), {
+      AutoMovieEngineFraming.nodeSubjectBox(place(10, 0, 0, true), {
         min: { x: 0, y: 0, z: -1 },
         max: { x: 2, y: 1, z: 1 },
       }),

@@ -1,4 +1,8 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -7,17 +11,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWorkoutKind,
   IAutoMovieMotionHumanWorkoutPlace,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { knockdown } from "../../reaction/internal/knockdown";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { ExerciseKey } from "../internal/ExerciseKey";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * The place the bearing bones keep.
@@ -35,16 +39,15 @@ export function WorkoutPlace(
 ): IAutoMovieVector3 {
   const context: Pick<IAutoMovieMotionHumanActionContext, OfContext> =
     props.context;
-  const unhung = (): never => {
+  function unhung(): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "on",
       value: null,
       reason: "a hanging exercise hangs from a bar, and it names none",
-      fix:
-        'name the bar it hangs from in on, { prop, affordance: "bar" }, as AutoMovieArchetypePullUpBar.create declares it',
+      fix: 'name the bar it hangs from in on, { prop, affordance: "bar" }, as AutoMovieArchetypePullUpBar.create declares it',
     });
-  };
+  }
   const body: IAutoMovieMotionHumanBody = context.body;
   const kind: IAutoMovieMotionHumanWorkoutKind = props.kind;
   const standing: IAutoMovieMotionHumanPosture = props.standing;
@@ -54,63 +57,87 @@ export function WorkoutPlace(
     props.first,
     yaw,
   );
-  const pelvis = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+  function pelvis(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+    return AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(posture),
-      body.rest.get("hips")!,
+      body.rest[AutoMovieEngineBoneIndex.hips]!,
     );
-  const stood: IAutoMovieVector3 = AutoMovieEngineVector3.add(standing.root, pelvis(standing));
+  }
+  const stood: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    standing.root,
+    pelvis(standing),
+  );
   const hips: IAutoMovieVector3 =
     borne === null ? stood : { x: borne.x, y: stood.y, z: borne.z };
   // Where the entry shows the bearing bones: a stance is kept there, not
   // where the keys' own joints would stand it.
-  const pins: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-    kind.pin.map(
+  const pins: readonly AutoMovieHumanoidBone[] = kind.pin
+    .map(
       (pin: IAutoMovieMotionHumanExerciseKey.Pin): AutoMovieHumanoidBone =>
         pin === "gripLeft" || pin === "gripRight"
           ? body.surfaces.sockets[pin].bone
           : pin,
-    ),
+    )
+    .filter(
+      (
+        value: AutoMovieHumanoidBone,
+        at: number,
+        list: readonly AutoMovieHumanoidBone[],
+      ): boolean => list.indexOf(value) === at,
+    );
+  const readPins: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    pins,
   );
-  const shown = (): IAutoMovieVector3 => {
-    const entered: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      poseBones(body, context.entry.pose, undefined, pins);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const at: ReturnType<typeof ExerciseKey.prepareAt>[] = kind.pin.map(
+    (
+      pin: IAutoMovieMotionHumanExerciseKey.Pin,
+    ): ReturnType<typeof ExerciseKey.prepareAt> =>
+      ExerciseKey.prepareAt(body, pin),
+  );
+  const meanHips: ReturnType<typeof ExerciseKey.prepareMean> =
+    ExerciseKey.prepareMean(body, HIPS);
+  const meanPins: ReturnType<typeof ExerciseKey.prepareMean> =
+    ExerciseKey.prepareMean(body, kind.pin);
+  const keyFrom: ReturnType<typeof ExerciseKey.prepareFrom> =
+    ExerciseKey.prepareFrom(body);
+  function shown(): IAutoMovieVector3 {
+    const entered: IAutoMovieResolvedBones = readPins(context.entry.pose);
     return AutoMovieEngineVector3.scale(
-      kind.pin.reduce(
+      at.reduce(
         (
           sum: IAutoMovieVector3,
-          pin: IAutoMovieMotionHumanExerciseKey.Pin,
-        ): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, ExerciseKey.at(body, entered, pin)),
+          read: ReturnType<typeof ExerciseKey.prepareAt>,
+        ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, read(entered)),
         { x: 0, y: 0, z: 0 },
       ),
       1 / kind.pin.length,
     );
-  };
+  }
   if (kind.anchor === "stance" || keepFloorPins) return shown();
   // Feet or toes that bear on the floor on their soles are as high above
   // it as when the body stands on them, and hands as high as a laid palm's
   // wrist; a body that bears on its trunk, or on the sides of its feet as
   // a side plank does, is rested by its shapes.
-  const grounded = (): number | null => {
+  function grounded(): number | null {
     if (kind.anchor !== "hips" || kind.raise !== undefined || borne !== null)
       return null;
-    const keyed: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-      body,
-      resolveHumanPosture(body, based),
-      undefined,
-      pins,
-    );
+    const keyed: IAutoMovieResolvedBones = readPins(resolve(based).pose);
     const soles: boolean = kind.pin.every(
       (bone: IAutoMovieMotionHumanExerciseKey.Pin): boolean =>
         bone !== "gripLeft" &&
         bone !== "gripRight" &&
         /(Foot|Toes)$/.test(bone) &&
-        AutoMovieEngineQuaternion.rotateVector(keyed.get(bone)!.worldRotation, {
-          x: 0,
-          y: 1,
-          z: 0,
-        }).y > Math.SQRT1_2,
+        AutoMovieEngineQuaternion.rotateVector(
+          keyed[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+          {
+            x: 0,
+            y: 1,
+            z: 0,
+          },
+        ).y > Math.SQRT1_2,
     );
     return soles
       ? shown().y
@@ -119,7 +146,7 @@ export function WorkoutPlace(
           )
         ? GymnasticsWheel.laid(body)
         : null;
-  };
+  }
 
   // A body on a raised support (a bench, a seat, a saddle) has its hip
   // joints as high above it as they are above the floor when it lies
@@ -127,52 +154,48 @@ export function WorkoutPlace(
   // the legs that hang beside a bench and float the body by their length
   // (0.51 m on the first run of the supported test).
   const raised: number | null = borne?.y ?? kind.raise?.(body) ?? null;
-  const lain = (): number => {
+  const restHeight: ReturnType<typeof prepareHumanFloorRestHeight> =
+    prepareHumanFloorRestHeight(body);
+  const under: IAutoMovieVector3 = pelvis(based);
+  function lain(): number {
     const flat: IAutoMovieMotionHumanPosture = ExerciseKey.posed(
-      ExerciseKey.from(body, { pitch: -90 }, {}),
+      keyFrom({ pitch: -90 }, {}),
       yaw,
     );
-    return knockdown.rest(body, flat) + ExerciseKey.mean(body, flat, HIPS).y;
-  };
+    return restHeight(flat) + meanHips(flat).y;
+  }
 
   // Where the bearing bones are when the first posture rests on the
   // floor, or on its raised support, with the pelvis over its place.
-  const floored = (): IAutoMovieVector3 =>
-    ExerciseKey.mean(
-      body,
-      {
-        ...based,
-        root: {
-          x: hips.x - pelvis(based).x,
-          y:
-            raised === null
-              ? knockdown.rest(body, based)
-              : raised + lain() - ExerciseKey.mean(body, based, HIPS).y,
-          z: hips.z - pelvis(based).z,
-        },
+  function floored(): IAutoMovieVector3 {
+    return meanPins({
+      ...based,
+      root: {
+        x: hips.x - under.x,
+        y:
+          raised === null
+            ? restHeight(based)
+            : raised + lain() - meanHips(based).y,
+        z: hips.z - under.z,
       },
-      kind.pin,
-    );
+    });
+  }
 
   // A bar's place: the prop's with the joints' own height above it, the
   // places a support exercise's bars stand at beside the place stood on,
   // or an imagined support under a kind done on equipment (the body
   // rested on the floor); a hanging kind hangs only from a bar it names.
-  const barred = (height: number): IAutoMovieVector3 => {
-    const beside: IAutoMovieVector3 = ExerciseKey.mean(
-      body,
-      {
-        ...based,
-        root: {
-          x: hips.x - pelvis(based).x,
-          y: 0,
-          z: hips.z - pelvis(based).z,
-        },
+  function barred(height: number): IAutoMovieVector3 {
+    const beside: IAutoMovieVector3 = meanPins({
+      ...based,
+      root: {
+        x: hips.x - under.x,
+        y: 0,
+        z: hips.z - under.z,
       },
-      kind.pin,
-    );
+    });
     return { x: beside.x, y: height + (kind.rise?.(body) ?? 0), z: beside.z };
-  };
+  }
   const rested: IAutoMovieVector3 =
     kind.anchor === "hips"
       ? floored()

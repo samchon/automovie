@@ -7,10 +7,10 @@ export namespace IAutoMovieMotionHumanCarriedCouplingLoad {
    * HumanCarriedCouplingLoad.lean. Degrees forward (`pitch`) and toward the
    * bearer's right (`roll`), as `HumanCarriedLean.tipped` takes them.
    */
-  export type ILeanResult = {
+  export interface ILeanResult {
     /** Forward root inclination in degrees. */
     pitch: number;
     /** Sideways root inclination in degrees. */
     roll: number;
-  };
+  }
 }

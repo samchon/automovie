@@ -12,7 +12,7 @@
  * - The dorsum from nasion to the tip and the columella from subnasale to the tip are straight lines here. That is a convention of the
  *   surgical literature with no measured population behind it in what was read; on the f1 reference the dorsum runs up to 2.1 mm behind
  *   the straight line and the lobule up to 2.4 mm ahead of the columella's. A person's own outline replaces the two lines when read.
- * - The alar groove's course has no published form and is not in this law.
+ * - The alar groove's path has no published form and is not in this law.
  */
 export namespace AutoMovieHumanF1NoseLaw {
   /** One nose's measures, mm. */

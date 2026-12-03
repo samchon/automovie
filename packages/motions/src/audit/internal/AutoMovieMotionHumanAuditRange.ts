@@ -1,16 +1,20 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
+  IAutoMoviePose,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
   IAutoMovieScanJointRom,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
  * Whether every joint of a displayed motion stays inside its anatomical range
@@ -20,7 +24,7 @@ import { AutoMovieMotionHumanAuditMotion as HumanAuditMotion } from "./AutoMovie
  * and collision-free the result looks. The reading takes the displayed pose's
  * clinical joint angles at each grid instant and measures each joint against
  * the humanoid range table the pose gate enforces (`AutoMovieEngineDefaultHumanoidRom`), by
- * the gate's own scan (`AutoMovieEngineKinematics.scanJointRom`): an angle outside its interval
+ * the gate's own scan (`AutoMovieEngineKinematics.prepareScanJointRom`): an angle outside its interval
  * overshoots by its distance to the nearer bound, an angle on an axis the joint
  * does not have by its whole magnitude, and a ball joint's combined flexion and
  * abduction by what it exceeds the swing cone. A joint the table does not list
@@ -41,31 +45,53 @@ export namespace AutoMovieMotionHumanAuditRange {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditRange.IResult {
     const out: IAutoMovieMotionHumanAuditRange.IResult = {
-      overshoot: { value: 0, seconds: 0, where: "none" },
+      overshoot: { value: 0, time: 0, where: "none" },
       share: 0,
     };
-    const frames: number[] = HumanAuditMotion.grid(0, motion.duration, rate);
-    let past: number = 0;
-    for (const t of frames) {
-      let faulted: boolean = false;
-      for (const joint of motion.pose(subject, t).joints) {
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      motion.end,
+      rate,
+    );
+    // Each bone's scan, by the bone's place in the rig, prepared once on its
+    // constraint.
+    const scans: readonly (
+      | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+      | undefined
+    )[] = AutoMovieEngineBoneNames.map(
+      (
+        bone: AutoMovieHumanoidBone,
+      ):
+        | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+        | undefined => {
         const constraint: IAutoMovieJointConstraint | undefined =
-          AutoMovieEngineDefaultHumanoidRom[joint.bone];
-        if (constraint === undefined) continue;
-        AutoMovieEngineKinematics.scanJointRom(
+          AutoMovieEngineDefaultHumanoidRom[bone];
+        return constraint === undefined
+          ? undefined
+          : AutoMovieEngineKinematics.prepareScanJointRom(bone, constraint);
+      },
+    );
+    const poseAt: (t: number) => IAutoMoviePose = motion.pose(subject);
+    let past: number = 0;
+    for (const t of times) {
+      let faulted: boolean = false;
+      for (const joint of poseAt(t).joints) {
+        const scan:
+          | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+          | undefined = scans[AutoMovieEngineBoneIndex[joint.bone]];
+        if (scan === undefined) continue;
+        scan(
           joint,
-          constraint,
           (
             part: IAutoMovieScanJointRom.Part,
             _actual: number,
-            overshoot: number | undefined,
+            overshoot: number,
           ): void => {
-            const value: number = overshoot ?? Number.POSITIVE_INFINITY;
             faulted = true;
-            if (value > out.overshoot.value)
+            if (overshoot > out.overshoot.value)
               out.overshoot = {
-                value,
-                seconds: t,
+                value: overshoot,
+                time: t,
                 where: `${joint.bone} ${part}`,
               };
           },
@@ -73,7 +99,7 @@ export namespace AutoMovieMotionHumanAuditRange {
       }
       if (faulted) past++;
     }
-    out.share = past / frames.length;
+    out.share = past / times.length;
     return out;
   }
 
@@ -107,54 +133,79 @@ export namespace AutoMovieMotionHumanAuditRange {
     rate: number = 24,
   ): IAutoMovieMotionHumanAuditRange.IResult {
     const out: IAutoMovieMotionHumanAuditRange.IResult = {
-      overshoot: { value: 0, seconds: 0, where: "none" },
+      overshoot: { value: 0, time: 0, where: "none" },
       share: 0,
     };
-    const frames: number[] = HumanAuditMotion.grid(0, posed.duration, rate);
+    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+      0,
+      posed.end,
+      rate,
+    );
     const plants: IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      HumanAuditMotion.windows(motion, subject).filter(
+      AutoMovieMotionHumanAuditMotion.windows(motion, subject).filter(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
           w.contact.kind === "plant" ||
           w.contact.kind === "pivot" ||
           w.contact.kind === "bear",
       );
-    const bears = (part: UnloadedBearsPart, seconds: number): boolean =>
-      plants.some(
-        (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-          w.contact.part === part &&
-          w.from <= seconds + 1e-9 &&
-          seconds <= w.to + 1e-9,
-      );
+    const bearsLeft: (t: number) => boolean = prepareBears(
+      motion,
+      plants,
+      "leftFoot",
+    );
+    const bearsRight: (t: number) => boolean = prepareBears(
+      motion,
+      plants,
+      "rightFoot",
+    );
+    const poseAt: (t: number) => IAutoMoviePose = posed.pose(subject);
     let past: number = 0;
-    for (const t of frames) {
+    for (const t of times) {
       // The reading concerns only a foot that bears nothing, so an instant
       // where the plants bear both feet reads no pose.
-      const left: boolean = bears("leftFoot", t);
-      const right: boolean = bears("rightFoot", t);
+      const left: boolean = bearsLeft(t);
+      const right: boolean = bearsRight(t);
       if (left && right) continue;
       let faulted: boolean = false;
-      for (const joint of posed.pose(subject, t).joints) {
+      for (const joint of poseAt(t).joints) {
         if (joint.bone !== "leftFoot" && joint.bone !== "rightFoot") continue;
         if (joint.bone === "leftFoot" ? left : right) continue;
         const flexion: number = joint.flexion ?? 0;
-        const value: number = flexion - AutoMovieEngineAnkleDorsiflexion.unloaded;
+        const value: number =
+          flexion - AutoMovieEngineAnkleDorsiflexion.unloaded;
         if (value <= 0) continue;
         faulted = true;
         if (value > out.overshoot.value)
           out.overshoot = {
             value,
-            seconds: t,
+            time: t,
             where: `${joint.bone} flexion unloaded`,
           };
       }
       if (faulted) past++;
     }
-    out.share = past / frames.length;
+    out.share = past / times.length;
     return out;
   }
 }
 
 /*
- * The alternatives of `UnloadedBearsPart`'s site.
+ * Whether a plant of a foot holds a film second.
  */
-type UnloadedBearsPart = "leftFoot" | "rightFoot";
+function prepareBears(
+  motion: IAutoMovieMotionHumanAuditMotion,
+  plants: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+  part: "leftFoot" | "rightFoot",
+): (t: number) => boolean {
+  const holds: readonly ((t: number) => boolean)[] = plants
+    .filter(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
+        w.contact.part === part,
+    )
+    .map(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): ((t: number) => boolean) =>
+        AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
+    );
+  return (t: number): boolean =>
+    holds.some((held: (t: number) => boolean): boolean => held(t));
+}

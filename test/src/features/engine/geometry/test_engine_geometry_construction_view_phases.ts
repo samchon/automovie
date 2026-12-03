@@ -1,4 +1,9 @@
-import { AutoMovieEngineViewAxis, AutoMovieEngineViewSection, AutoMovieEngineText, AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineText,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieViewPart,
@@ -10,7 +15,7 @@ import { TestValidator } from "@nestia/e2e";
  * realized face's grid columns; a list that does not increase, or whose length
  * is not `samples`, is refused by the loft.
  *
- * Fixture: a tube of radius 20 mm along a horizontal course from station 0 to
+ * Fixture: a tube of radius 20 mm along a horizontal path from station 0 to
  * 100, 16 phases round it, realized as a source leaf with its skin at a 1e-3
  * chord.
  *
@@ -21,18 +26,24 @@ import { TestValidator } from "@nestia/e2e";
  *    phases are exactly those, which differ from the uniform ones at 14 of 16.
  * 3. The clustered list reversed, and one short: a diagnostic naming the "ring
  *    phases".
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names default phase columns, explicit clustered columns and refused reversed or short lists.
+ * @evidence contracts/development/testing.md#behavioral-verification Realizes a swept tube with absent, clustered and malformed phase sequences, then reads skin vertex phases or diagnostics.
+ * @evidence contracts/development/testing.md#independent-expectations The undeclared phases are 2πk/16. Authored columns are the listed distinct increasing phases themselves. Reversal and missing entries violate order or count.
  */
 export function test_engine_geometry_construction_view_phases(): void {
-  const outline = (sign: number): IAutoMovieViewPart.IOutline => ({
-    knots: [
-      { site: "bottom", station: 0, value: 20 * sign },
-      { site: "top", station: 100, value: 20 * sign },
-    ],
-  });
-  const realize = (
+  function outline(sign: number): IAutoMovieViewPart.IOutline {
+    return {
+      knots: [
+        { site: "bottom", station: 0, value: 20 * sign },
+        { site: "top", station: 100, value: 20 * sign },
+      ],
+    };
+  }
+  function realize(
     name: string,
     phases: number[] | undefined,
-  ): IAutoMovieConstructionRealization.IRealization => {
+  ): IAutoMovieConstructionRealization.IRealization {
     const part: IAutoMovieViewPart = {
       name: "phase-tube-" + name,
       axis: AutoMovieEngineViewAxis.horizontal(),
@@ -43,8 +54,16 @@ export function test_engine_geometry_construction_view_phases(): void {
         kind: "shoulder",
         shoulder: {
           knots: [
-            { site: "bottom", station: 0, value: AutoMovieEngineViewSection.ELLIPSE },
-            { site: "top", station: 100, value: AutoMovieEngineViewSection.ELLIPSE },
+            {
+              site: "bottom",
+              station: 0,
+              value: AutoMovieEngineViewSection.ELLIPSE,
+            },
+            {
+              site: "top",
+              station: 100,
+              value: AutoMovieEngineViewSection.ELLIPSE,
+            },
           ],
         },
       },
@@ -59,14 +78,15 @@ export function test_engine_geometry_construction_view_phases(): void {
       },
       { chord: 1e-3, sources: new Map([[part.name, part]]) },
     );
-  };
-  const turn = (phi: number): string =>
-    (((phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(9);
-  const columns = (
+  }
+  function turn(phi: number): string {
+    return (((phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(9);
+  }
+  function columns(
     label: string,
     phases: number[] | undefined,
     expected: number[],
-  ): void => {
+  ): void {
     const real: IAutoMovieConstructionRealization.IRealization = realize(
       label,
       phases,
@@ -83,7 +103,7 @@ export function test_engine_geometry_construction_view_phases(): void {
         AutoMovieEngineText.compareCodeUnits,
       ),
     );
-  };
+  }
   const clustered: number[] = [
     ...Array.from({ length: 6 }, (_: unknown, k: number): number => 0.1 * k),
     ...Array.from(

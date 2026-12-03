@@ -15,7 +15,7 @@
  * affordance, or the one named; it bends on its hinges (a vaulting pole's
  * chain), and a pole with none is refused.
  *
- * 1. Take-off: the jump's push-off (`GymnasticsTakeoff`) at the run's speed, kept.
+ * 1. Take-off: the jump's push-off at the run's speed, kept.
  *    Over it the holding hand carries the pole from the entry to the plant: the
  *    hand as high above the shoulder as the arm reaches, unless the pole is too
  *    short to reach the floor from there leaning `LEAN` or more, then lower,
@@ -29,7 +29,7 @@
  *    pole upright is refused.
  * 3. Flight: the centre on the parabola of its velocity at the release, the body
  *    keeping the chord's rate, until its lowest shape meets the landing
- *    surface; then it lies there (`GymnasticsMat`), on its back or its front as
+ *    surface; then it lies there, on its back or its front as
  *    its turn brought it.
  *
  * First pass: the vaulter is passive on the pole, so there is no inversion, no

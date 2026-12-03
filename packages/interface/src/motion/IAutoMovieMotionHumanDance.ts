@@ -2,20 +2,17 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
- * Authoring inputs and presets for dance and paired dance operations.
- */
-/**
  * A solo dance step locked to a declared beat: the bounce, the side-to-side
  * sway, the step-touch and the box step.
  *
  * The beat comes from the author's tempo, never from audio: beat `k` falls at
  * `k 60 / bpm` seconds, 120 bpm when absent (people resonate near 120 bpm, van
  * Noorden and Moelants 1999; the spontaneous locomotor tempo is near 2 Hz,
- * MacDougall and Moore 2005). Each beat is an event `beat{k}`. Locked to a cue
- * track (`lock`), the beats are the track's instants instead: the first on the
- * track's first beat at or after the start, the rest at the mean interval of
- * the track's beats, so footfalls land on a score's beats whatever its tempo (a
- * tempo that drifts within the step is followed at its mean, a first pass).
+ * MacDougall and Moore 2005). Each beat is an event `beat{k}`. With a cue track
+ * (`lock`), the clock starts from its first matching cue. Exact mode retains
+ * individual cue times. Regularized mode uses their mean interval and is the
+ * default for a solo dance without `waltz`. Seeded anticipation changes when
+ * the dancer moves while the beat events retain their times.
  *
  * - Bounce: the knees give on every beat, the hips lowest on the beat by 1 % of
  *   the stature (provisional; vertical bounce follows the rhythm, Burger et al.
@@ -74,11 +71,9 @@ export namespace IAutoMovieMotionHumanDance {
     count?: number;
 
     /**
-     * A cue track to lock the beats to: beat `k` falls on the track's `k`-th
-     * instant named `event` (`beat` when absent) at or after the action's
-     * start, and the tempo is the mean interval of those instants, so `bpm` is
-     * not read. The track is the performance's input, never audio. Unlocked,
-     * the beats follow `bpm` from one period after the start.
+     * A cue track whose beats begin at the first matching cue at or after the
+     * action's start. Unlocked, the beats follow `bpm` from one period after
+     * the start. With a single usable cue, `bpm` sets the interval.
      */
     lock?: IAutoMovieMotionHumanDance.ILock;
 
@@ -99,6 +94,15 @@ export namespace IAutoMovieMotionHumanDance {
 
     /** Cue event name whose instants are used; defaults to beat. */
     event?: string;
+
+    /**
+     * `exact` keeps each supplied cue and places subdivisions in its own
+     * interval. `regularized` starts on the first cue and spaces the rest at
+     * the mean interval. Beyond the supplied cues both modes use that mean.
+     * Omit for exact street grooves and waltzes, or regularized timing for
+     * other dances.
+     */
+    mode?: "exact" | "regularized";
   }
 
   /** The waltz timing and travel of the box step. */

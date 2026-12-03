@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouchDrink,
@@ -8,80 +9,93 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
-import { AutoMovieMotionHumanTouchDrink } from "../../compose/internal/AutoMovieMotionHumanTouchDrink";
-import { AutoMovieMotionHumanTouchStance } from "../../compose/internal/AutoMovieMotionHumanTouchStance";
-import { AutoMovieMotionHumanTouchUpright } from "../../compose/internal/AutoMovieMotionHumanTouchUpright";
+import { prepareHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
+import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_SPAN";
+import { HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_STEP";
+import type { IHumanDrinkingPool } from "../../compose/internal/IHumanDrinkingPool";
 
 /*
  * The first side whose drink is admitted.
  * Parameter body: The body.
- * Parameter posture: The posture the arm is solved on at the region.
  * Parameter side: The hand.
  * Parameter sides: The effectors of the rim's sides, in the order tried
  * (`HumanHeld.sides`).
- * Parameter place: The region.
- * Parameter hint: The elbow's hint each candidate starts from, world.
- * Parameter after: Where the vessel is held while the drinker drinks.
- * Returns: The side and its drink.
+ * Returns: For the posture the arm is solved on at the region, the region,
+ * the elbow's hint each candidate starts from (world) and where the vessel is
+ * held while the drinker drinks, the side and its drink.
  * When no side admits a drink: the first side's reach
  * refusal, naming every other side's after it; any other refusal at once.
  */
-export function handToFaceVessel(
+export function prepareHandToFaceVessel(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   sides: readonly IAutoMovieMotionHumanTouchEffector.IEffector[],
+): (
+  posture: IAutoMovieMotionHumanPosture,
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, OfPlace>,
   hint: IAutoMovieVector3,
   after: IAutoMovieMotionHumanTouchDrink.IAfter,
-): handToFaceVessel.IVessel {
+) => handToFaceVessel.IVessel {
   // The hand's turn at the lips is the facing less the side, so with the
   // sides spaced evenly round the rim (`HumanHeld.SIDES`) the facings need
   // cover only half the turn between two neighbouring sides, rounded up to
   // the facings' step; head on stays the first tried.
   const span: number =
-    AutoMovieMotionHumanTouchUpright.STEP *
-    Math.ceil(
-      180 / sides.length / AutoMovieMotionHumanTouchUpright.STEP - 1e-9,
-    );
-  const pool: motionHumanDrinkingPool.IPool =
-    motionHumanDrinkingPool(
-      body,
-      posture,
-      side,
-      sides.length,
-      Math.min(span, AutoMovieMotionHumanTouchUpright.SPAN),
-    );
-  // The rim's sides are the law's candidates in their order; the first one
-  // the drinking arm reaches is drunk from
-  // (`AutoMovieMotionHumanTouchStance.choose`).
-  return AutoMovieMotionHumanTouchStance.choose<
-    IAutoMovieMotionHumanTouchEffector.IEffector,
-    handToFaceVessel.IVessel
-  >({
-    candidates: sides,
-    reach: (
-      effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-    ): handToFaceVessel.IVessel => ({
+    HUMAN_TOUCH_UPRIGHT_STEP *
+    Math.ceil(180 / sides.length / HUMAN_TOUCH_UPRIGHT_STEP - 1e-9);
+  const facings: number = Math.min(span, HUMAN_TOUCH_UPRIGHT_SPAN);
+  const poolOf: ReturnType<typeof prepareHumanDrinkingPool> =
+    prepareHumanDrinkingPool(body, side, sides.length, facings);
+  const candidates: ICandidate[] = sides.map(
+    (effector: IAutoMovieMotionHumanTouchEffector.IEffector): ICandidate => ({
       effector,
-      drink: AutoMovieMotionHumanTouchDrink.drinking(
-        body,
-        posture,
-        side,
-        effector,
-        place,
-        hint,
-        after,
-        pool,
-      ),
+      drinking: prepareHumanTouchDrinkDrinking(body, side, effector),
     }),
-  });
+  );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    place: Pick<IAutoMovieMotionHumanTarget.IPlace, OfPlace>,
+    hint: IAutoMovieVector3,
+    after: IAutoMovieMotionHumanTouchDrink.IAfter,
+  ): handToFaceVessel.IVessel => {
+    const pool: IHumanDrinkingPool = poolOf(posture);
+    // The nearest arm of the sides tried before, handed to the next side.
+    let nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined;
+    // The rim's sides are the law's candidates in their order; the first one
+    // the drinking arm reaches is drunk from
+    // (`chooseHumanTouchStance`).
+    return chooseHumanTouchStance<ICandidate, handToFaceVessel.IVessel>({
+      candidates,
+      reach: ({ effector, drinking }: ICandidate): handToFaceVessel.IVessel => {
+        const searched: ReturnType<typeof drinking> = drinking(
+          posture,
+          place,
+          hint,
+          after,
+          pool,
+          nearest,
+        );
+        nearest = searched.nearest;
+        if (searched.refused !== undefined) throw searched.refused;
+        return { effector, drink: searched.drink! };
+      },
+    });
+  };
+}
+
+/*
+ * One side of the rim: its effector and the search that drinks with it.
+ */
+interface ICandidate {
+  effector: IAutoMovieMotionHumanTouchEffector.IEffector;
+  drinking: ReturnType<typeof prepareHumanTouchDrinkDrinking>;
 }
 
 /*
  * The side of a held vessel's rim a drink is taken from, found by the drink's
- * own admission (`AutoMovieMotionHumanTouchDrink.drinking`): the first side, in
+ * own admission (`humanTouchDrinkDrinking`): the first side, in
  * the order the held prop lists them (`HumanHeld.sides`, the act's own side
  * first, then alternately either way), at which a lean and a facing let the arm
  * hold the vessel as a person drinks.

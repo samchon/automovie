@@ -1,26 +1,38 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
-/**
- * A water environment for human buoyancy and drag queries: surface height in
- * world metres and optional density in kilograms per cubic metre. HumanWater
- * uses fresh-water density when omitted.
- */
+/** Still water under a horizontal plane. */
 export interface IAutoMovieMotionHumanWater {
   /** The surface's height, world metres. */
   surface: number;
 
-  /** The density, kg/m³; fresh water when absent. */
+  /** Positive density in kg/m³. Omit to use 1,000 kg/m³. */
   density?: number;
 
   /**
-   * The blade area of a fin worn on each foot, square metres: a plate along the
-   * sole that the water drags on across its face. No fins when absent.
+   * Blade area in square metres per foot. The blade lies along the sole.
+   * Omit or set to zero for bare feet.
    */
   fins?: number;
 }
 
 /** Operation-local contracts supporting IAutoMovieMotionHumanWater. */
 export namespace IAutoMovieMotionHumanWater {
+  /** Prescribed bone motion for a stroke starting from rest. */
+  export interface IStroke {
+    /** Positive duration in seconds. */
+    duration: number;
+
+    /** World horizontal unit heading. */
+    direction: IAutoMovieVector3;
+
+    /**
+     * Resolved bones at local second `t` in `[0, duration]`. Hold the root in
+     * place at its authored depth and stop the prescribed motion at both ends.
+     */
+    bonesAt: (t: number) => IAutoMovieResolvedBones;
+  }
+
   /** The water's summed forces on a posed body. */
   export interface ISum {
     /** Buoyancy, world newtons. */

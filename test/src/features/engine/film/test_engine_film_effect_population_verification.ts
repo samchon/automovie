@@ -20,6 +20,10 @@ import { resealFilmEffect } from "../../internal/resealFilmEffect";
  * 2. Refuse missing, extra, empty or reordered entries.
  * 3. Refuse digest-valid field retargeting, malformed runtime version and
  *    inconsistent timeline clock.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name accepted current and unchanged resealed data and separately missing, reordered, retargeted or invalid persisted entries.
+ * @evidence contracts/development/testing.md#behavioral-verification The test verifies controlled variations of a real effect population against the timeline, using both valid reseals and data whose digest was recomputed after a semantic change.
+ * @evidence contracts/development/testing.md#independent-expectations The timeline's declared cue sequence sets the exact population and order, including an empty track. Rehashing changed field content can preserve digest consistency but cannot make it equal the current authored cue and clock.
  */
 export function test_engine_film_effect_population_verification(): void {
   const timeline: IAutoMovieFilmTimeline = filmEffectTimeline();
@@ -29,19 +33,17 @@ export function test_engine_film_effect_population_verification(): void {
     IAutoMovieCompiledFilmEffect,
     IAutoMovieCompiledFilmEffect,
   ] = effects as [IAutoMovieCompiledFilmEffect, IAutoMovieCompiledFilmEffect];
-  const verify: (
-    candidate: readonly IAutoMovieCompiledFilmEffect[],
-    current?: IAutoMovieFilmTimeline,
-  ) => string = (
+  function verify(
     candidate: readonly IAutoMovieCompiledFilmEffect[],
     current: IAutoMovieFilmTimeline = timeline,
-  ): string =>
-    filmEffectRefusal((): void =>
+  ): string {
+    return filmEffectRefusal((): void =>
       AutoMovieEngineEffect.verifyProductionFilmEffectPopulation({
         timeline: current,
         effects: candidate,
       }),
     );
+  }
 
   TestValidator.equals(
     "the current population and its empty twin verify",
@@ -86,7 +88,7 @@ export function test_engine_film_effect_population_verification(): void {
       draft.frameRate = { numerator: 25, denominator: 1 };
       draft.effect.start = 12 / 25;
       draft.effect.end = 24 / 25;
-      draft.effect.fixedStepSeconds = 1 / 25;
+      draft.effect.fixedStepDuration = 1 / 25;
     },
     (draft: IAutoMovieCompiledFilmEffect): void => {
       draft.effect.id = "fog";

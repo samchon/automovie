@@ -1,24 +1,28 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRope,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { ropeSupport } from "./ropeSupport";
 import { ropeSwing } from "./ropeSwing";
 import { ropeTraverse } from "./ropeTraverse";
 
 /*
- * Plan a rope crossing by its kind: a climb or a descent of an upright rope, a
+ * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a
  * traverse of a level one, or a swing to a landing.
  * Parameter context: The action's context.
- * Returns: The crossing's plan.
+ * Returns: The prepared crossing.
  * From the selected crossing when the rope cannot carry
  * it.
  */
 export function planRope(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanRope.IParams = context.params;
   switch (p.kind) {
     case "climb":
@@ -26,7 +30,17 @@ export function planRope(
       return ropeSupport.upright(context, p);
     case "traverse":
       return ropeTraverse(context, p);
-    case "swing":
-      return ropeSwing(context, p);
+    case "swing": {
+      const plan = ropeSwing(context, p);
+      const phases = AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "swing", length: plan.end, fixed: true, event: false }],
+      });
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
+        yields: plan.yields ?? [],
+        phases,
+        base: prepareHumanPlan(planHumanAction(plan, context)),
+        parts: [],
+      });
+    }
   }
 }

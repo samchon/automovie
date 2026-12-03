@@ -14,4 +14,14 @@ export class AutoMovieEngineLoftAdmissionError extends Error {
     super(message);
     this.name = "AutoMovieLoftAdmissionError";
   }
+
+  /**
+   * Refuse a loft's numeric source.
+   *
+   * @param message The producer's diagnostic.
+   * @returns Never: the refusal is thrown.
+   */
+  public static refuse(message: string): never {
+    throw new AutoMovieEngineLoftAdmissionError(message);
+  }
 }

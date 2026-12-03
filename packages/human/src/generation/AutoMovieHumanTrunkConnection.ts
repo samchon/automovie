@@ -4,6 +4,7 @@ import {
   AutoMovieEngineLoftViewRead,
   AutoMovieEngineLoftViewSource,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
@@ -295,7 +296,7 @@ function replace(
     throw new Error("Connection needs a regular source-coordinate transfer");
   const knots: IAutoMovieViewPart.IKnot[] = prepared.knots.map(
     (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-      const oldResult = AutoMovieEngineViewOutline.at(prepared, knot.station);
+      const oldResult = AutoMovieEngineViewOutlineRead.at(prepared, knot.station);
       if (!oldResult.success) throw new Error(oldResult.reason);
       const old = oldResult.value;
       const own: boolean = knot.station === at;

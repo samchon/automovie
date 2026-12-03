@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHead } from "../../compose/internal/AutoMovieMotionHumanHead";
-import { kissBody } from "./kissBody";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareKissBody } from "./kissBody";
 
 /*
  * Build each kiss-search candidate: the kiss's body at its full share
- * (`kissBody`, the model the displayed kiss writes), with the neck's flexion
+ * (`prepareKissBody`, the model the displayed kiss writes), with the neck's flexion
  * and the head's turn added.
  * Parameter body: The unchanged canonical body for this synchronous search.
  * Parameter entry: The entry posture the kiss is written over.
@@ -21,52 +21,45 @@ import { kissBody } from "./kissBody";
  * Returns: A fresh complete candidate posture for a pitch, roll, flexion and
  * raise.
  */
-export function kissPose(
+export function prepareKissPose(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
   twist: number,
   seated: boolean,
 ): (
-  s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseSResult>,
+  s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseS>,
 ) => IAutoMovieMotionHumanPosture {
-  const initialTurn: ReturnType<typeof AutoMovieMotionHumanHead.share> =
-    AutoMovieMotionHumanHead.share(2, twist);
+  const turned = prepareHumanHeadShare(2);
+  const nod = prepareHumanHeadShare(0);
+  const initialTurn: ReturnType<typeof turned> = turned(twist);
+  const leaning: ReturnType<typeof prepareKissBody> = prepareKissBody(
+    body,
+    stance,
+    seated,
+  );
   return (
     s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseS>,
   ): IAutoMovieMotionHumanPosture => {
-    const turn: ReturnType<typeof AutoMovieMotionHumanHead.share> =
-      s.twist === undefined
-        ? initialTurn
-        : AutoMovieMotionHumanHead.share(2, s.twist);
-    const leaned: IAutoMovieMotionHumanPosture = kissBody(
-      body,
-      entry,
-      stance,
-      s,
-      1,
-      seated,
-    );
-    const head: ReturnType<typeof AutoMovieMotionHumanHead.share> =
-      AutoMovieMotionHumanHead.share(0, s.flexion);
-    const held: (
-      bone: KissPoseHeldBone,
-    ) => readonly [number, number, number] = (
-      bone: KissPoseHeldBone2,
-    ): readonly [number, number, number] => leaned.joints[bone] ?? [0, 0, 0];
+    const turn: ReturnType<typeof turned> =
+      s.twist === undefined ? initialTurn : turned(s.twist);
+    const leaned: IAutoMovieMotionHumanPosture = leaning(entry, s, 1);
+    const head: ReturnType<typeof nod> = nod(s.flexion);
+    const neck: readonly [number, number, number] = leaned.joints.neck ?? [0, 0, 0];
+    const crown: readonly [number, number, number] = leaned.joints.head ?? [0, 0, 0];
     return {
       ...leaned,
       joints: {
         ...leaned.joints,
         neck: [
-          held("neck")[0] + head.neck![0],
-          held("neck")[1],
-          held("neck")[2] + turn.neck![2],
+          neck[0] + head.neck![0],
+          neck[1],
+          neck[2] + turn.neck![2],
         ],
         head: [
-          held("head")[0] + head.head![0],
-          held("head")[1],
-          held("head")[2] + turn.head![2],
+          crown[0] + head.head![0],
+          crown[1],
+          crown[2] + turn.head![2],
         ],
       },
     };
@@ -74,33 +67,9 @@ export function kissPose(
 }
 
 /*
- * The alternatives of `KissPoseHeldBone2`'s site.
- */
-type KissPoseHeldBone2 = "neck" | "head";
-
-/*
- * The alternatives of `KissPoseHeldBone`'s site.
- */
-type KissPoseHeldBone = "neck" | "head";
-
-/*
  * The alternatives of `KissPoseS`'s site.
  */
 type KissPoseS =
-  | "pitch"
-  | "roll"
-  | "flexion"
-  | "raise"
-  | "sink"
-  | "twist"
-  | "shift"
-  | "advance"
-  | "bearing";
-
-/*
- * The alternatives of `KissPoseSResult`'s site.
- */
-type KissPoseSResult =
   | "pitch"
   | "roll"
   | "flexion"

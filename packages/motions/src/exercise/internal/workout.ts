@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
@@ -10,7 +14,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanWorkout,
@@ -20,21 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { stand } from "../../actions/internal/stand";
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { motionHumanChannel as HumanChannels } from "../../compose/internal/motionHumanChannel";
-import { AutoMovieMotionHumanInterrupt } from "../../compose/internal/AutoMovieMotionHumanInterrupt";
-import { motionManner } from "../../compose/internal/motionManner";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { floorEntry } from "../../floor/internal/floorEntry";
-import { HumanBound } from "../../law/internal/HumanBound";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
-import { prepareHumanPostureProjection } from "../../posture/internal/prepareHumanPostureProjection";
+import { motionManner } from "../../compose/internal/motionManner";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { ExerciseKey } from "./ExerciseKey";
 import { WorkoutBodyweight } from "../workout/WorkoutBodyweight";
 import { WorkoutDance } from "../workout/WorkoutDance";
 import { WorkoutEquipment } from "../workout/WorkoutEquipment";
@@ -48,14 +41,20 @@ import { WorkoutPlace } from "../workout/WorkoutPlace";
 import { WorkoutPoses } from "../workout/WorkoutPoses";
 import { WorkoutStanding } from "../workout/WorkoutStanding";
 import { WorkoutSupport } from "../workout/WorkoutSupport";
-import { hangRings } from "./hangRings";
-import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { workoutContacts } from "../workout/workoutContacts";
 import { workoutFloorClearance } from "../workout/workoutFloorClearance";
 import { workoutFloorStance } from "../workout/workoutFloorStance";
 import { workoutLaidHands } from "../workout/workoutLaidHands";
 import { workoutSpans } from "../workout/workoutSpans";
 import { workoutWallSit } from "../workout/workoutWallSit";
+import { ExerciseKey } from "./ExerciseKey";
+import { hangRings } from "./hangRings";
+import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
+import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,
@@ -95,10 +94,12 @@ export namespace workout {
    * Cancel table: from the end, into standing, walking or another exercise.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanInterrupt.table({
-      stand: ["fromRelax", "smooth"],
-      workout: ["fromRelax", "smooth"],
-      walk: ["fromRelax", "smooth"],
+    AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "stand", window: "fromRelax", blend: "smooth" },
+        { target: "workout", window: "fromRelax", blend: "smooth" },
+        { target: "walk", window: "fromRelax", blend: "smooth" },
+      ],
     });
 
   /*
@@ -131,8 +132,12 @@ export namespace workout {
     const p: IAutoMovieMotionHumanWorkout.IParams = context.params;
     const body: IAutoMovieMotionHumanBody = context.body;
     const kind: IAutoMovieMotionHumanWorkoutKind = KINDS[p.kind];
-    const reps: number = HumanBound.whole("count", p.count ?? kind.count);
-    if (p.hold !== undefined) HumanBound.least("hold", p.hold, 0, "s");
+    const reps: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "count",
+      p.count ?? kind.count,
+    );
+    if (p.hold !== undefined)
+      AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold, 0, "s");
     const stay: boolean = p.stay === true;
     const floor: workoutFloorStance.IEntry = workoutFloorStance(context, kind);
     const heldFloorStance: boolean = floor.held;
@@ -142,17 +147,16 @@ export namespace workout {
       p.manner,
     );
     const restoresStance: boolean = entered !== null && !stay;
-    const standPlan: IAutoMovieMotionHumanActionPlan = stand.plan({
-      ...context,
-      params: restoresStance ? { hold: 1, sway: 0 } : { hold: 1 },
-    });
-    const standing: IAutoMovieMotionHumanPosture = standPlan.posture(0);
+    const stand: ReturnType<typeof prepareStandKeys> =
+      prepareStandKeys(context, 1);
+    const standing: IAutoMovieMotionHumanPosture = stand.entry();
     // The opening standing reference can inherit a low root. A floor rise
     // returns to the same fully settled foot placement that stand solves.
-    const recovery: ReturnType<typeof GymnasticsFlight.freeze> | null =
-      restoresStance
-        ? GymnasticsFlight.freeze(body, standPlan.posture(standPlan.duration))
-        : null;
+    const recovery: ReturnType<
+      ReturnType<typeof GymnasticsFlight.prepareFreeze>
+    > | null = restoresStance
+      ? GymnasticsFlight.prepareFreeze(body)(stand.settled())
+      : null;
 
     // The support a prop gives: its affordance's place as the action starts.
     const borne: IAutoMovieVector3 | null =
@@ -187,12 +191,12 @@ export namespace workout {
         // Let the next action inherit the recovered two-foot stance.
         relax: recovery === null ? 0 : 0.12,
       });
-    const clock: IAutoMovieMotionClock = motionManner.time(
-      motionClock.sequence(phases),
+    const clock: IAutoMovieMotionClock = motionMannerTime(
+      motionClockSequence(phases),
       modifiers,
       { holds: held },
     );
-    const duration: number = clock.duration;
+    const duration: number = clock.end;
 
     // Where the bearing bones stay.
     const yaw: number = standing.yaw;
@@ -203,106 +207,126 @@ export namespace workout {
       { context, kind, standing, first: first.key, borne },
       heldFloorStance,
     );
-    const pins: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      kind.pin.map(
+    const pins: readonly AutoMovieHumanoidBone[] = kind.pin
+      .map(
         (pin: IAutoMovieMotionHumanExerciseKey.Pin): AutoMovieHumanoidBone =>
           pin === "gripLeft" || pin === "gripRight"
             ? body.surfaces.sockets[pin].bone
             : pin,
-      ),
-    );
+      )
+      .filter(
+        (
+          value: AutoMovieHumanoidBone,
+          at: number,
+          list: readonly AutoMovieHumanoidBone[],
+        ): boolean => list.indexOf(value) === at,
+      );
     const starts: number[] = spans.map((span: workoutSpans.ISpan): number =>
-      clock.at(span.from),
+      clock.time(span.from),
     );
+    const firstAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        starts.length,
+        (i: number): number => starts[i]!,
+      );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const blends: ReturnType<typeof prepareWorkoutBlends> =
       prepareWorkoutBlends(spans);
-    const floorBones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
-      [...HumanColliders.bones(body)].filter(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          !(kind.hands === true && ARM.test(bone)),
-      ),
-    );
-    const floorClearance: ReturnType<typeof workoutFloorClearance> =
-      workoutFloorClearance(body, floorBones);
+    const floorClearance: ReturnType<typeof workoutFloorClearance> | null =
+      kind.anchor === "stance" || kind.base === "hanging"
+        ? null
+        : workoutFloorClearance(
+            body,
+            [...body.colliders.bones].filter(
+              (bone: AutoMovieHumanoidBone): boolean =>
+                !(kind.hands === true && ARM.test(bone)),
+            ),
+          );
 
     // How far the supported posture at the far end of each way down or up
     // sinks itself, by span, read once.
-    const pin = (
+    const pinKey: ReturnType<typeof ExerciseKey.preparePinned> =
+      ExerciseKey.preparePinned(body, yaw, kind.pin, pins);
+    function pin(
       key: IAutoMovieMotionHumanExerciseKey.IKey,
-      read: ReturnType<typeof prepareHumanPoseResolution>,
-      project: ReturnType<typeof prepareHumanPostureProjection>,
-    ): IAutoMovieMotionHumanPosture =>
-      ExerciseKey.pinned(body, key, yaw, kind.pin, at, pins, read, project);
-    const far: Map<IAutoMovieMotionHumanExerciseKey.IKey, number> = new Map();
-    if (kind.anchor !== "stance" && kind.base !== "hanging") {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
-      for (const span of spans) {
-        if (span.a !== stood && span.b !== stood) continue;
-        const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
-          span.a === stood ? span.b : span.a;
-        if (!far.has(endpoint))
-          far.set(
-            endpoint,
-            floorClearance(pin(endpoint, read, project), read, project),
-          );
-      }
+      project: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture {
+      return pinKey(key, at, project);
     }
     const emptyBar =
       p.load === undefined && (p.kind === "snatch" || p.kind === "cleanAndJerk")
         ? WorkoutGym.prepareEmptyBar(body, p.kind)
         : undefined;
+    // A fixed key on this action's fixed anchor needs one pin observation.
+    // Godot similarly reads one-key tracks directly (animation.cpp, _interpolate).
+    const settled: ISettled[] = spans.map(
+      (span: workoutSpans.ISpan, index: number): ISettled => {
+        const project: IAutoMovieMotionHumanPosture.Projection =
+          body.projection;
+        const length: number = (starts[index + 1] ?? duration) - starts[index]!;
+        let heldRoot: IAutoMovieVector3 | undefined;
+        let far: number | undefined;
+        if (span.a === span.b && length > 1e-9) {
+          const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(1);
+          heldRoot = pin(emptyBar?.(key) ?? key, project).root;
+        }
+        if (
+          floorClearance !== null &&
+          (span.a === stood || span.b === stood)
+        ) {
+          const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
+            span.a === stood ? span.b : span.a;
+          far = floorClearance(pin(endpoint, project), project);
+        }
+        return { heldRoot, far };
+      },
+    );
     function posture(
-      seconds: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution(resolution);
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        projection ?? prepareHumanPostureProjection(body);
-      let lo: number = 0;
-      let hi: number = starts.length;
-      while (lo < hi) {
-        const mid: number = Math.floor((lo + hi) / 2);
-        if (seconds >= starts[mid]!) lo = mid + 1;
-        else hi = mid;
-      }
-      const index: number = Math.max(0, lo - 1);
+      const project: IAutoMovieMotionHumanPosture.Projection =
+        projection ?? body.projection;
+      const index: number = Math.max(0, firstAfter(t) - 1);
       const s: workoutSpans.ISpan = spans[index]!;
       const opened: number = starts[index]!;
-      const length: number =
-        (index + 1 < spans.length ? starts[index + 1]! : duration) - opened;
-      const x: number =
-        length > 1e-9
-          ? Math.min(1, Math.max(0, (seconds - opened) / length))
-          : 1;
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(x);
-      const key: IAutoMovieMotionHumanExerciseKey.IKey = blends[index]!(u);
-      const placed: IAutoMovieMotionHumanPosture = pin(
-        emptyBar === undefined ? key : emptyBar(key),
-        read,
-        project,
-      );
+      const length: number = (starts[index + 1] ?? duration) - opened;
+      const ratio: number =
+        length > 1e-9 ? Math.min(1, Math.max(0, (t - opened) / length)) : 1;
+      const weight: number = share(ratio);
+      const blended: IAutoMovieMotionHumanExerciseKey.IKey =
+        blends[index]!(weight);
+      const key: IAutoMovieMotionHumanExerciseKey.IKey =
+        emptyBar?.(blended) ?? blended;
+      const heldRoot: IAutoMovieVector3 | undefined =
+        s.a === s.b ? settled[index]!.heldRoot : undefined;
+      const placed: IAutoMovieMotionHumanPosture =
+        heldRoot === undefined
+          ? pin(key, project)
+          : { ...ExerciseKey.posed(key, yaw), root: { ...heldRoot } };
       // A stance is where the body already stands.
       if (kind.anchor === "stance") return footed(placed);
       // How far the body is on its support: carried there from standing.
       const down: number =
-        s.a === stood ? (s.b === stood ? 0 : u) : s.b === stood ? 1 - u : 1;
+        s.a === stood
+          ? s.b === stood
+            ? 0
+            : weight
+          : s.b === stood
+            ? 1 - weight
+            : 1;
       if (down >= 1) return placed;
       const carried: IAutoMovieMotionHumanPosture = {
         ...placed,
-        root: AutoMovieEngineVector3.lerp(
+        root: AutoMovieEngineVector3.prepareLerp(
           s.b === stood && recovery !== null
             ? recovery.posture.root
             : standing.root,
           placed.root,
-          down,
-        ),
+        )(down),
       };
-      if (kind.base === "hanging") return carried;
+      if (floorClearance === null) return carried;
 
       // The floor is a constraint on the way down and up, read on the body's
       // colliders as the floor audit reads them: the carried root is raised
@@ -311,12 +335,10 @@ export namespace workout {
       // sinks itself, so the way meets that posture continuously. Hands laid
       // on the floor are placed by the arm's solve after this, so a kind
       // that lays them is read without its keyed arms.
-      const endpoint: IAutoMovieMotionHumanExerciseKey.IKey =
-        s.a === stood ? s.b : s.a;
-      const supported: number = far.get(endpoint)!;
+      const supported: number = settled[index]!.far!;
       const rise: number = Math.max(
         0,
-        floorClearance(carried, read, project) - down * supported,
+        floorClearance(carried, project) - down * supported,
       );
       return rise === 0
         ? carried
@@ -327,32 +349,33 @@ export namespace workout {
     }
 
     const work: string = spans[1]!.from;
-    const workAt: number = clock.at(work);
+    const workAt: number = clock.time(work);
     const from: number = heldFloorStance ? 0 : workAt / duration;
-    const to: number = stay ? 1 : clock.at("release") / duration;
-    const present = (seconds: number): number => {
-      if (heldFloorStance)
-        return stay ? 1 : 1 - clock.progress("release", "relax", seconds);
-      return stay
-        ? clock.progress("enter", work, seconds)
-        : clock.envelope(["enter", work], ["release", "relax"], seconds);
-    };
+    const to: number = stay ? 1 : clock.time("release") / duration;
+    const entering: (t: number) => number = clock.ratio("enter", work);
+    const releasing: (t: number) => number = clock.ratio("release", "relax");
+    const presence: (t: number) => number = clock.envelope(
+      ["enter", work],
+      ["release", "relax"],
+    );
+    function present(t: number): number {
+      if (heldFloorStance) return stay ? 1 : 1 - releasing(t);
+      return stay ? entering(t) : presence(t);
+    }
     const workoutPosture: IAutoMovieMotionHumanPrimitive["write"] = (
       _base,
-      seconds,
+      t,
       _before,
-      resolution,
       projection,
-    ) => posture(seconds, resolution, projection);
+    ) => posture(t, projection);
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
-        : floorEntry.down(
+        : prepareFloorEntryDown(
             body,
             entered,
             workAt,
-            (seconds: number): number =>
-              AutoMovieEngineMotionSampling.minimumJerkShare(clock.progress("enter", work, seconds)),
+            (t: number): number => share(entering(t)),
             workoutPosture,
             entered,
           );
@@ -381,45 +404,58 @@ export namespace workout {
      */
     const write: IAutoMovieMotionHumanPrimitive["write"] = (
       base: IAutoMovieMotionHumanPosture,
-      seconds: number,
+      t: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: ReturnType<typeof prepareHumanPostureProjection>,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution(resolution);
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        projection ?? prepareHumanPostureProjection(body);
+      const project: IAutoMovieMotionHumanPosture.Projection =
+        projection ?? body.projection;
       const placed: IAutoMovieMotionHumanPosture = enterPosture(
         base,
-        seconds,
+        t,
         undefined,
-        read,
         project,
       );
-      return load === null ? placed : load.apply(placed, read, project);
+      return load === null ? placed : load.apply(placed, project);
     };
     // The support hand must seat at every authored work key. Entry blends
     // may approach the bar before the declared second grip begins.
     const admit: IAutoMovieMotionHumanWorkoutLoad.ILoad["admit"] = load?.admit;
     if (admit !== undefined) {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      const project: ReturnType<typeof prepareHumanPostureProjection> =
-        prepareHumanPostureProjection(body);
-      const tested: Set<IAutoMovieMotionHumanExerciseKey.IKey> = new Set();
-      const firstWork: number = clock.at(work);
-      spans.forEach((span: workoutSpans.ISpan, index: number): void => {
-        const at: number = starts[index]!;
-        if (at < firstWork || at > to * duration || tested.has(span.a)) return;
-        tested.add(span.a);
-        admit(write(standing, at, undefined, read, project));
-      });
+      const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+      const firstWork: number = clock.time(work);
+      // The spans inside the work, each start key once, in order.
+      const inside: { key: IAutoMovieMotionHumanExerciseKey.IKey; at: number }[] =
+        spans
+          .map(
+            (
+              span: workoutSpans.ISpan,
+              index: number,
+            ): { key: IAutoMovieMotionHumanExerciseKey.IKey; at: number } => ({
+              key: span.a,
+              at: starts[index]!,
+            }),
+          )
+          .filter(
+            (one: { at: number }): boolean =>
+              !(one.at < firstWork || one.at > to * duration),
+          )
+          .filter(
+            (
+              one: { key: IAutoMovieMotionHumanExerciseKey.IKey },
+              i: number,
+              list: readonly { key: IAutoMovieMotionHumanExerciseKey.IKey }[],
+            ): boolean =>
+              list.findIndex(
+                (other: { key: IAutoMovieMotionHumanExerciseKey.IKey }): boolean =>
+                  other.key === one.key,
+              ) === i,
+          );
+      for (const { at } of inside) admit(write(standing, at, undefined, project));
     }
     const contacts: IAutoMovieMotionHumanContactWindow[] = workoutContacts({
       kind,
       prop: p.on?.prop,
-      spans,
       starts,
       between,
       clock,
@@ -429,7 +465,7 @@ export namespace workout {
     });
     const hung: typeof write = hangRings(write, context, contacts, duration);
     const primitives: IAutoMovieMotionHumanPrimitive[] = [
-      { channels, reads: [], from: 0, to: duration, write: hung },
+      { channels, reads: [], start: 0, end: duration, write: hung },
     ];
     if (kind.hands === true)
       primitives.push(
@@ -446,12 +482,11 @@ export namespace workout {
           clock,
         }),
       );
-    const posed: IAutoMovieMotionHumanActionPlan =
-      composeMotionHumanAction({
-        base: AutoMovieMotionHumanBase.still(duration, standing, contacts),
-        clock,
-        primitives,
-      });
+    const posed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      base: humanBaseStill(duration, standing, contacts),
+      clock,
+      primitives,
+    });
     const composed: IAutoMovieMotionHumanActionPlan =
       load === null
         ? posed
@@ -462,8 +497,8 @@ export namespace workout {
               ? {
                   events: [
                     ...posed.events,
-                    { name: "loadReady", share: from },
-                  ].sort((a, b): number => a.share - b.share),
+                    { name: "loadReady", time: from * duration },
+                  ].sort((a, b): number => a.time - b.time),
                 }
               : {}),
             holds: load.holds,
@@ -476,52 +511,19 @@ export namespace workout {
             kind.base === "seated" ? { kind: "seated" } : { kind: kind.base },
         }
       : composed;
-    const result: IAutoMovieMotionHumanActionPlan = workoutWallSit(
-      context,
-      finished,
-      workAt,
-      to * duration,
-    );
-
-    // Keep repetition selection in the indexed clock, including zero-length
-    // keys. Laid hands still read the earlier channels through composition.
-    const merge: ReturnType<typeof HumanChannels.prepareMerge> =
-      HumanChannels.prepareMerge(channels);
-    HumanPreparedPlayback.attach(result, body, {
-      mode: "posture",
-      phases: [
-        {
-          from: 0,
-          to: duration,
-          sample: (
-            ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-          ): IAutoMovieMotionHumanPlayback.ISample => {
-            const [seconds, demand, resolution, projection] = args;
-            return {
-              posture:
-                result !== finished ||
-                kind.hands === true ||
-                demand !== undefined
-                  ? result.posture(...args)
-                  : merge(
-                      standing,
-                      hung(
-                        standing,
-                        seconds,
-                        undefined,
-                        resolution,
-                        projection,
-                      ),
-                    ),
-            };
-          },
-        },
-      ],
-    });
-    return result;
+    return workoutWallSit(context, finished, workAt, to * duration);
   }
   /*
    * The colliders of an arm, from the shoulder out.
    */
   const ARM: RegExp = /(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
+}
+
+/*
+ * What a span fixes once for all its seconds: the root a held key keeps, and
+ * how far the posture at the span's far end sinks itself.
+ */
+interface ISettled {
+  heldRoot: IAutoMovieVector3 | undefined;
+  far: number | undefined;
 }

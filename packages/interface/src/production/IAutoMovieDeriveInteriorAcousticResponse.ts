@@ -24,7 +24,7 @@ export namespace IAutoMovieDeriveInteriorAcousticResponse {
    * receipt, which retains no request geometry; analyzer and metadata refusals
    * propagate as exceptions.
    */
-  export type IProps = {
+  export interface IProps {
     /** Source space, or `null` outdoors. */
     sourceSpace: string | null;
     /** Listener space, or `null` outdoors. */
@@ -35,5 +35,5 @@ export namespace IAutoMovieDeriveInteriorAcousticResponse {
     request: IAutoMovieAcousticRequest | null;
     /** Explicit production-owned response source. */
     profile: IAutoMovieAcousticResponseProfile;
-  };
+  }
 }

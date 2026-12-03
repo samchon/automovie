@@ -1,5 +1,7 @@
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
+import type { IAutoMovieMotionPropWearLink } from "./IAutoMovieMotionPropWearLink";
+import type { IAutoMovieMotionPropWearSavedBone } from "./IAutoMovieMotionPropWearSavedBone";
+import type { IAutoMovieMotionPropWearSavedTarget } from "./IAutoMovieMotionPropWearSavedTarget";
 
 /**
  * A planned prop attachment to a humanoid bone beginning at a share of the
@@ -14,7 +16,7 @@ export interface IAutoMovieMotionPropWear {
   bone: AutoMovieHumanoidBone;
 
   /** Share of this action from which the prop is worn. */
-  from: number;
+  start: number;
 
   /**
    * The performer whose bone it rides, so one person can dress another; the
@@ -37,19 +39,13 @@ export namespace IAutoMovieMotionPropWear {
    * the places they had when it was put on, never more than `slack` apart,
    * until a later grip takes the prop off and the parts are freed.
    */
-  export interface ILink {
-    /**
-     * The wearer's other bound bone, such as the other wrist; absent when the
-     * prop binds to a target.
-     */
-    bone?: AutoMovieHumanoidBone;
+  export type ILink =
+    | IAutoMovieMotionPropWearLink
+    | IAutoMovieMotionPropWearSavedBone
+    | IAutoMovieMotionPropWearSavedTarget;
 
-    /**
-     * The scene point the worn bone is bound to, such as a chair's back; absent
-     * when the prop binds a second bone.
-     */
-    target?: IAutoMovieMotionTarget;
-
+  /** The free length both wear links share. */
+  export interface ISlack {
     /**
      * The most the two ends may separate, metres: a chain's or a rope's free
      * length.

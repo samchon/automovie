@@ -30,11 +30,7 @@ export namespace recoveryPrismOracle {
    * declares positive material winding. The returned controls and phase widths
    * are owned by the scenario.
    */
-  export const ring: (y: number, x: number, name: string) => Curve = (
-    y: number,
-    x: number,
-    name: string,
-  ): Curve => {
+  export function ring(y: number, x: number, name: string): Curve {
     const corners: [number, number, number][] = [
       [x, y, 0],
       [x, y, 3],
@@ -60,7 +56,7 @@ export namespace recoveryPrismOracle {
         },
       ),
     };
-  };
+  }
   /**
    * Author two 3-mm square rings 2 mm apart with explicit ordinary
    * continuation. The optional second domain is displaced by 10 mm and
@@ -68,9 +64,7 @@ export namespace recoveryPrismOracle {
    * geometry to the valid prism. Each call owns fresh records and controls,
    * independently of generated output.
    */
-  export const makeInput: (unsupported: boolean) => Input = (
-    unsupported: boolean,
-  ): Input => {
+  export function makeInput(unsupported: boolean): Input {
     const sections: Input["loft"]["sections"] = [0, 2].map(
       (y: number): Input["loft"]["sections"][number] => {
         const loops: Input["loft"]["sections"][number]["loops"][number][] = [
@@ -148,7 +142,7 @@ export namespace recoveryPrismOracle {
         aliases: 0,
       },
     };
-  };
+  }
   /**
    * Check generated prism walls against independent physical area and
    * boundaries. Require 24e-6 square metres, outward winding, opposed interior
@@ -158,11 +152,9 @@ export namespace recoveryPrismOracle {
    * coincident surfaces. Throws on a missing value or violated invariant and
    * borrows output unchanged.
    */
-  export const measure: (
+  export function measure(
     result: ReturnType<typeof AutoMovieRecoveryReconstruction.reconstructModel>,
-  ) => void = (
-    result: ReturnType<typeof AutoMovieRecoveryReconstruction.reconstructModel>,
-  ): void => {
+  ): void {
     if (!("value" in result))
       throw new Error("Expected retained source-free geometry");
     let area: number = 0;
@@ -179,7 +171,7 @@ export namespace recoveryPrismOracle {
           mesh.indices.length > 0 &&
           mesh.indices.length % 3 === 0,
       );
-      const point: (index: number) => number[] = (index: number): number[] => {
+      function point(index: number): number[] {
         TestValidator.predicate(
           "index addresses a complete vertex",
           index >= 0 && index * 3 + 2 < mesh.positions.length,
@@ -199,7 +191,7 @@ export namespace recoveryPrismOracle {
               nclose(p[2]!, 0.003, 1e-12)),
         );
         return p;
-      };
+      }
       for (let i: number = 0; i < mesh.indices.length; i += 3) {
         const vertices: number[][] = [
           point(mesh.indices[i]!),
@@ -288,5 +280,5 @@ export namespace recoveryPrismOracle {
             range.group === 0,
         ),
     );
-  };
+  }
 }

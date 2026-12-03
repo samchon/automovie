@@ -1,10 +1,10 @@
 /**
  * One physical source point that render vertices of a mesh may alias.
  *
- * Equal domain/ID pairs identify one actual point duplicated for attributes
- * such as UV or normal seams; coordinate contact alone never identifies two
- * points. Reusing a pair across placed meshes asserts the same actual point in
- * their shared frame.
+ * Equal domain and id identify one actual point duplicated for attributes such
+ * as UV or normal seams; coordinate contact alone never identifies two points.
+ * Reusing a pair across placed meshes asserts the same point in their shared
+ * frame.
  */
 export interface IAutoMovieMeshPhysicalSource {
   /**

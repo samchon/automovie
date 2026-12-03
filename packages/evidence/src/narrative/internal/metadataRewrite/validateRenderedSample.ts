@@ -1,5 +1,4 @@
-import type { IEvidenceMetadataRenderedSample } from "../../IEvidenceMetadataRenderedSample";
-import type { IProtectedProjection } from "./IProtectedProjection";
+import type { IEvidenceMetadataRenderedSample } from "../IEvidenceMetadataRenderedSample";
 import { errorMessage } from "./errorMessage";
 import { normalizeFile } from "./normalizeFile";
 
@@ -10,10 +9,7 @@ export function validateRenderedSample(
   sample: IEvidenceMetadataRenderedSample | undefined,
   bulk: boolean,
   changedFiles: string[],
-  projections: Map<
-    string,
-    { before: IProtectedProjection; after: IProtectedProjection }
-  >,
+  candidateDeclarations: ReadonlyMap<string, ReadonlyMap<number, string>>,
   diagnostics: string[],
 ): IEvidenceMetadataRenderedSample | undefined {
   if (sample === undefined) {
@@ -35,10 +31,8 @@ export function validateRenderedSample(
     diagnostics.push(
       `${file}: rendered sample must belong to a file whose structural metadata changed.`,
     );
-  if (!Number.isInteger(sample.line) || sample.line < 1)
-    diagnostics.push(
-      `${file}: rendered sample line must be a positive integer.`,
-    );
+  if (sample.line < 1)
+    diagnostics.push(`${file}: rendered sample line must be positive.`);
   if (sample.language.trim() === "")
     diagnostics.push(`${file}: rendered sample language must be recorded.`);
   if (sample.confirmedBy.trim() === "")
@@ -46,9 +40,9 @@ export function validateRenderedSample(
   if (sample.text.trim() === "")
     diagnostics.push(`${file}: rendered sample text must not be empty.`);
 
-  const declaration: string | undefined = projections
+  const declaration: string | undefined = candidateDeclarations
     .get(file)
-    ?.after.declarations.get(sample.line);
+    ?.get(sample.line);
   if (declaration === undefined || declaration !== sample.text)
     diagnostics.push(
       `${file}:${sample.line}: rendered sample text must exactly match a structural evidence declaration in the candidate.`,

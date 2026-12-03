@@ -63,7 +63,7 @@ export namespace IAutoMovieFormExpectation {
   export type Mutant = "box" | "hull";
 
   /** An inclusive minimum and maximum in metres. */
-  export interface Range {
+  export interface IRange {
     /** Minimum allowed value, inclusive. */
     min: number;
 
@@ -74,13 +74,13 @@ export namespace IAutoMovieFormExpectation {
   /** Extent ranges for the axes that are checked. */
   export interface ISize {
     /** Range for the extent along X, in metres. */
-    x?: Range;
+    x?: IRange;
 
     /** Range for the extent along Y, in metres. */
-    y?: Range;
+    y?: IRange;
 
     /** Range for the extent along Z, in metres. */
-    z?: Range;
+    z?: IRange;
   }
 
   /** How one pair of parts must meet. */
@@ -95,6 +95,6 @@ export namespace IAutoMovieFormExpectation {
     relation: IAutoMovieModelContact.Relation;
 
     /** The range the pair's gap must fall in, in metres, when given. */
-    gap?: Range;
+    gap?: IRange;
   }
 }

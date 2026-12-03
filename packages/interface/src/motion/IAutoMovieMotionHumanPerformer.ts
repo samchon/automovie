@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanStyle } from "./IAutoMovieMotionHumanStyle";
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
 /**
@@ -9,8 +11,9 @@ import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
  *
  * `at` is the floor point under the body at rest, world metres; `yaw` turns the
  * body about +Y in degrees (0 faces +Z). The proficiency drives timing, path,
- * balance and outcome variation; the performance's seed and the subject id key
- * every draw.
+ * balance and outcome variation. The performance seed and subject id key
+ * trial-to-trial draws. An authored `style.seed` also gives the performer's
+ * persistent traits a key that survives a change of shot, subject id or take.
  */
 export interface IAutoMovieMotionHumanPerformer {
   /** Subject id, unique in the performance. */
@@ -32,15 +35,34 @@ export interface IAutoMovieMotionHumanPerformer {
 
   /**
    * Skill, for every action the performer takes: what a level changes is on
-   * {@link IAutoMovieProficiency}. A champion is `elite`.
+   * {@link IAutoMovieProficiency}. A champion is `{ type: "level", level:
+   * "elite" }`.
    */
   proficiency: IAutoMovieProficiency;
 
   /**
-   * The person's group attributes, each in [0, 1], drawn by an ensemble
-   * (`HumanEnsemble.performers`) or given; an attribute absent reads as its
-   * neutral value, which the reader of `HUMAN_ATTRIBUTE_EFFECTS` names. Laws
-   * and layers read them from their context; none changes an outcome.
+   * Skill for named action families, overriding `proficiency` for those actions
+   * only. A registered row reads its own family's entry. Generic reaction
+   * timing, layers, random streams and every other family keep `proficiency`.
+   * None when absent.
+   */
+  skills?: Readonly<
+    Partial<Record<AutoMovieMotionHumanActionKey, IAutoMovieProficiency>>
+  >;
+
+  /**
+   * The character's persistent movement style and trait seed
+   * ({@link IAutoMovieMotionHumanStyle}). Reuse the profile in each shot to keep
+   * the character's preferences and trait draws as the take seed changes. Omit
+   * it to use the action's defaults and take-seeded variation.
+   */
+  style?: IAutoMovieMotionHumanStyle;
+
+  /**
+   * The person's group attributes, each in [0, 1], drawn by an ensemble or
+   * given; an attribute absent reads as its neutral value, which the reader of
+   * `HUMAN_ATTRIBUTE_EFFECTS` names. Laws and layers read them from their
+   * context; none changes an outcome.
    */
   attributes?: Readonly<
     Partial<Record<IAutoMovieMotionHumanAttribute.Name, number>>

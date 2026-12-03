@@ -12,6 +12,7 @@ export type IAutoMovieEnvironmentModule = (
   context: IAutoMovieEnvironmentModule.IContext,
 ) => IAutoMovieEnvironmentContribution;
 
+/** What a module receives when it builds one instance. */
 export namespace IAutoMovieEnvironmentModule {
   /** The assigned instance identity, placement and dependency access. */
   export interface IContext {

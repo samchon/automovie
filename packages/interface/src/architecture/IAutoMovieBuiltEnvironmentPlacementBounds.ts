@@ -33,7 +33,7 @@ export namespace IAutoMovieBuiltEnvironmentPlacementBounds {
    * this measurement; enclosure of a rendered frame requires those extra
    * effects to be absent or separately bounded.
    */
-  export type IProps = {
+  export interface IProps {
     /**
      * Borrowed building declarations and parent transforms used to resolve CPU
      * world-metre bounds.
@@ -45,5 +45,5 @@ export namespace IAutoMovieBuiltEnvironmentPlacementBounds {
      * unsupported layouts throw.
      */
     target: IAutoMovieBuiltPlacementBodyLocator;
-  };
+  }
 }

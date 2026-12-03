@@ -8,11 +8,11 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `transportSweepSpine(count, frames)` compiles a spine into the
- * centripetal Catmull-Rom curve through its points (Yuksel, Schaefer and Keyser
- * 2011), parameterized by chord-length share, and transports its first axis by
- * double reflection (Wang, Juttler, Zheng and Liu 2008);
- * `frameSweepSpine` does the same for an authored spine.
+ * `transportSweepSpine(count, frames)` compiles a spine into the centripetal
+ * Catmull-Rom curve through its points (Yuksel, Schaefer and Keyser 2011),
+ * parameterized by chord-length share, and transports its first axis by double
+ * reflection (Wang, Juttler, Zheng and Liu 2008); `frameSweepSpine` does the
+ * same for an authored spine.
  *
  * Frames are written [origin, first axis, second axis, tangent], the second
  * axis tangent x first.
@@ -31,34 +31,39 @@ import { throwsError } from "../../internal/throwsError";
  * 4. Coinciding points, a reversal, a normal along the first tangent, one point
  *    and a frame read without frames are refused.
  * 5. The authored spine reads the same frames as the transport.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names straight, bent, planar and helical frame readings, source binding and invalid spine controls.
+ * @evidence contracts/development/testing.md#behavioral-verification Transports frames along several literal paths and compares their origin, axes and angular rate with the authored-spine reader.
+ * @evidence contracts/development/testing.md#independent-expectations Exact collinear points yield chord length 2 and the written axes. Planar transport keeps its normal and frame twist vanishes under the rotation-minimizing rule.
  */
 export function test_engine_geometry_sweep_spine_transport(): void {
-  const build = (
+  function build(
     points: number[][],
     normal: number[],
     frames: boolean = true,
-  ): IAutoMovieSweepTransport => {
-    const t: IAutoMovieSweepTransport = AutoMovieEngineSweep.transportSweepSpine(
-      points.length,
-      frames,
-    );
+  ): IAutoMovieSweepTransport {
+    const t: IAutoMovieSweepTransport =
+      AutoMovieEngineSweep.transportSweepSpine(points.length, frames);
     t.points.set(points.flat());
     t.normal.set(normal);
     t.update();
     return t;
-  };
-  const read = (t: IAutoMovieSweepTransport, u: number): number[] => {
+  }
+  function read(t: IAutoMovieSweepTransport, u: number): number[] {
     const out: Float64Array = new Float64Array(12);
     t.frame(u, out, 0);
     return [...out];
-  };
-  const near = (
+  }
+  function near(
     a: readonly number[],
     b: readonly number[],
     e: number = 1e-12,
-  ): boolean =>
-    a.length === b.length &&
-    a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e);
+  ): boolean {
+    return (
+      a.length === b.length &&
+      a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= e)
+    );
+  }
 
   // 1.
   const line: IAutoMovieSweepTransport = build(
@@ -108,8 +113,9 @@ export function test_engine_geometry_sweep_spine_transport(): void {
         const x: number[] = f.slice(3, 6);
         const y: number[] = f.slice(6, 9);
         const n: number[] = f.slice(9, 12);
-        const dot = (a: number[], b: number[]): number =>
-          a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+        function dot(a: number[], b: number[]): number {
+          return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+        }
         return (
           near(x, [0, 0, 1], 1e-9) &&
           Math.abs(dot(x, n)) <= 1e-9 &&

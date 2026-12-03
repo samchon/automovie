@@ -20,7 +20,7 @@ import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanAct
  * and moved so the glove's pocket meets it. The fingers take the turn about the
  * palm's normal (`ROLLS`, upward first) the arm holds at the contact with the
  * least strain (`AutoMovieMotionHumanBend.strain`), so the wrist's range
- * decides it. The ball's size is the ball's own (`ball`, `HumanBall`). The
+ * decides it. The ball's size is the ball's own (`ball`). The
  * hands travel there on minimum-jerk progress over the aimed movement time to
  * an object of its size (McIntosh et al. 2018,
  * `motionHumanTiming.aimed`), arriving at contact; the anticipatory
@@ -46,7 +46,9 @@ export namespace IAutoMovieMotionHumanCatchObject {
     /**
      * One hand or two; `two` when absent. The hands reach the object in the
      * aimed movement time to its size (McIntosh et al. 2018), give 0.05 to 0.15
-     * m with it (provisional) and hold it at the sternum.
+     * m with it (provisional) and hold it before the chest: two hands before
+     * the sternum, one before its own shoulder, so its upper arm hangs clear
+     * of the trunk.
      */
     hands?: IAutoMovieMotionHumanCatchObject.Hands;
 
@@ -83,13 +85,10 @@ export namespace IAutoMovieMotionHumanCatchObject {
     /**
      * The object's centre at a second of the action.
      *
-     * @param seconds Seconds since the action's start.
+     * @param t Seconds since the action's start.
      * @returns World metres.
      */
-    object(seconds: number): IAutoMovieVector3;
-
-    /** The same path, offered by the catch's family. */
-    offers: IAutoMovieMotionHumanActionPlan.ICaught;
+    object(t: number): IAutoMovieVector3;
   }
 
   /**

@@ -4,7 +4,7 @@
  *
  * The reference's head runs on into closed pockets: the mouth's lining, the nasal vestibules and the sockets behind the eyeballs. A
  * section read through a pocket counts skin no part's surface carries. Read through the mouth's lining, a sagittal section of the lips
- * left its course point in the oral cavity, outside the outer contour, and no section of the lips was read.
+ * left its path point in the oral cavity, outside the outer contour, and no section of the lips was read.
  */
 export namespace FamilyConicOuterSkin {
   /** A point or direction in the reference frame, mm. */

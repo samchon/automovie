@@ -1,10 +1,10 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineSolidVector` is the solid operators' vector algebra: sums,
- * products, the unit vector, and the 3 x 3, 2 x 2 (Cramer) and general
- * (partially pivoted) linear solves that refuse nearly singular systems.
+ * The solid operators use vector sums, products, unit vectors and the 3 x 3
+ * and 2 x 2 Cramer solves. Their general linear solve uses partial pivoting
+ * through `AutoMovieEngineMath.solveLinearSystem`.
  *
  * Scenarios:
  *
@@ -19,13 +19,20 @@ import { TestValidator } from "@nestia/e2e";
  *    3]] x = (3, 10) gives (-0.5, 4); [[1, 2], [2, 4]] null.
  * 4. A 4 x 4 system whose first pivot is 0 (needs a row swap) is solved to its
  *    known x = (1, -2, 3, 0.5); a dependent system gives null.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names vector operations, zero-unit refusal, explicit linear systems and pivot or singular outcomes.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses vector and solve operations on written 2 by 2, 3 by 3 and 4 by 4 systems and checks exact or bounded known answers.
+ * @evidence contracts/development/testing.md#independent-expectations Components come from the written integer arithmetic. Back substitution gives the triangular result, and the general system is constructed for the stated solution with one required row swap.
  */
 export function test_engine_geometry_solid_vector(): void {
   const V = AutoMovieEngineSolidVector;
-  const near = (a: readonly number[] | null, b: readonly number[]): boolean =>
-    a !== null &&
-    a.length === b.length &&
-    a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= 1e-12);
+  function near(a: readonly number[] | null, b: readonly number[]): boolean {
+    return (
+      a !== null &&
+      a.length === b.length &&
+      a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) <= 1e-12)
+    );
+  }
   const a: [number, number, number] = [1, 2, 3];
   const b: [number, number, number] = [4, -5, 6];
 
@@ -79,10 +86,13 @@ export function test_engine_geometry_solid_vector(): void {
   const rhs: number[] = rows.map((r: number[]): number =>
     r.reduce((s: number, v: number, j: number): number => s + v * known[j]!, 0),
   );
-  TestValidator.predicate("solve", near(V.solve(rows, rhs), known));
+  TestValidator.predicate(
+    "solve",
+    near(AutoMovieEngineMath.solveLinearSystem(rows, rhs), known),
+  );
   TestValidator.equals(
     "dependent",
-    V.solve(
+    AutoMovieEngineMath.solveLinearSystem(
       [
         [1, 2, 3, 4],
         [2, 4, 6, 8],

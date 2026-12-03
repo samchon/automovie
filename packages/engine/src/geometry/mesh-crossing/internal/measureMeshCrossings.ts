@@ -5,9 +5,10 @@ import type {
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
 
-import { collectSpatialQueryCandidates } from "../../internal/collectSpatialQueryCandidates";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieMeshCrossingGeometry } from "./AutoMovieMeshCrossingGeometry";
 import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 
 /*
  * Walk the same candidates and predicates for a full census or one witness.
@@ -23,10 +24,8 @@ export function measureMeshCrossings(
 ): IAutoMovieMeshCrossing[] {
   const allPairs: boolean = options?.allPairs === true;
   const tolerance: number = options?.interiorTolerance ?? 0;
-  if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance >= 0.5)
-    throw new Error(
-      "Mesh crossing interior tolerance needs a finite [0, 0.5) value.",
-    );
+  if (tolerance < 0 || tolerance >= 0.5)
+    throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
   const ours: IAutoMovieMeshCrossingTriangle[] =
     AutoMovieMeshCrossingGeometry.index(first);
   if (ours.length === 0 || hierarchy === undefined) return [];
@@ -35,12 +34,7 @@ export function measureMeshCrossings(
   const crossings: IAutoMovieMeshCrossing[] = [];
   for (const triangle of ours) {
     const candidates: IAutoMovieMeshCrossingTriangle[] =
-      collectSpatialQueryCandidates(
-        hierarchy,
-        triangle,
-        cell,
-        "overlap",
-      );
+      AutoMovieEngineGeometry.collectSpatialQueryCandidates(hierarchy, triangle, cell, "overlap");
     let pierced: IAutoMovieMeshCrossingTriangle | undefined;
     let flat: IAutoMovieMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {
@@ -153,7 +147,7 @@ function segmentPierces(
   const v: number = (dx * ax + dy * ay + dz * az) * inverse;
   if (v <= tolerance || u + v >= 1 - tolerance) return false;
   const distance: number = (e2x * ax + e2y * ay + e2z * az) * inverse;
-  if (!(distance > tolerance && distance < 1 - tolerance)) return false;
+  if (distance <= tolerance || distance >= 1 - tolerance) return false;
   return (
     acceptPoint === undefined ||
     acceptPoint([
@@ -239,18 +233,15 @@ function flatten(point: number[], drop: number): number[] {
 }
 
 /*
- * Twice the signed area of `(a, b, p)` in a flattened plane.
- */
-function side(a: number[], b: number[], p: number[]): number {
-  return (b[0]! - a[0]!) * (p[1]! - a[1]!) - (b[1]! - a[1]!) * (p[0]! - a[0]!);
-}
-
-/*
  * Whether a flattened point lies strictly inside a flattened triangle.
  */
 function within(triangle: number[][], point: number[]): boolean {
   const signs: number[] = [0, 1, 2].map((corner: number): number =>
-    side(triangle[corner]!, triangle[(corner + 1) % 3]!, point),
+    AutoMovieEngineMath.orient2d(
+      triangle[corner]!,
+      triangle[(corner + 1) % 3]!,
+      point,
+    ),
   );
   return (
     signs.every((value: number): boolean => value > 0) ||
@@ -267,7 +258,14 @@ function segmentsMeet(
   c: number[],
   d: number[],
 ): boolean {
-  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+  return (
+    AutoMovieEngineMath.orient2d(a, b, c) *
+      AutoMovieEngineMath.orient2d(a, b, d) <
+      0 &&
+    AutoMovieEngineMath.orient2d(c, d, a) *
+      AutoMovieEngineMath.orient2d(c, d, b) <
+      0
+  );
 }
 
 /*
@@ -298,14 +296,12 @@ function sharePlaneAndOverlap(first: number[][], second: number[][]): boolean {
   if (length < 1e-15) return false;
   for (const point of second)
     if (
-      !(
-        Math.abs(
-          ((point[0]! - f0[0]!) * nx +
-            (point[1]! - f0[1]!) * ny +
-            (point[2]! - f0[2]!) * nz) /
-            length,
-        ) < 1e-9
-      )
+      Math.abs(
+        ((point[0]! - f0[0]!) * nx +
+          (point[1]! - f0[1]!) * ny +
+          (point[2]! - f0[2]!) * nz) /
+          length,
+      ) >= 1e-9
     )
       return false;
   const drop: number = dominant([nx, ny, nz]);

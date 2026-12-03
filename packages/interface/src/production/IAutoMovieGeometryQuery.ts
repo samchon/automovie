@@ -1,5 +1,11 @@
-import type { IAutoMovieFilmTime } from "./IAutoMovieFilmTime";
-import type { IAutoMovieGeometrySelector } from "./IAutoMovieGeometrySelector";
+import type { IAutoMovieGeometryQueryCamera } from "./IAutoMovieGeometryQueryCamera";
+import type { IAutoMovieGeometryQueryDistance } from "./IAutoMovieGeometryQueryDistance";
+import type { IAutoMovieGeometryQueryEffect } from "./IAutoMovieGeometryQueryEffect";
+import type { IAutoMovieGeometryQueryFilmTime } from "./IAutoMovieGeometryQueryFilmTime";
+import type { IAutoMovieGeometryQueryFormation } from "./IAutoMovieGeometryQueryFormation";
+import type { IAutoMovieGeometryQueryGround } from "./IAutoMovieGeometryQueryGround";
+import type { IAutoMovieGeometryQueryPose } from "./IAutoMovieGeometryQueryPose";
+import type { IAutoMovieGeometryQueryReach } from "./IAutoMovieGeometryQueryReach";
 
 /**
  * One bounded geometry question over the current compiled production. Shot
@@ -8,113 +14,23 @@ import type { IAutoMovieGeometrySelector } from "./IAutoMovieGeometrySelector";
  * visibility.
  */
 export type IAutoMovieGeometryQuery =
-  | {
-      /** Distance query. */
-      query: "distance";
+  | IAutoMovieGeometryQueryDistance
+  | IAutoMovieGeometryQueryReach
+  | IAutoMovieGeometryQueryPose
+  | IAutoMovieGeometryQueryGround
+  | IAutoMovieGeometryQueryFormation
+  | IAutoMovieGeometryQueryEffect
+  | IAutoMovieGeometryQueryFilmTime
+  | IAutoMovieGeometryQueryCamera;
 
-      /** First selector. */
-      from: IAutoMovieGeometrySelector;
+/** Named shapes of `IAutoMovieGeometryQuery`. */
+export namespace IAutoMovieGeometryQuery {
+  /** The `point` of the `query: "ground"` variant of `IAutoMovieGeometryQuery`. */
+  export interface IGroundPoint {
+    /** World X in meters. */
+    x: number;
 
-      /** Second selector. */
-      to: IAutoMovieGeometrySelector;
-
-      /** Optional shot that disambiguates recurring actors. */
-      shot?: string;
-
-      /** Optional shot-local sample time, zero by default. */
-      time?: number;
-    }
-  | {
-      /** Reachability query. */
-      query: "reach";
-
-      /** Actor id. */
-      actor: string;
-
-      /** Optional shot that disambiguates actors appearing more than once. */
-      shot?: string;
-
-      /** Target selector. */
-      target: IAutoMovieGeometrySelector;
-
-      /** Optional shot time in seconds. */
-      time?: number;
-    }
-  | {
-      /** Resolved pose query. */
-      query: "pose";
-
-      /** Actor id. */
-      actor: string;
-
-      /** Optional shot id. */
-      shot?: string;
-
-      /** Time in seconds. */
-      time: number;
-    }
-  | {
-      /** World-ground query. */
-      query: "ground";
-
-      /** Horizontal world point. */
-      point: {
-        /** World X in meters. */
-        x: number;
-
-        /** World Z in meters. */
-        z: number;
-      };
-    }
-  | {
-      /** Compact formation bounds, budget, representative and LOD query. */
-      query: "formation";
-
-      /** Formation id. */
-      formation: string;
-
-      /** Optional participating shot used for camera-distance LOD summary. */
-      shot?: string;
-
-      /** Optional shot-local sample time, zero by default. */
-      time?: number;
-    }
-  | {
-      /** Bounded deterministic effect activity and visibility-risk query. */
-      query: "effect";
-
-      /** Existing world effect-zone id. */
-      zone: string;
-
-      /** Participating compiled shot id. */
-      shot: string;
-
-      /** Shot-local sample time. */
-      time: number;
-
-      /** Optional compiled scene-node ids tested against the zone. */
-      subjects?: string[];
-    }
-  | {
-      /** Resolve one film-global frame through the canonical edit timeline. */
-      query: "film-time";
-
-      /** Exact global frame or frame-grid second. */
-      at: IAutoMovieFilmTime;
-    }
-  | {
-      /**
-       * Camera root-point projection query; pixel occlusion remains a
-       * frame-review concern.
-       */
-      query: "camera";
-
-      /** Shot id. */
-      shot: string;
-
-      /** Time in seconds. */
-      time: number;
-
-      /** Unique compiled scene-node ids whose animated roots are projected. */
-      subjects: string[];
-    };
+    /** World Z in meters. */
+    z: number;
+  }
+}

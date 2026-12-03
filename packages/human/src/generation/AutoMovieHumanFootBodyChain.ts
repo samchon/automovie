@@ -26,7 +26,6 @@ export namespace AutoMovieHumanFootBodyChain {
     sign: 1 | -1,
     reliefs: IAutoMovieLoftRelief[],
   ): IAutoMovieLoftChain {
-    const order: number = AutoMovieHumanFootBody.ORDER;
     const last: number = body.stations.length - 1;
     function sided(station: number): IAutoMovieHumanLimbFrame.ISample {
       return AutoMovieHumanFootReflection.sample(body.sample(station), sign);
@@ -36,11 +35,22 @@ export namespace AutoMovieHumanFootBodyChain {
         const here: IAutoMovieHumanLimbFrame.ISample = sided(station);
         const lo: number = j === 0 ? station : station - STEP;
         const hi: number = j === last ? station : station + STEP;
-        const h: Controls = AutoMovieHumanLimbFrame.controls(here, order);
-        const a: Controls = AutoMovieHumanLimbFrame.controls(sided(lo), order);
-        const b: Controls = AutoMovieHumanLimbFrame.controls(sided(hi), order);
+        const h: Controls = AutoMovieHumanLimbFrame.controls(
+          here,
+          AutoMovieHumanFootBody.ORDER,
+        );
+        const a: Controls = AutoMovieHumanLimbFrame.controls(
+          sided(lo),
+          AutoMovieHumanFootBody.ORDER,
+        );
+        const b: Controls = AutoMovieHumanLimbFrame.controls(
+          sided(hi),
+          AutoMovieHumanFootBody.ORDER,
+        );
         function slope(p: readonly number[], q: readonly number[]): number[] {
-          return p.map((v: number, i: number): number => (q[i]! - v) / (hi - lo));
+          return p.map(
+            (v: number, i: number): number => (q[i]! - v) / (hi - lo),
+          );
         }
         return {
           y: station,
@@ -59,8 +69,8 @@ export namespace AutoMovieHumanFootBodyChain {
     return AutoMovieEngineSeamStation.continuous({
       name,
       basis: "spline",
-      order,
-      samples: order,
+      order: AutoMovieHumanFootBody.ORDER,
+      samples: AutoMovieHumanFootBody.ORDER,
       rule: "arclength",
       layers,
       reliefs,

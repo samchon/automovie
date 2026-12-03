@@ -38,23 +38,21 @@ const column: Extract<IAutoMovieFormationDesign["layout"], { kind: "column" }> =
     spacing: { lateral: 2, depth: 3 },
   };
 
-const unit: (facingDeg?: number) => IAutoMovieFormationPlacement = (
-  facingDeg: number = 0,
-): IAutoMovieFormationPlacement => ({
-  id: "block",
-  count: COUNT,
-  layout: line,
-  anchor: { x: 0, y: 0, z: 0 },
-  facingDeg,
-  seed: 5,
-});
+function unit(facingDeg: number = 0): IAutoMovieFormationPlacement {
+  return {
+    id: "block",
+    count: COUNT,
+    layout: line,
+    anchor: { x: 0, y: 0, z: 0 },
+    facingDeg,
+    seed: 5,
+  };
+}
 
 /** One cue re-forming the unit across its whole window. */
-const reform: (
+function reform(
   layout: IAutoMovieFormationDesign["layout"],
-) => IAutoMovieFormationMotion = (
-  layout: IAutoMovieFormationDesign["layout"],
-): IAutoMovieFormationMotion => {
+): IAutoMovieFormationMotion {
   const still: {
     translation: { x: number; y: number; z: number };
     facingOffsetDeg: number;
@@ -75,7 +73,7 @@ const reform: (
     easing: "linear",
     layout,
   };
-};
+}
 
 /**
  * A crowd can change the arrangement it stands in, not only its spacing.
@@ -88,9 +86,9 @@ const reform: (
  *
  * 1. Before the cue starts, the selected member stands where the design put it: a
  *    declared re-form does not reach backwards.
- * 2. Halfway through, the selected member stands at the midpoint of its two places, and
- *    the two places are different for the members checked, so a reader that
- *    returned either end lands somewhere the midpoint is not.
+ * 2. Halfway through, the selected member stands at the midpoint of its two
+ *    places, and the two places are different for the members checked, so a
+ *    reader that returned either end lands somewhere the midpoint is not.
  * 3. At the end, every member stands exactly where the target arrangement puts it,
  *    and it stays there after the cue closes rather than snapping back.
  * 4. The blend happens in the unit's own frame: the same re-form under a turned
@@ -100,39 +98,43 @@ const reform: (
  *    dressed place in that arrangement, not on the exact lattice and not with
  *    the designed layout's tolerance, so a finished re-form matches a unit
  *    designed in the target layout.
- * 6. A second layout cue starts from the previous completed arrangement, holds it in the gap and carries its new arrangement through a later layout-free cue.
+ * 6. A second layout cue starts from the previous completed arrangement, holds it
+ *    in the gap and carries its new arrangement through a later layout-free
+ *    cue.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Samples real formation cues and places actual slots through formationSlotPosition; asserts endpoint/retention, interpolation, heading consistency and target dressing, then rejects sequential cues that restart at the original design.
- * @evidence contracts/development/testing.md#independent-expectations Sequential slot 6 has line coordinates (1,3), column coordinates (0,6), and the final line at doubled lateral/one-metre depth has (2,1); the second midpoint must be (1,3.5). Existing endpoint consistency calls cover blending/dressing only and do not independently validate every layout formula or distinguish equivalent fixed-yaw world/local interpolation.
- * @evidence contracts/development/testing.md#distinguishing-cases Covers before/start/midpoint/end/after, every final slot, turned-unit consistency, dressed target, gap before second cue, second-cue start/midpoint/end and later layout-free retention. Ground-admission consequences belong to production reform-ground tests.
- * @evidence contracts/development/testing.md#execution-ownership The exported portable test_engine_space_formation_reform owns synchronous numerical layout sampling/placement cases, with no Human assets, renderer, browser or dynamic case registration; visual crowd-motion quality is not asserted.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Before the cue starts, the selected member stands where the design put it: a).
+ * @evidence contracts/development/common.md#meaningful-documentation Names the source layout, target layout, cue interval, fixed-heading consistency, target dressing, and the retention of completed layouts through later cues.
+ * @evidence contracts/development/testing.md#behavioral-verification Samples typed layout cues with `sampleFormationMotion` and applies their reform to `formationSlotPosition`. It verifies every slot at the first endpoint, compares the dressed endpoint with a design in the same layout, and reads a second reform before, within, and after its window.
+ * @evidence contracts/development/testing.md#independent-expectations Slot 6 occupies (1, 3) in the first line, (0, 6) in the column, and (2, 1) in the final line. The second midpoint must be (1, 3.5) within 1e-12 m. Direct layout calls supply comparison points for the first blend and its dressing, and a quarter turn of the unturned midpoint checks heading consistency.
  */
 export function test_engine_space_formation_reform(): void {
   const cues: IAutoMovieFormationMotion[] = [reform(column)];
-  const at: (time: number) => IAutoMovieSampledFormationMotion = (
-    time: number,
-  ): IAutoMovieSampledFormationMotion =>
-    AutoMovieEnginePopulationFormation.sampleFormationMotion(cues, "block", time);
-  const placed: (
+  const at: (time: number) => IAutoMovieSampledFormationMotion =
+    AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(cues, "block");
+  function placed(
     formation: IAutoMovieFormationPlacement,
     slot: number,
     time: number,
-  ) => IAutoMovieVector3 = (
-    formation: IAutoMovieFormationPlacement,
-    slot: number,
-    time: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot, at(time).reform);
+  ): IAutoMovieVector3 {
+    return AutoMovieEnginePopulationFormation.formationSlotPosition(
+      formation,
+      slot,
+      at(time).reform,
+    );
+  }
 
   const straight: IAutoMovieFormationPlacement = unit();
-  const designed: (slot: number) => IAutoMovieVector3 = (
-    slot: number,
-  ): IAutoMovieVector3 => AutoMovieEnginePopulationFormation.formationSlotPosition(straight, slot);
-  const target: (slot: number) => IAutoMovieVector3 = (
-    slot: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEnginePopulationFormation.formationSlotPosition({ ...straight, layout: column }, slot);
+  function designed(slot: number): IAutoMovieVector3 {
+    return AutoMovieEnginePopulationFormation.formationSlotPosition(
+      straight,
+      slot,
+    );
+  }
+  function target(slot: number): IAutoMovieVector3 {
+    return AutoMovieEnginePopulationFormation.formationSlotPosition(
+      { ...straight, layout: column },
+      slot,
+    );
+  }
 
   // A member whose two places differ in both axes, so neither a lateral nor a
   // depth blend alone can produce the midpoint below.
@@ -217,7 +219,10 @@ export function test_engine_space_formation_reform(): void {
         (): boolean =>
           vclose(
             placed(turned, SLOT, 3),
-            AutoMovieEnginePopulationFormation.formationSlotPosition({ ...turned, layout: column }, SLOT),
+            AutoMovieEnginePopulationFormation.formationSlotPosition(
+              { ...turned, layout: column },
+              SLOT,
+            ),
           ),
       ],
     ]),
@@ -235,14 +240,14 @@ export function test_engine_space_formation_reform(): void {
     dressing: { lateral: 0.4, depth: 0.6 },
   };
   const dressedCues: IAutoMovieFormationMotion[] = [reform(dressedColumn)];
-  const dressedEnd: (slot: number) => IAutoMovieVector3 = (
-    slot: number,
-  ): IAutoMovieVector3 =>
-    AutoMovieEnginePopulationFormation.formationSlotPosition(
+  const dressed = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(dressedCues, "block")(3);
+  function dressedEnd(slot: number): IAutoMovieVector3 {
+    return AutoMovieEnginePopulationFormation.formationSlotPosition(
       straight,
       slot,
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(dressedCues, "block", 3).reform,
+      dressed.reform,
     );
+  }
   TestValidator.equals(
     "a re-form ends on the target arrangement's own dressing",
     namedFacts([
@@ -301,16 +306,17 @@ export function test_engine_space_formation_reform(): void {
     secondCue,
     holdCue,
   ];
-  const sequentialPosition: (time: number) => {
+  function sequentialPosition(time: number): {
     x: number;
     y: number;
     z: number;
-  } = (time: number): { x: number; y: number; z: number } =>
-    AutoMovieEnginePopulationFormation.formationSlotPosition(
+  } {
+    return AutoMovieEnginePopulationFormation.formationSlotPosition(
       straight,
       6,
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(sequential, "block", time).reform,
+      AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(sequential, "block")(time).reform,
     );
+  }
   for (const time of [3.5, 4])
     TestValidator.predicate(
       "gap and second-cue start hold the completed column",

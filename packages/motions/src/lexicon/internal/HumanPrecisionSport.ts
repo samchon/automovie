@@ -29,6 +29,29 @@ export namespace HumanPrecisionSport {
   );
 
   /*
+   * A checked baseball swing: started at the pitch and held back at half its
+   * path, before the bat crosses the plate; it never meets the ball.
+   */
+  export const baseballCheckSwing: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconPrecisionSportParams["baseballCheckSwing"]
+  > = createPrecisionSportStroke(
+    "baseballCheckSwing",
+    PRECISION_STROKE_FORMS.baseballCheckSwing,
+  );
+
+  /*
+   * A sacrifice bunt: the bat held out before the body, barrel above the
+   * handle, meets the pitch with almost no stroke, so the ball drops dead in
+   * front of the plate.
+   */
+  export const baseballBunt: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconPrecisionSportParams["baseballBunt"]
+  > = createPrecisionSportStroke(
+    "baseballBunt",
+    PRECISION_STROKE_FORMS.baseballBunt,
+  );
+
+  /*
    * A two-handed cricket drive through the post-bounce ball, from an authored
    * front-foot stance.
    */
@@ -47,6 +70,50 @@ export namespace HumanPrecisionSport {
   > = createPrecisionSportStroke(
     "tennisForehandReturn",
     PRECISION_STROKE_FORMS.tennisForehandReturn,
+  );
+
+  /*
+   * A one-handed tennis backhand: the racket shoulder leads toward the net and
+   * the ball is met in front of it on the side away from the racket hand.
+   */
+  export const tennisBackhand: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconPrecisionSportParams["tennisBackhand"]
+  > = createPrecisionSportStroke(
+    "tennisBackhand",
+    PRECISION_STROKE_FORMS.tennisBackhand,
+  );
+
+  /*
+   * A two-handed tennis backhand, both hands on the grip, driven more by the
+   * trunk's turn than the one-handed stroke.
+   */
+  export const tennisTwoHandBackhand: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconPrecisionSportParams["tennisTwoHandBackhand"]
+  > = createPrecisionSportStroke(
+    "tennisTwoHandBackhand",
+    PRECISION_STROKE_FORMS.tennisTwoHandBackhand,
+  );
+
+  /*
+   * A tennis forehand volley: a short backswing and follow-through, the ball
+   * met in front before it bounces.
+   */
+  export const tennisVolley: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconPrecisionSportParams["tennisVolley"]
+  > = createPrecisionSportStroke(
+    "tennisVolley",
+    PRECISION_STROKE_FORMS.tennisVolley,
+  );
+
+  /*
+   * A tennis overhead smash: the racket brought down from above the head onto
+   * a high ball, struck downward.
+   */
+  export const tennisSmash: IAutoMovieMotionHumanActionLaw<
+    IAutoMovieMotionHumanLexiconPrecisionSportParams["tennisSmash"]
+  > = createPrecisionSportStroke(
+    "tennisSmash",
+    PRECISION_STROKE_FORMS.tennisSmash,
   );
 
   /*

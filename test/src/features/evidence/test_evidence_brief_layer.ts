@@ -1,12 +1,11 @@
 import { AutoMovieEvidenceConfig } from "@automovie/evidence";
-import {
-  createBriefFiles
-} from "../../../../packages/evidence/src/narrative/internal/createBriefFiles";
 import { TestValidator } from "@nestia/e2e";
 import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
+import { createBriefFiles } from "../../../../packages/evidence/src/narrative/internal/createBriefFiles";
 
 /**
  * The short route's brief is canon like settings: its own unit, population and
@@ -28,17 +27,15 @@ import path from "node:path";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds a real production tree on disk and reads the claims the public configuration factory returns, so the brief layer is checked through the graph a production actually runs.
  * @evidence contracts/development/testing.md#independent-expectations The expected brief paths, the absence of settings and upstream references and the screenplay-only instruction relation are written from the short route's documented layout and its minimal brief, not taken from the factory's output.
- * @evidence contracts/development/testing.md#distinguishing-cases Contrasts enabled and omitted brief stages, the short and long routes, and domain versus top-level brief files.
- * @evidence contracts/development/testing.md#execution-ownership The unit creates and removes its own temporary directory and starts no process.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A short production with brief decisions in `docs/body/brief/sets/ring.md` and `docs/body/brief/cast/carina.md` and one screenplay scene file builds a configuration whose brief unit claim selects `createBriefFiles`, carries no upstream reference, whose screenplay coverage claim references both brief files and no settings file, and whose instruction relation binds the screenplay and not the brief.).
  */
 export function test_evidence_brief_layer(): void {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "brief-"));
   try {
-    const write = (file: string, text: string): void => {
+    function write(file: string, text: string): void {
       fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       fs.writeFileSync(path.join(root, file), text);
-    };
+    }
     write("docs/body/brief/sets/ring.md", "# Ring\n\n## Landmarks\n");
     write("docs/body/brief/cast/carina.md", "# Carina\n\n## Temper\n");
     write(
@@ -97,21 +94,23 @@ export function test_evidence_brief_layer(): void {
       "no settings canon on the short route",
       !JSON.stringify(claims).includes('"settings/'),
     );
-    const realizes = (layer: string): boolean =>
-      claims.some(
+    function realizes(layer: string): boolean {
+      return claims.some(
         (claim: IEvidenceClaim): boolean =>
           claim.name === `the ${layer} canon realizes every user instruction`,
       );
+    }
     TestValidator.predicate(
       "the screenplay alone realizes the instructions",
       realizes("screenplay") && !realizes("brief"),
     );
 
     // 2. Selector admits domain files, not a top-level file.
-    const selects = (file: string): boolean =>
-      createBriefFiles().some((glob: string): boolean =>
+    function selects(file: string): boolean {
+      return createBriefFiles().some((glob: string): boolean =>
         path.posix.matchesGlob(file, glob),
       );
+    }
     TestValidator.equals(
       "admits sets/ring.md",
       selects("brief/sets/ring.md"),

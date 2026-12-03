@@ -3,18 +3,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  HumanArmSeed
-} from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import {
-  HumanArmTrajectoryContext
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
-import {
-  HumanArmTrajectoryModel
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
+import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
+import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
+import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
 
 /**
  * The seed sets both fixed ends and turns RRT's timed state at each free
@@ -25,6 +20,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 1. One free waypoint between the entry and a fixed return. Its final
  *    coordinate is the locked wrist twist, exactly zero along the route.
  * 2. The entry, pinned waypoint and exit keep all their coordinates.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines reconstruction of an arm's timed free state and preservation of fixed positions and locked twist.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds a timed path with entry, pinned waypoint, free waypoint and return and reads its nine coordinates per arm.
+ * @evidence contracts/development/testing.md#independent-expectations Authored fixed coordinates are exact at all anchors and the last wrist coordinate stays zero through the independent free route.
  */
 export async function test_motions_posture_arm_seed_path(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -38,24 +37,34 @@ export async function test_motions_posture_arm_seed_path(): Promise<void> {
     lower: [0, 0, 0],
     hand: [0, 0, 0],
   };
-  const base: HumanArmTrajectoryContext.IProblem["bases"][number] = {
+  const base: IHumanArmTrajectoryContextProblem["bases"][number] = {
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = HumanArmTrajectoryContext({
+  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+    body,
+    ["right"],
+  )({
     body,
     times: [0, 1, 2, 3],
     bases: [base, base, base, base],
     arms: [{ side: "right", rest, sites: [] }],
   });
   const held: number[] = [...c.rest[0]!];
-  const pinned: HumanArmSeed.IHolds = new Map<number, number[][]>([[2, [held]]]);
-  const [entry, free, hold, exit]: number[][] = HumanArmSeed.seed(c, pinned, c)[0]!;
-  TestValidator.equals("all arm coordinates retained", free!.length, held.length);
+  const pinned: HumanArmSeed.IHolds = [undefined, undefined, [held]];
+  const [entry, free, hold, exit]: number[][] = HumanArmSeed.prepareSeed(
+    c,
+    c,
+  )(pinned)[0]!;
+  TestValidator.equals(
+    "all arm coordinates retained",
+    free!.length,
+    held.length,
+  );
   TestValidator.equals("the locked wrist twist", free![8], held[8]);
-  TestValidator.equals("the anchors", [entry, hold, exit], [
-    c.rest[0]!,
-    held,
-    c.back[0]!,
-  ]);
+  TestValidator.equals(
+    "the anchors",
+    [entry, hold, exit],
+    [c.rest[0]!, held, c.back[0]!],
+  );
 }

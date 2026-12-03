@@ -6,4 +6,4 @@
  * every machine and every run, and a drawing's digest stays a property of the
  * design rather than of how large the arc happened to be.
  */
-export const AutoMovieEngineDrawingArcStep = Math.PI / 16;
+export const AutoMovieEngineDrawingArcStep: number = Math.PI / 16;

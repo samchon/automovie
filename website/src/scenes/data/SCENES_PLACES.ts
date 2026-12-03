@@ -10,15 +10,17 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
  * @param x Along the counter, metres.
  * @returns The target.
  */
-const work = (x: number): SceneBuild.PointTarget => ({
-  kind: "point",
-  at: { x, y: SceneBuild.COUNTER_TOP, z: 0.37 },
-  frame: "world",
-});
+function work(x: number): SceneBuild.PointTarget {
+  return {
+    kind: "point",
+    at: { x, y: SceneBuild.COUNTER_TOP, z: 0.37 },
+    frame: "world",
+  };
+}
 
 /**
- * A knock's place on the doorway scene's door, on the face toward the
- * host at chest height beside the lever: the door stands at z = 1.
+ * A knock's place on the doorway scene's door, on the face toward the host at
+ * chest height beside the lever: the door stands at z = 1.
  */
 const KNOCK: SceneBuild.PointTarget = {
   kind: "point",
@@ -29,21 +31,25 @@ const KNOCK: SceneBuild.PointTarget = {
 
 /**
  * The kerb stepped over on the stairs-and-ladder scene, across the walker's
- * way: `createKerb` stands with its back face at its origin and its front
- * edge toward `+Z`, so it is turned half round to face the walker coming up
- * `+Z`, its origin (`x`, `z`) its back. The step over reads the edge, the
- * height and the depth from the kerb itself.
+ * way: `createKerb` stands with its back face at its origin and its front edge
+ * toward `+Z`, so it is turned half round to face the walker coming up `+Z`,
+ * its origin (`x`, `z`) its back. The step over reads the edge, the height and
+ * the depth from the kerb itself.
  */
 const KERB: { x: number; z: number } = { x: 2, z: 0.31 };
 
-/** How far a standing person's toes lie ahead of their floor point, metres (an estimate across the site's bodies), from which a climb measures where its stairs or ladder begin. */
+/**
+ * How far a standing person's toes lie ahead of their floor point, metres (an
+ * estimate across the site's bodies), from which a climb measures where its
+ * stairs or ladder begin.
+ */
 const TOE: number = 0.2;
 
 /**
- * The flight climbed on the stairs-and-ladder scene: the stairs are placed
- * with these risers and treads, their first riser `start` ahead of the
- * toes, and the climb is given the same numbers, so the feet land on the
- * treads the visitor sees.
+ * The flight climbed on the stairs-and-ladder scene: the stairs are placed with
+ * these risers and treads, their first riser `start` ahead of the toes, and the
+ * climb is given the same numbers, so the feet land on the treads the visitor
+ * sees.
  */
 const STAIRS: { count: number; riser: number; tread: number; start: number } = {
   count: 6,
@@ -56,8 +62,8 @@ const STAIRS: { count: number; riser: number; tread: number; start: number } = {
  * The fixed ladder climbed on the same scene: placed with `placed` rungs at
  * this spacing, its rungs `start` ahead of the toes and turned to be climbed
  * facing +Z, and the climb reads its rungs from the ladder itself, the feet
- * climbing `rungs` of them. The hands reach about four rungs above the
- * feet, so the ladder stands twice as tall as the feet climb.
+ * climbing `rungs` of them. The hands reach about four rungs above the feet, so
+ * the ladder stands twice as tall as the feet climb.
  */
 const LADDER: {
   rungs: number;
@@ -66,7 +72,10 @@ const LADDER: {
   start: number;
 } = { rungs: 4, placed: 8, spacing: 0.3, start: 0.15 };
 
-/** The everyday scenes at a door, a dressing table, a counter and a flight of stairs, each placed object sized by the same record its action reads. */
+/**
+ * The everyday scenes at a door, a dressing table, a counter and a flight of
+ * stairs, each placed object sized by the same record its action reads.
+ */
 export const SCENES_PLACES: readonly IScene[] = [
   scene(
     {
@@ -275,7 +284,10 @@ export const SCENES_PLACES: readonly IScene[] = [
         act("climbLadder", { ladder: "ladder", rungs: LADDER.rungs }),
       ]),
       person("fin", "m2", 2, -1, 0, [
-        act("walk", { to: to(2, 0) }),
+        // Stop 0.285 m before the kerb's near side (`KERB`), so every cast's
+        // toes stand short of it: the step over refuses a foot that already
+        // stands over the obstacle.
+        act("walk", { to: to(2, -0.1) }),
         act("stepOver", { obstacle: "kerb" }),
         act("walk", { to: to(0.5, 0.85), face: 180 }),
         act("touch", {

@@ -2,22 +2,24 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import {
-  HumanBase
-} from "../../../../../packages/motions/src/law/internal/HumanBase";
+import { prepareHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/readHumanBaseAfter";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * A cut enters the next action on the support displayed at the cut.
+ * Check the entry base carried through a cut or a completed action.
  *
  * Scenarios:
  *
- * 1. A seat takes precedence over a lying or kneeling support, and carries
- *    declared seat placement once the seat is displayed.
- * 2. Without a seat, a lying support wins over a shin bearing. A shin alone means
- *    kneeling. A body whose previous seat is gone stands on its feet.
- * 3. A foot contact preserves an otherwise unspecified crouch. The declared ending
- *    base is handed through when the full action is reached.
+ * 1. At a cut, prefer a displayed seat with its placement over lying and shin
+ *    supports. Without a seat prefer lying to kneeling, and infer kneeling
+ *    from a shin alone.
+ * 2. When a previous seat is gone and feet bear, infer standing. Preserve an
+ *    otherwise unspecified crouch with foot support and return the declared
+ *    full-action ending base at completion.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The cases name support precedence, carried placement and the full-action exception.
+ * @evidence contracts/development/testing.md#behavioral-verification The base selection owner receives explicit support windows and cut or completion context.
+ * @evidence contracts/development/testing.md#independent-expectations The expected bases follow the fixed support records, selection precedence and supplied action end value.
  */
 export function test_motions_law_human_base_after(): void {
   const grounded: IAutoMovieMotionHumanEntryState.ISupport = {
@@ -41,10 +43,9 @@ export function test_motions_law_human_base_after(): void {
     support: { kind: "prop", subject: "bench" },
   };
   const entered: IAutoMovieMotionHumanBase = { kind: "standing" };
-  const atCut: IAutoMovieMotionHumanBase.IAfterProps = {
+  const atCut: Omit<IAutoMovieMotionHumanBase.IAfterProps, "declared"> = {
     entered,
-    declared: undefined,
-    share: 0.5,
+    ratio: 0.5,
     supports: [],
   };
   const seat: IAutoMovieMotionHumanBase = {
@@ -54,31 +55,32 @@ export function test_motions_law_human_base_after(): void {
       yaw: 90,
     },
   };
+  const inferred = prepareHumanBaseAfter({ declared: undefined });
+  const declaredSeat = prepareHumanBaseAfter({ declared: seat });
   TestValidator.predicate(
     "the current support owns the cut's base and keeps a matching declaration",
-    HumanBase.after({
+    declaredSeat({
       ...atCut,
       supports: [knees, lying, sitting],
-      declared: seat,
     }) === seat &&
-      HumanBase.after({ ...atCut, supports: [knees, lying] }).kind ===
+      inferred({ ...atCut, supports: [knees, lying] }).kind ===
         "lying" &&
-      HumanBase.after({ ...atCut, supports: [grounded, knees] }).kind ===
+      inferred({ ...atCut, supports: [grounded, knees] }).kind ===
         "kneeling" &&
-      HumanBase.after({ ...atCut, entered: seat, supports: [grounded] })
+      inferred({ ...atCut, entered: seat, supports: [grounded] })
         .kind === "standing",
   );
   const crouch: IAutoMovieMotionHumanBase = { kind: "crouched" };
   const hanging: IAutoMovieMotionHumanBase = { kind: "hanging" };
+  const declaredHang = prepareHumanBaseAfter({ declared: hanging });
   TestValidator.predicate(
     "an undeclared foot contact retains unsupported base detail until the stated end",
-    HumanBase.after({ ...atCut, entered: crouch, supports: [grounded] }) ===
+    inferred({ ...atCut, entered: crouch, supports: [grounded] }) ===
       crouch &&
-      HumanBase.after({
+      declaredHang({
         ...atCut,
-        declared: hanging,
         supports: [grounded],
-        share: 1,
+        ratio: 1,
       }) === hanging,
   );
 }

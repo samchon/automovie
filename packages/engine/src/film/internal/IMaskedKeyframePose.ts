@@ -1,0 +1,11 @@
+import {
+  IAutoMovieTransform,
+  type IAutoMovieJointPose,
+} from "@automovie/interface";
+
+/** The pose of one region-masked keyframe. */
+export interface IMaskedKeyframePose {
+  root: IAutoMovieTransform | null;
+  joints: IAutoMovieJointPose[];
+  skeleton: string;
+}

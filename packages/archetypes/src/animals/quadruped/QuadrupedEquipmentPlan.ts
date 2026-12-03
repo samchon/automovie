@@ -4,11 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeBuilder,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../AutoMovieArchetypeQuadrupedEquipment";
 import { QuadrupedEquipmentSolids } from "./QuadrupedEquipmentSolids";
@@ -40,8 +38,7 @@ export class QuadrupedEquipmentPlan {
    * @param archetype Producer identity used by equipment refusals.
    * @param spheres Emitted additional body spheres in neutral model metres;
    *   defaults to an empty list and is copied by the solid owner.
-   * @throws {RangeError} If an additional sphere radius is not finite positive
-   *   or its centre is nonfinite.
+   * @throws {RangeError} If an additional sphere radius is not positive.
    */
   public constructor(
     archetype: string,
@@ -63,8 +60,7 @@ export class QuadrupedEquipmentPlan {
    *   metres.
    * @returns The admitted lower height or a conservative upper sphere support
    *   height, metres.
-   * @throws {AutoMovieArchetypeRefusal} For invalid inputs or nonfinite derived
-   *   support height.
+   * @throws {AutoMovieArchetypeRefusal} For invalid inputs.
    */
   public bridgeHeight(
     minimum: number,
@@ -119,7 +115,10 @@ export class QuadrupedEquipmentPlan {
     clearance: number = 0,
   ): void {
     this.positive(`${id}.radius`, radius);
-    this.positive(`${id}.length`, AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)));
+    this.positive(
+      `${id}.length`,
+      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(to, from)),
+    );
     this.nonnegative(`${id}.clearance`, clearance);
     this.#solids.rod(id, radius, from, to, clearance);
     this.#parts.push({ kind: "rod", id, radius, from, to, color });
@@ -136,8 +135,8 @@ export class QuadrupedEquipmentPlan {
    * @param color Optical display color without material-physics implications.
    * @param clearance Finite nonnegative additional-sphere separation, metres;
    *   defaults to zero, allowing exact contact.
-   * @throws {AutoMovieArchetypeRefusal} For nonfinite geometry, invalid
-   *   clearance or insufficient sphere separation.
+   * @throws {AutoMovieArchetypeRefusal} For invalid clearance or insufficient
+   *   sphere separation.
    */
   public box(
     id: string,
@@ -158,7 +157,7 @@ export class QuadrupedEquipmentPlan {
    * @param name Prefix of the three emitted bar identities.
    * @param id The real bearing contact identity.
    * @param base Lower bar axis midpoint in the neutral model frame, metres.
-   * @param hook Already admitted positive finite bar radius, opening and depth,
+   * @param hook Already admitted positive bar radius, opening and depth,
    *   metres.
    * @param color Optical display color for all three bars.
    * @param clearance Finite nonnegative additional-sphere separation for every
@@ -180,7 +179,7 @@ export class QuadrupedEquipmentPlan {
     // Budget the rise from the bearing before adding it to the ordinate.
     // IEEE Std 754-2019 §7.4 defines overflow beyond the finite binary64 range.
     const maximumDepth: number = Number.MAX_VALUE - Math.max(0, bearing.y);
-    if (!(hook.depth <= maximumDepth))
+    if (hook.depth > maximumDepth)
       this.refuse(
         id === "hitch" ? "yoke.hook.depth" : "pack.hook.depth",
         hook.depth,
@@ -227,31 +226,31 @@ export class QuadrupedEquipmentPlan {
       this.positive(`${name}.${key}`, hook[key]);
   }
 
-  /** Admit finite strictly positive metres without reporting zero as feasible. */
+  /** Admit strictly positive metres without reporting zero as feasible. */
   public positive(axis: string, value: number): void {
-    if (!(value > 0))
+    if (value <= 0)
       this.refuse(
         axis,
         value,
-        "the authored or actual length must be finite and strictly positive",
-        "supply a positive finite length in metres",
+        "the authored or actual length must be strictly positive",
+        "supply a positive length in metres",
       );
   }
 
-  /** Admit finite nonnegative clearance, including exact contact at zero. */
+  /** Admit nonnegative clearance, including exact contact at zero. */
   public nonnegative(axis: string, value: number): void {
-    if (!(value >= 0))
+    if (value < 0)
       this.refuse(
         axis,
         value,
-        "clearance must be finite and nonnegative",
-        "supply zero or a positive finite clearance in metres",
+        "clearance must be nonnegative",
+        "supply zero or a positive clearance in metres",
       );
   }
 
   /** Admit an already positive occupied length at its inclusive fit limit. */
   public atMost(axis: string, value: number, maximum: number): void {
-    if (!(maximum > 0 && value <= maximum))
+    if (maximum <= 0 || value > maximum)
       this.refuse(
         axis,
         value,

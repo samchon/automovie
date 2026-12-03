@@ -21,13 +21,13 @@ import * as THREE from "three";
  */
 export function clipSurfaceGraphicGeometry(
   geometry: THREE.BufferGeometry,
-  outline: readonly { x: number; z: number }[],
+  outline: readonly IClipSurfaceGraphicGeometryOutlineItem[],
 ): THREE.BufferGeometry {
   const contour: THREE.Vector2[] = outline.map(
     (point: { x: number; z: number }): THREE.Vector2 =>
       new THREE.Vector2(point.x, point.z),
   );
-  const cells: { a: THREE.Vector2; b: THREE.Vector2; c: THREE.Vector2 }[] =
+  const cells: IClipSurfaceGraphicGeometryCell[] =
     THREE.ShapeUtils.triangulateShape(contour, []).map(
       ([i, j, k]: number[]): {
         a: THREE.Vector2;
@@ -54,8 +54,8 @@ export function clipSurfaceGraphicGeometry(
 
   // One vertex is all its attributes in a row, position's x and z found at
   // their offsets.
-  const vertex: (index: number) => number[] = (index: number): number[] =>
-    names.flatMap((name: string): number[] => {
+  function vertex(index: number): number[] {
+    return names.flatMap((name: string): number[] => {
       const attribute:
         | THREE.BufferAttribute
         | THREE.InterleavedBufferAttribute = geometry.getAttribute(name);
@@ -64,16 +64,21 @@ export function clipSurfaceGraphicGeometry(
         (_: unknown, k: number): number => attribute.getComponent(index, k),
       );
     });
-  const x: (v: number[]) => number = (v: number[]): number => v[offset]!;
-  const z: (v: number[]) => number = (v: number[]): number => v[offset + 2]!;
+  }
+  function x(v: number[]): number {
+    return v[offset]!;
+  }
+  function z(v: number[]): number {
+    return v[offset + 2]!;
+  }
   const out: number[][] = names.map((): number[] => []);
-  const emit: (v: number[]) => void = (v: number[]): void => {
+  function emit(v: number[]): void {
     let at: number = 0;
     sizes.forEach((size: number, slot: number): void => {
       for (let k: number = 0; k < size; ++k) out[slot]!.push(v[at + k]!);
       at += size;
     });
-  };
+  }
 
   const index: ArrayLike<number> | null = geometry.getIndex()?.array ?? null;
   const count: number =
@@ -91,8 +96,9 @@ export function clipSurfaceGraphicGeometry(
       ] as const) {
         if (polygon.length === 0) break;
         // Signed distance to the left of the clip edge pq.
-        const side: (v: number[]) => number = (v: number[]): number =>
-          (q.x - p.x) * (z(v) - p.y) - (q.y - p.y) * (x(v) - p.x);
+        function side(v: number[]): number {
+          return (q.x - p.x) * (z(v) - p.y) - (q.y - p.y) * (x(v) - p.x);
+        }
         const next: number[][] = [];
         polygon.forEach((current: number[], i: number): void => {
           const following: number[] = polygon[(i + 1) % polygon.length]!;
@@ -135,4 +141,15 @@ export function clipSurfaceGraphicGeometry(
  */
 function cross(a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2): number {
   return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+interface IClipSurfaceGraphicGeometryOutlineItem {
+  x: number;
+  z: number;
+}
+
+interface IClipSurfaceGraphicGeometryCell {
+  a: THREE.Vector2;
+  b: THREE.Vector2;
+  c: THREE.Vector2;
 }

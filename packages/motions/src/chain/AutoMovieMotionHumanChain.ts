@@ -2,231 +2,103 @@ import { AutoMovieEngineChain } from "@automovie/engine";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanChain,
-  IAutoMovieMotionHumanChainCore,
-  IAutoMovieMotionHumanHandoverAction,
-  IAutoMovieMotionHumanHandshake,
-  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanMutual } from "../actions/AutoMovieMotionHumanMutual";
-import { AutoMovieMotionHumanChainSport } from "./AutoMovieMotionHumanChainSport";
+import { AutoMovieMotionHumanChainCore } from "./AutoMovieMotionHumanChainCore";
 
 /**
- * The fluent authoring surface of one person's actions: one typed method per
- * action of the vocabulary, `act` for the same action by its name, `registered`
- * for a production's own law by its name, `until` to cut the last one, `sync`
- * to time it to another action or a cue, `over` to perform other actions on it
- * at once (`AutoMovieMotionHumanChainCore`), and `next` and `with` (from `AutoMovieEngineChain`) to
- * sequence and parallel whole chains, people with people. Its statics start a
- * chain (`subject`), give registered laws typed methods (`extend`) and join
- * people in a mutual action (`mutual`, and `pair` for a handshake and a
- * handover).
+ * One performer's acts in order, each a template function handed to `play`.
+ * Appending an act returns a new chain.
  *
- * ```ts
- * const a = AutoMovieMotionHumanChain.subject("a")
- *   .stand({ hold: 1 })
- *   .until({ type: "share", share: 0.5 })
- *   .stand();
- * new AutoMovieMotionHumanPerformance({ seed: "film", performers, composition: a.node });
- * ```
+ *   const take = AutoMovieMotionHumanChain.subject("alice")
+ *     .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to } })
+ *     .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1 } });
  *
- * A chain is immutable; every method returns a new chain. The chain only names
- * actions and their parameters: bodies, places and skill belong to the
- * performance, which plans every action and refuses an undeclared cut with the
- * legal windows.
- *
- * The vocabulary methods are inherited in families (travel, posture, the hands,
- * striking, partners and objects, sport), each family a class of this one's
- * ancestry, so every action of `AutoMovieMotionHumanActionName` is a method
- * here and each takes its law's own parameter type.
+ * Modeled on three.js `AnimationMixer.clipAction(clip)`: what plays is handed
+ * over where it plays, never looked up by name.
  */
-export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainSport {
+export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
   /**
-   * An empty chain of a person: no action until one is appended.
+   * An empty chain of one performer.
    *
-   * @param subject The person.
+   * @param subject The performer's id.
    * @returns The chain.
    */
-  public static subject(subject: string): IAutoMovieMotionHumanChain {
-    return new AutoMovieMotionHumanChain(subject, { type: "sequence", parts: [] });
+  public static subject(subject: string): AutoMovieMotionHumanChain {
+    return new AutoMovieMotionHumanChain(subject, {
+      type: "sequence",
+      parts: [],
+    });
   }
 
   /**
-   * The chain with a typed method for each law a production registers: the
-   * production's own actions are appended exactly like the vocabulary's.
+   * Join several performers' chains by an act they do together: every one plays
+   * their part once all the chains have ended.
    *
-   * ```ts
-   * const Chain = AutoMovieMotionHumanChain.extend({ salute });
-   * Chain.subject("a").walk({ to }).salute({ hold: 1.5 }).stand();
-   * new AutoMovieMotionHumanPerformance({
-   *   seed,
-   *   performers,
-   *   laws: [salute],
-   *   composition,
-   * });
-   * ```
-   *
-   * @param laws The registered laws, each under the name it carries.
-   * @returns What starts a chain of the extended kind.
-   * @throws {Error} When a key differs from its law's name, or names something
-   *   the chain already has.
+   * @param parts Each performer's chain and the part they play, in the order
+   *   the parts are placed. Each part carries its template's own parameters.
+   * @returns The joined chain.
+   * @throws {Error} When one person takes two parts.
    */
-  public static extend<
-    Laws extends Readonly<
-      Record<string, IAutoMovieMotionHumanActionLaw<never>>
-    >,
-  >(laws: Laws): IAutoMovieMotionHumanChain.IExtension<Laws> {
-    class Extended extends AutoMovieMotionHumanChain {}
-    for (const [key, law] of Object.entries(laws)) {
-      if (key !== law.name)
-        throw new Error(
-          `The law named ${law.name} is registered as ${key}; register it under its own name`,
-        );
-      if (key in Extended.prototype)
-        throw new Error(
-          `The chain already has ${key}; register the law under a name of its own`,
-        );
-
-      // A method of an object literal, so it reads the chain it is called on.
-      const methods: Record<
-        string,
-        (
-          this: IAutoMovieMotionHumanChain,
-          params?: object,
-          anchor?: string,
-        ) => IAutoMovieMotionHumanChain
-      > = {
-        [key](
-          this: IAutoMovieMotionHumanChain,
-          params: object = {},
-          anchor?: string,
-        ): IAutoMovieMotionHumanChain {
-          return this.registered(law.name, params, anchor);
-        },
-      };
-      Object.defineProperty(Extended.prototype, key, {
-        value: methods[key],
-        writable: false,
-      });
-    }
-    return {
-      subject: (subject: string): IAutoMovieMotionHumanChain.Extended<Laws> =>
-        new Extended(subject, {
-          type: "sequence",
-          parts: [],
-        }) as IAutoMovieMotionHumanChain.Extended<Laws>,
-    };
-  }
-
-  /**
-   * Join people's chains in a mutual action: one thing they do together, such
-   * as a handshake, a handover or a lift.
-   *
-   * Every chain of the cast plays first, side by side, and then every role
-   * performs its part of the mutual action at once, so each person's earlier
-   * actions are placed before any role plans the meeting. `AutoMovieMotionHumanMutual` holds
-   * the vocabulary's mutual actions; a production states its own as an
-   * `IHumanMutual` over its registered laws.
-   *
-   * ```ts
-   * AutoMovieMotionHumanChain.mutual(
-   *   AutoMovieMotionHumanMutual.handOver,
-   *   { giver: a, receiver: b },
-   *   { prop: "cup", handle: "body" },
-   * );
-   * ```
-   *
-   * @param mutual The mutual action.
-   * @param cast Each role's chain.
-   * @param args The shared parameters, then an optional anchor: each role's
-   *   action is anchored `anchor.role`.
-   * @returns The joined composition.
-   * @throws {Error} When one person is cast in two roles.
-   */
-  public static mutual<Params extends object, Role extends string>(
-    mutual: IAutoMovieMotionHumanMutual<Params, Role>,
-    cast: Readonly<Record<Role, IAutoMovieMotionHumanChainCore>>,
-    ...args: {} extends Params
-      ? [params?: Params, anchor?: string]
-      : [params: Params, anchor?: string]
+  public static together<Params extends readonly object[]>(
+    parts: {
+      readonly [Index in keyof Params]: AutoMovieMotionHumanChain.IPart<
+        Params[Index]
+      >;
+    },
   ): IAutoMovieChain {
-    const [params, anchor]: readonly [Params?, string?] = args;
-    const subjects: Record<Role, string> = Object.fromEntries(
-      mutual.roles.map((role: Role): [Role, string] => [
-        role,
-        cast[role].subject,
-      ]),
-    ) as Record<Role, string>;
-    if (new Set(Object.values(subjects)).size !== mutual.roles.length)
+    const cast: readonly string[] = parts.map(
+      (part: AutoMovieMotionHumanChain.IPart<Params[number]>): string =>
+        part.chain.subject,
+    );
+    if (
+      cast.some(
+        (subject: string, i: number): boolean =>
+          cast
+            .slice(0, i)
+            .some((before: string): boolean => before === subject),
+      )
+    )
       throw new Error(
-        `${mutual.name} casts one person in two roles: ${mutual.roles.map((role: Role): string => `${role} is ${subjects[role]}`).join(", ")}`,
+        `one person takes two parts of an act: ${cast.join(", ")}`,
       );
     return new AutoMovieEngineChain({
       type: "sequence",
       parts: [
         {
           type: "parallel",
-          parts: mutual.roles.map(
-            (role: Role): IAutoMovieComposition => cast[role].node,
+          parts: parts.map(
+            (
+              part: AutoMovieMotionHumanChain.IPart<Params[number]>,
+            ): IAutoMovieComposition => part.chain.node,
           ),
         },
         {
           type: "parallel",
-          parts: mutual.roles.map((role: Role): IAutoMovieComposition => {
-            const act: IAutoMovieMotionHumanMutual.IAct = mutual.act(
-              role,
-              params ?? ({} as Params),
-              subjects,
-              anchor,
-            );
-            return AutoMovieMotionHumanChain.subject(subjects[role]).registered(
-              act.name,
-              act.params,
-              anchor === undefined ? undefined : `${anchor}.${role}`,
-            ).node;
-          }),
+          parts: parts.map(
+            (
+              part: AutoMovieMotionHumanChain.IPart<Params[number]>,
+              index: number,
+            ): IAutoMovieComposition =>
+              AutoMovieMotionHumanChain.subject(cast[index]!).play(
+                part.playing,
+              ).node,
+          ),
         },
       ],
     });
   }
-
-  /**
-   * Two people's chains joined for a mutual action: `mutual` for the two that
-   * every film has, a handshake and a handover.
-   *
-   * @param a One person's chain; the giver of a handover.
-   * @param b The other's; the receiver.
-   * @returns The mutual actions, each returning the joined composition.
-   */
-  public static pair(
-    a: IAutoMovieMotionHumanChain,
-    b: IAutoMovieMotionHumanChain,
-  ): IPairResult {
-    return {
-      handOver: (
-        params: Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
-      ): IAutoMovieChain =>
-        AutoMovieMotionHumanChain.mutual(
-          AutoMovieMotionHumanMutual.handOver,
-          { giver: a, receiver: b },
-          params,
-        ),
-      handshake: (
-        params: Omit<IAutoMovieMotionHumanHandshake.IParams, "partner"> = {},
-      ): IAutoMovieChain =>
-        AutoMovieMotionHumanChain.mutual(AutoMovieMotionHumanMutual.handshake, { one: a, other: b }, params),
-    };
-  }
 }
 
-/** The record of `IPairResult`'s site. */
-type IPairResult = {
-  handshake(
-    params?: Omit<IAutoMovieMotionHumanHandshake.IParams, "partner">,
-  ): IAutoMovieChain;
-  handOver(
-    params: Omit<IAutoMovieMotionHumanHandoverAction.IParams, "to">,
-  ): IAutoMovieChain;
-};
+/** Contracts of {@link AutoMovieMotionHumanChain}. */
+export namespace AutoMovieMotionHumanChain {
+  /** One performer's part of an act done together. */
+  export interface IPart<Params extends object = object> {
+    /** Their chain so far. */
+    chain: AutoMovieMotionHumanChainCore;
+
+    /** What they play. */
+    playing: IAutoMovieMotionHumanPlaying<Params>;
+  }
+}

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { findHumanAnchor } from "./findHumanAnchor";
 
 /*
  * An action's reader of the anchored actions placed before it
@@ -21,9 +22,9 @@ export function HumanPerformancePlaceAction(
   named: (id: string, otherwise: string) => string,
 ): (anchor: string) => IAutoMovieMotionHumanPlacedAction {
   return (anchor: string): IAutoMovieMotionHumanPlacedAction => {
-    let placed = self.anchors.get(anchor);
+    let placed = findHumanAnchor(self, anchor);
     if (placed === undefined && self.demandAnchor?.(anchor) === "placed")
-      placed = self.anchors.get(anchor);
+      placed = findHumanAnchor(self, anchor);
     if (placed === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -31,7 +32,7 @@ export function HumanPerformancePlaceAction(
         value: anchor,
         feasible: {
           kind: "alternatives",
-          values: [...self.anchors.keys()],
+          values: self.anchors.map(({ id }): string => id),
         },
         reason: `the action anchored ${anchor} is not placed earlier in the composition`,
         fix: `give the answered action the anchor ${anchor} and compose it before self one`,
@@ -39,10 +40,10 @@ export function HumanPerformancePlaceAction(
     return {
       subject: placed.subject,
       name: placed.name,
-      family: placed.law.family ?? placed.name,
+      family: placed.motion.family ?? placed.name,
       params: placed.params,
-      plan: placed.plan,
-      start: placed.start,
+      motion: placed.motion,
+      offset: placed.offset,
       entryTime: placed.entryTime,
       end: placed.end,
     };

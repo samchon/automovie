@@ -20,7 +20,7 @@ export namespace IAutoMovieLocalSegmentMeetsPerspectiveFrustum {
    * face contact under floating-point clipping; it measures no rendered pixels
    * or occlusion.
    */
-  export type IProps = {
+  export interface IProps {
     /** Segment start in camera-local metres: +X right, +Y up, -Z forward. */
     from: IAutoMovieVector3;
 
@@ -56,5 +56,5 @@ export namespace IAutoMovieLocalSegmentMeetsPerspectiveFrustum {
      * directly define the side planes.
      */
     crop: IAutoMovieDeliveryCropNdc;
-  };
+  }
 }

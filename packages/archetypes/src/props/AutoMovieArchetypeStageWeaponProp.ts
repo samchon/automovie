@@ -1,69 +1,63 @@
-import {
-  type AutoMovieArchetype,
-} from "../core/index";
-import {
-  ArchetypeDraw,
-} from "../core/internal/ArchetypeDraw";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeStageHammerProp } from "./AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
 import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 
 /** Constructs the stage weapon prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageWeaponProp {
-/**
- * A digital stage prop with a padded silhouette. The mace has a round ornament,
- * the pike a narrow upright capsule, the shuo a wider elongated oval, and the
- * halberd a side ornament. Additional profiles provide blade marks, an offset
- * ornament, and a linked ornament with an authored hinge. The model stands from
- * the origin along +Y at rest. The round shaft's grip is approached from -Z.
- *
- * @param params The outline, scene id and optional overall display height in
- *   metres.
- * @param seed A seed for the builder's draw session.
- * @returns A foam model with a named grip for kinematic staging.
- * @throws {AutoMovieArchetypeRefusal} When the outline or height is out of
- *   range.
- */
-export function create(
-  params: AutoMovieArchetypeStageWeaponProp.IParams,
-  seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeStageWeaponProp.Affordance,
-  AutoMovieArchetypeStageWeaponProp.Dimension
-> {
-  const kind: AutoMovieArchetypeStageWeaponProp.Kind = ArchetypeDraw.choice(
-    "stageWeaponProp",
-    "kind",
-    params.kind,
-    AutoMovieArchetypeStageWeaponProp.KINDS,
-  );
-  // Each variant admits the saved parameters with its own draw, so the table
-  // holds its producers as dispatch methods.
-  const variants: Readonly<
-    Record<
-      AutoMovieArchetypeStageWeaponProp.Kind,
-      IArchetypeDispatch<
-        Omit<AutoMovieArchetypeStageWeaponProp.IParams, "kind">,
-        AutoMovieArchetype<AutoMovieArchetypeStageWeaponProp.Affordance, AutoMovieArchetypeStageWeaponProp.Dimension>
+  /**
+   * A digital stage prop with a padded silhouette. The mace has a round
+   * ornament, the pike a narrow upright capsule, the shuo a wider elongated
+   * oval, and the halberd a side ornament. Additional profiles provide blade
+   * marks, an offset ornament, and a linked ornament with an authored hinge.
+   * The model stands from the origin along +Y at rest. The round shaft's grip
+   * is approached from -Z.
+   *
+   * @param params The outline, scene id and optional overall display height in
+   *   metres.
+   * @param seed A seed for the builder's draw session.
+   * @returns A foam model with a named grip for kinematic staging.
+   * @throws {AutoMovieArchetypeRefusal} When the outline or height is out of
+   *   range.
+   */
+  export function create(
+    params: AutoMovieArchetypeStageWeaponProp.IParams,
+    seed?: number,
+  ): AutoMovieArchetype<
+    AutoMovieArchetypeStageWeaponProp.Affordance,
+    AutoMovieArchetypeStageWeaponProp.Dimension
+  > {
+    const kind: AutoMovieArchetypeStageWeaponProp.Kind = params.kind;
+    // Each variant admits the saved parameters with its own draw, so the table
+    // holds its producers as dispatch methods.
+    const variants: Readonly<
+      Record<
+        AutoMovieArchetypeStageWeaponProp.Kind,
+        IArchetypeDispatch<
+          Omit<AutoMovieArchetypeStageWeaponProp.IParams, "kind">,
+          AutoMovieArchetype<
+            AutoMovieArchetypeStageWeaponProp.Affordance,
+            AutoMovieArchetypeStageWeaponProp.Dimension
+          >
+        >
       >
-    >
-  > = {
-    mace: { build: AutoMovieArchetypeStageMaceProp.create },
-    pike: { build: AutoMovieArchetypeStageShaftProp.create },
-    shuo: { build: AutoMovieArchetypeStageShaftProp.create },
-    halberd: { build: AutoMovieArchetypeStageShaftProp.create },
-    longBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
-    crescentBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
-    sideBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
-    serpentBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
-    offsetHammer: { build: AutoMovieArchetypeStageHammerProp.create },
-    linked: { build: AutoMovieArchetypeStageLinkedProp.create },
-  };
-  return variants[kind].build(params, seed);
-}
+    > = {
+      mace: { build: AutoMovieArchetypeStageMaceProp.create },
+      pike: { build: AutoMovieArchetypeStageShaftProp.create },
+      shuo: { build: AutoMovieArchetypeStageShaftProp.create },
+      halberd: { build: AutoMovieArchetypeStageShaftProp.create },
+      longBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
+      crescentBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
+      sideBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
+      serpentBlade: { build: AutoMovieArchetypeStagePoleBladeProp.create },
+      offsetHammer: { build: AutoMovieArchetypeStageHammerProp.create },
+      linked: { build: AutoMovieArchetypeStageLinkedProp.create },
+    };
+    return variants[kind].build(params, seed);
+  }
 
   /* Authoring controls and affordance ids for the stage silhouettes. */
   /** The canonical factories for saved kinds, read after the catalogue loads. */
@@ -104,7 +98,7 @@ export function create(
    * The padded silhouette variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS = [
+  export const KINDS: readonly Kind[] = [
     "mace",
     "pike",
     "shuo",
@@ -115,16 +109,48 @@ export function create(
     "serpentBlade",
     "offsetHammer",
     "linked",
-  ] as const;
+  ];
 
   /** The authored display silhouettes. */
-  export type Kind = (typeof KINDS)[number];
+  export type Kind =
+    | "mace"
+    | "pike"
+    | "shuo"
+    | "halberd"
+    | "longBlade"
+    | "crescentBlade"
+    | "sideBlade"
+    | "serpentBlade"
+    | "offsetHammer"
+    | "linked";
 
   /**
-   * The common hand grip, shaft bar and two discrete support sites on the blade
-   * profiles, and outline-dependent tip, edge, rear, face, hinge and end: a
-   * pole blade's `rear` is the back of its marked edge cell, facing away from
-   * the edge.
+   * The affordance ids. Every form stands along `+Y` on its shaft's foot at the
+   * origin, its silhouette in the `XY` plane; each kind builds the subset its
+   * own producer lists:
+   *
+   * - `grip`: every form's hand grip at the shaft's middle, a handle one hand
+   *   holds in a power grip round the shaft, at most 0.14 m long, with `+X` up
+   *   the shaft and `+Y` toward `-Z`.
+   * - `grip-lower`, `grip-upper`: a pole blade's two hand places at 0.3 and 0.7
+   *   of the shaft's height, framed like `grip`.
+   * - `shaft`: a pole blade's whole shaft, a bar both hands hold in a two-hand
+   *   grip.
+   * - `tip`: a pole blade's point at the form's top, a working surface whose `+Y`
+   *   runs up along the form.
+   * - `edge`: the middle of a pole blade's marked cutting edge on the outline's
+   *   `+X` side, a working surface whose `+Y` is the edge's outward normal.
+   * - `side-edge`: a side blade's ornament edge, framed like `edge`.
+   * - `rear`: the back of a pole blade's marked edge cell on the outline's `-X`
+   *   side, its `+Y` facing away from the edge, so a scene can tell the cutting
+   *   side from the spine.
+   * - `face`: an offset hammer's striking face on its block's `+X` side, 0.9 of
+   *   the height up, its `+Y` along `+X`.
+   * - `link`: a linked form's joint at the shaft's top, a hinge whose `+Y` axis
+   *   points out of the silhouette along `+Z`, swinging the connector and
+   *   ornament up to 180 degrees.
+   * - `end`: a linked form's ornament top at the form's height, a working surface
+   *   with `+Y` up at rest, riding `link`.
    */
   export type Affordance =
     | "grip"

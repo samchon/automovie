@@ -22,10 +22,14 @@ import { PhysicalFixtures } from "../../internal/PhysicalFixtures";
  * 1. A genuine finite floor violation is independently observable.
  * 2. Negative tolerances, missing references and an inconsistent clock refuse.
  * 3. Negative fall tolerances and fall times refuse.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes refusal of invalid promises and observations for floor overlap, fall and material-side policies.
+ * @evidence contracts/development/testing.md#behavioral-verification Runs a real falling-sphere audit, changes tolerances, clocks and body references, then audits explicit fall and material overlap cases.
+ * @evidence contracts/development/testing.md#independent-expectations A finite floor violation must remain visible. Declared soft depth, rigid geometry and undeformed geometry give distinct outcomes, while negative tolerances and noncausal timing are refused.
  */
 export async function test_engine_physics_audit_physical_outcomes_limits(): Promise<void> {
-  const fixture: () => IAutoMovieMotionAudit.IInput =
-    (): IAutoMovieMotionAudit.IInput => ({
+  function fixture(): IAutoMovieMotionAudit.IInput {
+    return {
       bodies: [
         {
           id: "solid",
@@ -51,7 +55,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       floor: 0,
       allowed: (): boolean => false,
       sample: (seconds: number): IAutoMoviePhysicalFrame => ({
-        seconds,
+        time: seconds,
         bodies: {
           solid: {
             root: {
@@ -63,7 +67,8 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
           },
         },
       }),
-    });
+    };
+  }
   const baseline: Awaited<ReturnType<typeof Audit.run>> =
     await Audit.run(fixture());
   TestValidator.predicate(
@@ -87,7 +92,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       const sample: IAutoMovieMotionAudit.IInput["sample"] = input.sample;
       input.sample = (seconds: number): IAutoMoviePhysicalFrame => ({
         ...sample(seconds),
-        seconds: seconds + 0.01,
+        time: seconds + 0.01,
       });
     },
   ];
@@ -101,12 +106,16 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
   const promise: IAutoMovieAuditPhysicalOutcomes.IInput = {
     actions: [],
     contacts: [],
-    falls: [{ id: "fall", body: "solid", seconds: 1, tolerance: 0.1 }],
+    falls: [{ id: "fall", body: "solid", time: 1, tolerance: 0.1 }],
     observedFalls: { solid: 1 },
     missDistance: (): number => 0,
     allowUnplanned: (): boolean => false,
   };
-  TestValidator.equals("valid observed fall qualifies", AutoMovieEnginePhysicalSimulation.auditOutcomes(promise), []);
+  TestValidator.equals(
+    "valid observed fall qualifies",
+    AutoMovieEnginePhysicalSimulation.auditOutcomes(promise),
+    [],
+  );
   assert.throws((): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
     AutoMovieEnginePhysicalSimulation.auditOutcomes({
       ...promise,
@@ -115,7 +124,10 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
     }),
   );
   assert.throws((): IAutoMovieAuditPhysicalOutcomes.IFinding[] =>
-    AutoMovieEnginePhysicalSimulation.auditOutcomes({ ...promise, observedFalls: { solid: -1 } }),
+    AutoMovieEnginePhysicalSimulation.auditOutcomes({
+      ...promise,
+      observedFalls: { solid: -1 },
+    }),
   );
   const findings: number[] = [];
   for (const scenario of [
@@ -144,7 +156,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       floor: 0,
       allowed: (): boolean => false,
       sample: (): IAutoMoviePhysicalFrame => ({
-        seconds: 0,
+        time: 0,
         bodies: {
           ball: {
             root: {
@@ -205,7 +217,7 @@ export async function test_engine_physics_audit_physical_outcomes_limits(): Prom
       floor: -10,
       allowed: (): boolean => false,
       sample: (): IAutoMoviePhysicalFrame => ({
-        seconds: 0,
+        time: 0,
         bodies: Object.fromEntries(
           bodies.map(
             (

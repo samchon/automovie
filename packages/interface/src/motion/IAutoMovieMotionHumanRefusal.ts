@@ -1,3 +1,6 @@
+import type { IAutoMovieMotionHumanRefusalAlternatives } from "./IAutoMovieMotionHumanRefusalAlternatives";
+import type { IAutoMovieMotionHumanRefusalRange } from "./IAutoMovieMotionHumanRefusalRange";
+
 /**
  * A composition the vocabulary refuses to perform, as a value its author can
  * act on: who was to act, which action, which axis of it is at fault, the value
@@ -45,6 +48,9 @@ export interface IAutoMovieMotionHumanRefusal extends Error {
    */
   readonly instance: number;
 
+  /** The arm group whose solve was refused, when the law identifies one. */
+  readonly group?: number | undefined;
+
   /** The axis at fault: a parameter's name, or `cut`, `channel`, `base`. */
   readonly axis: string;
 
@@ -55,7 +61,7 @@ export interface IAutoMovieMotionHumanRefusal extends Error {
    * What the axis accepts here: a range, the alternatives, or null when neither
    * applies.
    */
-  readonly feasible: IAutoMovieMotionHumanRefusal.Feasible | null;
+  readonly feasible: IAutoMovieMotionHumanRefusal.IFeasible | null;
 
   /** Why it is refused, with the measured numbers. */
   readonly reason: string;
@@ -77,57 +83,6 @@ export interface IAutoMovieMotionHumanRefusal extends Error {
 
 /** Companion types of {@link AutoMovieMotionHumanRefusal}. */
 export namespace IAutoMovieMotionHumanRefusal {
-  /** A numeric range; an open end is null. */
-  export interface IRange {
-    /** The discriminator. */
-    kind: "range";
-
-    /** The least accepted value, or null when unbounded below. */
-    minimum: number | null;
-
-    /** The greatest accepted value, or null when unbounded above. */
-    maximum: number | null;
-
-    /** The unit of both ends (`m`, `s`, `degrees`), or empty for a pure number. */
-    unit: string;
-
-    /** Whether only whole numbers are accepted. */
-    whole?: boolean;
-
-    /** Which ends are excluded from the range; both are included when absent. */
-    open?: "minimum" | "maximum" | "both";
-  }
-
-  /** The callable constructor and static factories. */
-  export interface IConstructor {
-    /**
-     * A refusal.
-     *
-     * @param props Its facts; the message is composed from them.
-     */
-    new (
-      props: IAutoMovieMotionHumanRefusal.IProps,
-    ): IAutoMovieMotionHumanRefusal;
-
-    /**
-     * The message of a refusal: `performer.act#instance axis: reason; feasible:
-     * ...; fix: ...`, the place left out until it is known.
-     *
-     * @param props The refusal's facts.
-     * @returns The message.
-     */
-    message(props: IAutoMovieMotionHumanRefusal.IProps): string;
-
-    /**
-     * A feasible set as text: `0.12 to 0.71 m`, `at least 1`, or the
-     * alternatives listed.
-     *
-     * @param feasible The set.
-     * @returns The text.
-     */
-    describe(feasible: IAutoMovieMotionHumanRefusal.Feasible): string;
-  }
-
   /**
    * The classes of refusal, each repaired at a different place:
    *
@@ -146,30 +101,20 @@ export namespace IAutoMovieMotionHumanRefusal {
    *   the seat, the heading); change what precedes it.
    * - `rule`: the placed performance breaks a production rule it was given.
    */
-  export type Kind = (readonly [
-    "parameter",
-    "reach",
-    "affordance",
-    "channel",
-    "cut",
-    "participant",
-    "base",
-    "rule",
-  ])[number];
+  export type Kind =
+    | "parameter"
+    | "reach"
+    | "affordance"
+    | "channel"
+    | "cut"
+    | "participant"
+    | "base"
+    | "rule";
 
   /** What an axis accepts: a numeric range or a list of alternatives. */
-  export type Feasible =
-    | IAutoMovieMotionHumanRefusal.IRange
-    | IAutoMovieMotionHumanRefusal.IAlternatives;
-
-  /** The values that would have been accepted, as the author writes them. */
-  export interface IAlternatives {
-    /** The discriminator. */
-    kind: "alternatives";
-
-    /** The accepted values. */
-    values: readonly string[];
-  }
+  export type IFeasible =
+    | IAutoMovieMotionHumanRefusalRange
+    | IAutoMovieMotionHumanRefusalAlternatives;
 
   /**
    * The message of a refusal: `performer.act#instance axis: reason; feasible:
@@ -179,6 +124,9 @@ export namespace IAutoMovieMotionHumanRefusal {
   export interface IProps extends Partial<IAutoMovieMotionHumanRefusal.IWhere> {
     /** The class. */
     kind: IAutoMovieMotionHumanRefusal.Kind;
+
+    /** The arm group whose solve was refused, when the law identifies one. */
+    group?: number;
 
     /** The axis at fault. */
     axis: string;
@@ -190,7 +138,7 @@ export namespace IAutoMovieMotionHumanRefusal {
      * What the axis accepts; null or absent when neither a range nor
      * alternatives apply.
      */
-    feasible?: IAutoMovieMotionHumanRefusal.Feasible | null;
+    feasible?: IAutoMovieMotionHumanRefusal.IFeasible | null;
 
     /** Why it is refused, with the measured numbers. */
     reason: string;

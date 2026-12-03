@@ -1,4 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -6,14 +9,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { StaggerPendulum } from "./StaggerPendulum";
-import { staggerAdmission } from "./staggerAdmission";
+import { prepareStaggerAdmission } from "./staggerAdmission";
 import { staggerBounds } from "./staggerBounds";
-import { staggerCapture } from "./staggerCapture";
-import { staggerClose } from "./staggerClose";
+import { prepareStaggerCapture } from "./staggerCapture";
+import { prepareStaggerClose } from "./staggerClose";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerStep } from "./staggerStep";
+import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 
 /*
  * A stagger's recovery from a push (`stagger`): the steps the capture-point
@@ -53,9 +56,9 @@ export namespace staggerRecover {
   }
 
   /*
-   * A recovery from a push: its steps and the centre of mass's course.
+   * A recovery from a push: its steps and the centre of mass's trajectory.
    */
-  export interface IRecovery extends ICourses {
+  export interface IRecovery extends ITrajectories {
     /*
      * The steps, in order, the closing step last.
      */
@@ -74,46 +77,37 @@ export namespace staggerRecover {
     settled: number;
 
     /*
-     * The entry's centre of mass, world metres, the origin of `course`'s
+     * The entry's centre of mass, world metres, the origin of `trajectory`'s
      * travel.
      */
     centre: IAutoMovieVector3;
   }
 
   /*
-   * A span's start, held centre of pressure and initial travel/velocity.
+   * A span's start, final centre of pressure and prepared trajectory.
    */
   export interface IPhase {
     /*
      * Its start, seconds since the push.
      */
-    from: number;
+    start: number;
 
     /*
-     * Its centre of pressure, from the entry's centre of mass.
+     * The centre of pressure at its end, from the entry's centre of mass.
      */
     p: IAutoMovieVector3;
 
     /*
-     * The travel it started from.
+     * Pressure, travel and velocity at an elapsed second in this phase.
      */
+    read(t: number): IPhaseState;
+  }
+
+  /* Pressure, travel and velocity relative to the entry's centre of mass. */
+  export interface IPhaseState {
+    p: IAutoMovieVector3;
     s: IAutoMovieVector3;
-
-    /*
-     * The velocity it started from.
-     */
     v: IAutoMovieVector3;
-
-    /*
-     * Where a weight shift's centre of pressure runs to on its minimum-jerk
-     * course from `p` (`staggerTransfer`); held at `p` when absent.
-     */
-    to?: IAutoMovieVector3;
-
-    /*
-     * The weight shift's seconds, with `to`; held at `to` after them.
-     */
-    span?: number;
   }
 
   /*
@@ -152,28 +146,112 @@ export namespace staggerRecover {
   }
 
   /*
-   * The courses of the spans, read at seconds since the push.
+   * The trajectories of the spans, read at seconds since the push.
    */
-  export interface ICourses {
+  export interface ITrajectories {
     /*
      * The centre of mass's travel from the entry's.
      */
-    course: (seconds: number) => IAutoMovieVector3;
+    trajectory: (t: number) => IAutoMovieVector3;
 
     /*
      * The centre of pressure on the floor, world metres.
      */
-    pressure: (seconds: number) => IAutoMovieVector3;
+    pressure: (t: number) => IAutoMovieVector3;
 
     /*
      * The extrapolated centre of mass on the floor, world metres.
      */
-    extrapolated: (seconds: number) => IAutoMovieVector3;
+    extrapolated: (t: number) => IAutoMovieVector3;
   }
 
   /*
-   * The recovery from a push: the steps the capture-point rule places, the
-   * closing step and the centre of mass's course over them.
+   * One foot's steps read by the second; each answer is a step's place among
+   * the recovery's steps.
+   */
+  export interface IFoot {
+    /*
+     * The foot's steps, in order.
+     */
+    steps: readonly IStep[];
+
+    /*
+     * The latest step that has started by a second: `start <= t`.
+     * Parameter t: Seconds since the push.
+     * Returns: The step's place, or undefined when the foot has started none.
+     */
+    started: (t: number) => number | undefined;
+
+    /*
+     * The latest step that has landed by a second: `land <= t`.
+     * Parameter t: Seconds since the push.
+     * Returns: The step's place, or undefined when the foot has landed none.
+     */
+    landed: (t: number) => number | undefined;
+
+    /*
+     * The step the foot swings through at a second: `start <= t && t < land`.
+     * Parameter t: Seconds since the push.
+     * Returns: The step's place, or undefined when the foot is not swinging.
+     */
+    swinging: (t: number) => number | undefined;
+
+    /*
+     * The step that lands at a second.
+     * Parameter t: Seconds since the push.
+     * Returns: The step's place, or undefined when none lands at `t`.
+     */
+    touching: (t: number) => number | undefined;
+  }
+
+  /*
+   * Prepare one foot's steps to be read by the second. A foot's steps follow
+   * one another in time, so a second finds its step on the starts and landings.
+   * Parameter steps: The recovery's steps, in order.
+   * Parameter side: The stepping foot.
+   * Returns: The foot's reader.
+   */
+  export function prepareFoot(
+    steps: readonly IStep[],
+    side: AutoMovieHumanSide,
+  ): IFoot {
+    const places: number[] = [];
+    steps.forEach((step: IStep, place: number): void => {
+      if (step.side === side) places.push(place);
+    });
+    const start = (index: number): number => steps[places[index]!]!.start;
+    const land = (index: number): number => steps[places[index]!]!.land;
+    const afterStart: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(places.length, start);
+    const afterLand: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(places.length, land);
+    function landed(t: number): number | undefined {
+      return places[afterLand(t) - 1];
+    }
+    return {
+      steps: places.map((place: number): IStep => steps[place]!),
+      started: (t: number): number | undefined =>
+        places[afterStart(t) - 1],
+      landed,
+      swinging: (t: number): number | undefined => {
+        const place: number | undefined =
+          places[afterLand(t)];
+        return place !== undefined && steps[place]!.start <= t
+          ? place
+          : undefined;
+      },
+      touching: (t: number): number | undefined => {
+        const place: number | undefined = landed(t);
+        return place !== undefined && steps[place]!.land === t
+          ? place
+          : undefined;
+      },
+    };
+  }
+
+  /*
+   * Prepare the recovery from a push: the steps the capture-point rule places,
+   * the closing step and the centre of mass's trajectory over them.
    *
    * Admitted, each landing is the aimed one where the legs hold it, else the
    * other side of a crossing, else shortened toward the stance foot to the
@@ -185,7 +263,6 @@ export namespace staggerRecover {
    * Parameter body: The body.
    * Parameter entry: The posture the push meets.
    * Parameter push: The push's horizontal unit direction, world.
-   * Parameter speed: The centre of mass's speed after the blow, m/s.
    * Parameter righting: How long the centre of pressure takes to carry the
    * extrapolated centre of mass to rest, seconds.
    * Parameter admitted: Whether the legs admit each step, the close and the rest;
@@ -193,33 +270,31 @@ export namespace staggerRecover {
    * Parameter fixed: The entry's geometry (`staggerPendulumEntry.prepare`) of this
    * same body and entry, shared by a search over speeds; read here when
    * absent.
-   * Returns: The recovery, or null when no order of `STEPS` steps catches,
+   * Returns: The reader of the recovery by the centre of mass's speed after the
+   * blow, m/s: the recovery, or null when no order of `STEPS` steps catches,
    * closes and settles it with every step admitted.
    */
-  export function recover(
+  export function prepareRecover(
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
     push: IAutoMovieVector3,
-    speed: number,
     righting: number,
     admitted: boolean = true,
-    fixed: ReturnType<
-      typeof staggerPendulumEntry.prepare
-    > = staggerPendulumEntry.prepare(body, entry),
-  ): IRecovery | null {
+    fixed: staggerPendulumEntry.IFixed = staggerPendulumEntry.prepare(
+      body,
+      entry,
+    ),
+  ): (speed: number) => IRecovery | null {
     const { REACTION, STEPS }: typeof staggerBounds = staggerBounds;
 
     // The prune: a push the pendulum alone refuses is refused unadmitted.
-    if (
-      admitted &&
-      recover(body, entry, push, speed, righting, false, fixed) === null
-    )
-      return null;
-    const pendulum: StaggerPendulum = new StaggerPendulum(
+    const pruned: ((speed: number) => IRecovery | null) | undefined = admitted
+      ? prepareRecover(body, entry, push, righting, false, fixed)
+      : undefined;
+    const pendulum: StaggerPendulum = StaggerPendulum.prepare(
       body,
       entry,
       push,
-      speed,
       fixed,
     );
     const { entered, root, forward, across }: StaggerPendulum = pendulum;
@@ -227,8 +302,8 @@ export namespace staggerRecover {
     // Koolen's N-step capture distance screens the push: one farther than
     // `STEPS` steps reach is a fall, and no order shorter than the fewest
     // steps that reach it is tried (`staggerCapture`).
-    const fewest: number = staggerCapture(pendulum).fewest;
-    if (fewest > STEPS) return null;
+    const capture: ReturnType<typeof prepareStaggerCapture> =
+      prepareStaggerCapture(pendulum);
 
     // The order of the feet is chosen with the steps: every order of up to
     // `STEPS` steps is tried, the fewest steps first and, among as many, the
@@ -242,11 +317,12 @@ export namespace staggerRecover {
     // the unloaded leg, which lifts much sooner but swings a longer and more
     // complex path (Maki, McIlroy and Perry 1996, J Biomech 29:343); the
     // loaded leg's side-step is the other order of as many steps.
-    const ankle: (side: AutoMovieHumanSide) => number = (
-      side: AutoMovieHumanSide,
-    ): number =>
-      (entered[side].ankle.x - root.x) * push.x +
-      (entered[side].ankle.z - root.z) * push.z;
+    function ankle(side: AutoMovieHumanSide): number {
+      return (
+        (entered[side].ankle.x - root.x) * push.x +
+        (entered[side].ankle.z - root.z) * push.z
+      );
+    }
     const along: AutoMovieHumanSide =
       ankle("left") > ankle("right") ? "left" : "right";
     const sideways: boolean =
@@ -257,9 +333,9 @@ export namespace staggerRecover {
         ? "right"
         : "left"
       : along;
-    const other: (side: AutoMovieHumanSide) => AutoMovieHumanSide = (
-      side: AutoMovieHumanSide,
-    ): AutoMovieHumanSide => (side === "left" ? "right" : "left");
+    function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
+      return side === "left" ? "right" : "left";
+    }
     const orders: AutoMovieHumanSide[][] = [];
     for (let n: number = 1; n <= STEPS; n++)
       for (let code: number = 0; code < 1 << n; code++) {
@@ -273,92 +349,84 @@ export namespace staggerRecover {
         }
         orders.push(order);
       }
-    /*
-     * One exactly shared foot-order prefix: its pendulum state and, once read,
-     * its admission.
-     */
-    type IPrefix = {
-      done: boolean | null;
-      state: IState;
-    };
-    // Admitted, each candidate step is read on the pendulum's course so far.
-    const admit: Parameters<typeof staggerStep.take>[4] = admitted
-      ? (
-          step: IStep,
-          instants: readonly number[],
-          crossing: boolean,
-        ): boolean =>
-          staggerAdmission(
-            body,
-            entry,
-            {
-              ...pendulum.courses(),
+
+    // Admitted, each candidate step is read on the pendulum's trajectory so far.
+    const admission: Record<
+      "plain" | "crossed",
+      ReturnType<typeof prepareStaggerAdmission>
+    > | null = admitted
+      ? {
+          plain: prepareStaggerAdmission(body, entry, fixed.bend, false),
+          crossed: prepareStaggerAdmission(body, entry, fixed.bend, true),
+        }
+      : null;
+    const admit: Parameters<typeof staggerStep.prepareTake>[1] =
+      admission === null
+        ? undefined
+        : (
+            state: IState,
+            step: IStep,
+            instants: readonly number[],
+            crossing: boolean,
+          ): boolean =>
+            admission[crossing ? "crossed" : "plain"]({
+              ...pendulum.trajectories(state),
               centre: fixed.centre,
-              steps: [...pendulum.steps, step],
-            },
-            fixed.bend,
-            instants,
-            crossing,
-          )
-      : undefined;
-    const taken: Map<string, IPrefix> = new Map();
-    for (const order of orders) {
-      if (order.length < fewest) continue;
-      pendulum.reset();
-      let caught: boolean = false;
-      for (let k: number = 0; k < order.length; k++) {
-        // Orders that begin alike share their first steps: each sequence of
-        // feet is stepped once, and an order that repeats it takes up its
-        // state.
-        const key: string = order.slice(0, k + 1).join(",");
-        let known: IPrefix | undefined = taken.get(key);
-        if (known === undefined) {
-          const result: staggerStep.IResult = staggerStep.take(
-            pendulum,
+              steps: [...state.steps, step],
+            })(instants);
+    const take: ReturnType<typeof staggerStep.prepareTake> =
+      staggerStep.prepareTake(pendulum, admit);
+    const close: ReturnType<typeof prepareStaggerClose> = prepareStaggerClose(
+      pendulum,
+      righting,
+    );
+    const reaction: number = humanTimingSeconds(REACTION);
+    return (speed: number): IRecovery | null => {
+      if (pruned !== undefined && pruned(speed) === null) return null;
+      const start: IState = pendulum.start(speed);
+      const fewest: number = capture.fewest(start);
+      if (fewest > STEPS) return null;
+      for (const order of orders) {
+        if (order.length < fewest) continue;
+        let state: IState = start;
+        let caught: boolean = false;
+        for (let k: number = 0; k < order.length; k++) {
+          const result: staggerStep.IResult = take(
+            state,
             order[k]!,
-            k === 0 ? motionHumanTiming.seconds(REACTION) : 0,
+            k === 0 ? reaction : 0,
             k === 0 && sideways && order[0] === first,
-            admit,
           );
-          known = { done: result.done, state: pendulum.snapshot() };
-          taken.set(key, known);
-        } else pendulum.restore(known.state);
-        if (known.done === null) break;
+          state = result.state;
+          if (result.done === null) break;
 
-        // A step that catches the body may end the order, or another may
-        // follow it: the weight still has to reach the landed foot, and a
-        // catch the close cannot hold is held by a further step.
-        if (known.done && k === order.length - 1) caught = true;
-      }
-      if (!caught) continue;
-      const recovery: IRecovery | null = staggerClose(
-        pendulum,
-        order[order.length - 1]!,
-        righting,
-      );
-      if (recovery === null) continue;
-      if (!admitted) return recovery;
+          // A step that catches the body may end the order, or another may
+          // follow it: the weight still has to reach the landed foot, and a
+          // catch the close cannot hold is held by a further step.
+          if (result.done && k === order.length - 1) caught = true;
+        }
+        if (!caught) continue;
+        const recovery: IRecovery | null = close(
+          state,
+          order[order.length - 1]!,
+        );
+        if (recovery === null) continue;
+        if (!admitted) return recovery;
 
-      // The catching steps were admitted as they were taken; then the close
-      // at its mid-swing and landing, and the body at rest.
-      const close: IStep = recovery.steps.at(-1)!;
-      if (
-        staggerAdmission(
-          body,
-          entry,
-          recovery,
-          fixed.bend,
-          [
-            close.start,
-            (close.start + close.land) / 2,
-            close.land,
+        // The catching steps were admitted as they were taken; then the close
+        // at its mid-swing and landing, and the body at rest.
+        const last: IStep = recovery.steps.at(-1)!;
+        if (
+          admission!.plain(recovery)([
+            last.start,
+            (last.start + last.land) / 2,
+            last.land,
             recovery.settled,
-          ],
-          false,
+          ])
         )
-      )
-        return recovery;
-    }
-    return null;
+          return recovery;
+      }
+      return null;
+    };
   }
 }

@@ -65,8 +65,7 @@ export namespace WorkoutLying {
           "down",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -25, spine: [15, 0, 0] },
             { hip: 110, knee: 90, ankle: -45, shoulder: 30, elbow: 130 },
           ),
@@ -97,8 +96,7 @@ export namespace WorkoutLying {
           "down",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -90, spine: [25, 0, 0], chest: [25, 0, 0], neck: 20 },
             { hip: 45, knee: 90, ankle: -45, shoulder: 30, elbow: 130 },
           ),
@@ -129,8 +127,7 @@ export namespace WorkoutLying {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(hook(body, { elbow: 5 }), 1, "lower", "down"),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -115 },
             { knee: 115, shoulder: -25, elbow: 5 },
           ),
@@ -158,14 +155,16 @@ export namespace WorkoutLying {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(body, { pitch: -90 }, { ankle: -20, elbow: 5 }),
+          ExerciseKey.prepareFrom(body)(
+            { pitch: -90 },
+            { ankle: -20, elbow: 5 },
+          ),
           1.5,
           "lower",
           "down",
         ),
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -90 },
             { ankle: -20, elbow: 5 },
             {},
@@ -196,26 +195,29 @@ export namespace WorkoutLying {
       count: 1,
       route: (
         body: IAutoMovieMotionHumanBody,
-      ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        // Tipped until the left forearm rests on the floor level with the
-        // feet: both supports bear (`WorkoutFloor.rolled`).
-        WorkoutKind.pose(
-          WorkoutFloor.rolled(
-            body,
-            /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/,
-            (roll: number): IAutoMovieMotionHumanExerciseKey.IKey =>
-              ExerciseKey.from(
-                body,
-                { roll },
-                { raise: 0, elbow: 5 },
-                { raise: 80, elbow: 90 },
-                { spread: -9 },
-              ),
+      ): IAutoMovieMotionHumanWorkoutKind.IStep[] => {
+        const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+          ExerciseKey.prepareFrom(body);
+        return [
+          // Tipped until the left forearm rests on the floor level with the
+          // feet: both supports bear (`WorkoutFloor.rolled`).
+          WorkoutKind.pose(
+            WorkoutFloor.rolled(
+              body,
+              /^left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/,
+              (roll: number): IAutoMovieMotionHumanExerciseKey.IKey =>
+                keyed(
+                  { roll },
+                  { raise: 0, elbow: 5 },
+                  { raise: 80, elbow: 90 },
+                  { spread: -9 },
+                ),
+            ),
+            0,
+            20,
           ),
-          0,
-          20,
-        ),
-      ],
+        ];
+      },
     },
 
     /*
@@ -234,8 +236,7 @@ export namespace WorkoutLying {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(longSit(body), 1.5, "sitUp", "sitting"),
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 35, spine: [20, 0, 0], chest: [15, 0, 0], neck: 10 },
             { hip: 125, shoulder: 95, elbow: 5 },
           ),
@@ -261,8 +262,7 @@ export namespace WorkoutLying {
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(longSit(body), 1.5, "sitUp", "sitting"),
         WorkoutKind.pose(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 30, spine: [20, 0, 0], chest: [10, 0, 0] },
             { hip: 120, shoulder: 90, elbow: 5 },
             { spread: 45, knee: 130 },
@@ -295,8 +295,7 @@ export namespace WorkoutLying {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -90 },
             { knee: 90, shoulder: 90, raise: 0, elbow: 3 },
           ),
@@ -305,8 +304,7 @@ export namespace WorkoutLying {
           "lockout",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -90 },
             { knee: 90, shoulder: 15, raise: 70, elbow: 95 },
           ),
@@ -338,8 +336,7 @@ export namespace WorkoutLying {
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: 15 },
             { hip: 125, knee: 110, ankle: 15, shoulder: 80, elbow: 3 },
           ),
@@ -348,8 +345,7 @@ export namespace WorkoutLying {
           "catch",
         ),
         WorkoutKind.step(
-          ExerciseKey.from(
-            body,
+          ExerciseKey.prepareFrom(body)(
             { pitch: -15 },
             { hip: 75, knee: 10, ankle: -15, shoulder: -15, elbow: 110 },
           ),
@@ -376,9 +372,9 @@ export namespace WorkoutLying {
       route: (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => {
-        const pedal = (
+        function pedal(
           down: AutoMovieHumanSide,
-        ): IAutoMovieMotionHumanExerciseKey.IKey => {
+        ): IAutoMovieMotionHumanExerciseKey.IKey {
           const low: IAutoMovieMotionHumanExerciseKey.ILimb = {
             hip: 60,
             knee: 30,
@@ -387,14 +383,13 @@ export namespace WorkoutLying {
             hip: 110,
             knee: 105,
           };
-          return ExerciseKey.from(
-            body,
+          return ExerciseKey.prepareFrom(body)(
             { pitch: 35, neck: -25 },
             { shoulder: 80, elbow: 15 },
             down === "left" ? low : high,
             down === "left" ? high : low,
           );
-        };
+        }
         return [
           WorkoutKind.step(pedal("left"), 0.4, "leftDown", "leftBottom"),
           WorkoutKind.step(pedal("right"), 0.4, "rightDown", "rightBottom"),
@@ -406,21 +401,25 @@ export namespace WorkoutLying {
   /*
    * Hook lying: on the back, the knees bent and the feet flat.
    */
-  const hook = (
+  function hook(
     body: IAutoMovieMotionHumanBody,
     arms: IAutoMovieMotionHumanExerciseKey.ILimb,
-  ): IAutoMovieMotionHumanExerciseKey.IKey =>
-    ExerciseKey.from(
-      body,
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    return ExerciseKey.prepareFrom(body)(
       { pitch: -90 },
       { hip: 45, knee: 90, ankle: -45, ...arms },
     );
+  }
 
   /*
    * Sitting on the floor with the legs straight ahead.
    */
-  const longSit = (
+  function longSit(
     body: IAutoMovieMotionHumanBody,
-  ): IAutoMovieMotionHumanExerciseKey.IKey =>
-    ExerciseKey.from(body, {}, { hip: 90, shoulder: 30, elbow: 20 });
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    return ExerciseKey.prepareFrom(body)(
+      {},
+      { hip: 90, shoulder: 30, elbow: 20 },
+    );
+  }
 }

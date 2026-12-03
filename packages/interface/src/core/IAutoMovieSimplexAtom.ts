@@ -6,6 +6,6 @@ export interface IAutoMovieSimplexAtom {
   /** Finite coefficients corresponding to indices, including authored zeros. */
   values: readonly number[];
 
-  /** Finite affine objective coefficient, without a positivity requirement. */
+  /** Affine objective coefficient, without a positivity requirement. */
   offset: number;
 }

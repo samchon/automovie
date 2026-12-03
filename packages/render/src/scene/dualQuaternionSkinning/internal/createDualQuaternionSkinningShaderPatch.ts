@@ -6,10 +6,17 @@ import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
  * rewrites the vertex source only; uniforms, fragment source and the native
  * program configuration stay with the caller and the other registered patches.
  */
-export const createDualQuaternionSkinningShaderPatch: () => IAutoMovieRenderMaterialShaderPatch =
-  (): IAutoMovieRenderMaterialShaderPatch => ({
+export function createDualQuaternionSkinningShaderPatch(): IAutoMovieRenderMaterialShaderPatch {
+  return {
     key: "automovie-dual-quaternion-skinning",
-    apply: (shader: { vertexShader: string }): void => {
+    apply: (
+      shader: ICreateDualQuaternionSkinningShaderPatchApplyShader,
+    ): void => {
       shader.vertexShader = dualQuaternionSkinningVertex(shader.vertexShader);
     },
-  });
+  };
+}
+
+interface ICreateDualQuaternionSkinningShaderPatchApplyShader {
+  vertexShader: string;
+}

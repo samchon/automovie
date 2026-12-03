@@ -1,5 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRailLegacyStation } from "./IAutoMovieSolidRailLegacyStation";
+import type { IAutoMovieSolidRailPartWidth } from "./IAutoMovieSolidRailPartWidth";
 
 /** Rail offsets from an intersection point toward the retained surface sides. */
 export namespace IAutoMovieSolidRail {
@@ -99,13 +101,8 @@ export namespace IAutoMovieSolidRail {
    */
   export type IAtPartWidth =
     | number
-    | {
-        /**
-         * Absolute part u-coordinate, usually physical station millimetres,
-         * toward its kept side.
-         */
-        station: number;
-      };
+    | IAutoMovieSolidRailLegacyStation
+    | IAutoMovieSolidRailPartWidth;
 
   /**
    * The world directions the two rails leave the curve toward, where a declared
@@ -116,8 +113,9 @@ export namespace IAutoMovieSolidRail {
    * the normals cannot tell a rail's side. A contact declared as a closed loop
    * on the host knows both sides at every point: the host's rail stands outside
    * the loop, and the part's on the side its surface is kept
-   * (`AutoMovieEngineSolidSharedCurve`). Each rail then takes, of its two directions
-   * square to the curve, the one with a positive product with its vector here.
+   * (`AutoMovieEngineSolidSharedCurve`). Each rail then takes, of its two
+   * directions square to the curve, the one with a positive product with its
+   * vector here.
    */
   export interface IToward {
     /**

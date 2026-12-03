@@ -35,13 +35,7 @@ export interface IAutoMovieWorldBlock {
   node: IAutoMovieSceneNode;
 
   /** Exact axis-aligned occupied world volume, in meters. */
-  bounds: {
-    /** Lowest corner: the base less half the width and depth, at base height. */
-    min: IAutoMovieVector3;
-
-    /** Highest corner: the base plus half the width and depth, plus the height. */
-    max: IAutoMovieVector3;
-  };
+  bounds: IAutoMovieWorldBlock.IBounds;
 }
 
 /** Grounded block constructor inputs paired with its generated scene artifacts. */
@@ -54,7 +48,7 @@ export namespace IAutoMovieWorldBlock {
    * corner vectors are newly allocated. Each computed bound span must be
    * positive and representable at the block's placed coordinates.
    */
-  export type IInput = {
+  export interface IInput {
     /**
      * Nonblank block and node identity. The model identity uses the compiler's
      * runtime model namespace.
@@ -82,5 +76,14 @@ export namespace IAutoMovieWorldBlock {
      * color.
      */
     color: string;
-  };
+  }
+
+  /** The `bounds` of `IAutoMovieWorldBlock`. */
+  export interface IBounds {
+    /** Lowest corner: the base less half the width and depth, at base height. */
+    min: IAutoMovieVector3;
+
+    /** Highest corner: the base plus half the width and depth, plus the height. */
+    max: IAutoMovieVector3;
+  }
 }

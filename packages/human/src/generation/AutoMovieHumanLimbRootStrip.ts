@@ -193,10 +193,28 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    const p: AutoMovieVector3Tuple = at(run);
-    const a: AutoMovieVector3Tuple = at(run - step);
-    const b: AutoMovieVector3Tuple = at(run + step);
+    return centralJet(at(run), at(run - step), at(run + step), step);
+  }
 
+  /** Bind the central difference stencil before reading its phases. */
+  export function prepareJet(
+    station: (s: number) => (phase: number) => AutoMovieVector3Tuple,
+    run: number,
+    step: number,
+  ): (phase: number) => IAutoMovieHumanLimbRootStrip.IJet {
+    const point = station(run);
+    const before = station(run - step);
+    const after = station(run + step);
+    return (phase: number): IAutoMovieHumanLimbRootStrip.IJet =>
+      centralJet(point(phase), before(phase), after(phase), step);
+  }
+
+  function centralJet(
+    p: AutoMovieVector3Tuple,
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+    step: number,
+  ): IAutoMovieHumanLimbRootStrip.IJet {
     return {
       point: p,
       first: [0, 1, 2].map(

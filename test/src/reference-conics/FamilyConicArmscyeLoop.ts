@@ -3,7 +3,7 @@ import { FamilyConicSource as R } from "./FamilyConicSource";
 import { NodeCanvasCamera } from "./render/NodeCanvasCamera";
 import { NodeCanvasRaster } from "./render/NodeCanvasRaster";
 import type { NodeCanvasTypes as N } from "./render/NodeCanvasTypes";
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft as H,
   AutoMovieHumanSegmentFrame as SF,
@@ -21,13 +21,13 @@ import type {
 } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import path from "node:path";
+import nodePath from "node:path";
 
 /**
  * The armscye's landmark loop on f1 (issue #3151, the shoulder and armscye redesign, step R1): the acromion, the anterior and posterior
  * axillary fold points and the axilla read on the reference skin by written definitions; the closed loop through them on the skin; today's
  * port loop (`AutoMovieHumanF1.armscye`) against it; and the cap between the shoulder joint and the loop, which the arm should own, read
- * on sections about a course from the shoulder joint along the humerus. It measures only; nothing is stored.
+ * on sections about a path from the shoulder joint along the humerus. It measures only; nothing is stored.
  *
  * Frame: millimetres, forward +X, up +Y, +Z the stored side (the reference's left, whose datums the joint table holds); the loop is also
  * written in the thorax's frame (`AutoMovieHumanF1Placing`), where the trunk would publish it. A reading whose target lies at its search
@@ -308,10 +308,10 @@ namespace FamilyConicArmscyeLoop {
     if (loft.chain === null) throw new Error("the trunk does not loft at the port's stations");
     const chain = loft.chain;
     return stations.map((s: number, k: number): V => {
-      // The ring at the column's station, read as phases about the trunk's course in its chart, and the ring point at the column's phase.
-      const read = AutoMovieEngineLoftChain.sampler(chain, s);
+      // The ring at the column's station, read as phases about the trunk's path in its chart, and the ring point at the column's phase.
+      const read: (phase: number) => V = AutoMovieEngineLoftPoint.sampler(chain, s);
       const ring: { phi: number; p: V }[] = Array.from({ length: 2048 }, (_: unknown, j: number) => {
-        const p: V = read((2 * Math.PI * j) / 2048) as V;
+        const p: V = read((2 * Math.PI * j) / 2048);
         const q: V = sub(SF.toLocal(pelvis, p) as V, floor);
         return { phi: Math.atan2(dot(q, v), dot(q, u)), p };
       });
@@ -340,7 +340,7 @@ namespace FamilyConicArmscyeLoop {
   }
 
   export async function main(): Promise<void> {
-    const root: string = path.resolve(process.cwd(), "..");
+    const root: string = nodePath.resolve(process.cwd(), "..");
     const source: R.ISource = await R.load(root);
     const mesh: IAutoMovieMillimeterMesh = source.all;
     const gh: V = J.upperarm as V;
@@ -410,19 +410,19 @@ namespace FamilyConicArmscyeLoop {
       lines.push(...table, "");
     }
 
-    // 4. The cap the arm would own: sections square to the humerus about a course from GH, between the loop's extreme stations.
+    // 4. The cap the arm would own: sections square to the humerus about a path from GH, between the loop's extreme stations.
     const humerus: V = unit(sub(J.lowerarm as V, gh));
     if (complete) {
       const stations: number[] = landmark.map((p: V): number => dot(sub(p, gh), humerus));
       const [s0, s1]: number[] = [Math.min(...stations), Math.max(...stations)];
-      lines.push(`ARM'S CAP: the landmark loop spans stations ${s0.toFixed(1)} to ${s1.toFixed(1)} mm along the humerus from GH (course GH to the elbow centre)`);
+      lines.push(`ARM'S CAP: the landmark loop spans stations ${s0.toFixed(1)} to ${s1.toFixed(1)} mm along the humerus from GH (path GH to the elbow centre)`);
       const fore: V = perpendicular([1, 0, 0], humerus);
       for (let s: number = Math.floor(s0); s <= Math.ceil(s1); s += 4) {
         const origin: V = add(gh, scale(humerus, s));
         const frame: IAutoMovieLoftSectionFrame = { origin, u: fore, v: cross(humerus, fore) };
         const cut: C.P[] | null = R.cut(mesh, frame).loop;
         if (cut === null) {
-          lines.push(`  ${s.toFixed(0)}: no section round the course`);
+          lines.push(`  ${s.toFixed(0)}: no section round the path`);
           continue;
         }
         // The landmark loop's crossings of this plane, in the plane's chart.
@@ -448,7 +448,7 @@ namespace FamilyConicArmscyeLoop {
           piece = [h0!, ...cut.filter((p: C.P): boolean => outward * ((p[0] - h0![0]) * away[0] + (p[1] - h0![1]) * away[1]) > 0), h1!];
           closed = `cap past the chord between the loop's ${hits.length} crossings`;
         }
-        // Star-shape about the course point: rays that meet the piece's boundary more than once, and how far apart their crossings stand.
+        // Star-shape about the path point: rays that meet the piece's boundary more than once, and how far apart their crossings stand.
         let foldsCount: number = 0;
         let deepest: number = 0;
         const where: number[] = [];
@@ -462,13 +462,13 @@ namespace FamilyConicArmscyeLoop {
           }
         }
         const inside: boolean = crossings(piece, [0, 0], [1, 0]).filter((t: number): boolean => t > 0).length % 2 === 1;
-        lines.push(`  ${s.toFixed(0)}: ${closed}; course point ${inside ? "inside" : "OUTSIDE"} the piece; ${foldsCount === 0 ? "star-shaped about the course" : `NOT STAR-SHAPED: ${foldsCount} of 720 rays cross more than once, up to ${deepest.toFixed(1)} mm apart, at ${where[0]} to ${where.at(-1)} deg (0 forward, 90 toward the chart's v = humerus x forward)`}`);
+        lines.push(`  ${s.toFixed(0)}: ${closed}; path point ${inside ? "inside" : "OUTSIDE"} the piece; ${foldsCount === 0 ? "star-shaped about the path" : `NOT STAR-SHAPED: ${foldsCount} of 720 rays cross more than once, up to ${deepest.toFixed(1)} mm apart, at ${where[0]} to ${where.at(-1)} deg (0 forward, 90 toward the chart's v = humerus x forward)`}`);
       }
       lines.push("");
     }
 
     // Frames: the landmarks, both loops and the construction traces, over the reference and over the generated figure.
-    const out: string = path.join(root, "test/.shots/family-conic-armscye-loop", new Date().toISOString().replaceAll(":", "-"));
+    const out: string = nodePath.join(root, "test/.shots/family-conic-armscye-loop", new Date().toISOString().replaceAll(":", "-"));
     await fs.mkdir(out, { recursive: true });
     NodeCanvasRaster.initialize();
     function crop(m: IAutoMovieMillimeterMesh, centre: V, radius: number, unitScale: number): N.Mesh {
@@ -526,15 +526,15 @@ namespace FamilyConicArmscyeLoop {
         const camera: N.Camera = NodeCanvasCamera.fit(view, bounds, 900, 900);
         const file: string = `armscye.${view}.${stage}.png`;
         const png: Buffer = NodeCanvasRaster.render(camera, [m], [...curves, ...(stage === "reference" ? traces : [])], "depth", `f1 armscye | ${stage} | green: landmark loop, blue: today's port, red: landmarks, black: GH | ${view}`).png;
-        await fs.writeFile(path.join(out, file), png);
+        await fs.writeFile(nodePath.join(out, file), png);
         frames.push({ file, sha256: createHash("sha256").update(png).digest("hex") });
         const pixels: string = readings.filter((r: IReading): boolean => r.point !== null).map((r: IReading): string => r.id + " " + NodeCanvasCamera.project(r.point!, camera).slice(0, 2).map((x: number): string => x.toFixed(0)).join(",")).join("; ");
         lines.push(`frame ${file}: ${pixels}`);
       }
     }
     lines.push("", "The loop in the thorax frame (every 8th point): " + landmark.filter((_: V, i: number): boolean => i % 8 === 0).map((p: V): string => fixed(SF.toLocal(thorax, p))).join(" "));
-    await fs.writeFile(path.join(out, "armscye.txt"), lines.join("\n") + "\n");
-    await fs.writeFile(path.join(out, "armscye.json"), JSON.stringify({ gh, readings, landmark, port, frames }, null, 2));
+    await fs.writeFile(nodePath.join(out, "armscye.txt"), lines.join("\n") + "\n");
+    await fs.writeFile(nodePath.join(out, "armscye.json"), JSON.stringify({ gh, readings, landmark, port, frames }, null, 2));
     process.stdout.write(lines.join("\n") + "\nout " + out + "\n");
   }
 }

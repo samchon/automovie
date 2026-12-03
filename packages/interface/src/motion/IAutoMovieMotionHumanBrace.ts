@@ -20,8 +20,7 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
  * toward the force; and both palms come up ahead of the chest's front surface
  * (its sternum region) along the force, facing it for an `impact` or a `push`,
  * turned up and lower to receive a `catchBody`. The arms rise from the entry's
- * and hold the palms there as one trajectory planned clear of the body
- * (`AutoMovieMotionHumanArmPlanned`, through `gestureHands.planned`), so no
+ * and hold the palms there as one trajectory planned clear of the body, so no
  * forearm passes through the trunk on the way. Step size, drop, lean and timing
  * are provisional (Massion describes the adjustments, not these magnitudes).
  * The stepping foot swings over 0.4 s with a 3 cm lift, the set is reached at

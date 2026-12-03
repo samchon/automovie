@@ -1,23 +1,27 @@
-import {
-  irregularRockForm
-} from "../../../../../packages/archetypes/src/nature/internal/irregularRockForm";
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { irregularRockForm } from "../../../../../packages/archetypes/src/nature/internal/irregularRockForm";
 import { nclose } from "../../internal/nclose";
 
-/** Normalize one bounded convex form and intersect its exposed side. */
+/**
+ * Normalize one bounded convex form and intersect its exposed side.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the centered diameter, ground facet, top and side intersections, scale and seed variation.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds actual convex forms and inspects their vertices and hull planes. Checks all point pairs horizontally, reads physical boundary positions and compares alternate size and seed outputs.
+ * @evidence contracts/development/testing.md#independent-expectations The explicit radius is half the requested diameter. A base plane at Y zero has downward normal, an exposed contact has zero signed plane separation, and uniform doubling yields eight times the volume.
+ */
 export function test_archetypes_nature_irregular_rock_form(): void {
   const seed: string = "8b3702c591f41a6d";
   const diameter: number = 0.5;
   const { cell, top, side } = irregularRockForm(seed, diameter);
   const hull = AutoMovieEnginePhysicalHullFaces.build(cell.points);
   const tolerance: number = hull.tolerance;
-  const bounds = (axis: keyof IAutoMovieVector3): [number, number] => {
+  function bounds(axis: keyof IAutoMovieVector3): [number, number] {
     const values = cell.points.map((point): number => point[axis]);
     return [Math.min(...values), Math.max(...values)];
-  };
+  }
   const [left, right] = bounds("x");
   const [bottom, highest] = bounds("y");
   const [back, front] = bounds("z");
@@ -33,7 +37,7 @@ export function test_archetypes_nature_irregular_rock_form(): void {
       ),
   );
   const base = hull.faces.find(
-    (face) => nclose(face.offset, 0, tolerance) && (face.normal.y < -0.99),
+    (face) => nclose(face.offset, 0, tolerance) && face.normal.y < -0.99,
   );
   TestValidator.predicate(
     "the rock rests on a flat support facet at Y zero",

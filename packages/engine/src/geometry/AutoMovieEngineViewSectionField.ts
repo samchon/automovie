@@ -47,8 +47,6 @@ export namespace AutoMovieEngineViewSectionField {
           `A regular section field needs a shoulder ${q} 2-jet inside (0,1).`,
         );
     }
-    const ops: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
-      AutoMovieEngineConicFieldJet.AD;
     const e: IAutoMovieConicFieldJet.IJet[] = extents.map(
       AutoMovieEngineConicFieldJet.fromStation,
     );
@@ -61,7 +59,7 @@ export namespace AutoMovieEngineViewSectionField {
     return {
       success: true,
       source,
-      geometry: AutoMovieEngineViewConic.primal(ops, source),
+      geometry: AutoMovieEngineViewConic.primal(AutoMovieEngineConicFieldJet.AD, source),
     };
   }
 

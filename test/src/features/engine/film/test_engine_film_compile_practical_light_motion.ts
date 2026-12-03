@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineFilm } from "@automovie/engine";
+import {
+  AutoMovieEnginePractical,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieClip,
   IAutoMovieCompilePracticalLightMotion,
@@ -26,6 +29,10 @@ import { throwsError } from "../../internal/throwsError";
  *
  * The dyadic coordinates are exact before the turn. The unit rotation's vector
  * and normalization arithmetic fit a 32-ulp bound at unit scale.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios give the local emitter, independently started transform channels, exact switch edges, flame modulation and invalid sample inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification The test compiles the real practical-light clip and reads its keyed placement, aim, intensity, times and target identities across channel starts and flame variants. It also calls the same compiler with bad intervals and sample sets.
+ * @evidence contracts/development/testing.md#independent-expectations Half a metre on local Y becomes one metre under scale two. A positive Z quarter-turn takes that offset and beam toward negative X. The authored quarter and three-quarter starts determine when each channel affects the emitted track.
  */
 export function test_engine_film_compile_practical_light_motion(): void {
   const identity: IAutoMovieTransform = {
@@ -46,7 +53,7 @@ export function test_engine_film_compile_practical_light_motion(): void {
     id: "prop",
     duration: 1,
     name: null,
-    loop: false,
+    loop: "none",
     tracks: [
       {
         channel: { kind: "node", node: "torch", path: "translation" },
@@ -88,7 +95,7 @@ export function test_engine_film_compile_practical_light_motion(): void {
     sampleTimes: [0.75, 0.375, 0.75],
     on: { start: 0.25, end: 0.75 },
   };
-  const clip: IAutoMovieClip = AutoMovieEngineFilm.compilePracticalLightMotion(input);
+  const clip: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion(input);
   const [position, rotation, intensity]: IAutoMovieTrack[] = clip.tracks;
   TestValidator.equals(
     "escaped track ids",
@@ -141,7 +148,7 @@ export function test_engine_film_compile_practical_light_motion(): void {
     [intensity!.interpolation, intensity!.times, intensity!.values],
     ["step", [0, 0.25, 0.75], [0, 8, 0]],
   );
-  const flicker: IAutoMovieClip = AutoMovieEngineFilm.compilePracticalLightMotion({
+  const flicker: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion({
     ...input,
     flicker: {
       times,
@@ -156,7 +163,7 @@ export function test_engine_film_compile_practical_light_motion(): void {
     [0, 4, 12, 0, 0],
   );
 
-  const still: IAutoMovieClip = AutoMovieEngineFilm.compilePracticalLightMotion({
+  const still: IAutoMovieClip = AutoMovieEnginePractical.compilePracticalLightMotion({
     ...input,
     light: {
       id: light.id,
@@ -182,17 +189,17 @@ export function test_engine_film_compile_practical_light_motion(): void {
     "bad sample and interval premises fail at compilation",
     throwsError(
       (): unknown =>
-        AutoMovieEngineFilm.compilePracticalLightMotion({ ...input, on: { start: 0.75, end: 0.25 } }),
+        AutoMovieEnginePractical.compilePracticalLightMotion({ ...input, on: { start: 0.75, end: 0.25 } }),
       "practical light interval",
     ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineFilm.compilePracticalLightMotion({ ...input, sampleTimes: [2] }),
+          AutoMovieEnginePractical.compilePracticalLightMotion({ ...input, sampleTimes: [2] }),
         "sample times must lie",
       ) &&
       throwsError(
         (): unknown =>
-          AutoMovieEngineFilm.compilePracticalLightMotion({ ...input, sampleTimes: [] }),
+          AutoMovieEnginePractical.compilePracticalLightMotion({ ...input, sampleTimes: [] }),
         "sample times are required",
       ),
   );

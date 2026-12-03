@@ -31,11 +31,21 @@ type Timestamp = IAutoMovieDeliveryContentAudit.ITimestamp;
  *    minimum, such as a boundary moved one frame by encoding, is not reported.
  * 8. Reference silence explains delivered silence on the audio clock, and a
  *    reference that stops short of the film explains nothing.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Classifies measured black, freezes and silence using authored allowances, native time and reference coverage.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the audit on prepared measured intervals, independent stream coverage, exact video/audio clocks and matching or incomplete references.
+ * @evidence contracts/development/testing.md#independent-expectations Literal intervals and authored coverage set expected splits, blocking flags and detector boundaries. The 1602-sample case distinguishes legitimate quantization from a two-sample shortfall.
  */
 export function test_render_delivery_audit_delivery_content_audit(): void {
-  const video = (ticks: number): Timestamp => ({ ticks, timeBase: [1, 15360] });
-  const audio = (ticks: number): Timestamp => ({ ticks, timeBase: [1, 48000] });
-  const frame = (ticks: number): Timestamp => ({ ticks, timeBase: [1, 30] });
+  function video(ticks: number): Timestamp {
+    return { ticks, timeBase: [1, 15360] };
+  }
+  function audio(ticks: number): Timestamp {
+    return { ticks, timeBase: [1, 48000] };
+  }
+  function frame(ticks: number): Timestamp {
+    return { ticks, timeBase: [1, 30] };
+  }
   const source = { file: "film.partial.mp4", sha256: "ad".repeat(32) };
   const thresholds: Audit["thresholds"] = {
     black: {
@@ -47,7 +57,7 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
     silence: { minimumDuration: audio(2400), maximumAmplitude: 0.001 },
   };
   const decodedVideo = {
-    status: "decoded",
+    success: true,
     index: 0,
     start: video(0),
     end: video(2048),
@@ -58,7 +68,10 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
     source,
     expected: { frameCount: 4, frameRate: [30, 1], audioRequired: false },
     thresholds,
-    streams: { video: decodedVideo, audio: { status: "missing" } },
+    streams: {
+      video: decodedVideo,
+      audio: { success: false, type: "missing" },
+    },
   };
 
   const black = AutoMovieRenderDelivery.auditContent({
@@ -142,7 +155,7 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
   TestValidator.equals("wholly allowed hold passes", held.passed, true);
 
   const decodedAudio = {
-    status: "decoded",
+    success: true,
     index: 1,
     start: audio(0),
     end: audio(6400),
@@ -232,8 +245,12 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
   const incomplete = AutoMovieRenderDelivery.auditContent({
     ...base,
     streams: {
-      video: { status: "uncovered", reason: "Decoder did not reach EOF" },
-      audio: { status: "missing" },
+      video: {
+        success: false,
+        type: "uncovered",
+        reason: "Decoder did not reach EOF",
+      },
+      audio: { success: false, type: "missing" },
     },
   });
   TestValidator.equals(
@@ -253,7 +270,8 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
     streams: {
       ...base.streams,
       audio: {
-        status: "uncovered",
+        success: false,
+        type: "uncovered",
         reason: "No decoded audio sample evidence",
       },
     },
@@ -300,15 +318,16 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
   );
 
   // Every reference case below yields only content findings; anything else fails.
-  const content = (result: IAutoMovieDeliveryContentAudit.IResult) =>
-    result.findings.map((finding) => {
+  function content(result: IAutoMovieDeliveryContentAudit.IResult) {
+    return result.findings.map((finding) => {
       if (finding.kind !== "content")
         throw new Error("Unexpected " + finding.kind + " finding");
       return finding;
     });
+  }
   // The drawn frame sequence on its own 1/30 clock, black from frame 2 to EOF.
   const drawnVideo = {
-    status: "decoded",
+    success: true,
     index: 0,
     start: frame(0),
     end: frame(4),
@@ -390,7 +409,7 @@ export function test_render_delivery_audit_delivery_content_audit(): void {
   );
 
   const drawnAudio = {
-    status: "decoded",
+    success: true,
     index: 0,
     start: audio(0),
     end: audio(6400),

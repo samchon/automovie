@@ -1,91 +1,121 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionClock,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPullCover,
-  IAutoMovieResolvedBone,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionClock } from "../../compose/internal/motionClock";
-import { AutoMovieMotionHumanArmPhrase } from "../../compose/internal/AutoMovieMotionHumanArmPhrase";
-import { AutoMovieMotionHumanArmTarget } from "../../compose/internal/AutoMovieMotionHumanArmTarget";
-import { AutoMovieMotionHumanBase } from "../../compose/internal/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { courseArmGoal } from "../../compose/internal/courseArmGoal";
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { pullCoverWay } from "./pullCoverWay";
-import { PullCoverData } from "./PullCoverData";
 
 /*
  * Pull a cover up while lying, or push it off. Each hand's way runs over its
- * own side of the lying body, from the thigh's front over the upper abdomen to
- * the chest (`WAY`), each region `OVER` out along its normal, read on the
- * posture the body lies in at the start. Pulling, both hands go to the thigh
- * end by `ready`, grip the soft cover there (the soft prop binds its particle
- * nearest each hand's grip socket when the grip closes) and draw it up the way
- * to the chest by `strokeEnd`, where they let go and return; pushing runs the
- * way from the chest down. The hands face the body, the palms down onto the
- * cover, the fingers across the body toward its midline. Both arms are laid in
- * one course (`courseArmGoal`). A performer not lying on the back (the sternum
- * less than half the chest's depth above the upper back) is refused.
+ * own side of the lying body, from the front of the hip, where a lying arm's
+ * reach ends, to its side of the upper abdomen below the ribs (`WAY`), where
+ * two gathering fists still hold apart, each region `OVER` out along its
+ * normal, read on the posture the body lies in at the start. Pulling, both
+ * hands, closing as they go, come palm down to the hip end by `ready`, gather
+ * the soft cover there (`AutoMovieMotionHumanGrip.soft`: the prop binds its
+ * particle nearest each hand) and draw it up the way by `strokeEnd`, both arms
+ * in one plan so each keeps clear of the other
+ * (`AutoMovieMotionHumanReach.both` with trace stages), where they hold it;
+ * pushing runs the way down. The approach is
+ * timed by the distance it travels (`transport`), the draw by its way at the
+ * drawing pace (`AutoMovieMotionHumanTrace.length`), and the hands rest a
+ * beat as they close in the cloth and a beat at the end of the way. A
+ * performer not lying on the back (the sternum less than half the chest's
+ * depth above the upper back) is refused.
+ *
+ * Events: `start`, `ready`, `gathered`, `strokeEnd` and `end`.
  */
-export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPullCover> =
-  {
-    name: "pullCover",
-    interrupts: {},
-    plan: planPullCover,
-  };
 
 /*
- * Pull a cover up while lying, or push it off. Each hand's way runs over its
- * own side of the lying body, from the thigh's front over the upper abdomen to
- * the chest (`WAY`), each region `OVER` out along its normal, read on the
- * posture the body lies in at the start. Pulling, both hands go to the thigh
- * end by `ready`, grip the soft cover there (the soft prop binds its particle
- * nearest each hand's grip socket when the grip closes) and draw it up the way
- * to the chest by `strokeEnd`, where they let go and return; pushing runs the
- * way from the chest down. The hands face the body, the palms down onto the
- * cover, the fingers across the body toward its midline. Both arms are laid in
- * one course (`courseArmGoal`). A performer not lying on the back (the sternum
- * less than half the chest's depth above the upper back) is refused.
+ * How far above the skin the gathering hand's palm rides, metres:
+ * provisional, missing the closed fist's half depth over a blanket's
+ * thickness.
  */
-function planPullCover(
+const OVER: number = 0.05;
+
+/*
+ * The rest as the fingers close in the cloth and at the end of the way,
+ * seconds: a beat, read at the performer's skill and scattered per performer
+ * and occurrence.
+ */
+const BEAT: IAutoMovieMotionHumanVariation.IRange = {
+  key: "pullCover.beat",
+  novice: 0.25,
+  elite: 0.25,
+  unit: "s",
+  source: {
+    type: "provisional",
+    missing:
+      "the pause of a lying person gathering a blanket and holding it drawn up, and its spread across trials",
+  },
+  axis: "timing",
+  scatter: [0.15, 0.08],
+};
+
+/*
+ * The pace a cover is drawn along the body, metres per second, read at the
+ * performer's skill and scattered per performer and occurrence.
+ */
+const DRAW: IAutoMovieMotionHumanVariation.IRange = {
+  key: "pullCover.draw",
+  novice: 0.6,
+  elite: 0.6,
+  unit: "m/s",
+  source: {
+    type: "provisional",
+    missing:
+      "the hand speed of a person pulling up a blanket while lying, and its spread across skill and trials",
+  },
+  axis: "timing",
+  scatter: [0.12, 0.05],
+};
+
+/*
+ * Each hand's way up the body, its own side's regions from the front of the
+ * hip to the upper abdomen.
+ */
+const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[]>> = {
+  left: ["pocketFrontLeft", "spleen"],
+  right: ["pocketFrontRight", "liver"],
+};
+
+/*
+ * A pull cover's act: both arms reach the way's start, trace it while the
+ * hands gather the cover, and rest there, over the lying base.
+ * Parameter context: The cover, the direction and the body lying on its back.
+ * Returns: The act.
+ * When the body does not lie on its back.
+ */
+export function pullCover(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPullCover>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPullCover = context.params;
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const sternum: IAutoMovieVector3 = HumanTrunk.region(
-    body,
-    entry,
-    "sternum",
-  ).point;
-  const back: IAutoMovieVector3 = HumanTrunk.region(
-    body,
-    entry,
-    "upperBack",
-  ).point;
-  // Lying on the back, the sternum lies a chest's depth above the upper
-  // back; standing or on a side, the two are about level, and face down
-  // the sternum lies below.
-  if (sternum.y - back.y < body.measure.chestDepth / 2)
+  // Lying on the back, the sternum lies a chest's depth above the upper back;
+  // standing or on a side the two are about level, and face down the sternum
+  // lies below.
+  const height = (site: AutoMovieHumanoidRegion): number =>
+    AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "site", site },
+    })(0).position.y;
+  if (height("sternum") - height("upperBack") < context.body.measure.chestDepth / 2)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "base",
@@ -95,183 +125,154 @@ function planPullCover(
       fix: "lie down on the back first",
     });
 
-  // Each hand's way, from where it grips to where it lets go, read on
-  // the displayed entry pose: the thighs ride the legs, which a
-  // trunk-only reading leaves out.
-  const pose: ReturnType<typeof poseBones> = poseBones(
-    body,
-    context.entry.pose,
-  );
+  // Each hand's way in the root's frame, read once on the body as it lies.
   const ways: Record<AutoMovieHumanSide, IAutoMovieVector3[]> = {
-    left: points("left"),
-    right: points("right"),
+    left: way(context, "left", p.off === true),
+    right: way(context, "right", p.off === true),
   };
-  function points(side: AutoMovieHumanSide): IAutoMovieVector3[] {
-    const placed: IAutoMovieVector3[] = PullCoverData.WAY[side].map(
-      (name: AutoMovieHumanoidRegion): IAutoMovieVector3 => {
-        const frame: IAutoMovieHumanoidSurfaces.IFrame =
-          body.surfaces.regions[name];
-        const bone: IAutoMovieResolvedBone = pose.get(frame.bone)!;
-        return AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.point),
-          ),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, frame.normal),
-            PullCoverData.OVER,
-          ),
-        );
-      },
-    );
-    return p.off === true ? placed.reverse() : placed;
-  }
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(HumanTrunk.region(body, entry, "groin").point, sternum),
+  const hand = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
+    AutoMovieMotionHumanFrame.prepareRelative(context, {
+      target: { type: "site", site: side === "left" ? "palmLeft" : "palmRight" },
+      in: ROOT,
+    })(0).position;
+  const reach: number = Math.max(
+    ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
+      distance(hand(side), ways[side][0]!),
+    ),
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(sternum, back),
-  );
-  // Each hand's fingers point across the body toward its midline, so
-  // the forearm comes in from the side, clear of the trunk, as hands
-  // drawing a cover's edge hold it.
-  const medial = (side: AutoMovieHumanSide): IAutoMovieVector3 => {
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(sternum, ways[side][0]!);
-    const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      across,
-      AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(across, up)),
-    );
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        level,
-        AutoMovieEngineVector3.scale(toward, AutoMovieEngineVector3.dot(level, toward)),
-      ),
-    );
-  };
-  const target = (
-    side: AutoMovieHumanSide,
-    at: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanArmTarget.ITarget =>
-    AutoMovieMotionHumanArmTarget.prepareTarget(
-      body,
-      side,
-      "grip",
-      "relaxed",
-    )({
-      point: at,
-      rotation: HumanHand.align(HumanHand.offset(body, side, "grip"), {
-        normal: AutoMovieEngineVector3.scale(up, -1),
-        forward: medial(side),
+  // The draw lasts as the longer way takes at the performer's drawing pace,
+  // never less than the hand's rate limits allow
+  // (`AutoMovieMotionHumanTrace.length`).
+  const pace: IAutoMovieMotionHumanVariation.IQuantified =
+    AutoMovieMotionHumanVariation.quantity(context, { range: DRAW });
+  const stroke: number = Math.max(
+    ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
+      AutoMovieMotionHumanTrace.length(context, {
+        path: { type: "polyline", points: ways[side] },
+        frame: ROOT,
+        speed: pace.value,
       }),
-      bend: AutoMovieMotionHumanBend.hang(body, entry, side, 0.2),
+    ),
+  );
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: { type: "transport", reach }, event: false },
+        // The fingers close in the cloth before the draw.
+        { name: "ready", length: { type: "range", range: BEAT }, still: true },
+        { name: "gathered", length: stroke, fixed: true },
+        // The hands hold the drawn cover where the way ends.
+        { name: "strokeEnd", length: { type: "range", range: BEAT }, still: true },
+      ],
     });
-  const length = (way: readonly IAutoMovieVector3[]): number =>
-    way
-      .slice(1)
-      .reduce(
-        (sum: number, q: IAutoMovieVector3, i: number): number =>
-          sum + AutoMovieEngineVector3.distance(way[i]!, q),
-        0,
-      );
-
-  const frame: IAutoMovieMotionHumanFrame = {
-    origin: entry.root,
-    yaw: entry.yaw,
-  };
-  const origins: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanArmTarget.IOrigin
-  > = {
-    left: AutoMovieMotionHumanArmTarget.origin(
-      body,
-      pose,
-      frame,
-      "left",
-      "grip",
-    ),
-    right: AutoMovieMotionHumanArmTarget.origin(
-      body,
-      pose,
-      frame,
-      "right",
-      "grip",
-    ),
-  };
-  const reach = (side: AutoMovieHumanSide, at: IAutoMovieVector3): number =>
-    AutoMovieEngineVector3.distance(
-      AutoMovieMotionHumanArmTarget.point(entry, origins[side]),
-      at,
-    );
-  const clock: IAutoMovieMotionClock = motionClock.phrase({
-    prepare: motionHumanTiming.transport(
-      Math.max(reach("left", ways.left[0]!), reach("right", ways.right[0]!)),
-    ),
-    attack: motionHumanTiming.transport(
-      Math.max(length(ways.left), length(ways.right)),
-    ),
-    hold: motionHumanTiming.seconds("beat"),
-    retract: motionHumanTiming.transport(
-      Math.max(
-        reach("left", ways.left.at(-1)!),
-        reach("right", ways.right.at(-1)!),
-      ),
-    ),
-  });
-  const stroke = (
-    side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanPrimitive => ({
-    ...AutoMovieMotionHumanArmPhrase.stroke({
-      body,
-      clock,
+  // Each arm's trajectory: the palm laid on the way's start, then the way traced.
+  function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanReach.IArm<string> {
+    return {
+      phases,
       side,
-      origin: origins[side],
-      path: (
-        _posture: IAutoMovieMotionHumanPosture,
-        _seconds: number,
-        progress: number,
-      ): IAutoMovieMotionHumanArmTarget.ITarget =>
-        target(side, pullCoverWay(ways[side], progress)),
-    }),
-    reads: ["root", `${side}Arm`, `${side}Hand`],
-  });
-  const plan: IAutoMovieMotionHumanActionPlan =
-    composeMotionHumanAction({
-      base: AutoMovieMotionHumanBase.under(context, clock.duration),
-      clock,
-      primitives: [stroke("left"), stroke("right")],
-      contact: "strokeEnd",
+      stages: [
+          {
+            type: "goal",
+            // The palm laid down onto the way's first region, out over the
+            // cover, free to turn about its own normal (the rest hand's -Y,
+            // `AutoMovieMotionHumanHand.facing`).
+            goal: {
+              effector: { type: "hand", side, surface: "palm" },
+              target: over(WAY[side][p.off === true ? WAY[side].length - 1 : 0]!),
+              align: "contact",
+              freedom: { type: "slab", normal: { x: 0, y: -1, z: 0 } },
+            },
+            start: "ready",
+          },
+          {
+            type: "trace",
+            path: { type: "polyline", points: ways[side] },
+            frame: ROOT,
+            start: "gathered",
+            end: "strokeEnd",
+          },
+        ],
+    };
+  }
+  // Each hand closes in the cloth on its way down and holds it to the end.
+  function gather(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanGrip.soft(context, {
+      phases,
+      side,
+      prop: p.prop,
+      start: "start",
+      time: "ready",
+      end: "end",
     });
-  const coursed: IAutoMovieMotionHumanActionPlan = courseArmGoal({
-    context,
-    plan,
-    side: "left",
-    span: {
-      start: 0,
-      ready: clock.at("ready"),
-      relax: clock.at("relax"),
-      end: clock.duration,
-    },
-    with: [
-      {
-        side: "right",
-      },
+  }
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.lie(context, { phases }),
+    decisive: "strokeEnd",
+    parts: [
+      // Both arms in one plan, so each hand keeps clear of the other.
+      AutoMovieMotionHumanReach.both(context, {
+        left: arm("left"),
+        right: arm("right"),
+      }),
+      gather("left"),
+      gather("right"),
+      // The drawing pace read for this performer, reported with the plan.
+      prepareHumanPart({ variations: [pace.use] }),
     ],
   });
-  const from: number = clock.at("ready") / clock.duration;
-  const to: number = clock.at("strokeEnd") / clock.duration;
+}
+
+/*
+ * The performer's own root frame, the frame the ways are laid in.
+ */
+const ROOT: IAutoMovieMotionFrameTarget = { type: "root" };
+
+/*
+ * A hand's way in the root's frame: each region of its side `OVER` out along
+ * the region's normal, from the hip to the upper abdomen, or reversed to push the
+ * cover off.
+ */
+function way(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPullCover>,
+  side: AutoMovieHumanSide,
+  off: boolean,
+): IAutoMovieVector3[] {
+  const points: IAutoMovieVector3[] = WAY[side].map(
+    (site: AutoMovieHumanoidRegion): IAutoMovieVector3 =>
+      AutoMovieMotionHumanFrame.prepareRelative(context, {
+        target: over(site),
+        in: ROOT,
+      })(0).position,
+  );
+  return off ? points.reverse() : points;
+}
+
+/*
+ * A region of the performer's own body, `OVER` out along its normal: where
+ * the gathering palm rides over the cover there.
+ */
+function over(site: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTarget {
   return {
-    ...coursed,
-    contacts: [
-      ...coursed.contacts,
-      ...(["left", "right"] as const).map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-          part: side === "left" ? "leftHand" : "rightHand",
-          kind: "grip",
-          from,
-          to,
-          support: { kind: "prop", subject: p.prop },
-        }),
-      ),
-    ],
+    type: "offset",
+    of: { type: "site", site },
+    transform: place({ x: 0, y: OVER, z: 0 }),
   };
+}
+
+/*
+ * A transform that moves to a point and turns nothing.
+ */
+function place(position: IAutoMovieVector3): {
+  position: IAutoMovieVector3;
+  rotation: { x: number; y: number; z: number; w: number };
+} {
+  return { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+/*
+ * The straight distance between two points, metres.
+ */
+function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }

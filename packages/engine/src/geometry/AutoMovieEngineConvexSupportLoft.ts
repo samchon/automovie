@@ -11,25 +11,20 @@ import { planSupportLoft64 } from "./support-loft/internal/planSupportLoft64";
 export namespace AutoMovieEngineConvexSupportLoft {
   /**
    * Return whether the six numeric support-loft controls lie in Engine's
-   * supported domains. A zero event budget is valid; positive work caps must be
-   * safe integers. This check does not compare the plane cap with a recipe.
+   * supported domains. Tolerance and work caps are positive, the direction sine
+   * lies strictly between zero and one, and a zero event budget is valid. This
+   * check does not compare the plane cap with a recipe.
    */
   export function isValidControls(
     controls: IAutoMovieRealizeConvexSupportLoft.IControls,
   ): boolean {
     return (
-      Number.isFinite(controls.tolerance) &&
       controls.tolerance > 0 &&
-      Number.isFinite(controls.minimumDirectionSine) &&
       controls.minimumDirectionSine > 0 &&
       controls.minimumDirectionSine < 1 &&
-      Number.isSafeInteger(controls.maxPlanes) &&
       controls.maxPlanes > 0 &&
-      Number.isSafeInteger(controls.maxEvents) &&
       controls.maxEvents >= 0 &&
-      Number.isSafeInteger(controls.maxCells) &&
       controls.maxCells > 0 &&
-      Number.isSafeInteger(controls.maxVertices) &&
       controls.maxVertices > 0
     );
   }
@@ -56,7 +51,7 @@ export namespace AutoMovieEngineConvexSupportLoft {
       input.loft.planes.length > input.maxPlanes
     )
       throw new Error(
-        "invalid-support-loft: complete fields and finite work budgets required",
+        "invalid-support-loft: complete fields and positive work budgets required",
       );
     const names: Set<string> = new Set();
     const angles: number[] = [];
@@ -87,7 +82,7 @@ export namespace AutoMovieEngineConvexSupportLoft {
       const previous: IAutoMovieConvexSupportLoftSpan | undefined =
         input.loft.spans[i - 1];
       if (
-        !(field.interval.lowerY < field.interval.upperY) ||
+        field.interval.lowerY >= field.interval.upperY ||
         (previous !== undefined &&
           previous.interval.upperY !== field.interval.lowerY) ||
         field.offsets.length !== input.loft.planes.length
@@ -114,10 +109,6 @@ export namespace AutoMovieEngineConvexSupportLoft {
       input.maxEvents,
       input.maxCells,
     );
-    return emitSupportLoft64(
-      plan,
-      input.topologyDomain,
-      input.maxVertices,
-    );
+    return emitSupportLoft64(plan, input.topologyDomain, input.maxVertices);
   }
 }

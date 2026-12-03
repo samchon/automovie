@@ -43,7 +43,7 @@ export namespace IAutoMovieMotionHumanAuditPartner {
     depth: number;
 
     /** The film second of that depth. */
-    seconds: number;
+    time: number;
   }
 
   /** The reading of {@link measure}. */

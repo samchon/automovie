@@ -1,16 +1,23 @@
 import type {
   IAutoMoviePrimitiveShape,
-  IAutoMovieViolationCollector,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-/*
- * Switch on primitive shape and require finite positive supported dimensions,
- * including capsule length policy.
+/**
+ * Record each primitive dimension that is not finite and strictly positive.
+ *
+ * Adds a range violation with the dimension name appended to `path`. The
+ * dimensions use metres. Successful dimensions add no violations.
+ *
+ * @param shape Primitive recipe using a supported discriminator.
+ * @param path Path prefix for the primitive's dimensions.
+ * @param collector Recipient of the violations.
+ * @throws TypeError for an unknown primitive discriminator.
  */
 export function validateExtents(
   shape: IAutoMoviePrimitiveShape,
   path: string,
-  collector: IAutoMovieViolationCollector,
+  collector: IAutoMovieViolationAppendSink,
 ): void {
   let dims: ReadonlyArray<readonly [string, number]>;
   switch (shape.type) {
@@ -40,11 +47,11 @@ export function validateExtents(
       break;
   }
   for (const [name, value] of dims)
-    if (!Number.isFinite(value) || value <= 0)
+    if (value <= 0)
       collector.push(
         "range",
         `${path}.${name}`,
-        `${name} must be a finite number > 0, but was ${value}`,
+        `${name} must be > 0, but was ${value}`,
         value,
       );
 }

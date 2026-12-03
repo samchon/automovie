@@ -4,19 +4,18 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 import type { IAutoMoviePose } from "./IAutoMoviePose";
-import type { IAutoMoviePoseResolution } from "./IAutoMoviePoseResolution";
 import type { IAutoMovieResolvedBone } from "./IAutoMovieResolvedBone";
+import type { IAutoMovieResolvedBones } from "./IAutoMovieResolvedBones";
 
 /**
  * Contracts of an immutable prepared rig, as `prepareSkeletonPoseResolution`
  * returns it: forward kinematics of one fixed skeleton and clinical mapping,
  * independent of later edits of the source rig or tables.
  *
- * Every query admits the current complete pose it is given; only fixed rig
- * structure, demanded bone sets and the exact dependency rows of a lent
- * operation (`IAutoMoviePoseResolution`) are shared. The engine admits only
- * rigs it produced itself, by private provenance, so a structural copy of these
- * shapes is refused at run time.
+ * Every query admits the current complete pose it is given and keeps nothing
+ * of it; a rig holds only what its preparation fixed. The engine admits only
+ * rigs and readings it produced itself, so a structural copy of these shapes is
+ * refused at run time.
  */
 export namespace IAutoMovieSkeletonPoseResolution {
   /**
@@ -36,12 +35,11 @@ export namespace IAutoMovieSkeletonPoseResolution {
 
   /**
    * Root construction after tuple staging, before the ordered numerical
-   * admission; returns fresh resolved bones by name.
+   * admission; returns fresh resolved bones by index.
    */
   export type ITupleRead = (
     pose: Omit<IAutoMoviePose, "joints">,
-    operation?: IAutoMoviePoseResolution,
-  ) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+  ) => IAutoMovieResolvedBones;
 
   /**
    * Snapshot all current authored entries and scalars, without constructing
@@ -55,12 +53,11 @@ export namespace IAutoMovieSkeletonPoseResolution {
   export interface IOverlayReader {
     /**
      * Apply complete edits to the fixed source and return fresh requested
-     * frames by name.
+     * frames by index.
      */
     resolveMap(
       edits: readonly IAutoMovieJointPose[],
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
 
     /**
      * Apply complete edits to the fixed source and return fresh requested
@@ -68,7 +65,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolve(
       edits: readonly IAutoMovieJointPose[],
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
     ): IAutoMovieResolvedBone[];
   }
 
@@ -78,12 +74,11 @@ export namespace IAutoMovieSkeletonPoseResolution {
    */
   export interface IReading {
     /**
-     * The requested reachable bones parent-first, all of them when no names are
-     * given, as a fresh map of fresh frames.
+     * Every reachable bone as a fresh frame by index. A reader of fewer bones
+     * prepares its demand once (`IRig.prepareBones`) and reads this reading
+     * through it (`IBoneDemand.read`).
      */
-    map(
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    map(): IAutoMovieResolvedBones;
 
     /**
      * A bone's row in the reading (the rig's rooted parent-first order), or -1
@@ -120,16 +115,14 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     read(
       reading: IAutoMovieSkeletonPoseResolution.IReading,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
 
     /**
-     * Admit the current complete pose and return the captured bones as a fresh
-     * map.
+     * Admit the current complete pose and return the captured bones by index.
      */
     map(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
 
     /**
      * Admit the current complete pose and return the captured bones' fresh
@@ -137,7 +130,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     resolve(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieResolvedBone[];
   }
 
@@ -151,19 +143,15 @@ export namespace IAutoMovieSkeletonPoseResolution {
      * construction.
      */
     prepareTuples(
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
+      requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieSkeletonPoseResolution.ITupleReader;
 
     /**
      * Admit one current clinical joint against the rig's fixed axes and frame
-     * and return a fresh quaternion. Every coordinate of a record the rig has
-     * not admitted before is checked; a record it already admitted is a value,
-     * read again as the value it was admitted as, since a joint record is not
-     * edited after admission.
+     * and return a fresh quaternion. Every coordinate is checked.
      */
     joint(
       joint: IAutoMovieJointPose,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieQuaternion;
 
     /**
@@ -172,8 +160,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     preparePose(
       source: IAutoMoviePose,
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-      operation?: IAutoMoviePoseResolution,
+      requested?: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieSkeletonPoseResolution.IOverlayReader;
 
     /**
@@ -181,7 +168,7 @@ export namespace IAutoMovieSkeletonPoseResolution {
      * queries.
      */
     prepareBones(
-      requested: ReadonlySet<AutoMovieHumanoidBone>,
+      requested: readonly AutoMovieHumanoidBone[],
     ): IAutoMovieSkeletonPoseResolution.IBoneDemand;
 
     /**
@@ -190,7 +177,6 @@ export namespace IAutoMovieSkeletonPoseResolution {
      */
     read(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
     ): IAutoMovieSkeletonPoseResolution.IReading;
 
     /**
@@ -202,23 +188,20 @@ export namespace IAutoMovieSkeletonPoseResolution {
     >;
 
     /**
-     * Admit the current pose in order and return fresh requested frames
-     * directly into a name map.
+     * Admit the current pose in order and return every reachable bone's fresh
+     * frame by index. A reader of fewer bones prepares its demand once
+     * (`prepareBones`).
      */
     resolveMap(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    ): IAutoMovieResolvedBones;
 
     /**
-     * Admit the current pose in order and return fresh requested model-metre
-     * frames, all when names are absent.
+     * Admit the current pose in order and return every reachable bone's fresh
+     * model-metre frame, parent-first.
      */
     resolve(
       pose: IAutoMoviePose,
-      operation?: IAutoMoviePoseResolution,
-      requested?: ReadonlySet<AutoMovieHumanoidBone>,
     ): IAutoMovieResolvedBone[];
   }
 }

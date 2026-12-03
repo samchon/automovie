@@ -1,7 +1,13 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanHand,
@@ -10,23 +16,24 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
-  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../compose/internal/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { HumanFreedomChoice } from "../../posture/internal/HumanFreedomChoice";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
+import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
+import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:
@@ -96,22 +103,31 @@ export namespace HumanGraspUse {
    * Returns: The grip socket's place, world metres.
    */
   export function place(
-    bones: ReadonlyMap<
-      AutoMovieHumanoidBone,
-      Pick<IAutoMovieResolvedBone, "worldPosition">
-    >,
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, "worldPosition">
+      | undefined
+    )[],
     side: AutoMovieHumanSide,
     yaw: number,
   ): IAutoMovieVector3 {
-    const joint: (bone: AutoMovieHumanoidBone) => IAutoMovieVector3 = (
-      bone: AutoMovieHumanoidBone,
-    ): IAutoMovieVector3 =>
-      bones.get(bone)?.worldPosition ?? { x: 0, y: 0, z: 0 };
+    function joint(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
+      return (
+        bones[AutoMovieEngineBoneIndex[bone]]?.worldPosition ?? {
+          x: 0,
+          y: 0,
+          z: 0,
+        }
+      );
+    }
     const shoulder: IAutoMovieVector3 = joint(`${side}UpperArm`);
     const elbow: IAutoMovieVector3 = joint(`${side}LowerArm`);
     const arm: number =
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(elbow, shoulder)) +
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(joint(`${side}Hand`), elbow));
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(elbow, shoulder),
+      ) +
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(joint(`${side}Hand`), elbow),
+      );
     const heading: number = (yaw * Math.PI) / 180;
     return {
       x: shoulder.x + 0.6 * arm * Math.sin(heading),
@@ -124,23 +140,27 @@ export namespace HumanGraspUse {
    * The pose a tool is presented in for its use, as a key the grasp must also
    * hold: the grip at the place a law presents it (`place`), and the hand
    * turned so that the tool's line lies on the line the use names, in the plane
-   * the body faces.
-   * Parameter props: The action's context, the prop and its handle, the hand, the
-   * hand the arm shows for the candidate grasp, the use, and how far the
-   * closed hand at a wrist keeps out of the body's other parts, metres,
-   * negative inside (every roll alike when absent).
-   * Parameter closure: The prop's world frame at grasp closure, or the entry frame
-   * when omitted.
-   * Returns: The key pose.
+   * the body faces. For a search that tries many wrists against one use, what
+   * no candidate wrist changes is read once, at the first candidate: the use's
+   * contacts, lines and place, the hanging elbow and the entry resolved
+   * without the presenting arm.
+   * Parameter props: The action's context, the prop and its handle, the hand,
+   * the use, and how far the closed hand at a wrist keeps out of the body's
+   * other parts, metres, negative inside (every roll alike when absent).
+   * Parameter closure: The prop's world frame at grasp closure, or the entry
+   * frame when omitted.
+   * Returns: The key pose for the hand the arm shows for a candidate grasp.
    * An `affordance` refusal on `use` when the prop
    * declares no such working point, listing its contacts; a `parameter`
    * refusal on `use` for an `along` line ahead of the body, listing the other
    * lines.
    */
-  export function presented(
-    props: IAutoMovieMotionHumanGraspUse.IPresentedProps,
+  export function prepare(
+    props: HumanGraspUsePreparation.IRequest,
     closure?: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanGrasp.IKey {
+  ): (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ) => IAutoMovieMotionHumanGrasp.IKey {
     const {
       context,
       held,
@@ -148,18 +168,15 @@ export namespace HumanGraspUse {
       tip,
       at,
       site,
-      laid,
+      turn,
       ahead,
       socket,
       roll: rollAt,
-    }: HumanGraspUsePreparation.IPrepared = HumanGraspUsePreparation(
-      props,
-      closure,
-    );
+    }: HumanGraspUsePreparation.IPrepared = HumanGraspUsePreparation(props, closure);
 
     // Worn: the key is the thing on the place it is worn (`HumanGraspWorn`).
     if (props.use.line === "worn")
-      return HumanGraspWorn.key({
+      return HumanGraspWorn.prepareKey({
         context,
         held,
         world,
@@ -167,36 +184,83 @@ export namespace HumanGraspUse {
         at: at!,
         site: site!,
         side: props.side,
-        wrist: props.wrist,
         ...(props.use.round === undefined ? {} : { round: props.use.round }),
         ...(props.clear === undefined ? {} : { clear: props.clear }),
       });
+    const affordances: readonly IAutoMovieAffordance[] =
+      held.prop.affordances ?? [];
+    const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const hand: number = AutoMovieEngineBoneIndex[`${props.side}Hand`];
+    const limb: `${AutoMovieHumanSide}Arm` = `${props.side}Arm`;
+    // A roll's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
+    // fit takes the place of least strain among those that turn the hand
+    // best, in its own sweep, and the hanging arm's place is only where no
+    // place is legal, as the least-strain place falls back to it.
+    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+      context.body,
+      props.side,
+    )(posture);
+    // The entry resolved without the presenting arm, for every candidate (it
+    // reads no wrist).
+    const base: IAutoMoviePose = prepareResolveHumanPosture(context.body)({
+      ...posture,
+      limbs: ((): IAutoMovieMotionHumanPosture["limbs"] => {
+        if (props.side === "left") {
+          const { leftArm, ...without } = posture.limbs;
+          return without;
+        }
+        const { rightArm, ...without } = posture.limbs;
+        return without;
+      })(),
+    }).pose;
+    const grasp: ReturnType<typeof prepareHumanHeldGrasped> =
+      prepareHumanHeldGrasped(
+        context.body,
+        props.side,
+        props.prop,
+        world,
+        affordances,
+      );
+    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+      context.body,
+      limb,
+    );
+    const placeHand: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+      [`${props.side}Hand`],
+    );
+    // The hand's own order of rolls, and its refinement's first sense with it.
+    const seeds: number[] = humanFreedomChoiceTurns(ROLL, props.side);
+    const demand: ReturnType<typeof HumanGraspDemand.prepareKey> =
+      HumanGraspDemand.prepareKey(context.body, props.side);
+    return (
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieMotionHumanGrasp.IKey => {
+    const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      turn,
+      wrist.rotation,
+    );
     const inHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(props.wrist.rotation),
+      AutoMovieEngineQuaternion.inverse(wrist.rotation),
       AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(world.rotation, tip.frame.translation),
+          AutoMovieEngineQuaternion.rotateVector(
+            world.rotation,
+            tip.frame.translation,
+          ),
         ),
-        props.wrist.point,
+        wrist.point,
       ),
     );
     const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
       props.use.line === "along"
         ? undefined
-        : StrikingHeld.read(
-            motionHumanHeld.grasped(
-              context.body,
-              props.side,
-              props.prop,
-              world,
-              held.prop.affordances ?? [],
-              props.wrist,
-            ),
-            { tip: props.use.tip },
-          );
+        : StrikingHeldFrame.read(grasp(wrist), { tip: props.use.tip });
     const back: number =
-      tool === undefined || site !== undefined ? 0 : AutoMovieEngineVector3.length(tool.tip);
+      tool === undefined || site !== undefined
+        ? 0
+        : AutoMovieEngineVector3.length(tool.tip);
 
     // The roll about the asked line, or the turn about the surface's normal,
     // is free in a use that names only that much: the shared chooser takes
@@ -205,9 +269,7 @@ export namespace HumanGraspUse {
     // closed hand's depth inside the body added as a cost. A law that
     // presents the tool chooses its roll the same way (`StrikingRoll`), so
     // the grasp is judged at the roll the law will take.
-    const keyed: (roll: number) => IAutoMovieMotionHumanHand.IWrist = (
-      roll: number,
-    ): IAutoMovieMotionHumanHand.IWrist => {
+    function keyed(roll: number): IAutoMovieMotionHumanHand.IWrist {
       const rolled: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(rollAt(roll), laid),
       );
@@ -220,134 +282,99 @@ export namespace HumanGraspUse {
               ? inHand
               : AutoMovieEngineVector3.add(
                   socket,
-                  AutoMovieEngineVector3.subtract(tool.tip, AutoMovieEngineVector3.scale(tool.axis, back)),
+                  AutoMovieEngineVector3.subtract(
+                    tool.tip,
+                    AutoMovieEngineVector3.scale(tool.axis, back),
+                  ),
                 ),
           ),
         ),
         rotation: rolled,
       };
-    };
-
-    // A roll's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
-    // fit takes the place of least strain among those that turn the hand
-    // best, in its own sweep, and the hanging arm's place is only where no
-    // place is legal, as the least-strain place falls back to it.
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      context.body,
-      context.entry.posture,
-      props.side,
-    );
+    }
 
     // A use's key is the same contact-pivot goal and two-point measure the
     // presenting action uses; fitting only the wrist judges another task.
-    const key: (roll: number) => IAutoMovieMotionHumanGrasp.IKey = (
-      roll: number,
-    ): IAutoMovieMotionHumanGrasp.IKey => {
-      const wrist: IAutoMovieMotionHumanHand.IWrist = keyed(roll);
+    function key(roll: number): IAutoMovieMotionHumanGrasp.IKey {
+      const keyedWrist: IAutoMovieMotionHumanHand.IWrist = keyed(roll);
       if (tool !== undefined)
-        return HumanGraspDemand.key(context.body, {
-          posture: context.entry.posture,
+        return demand({
+          posture,
           tool,
           frame: {
             point: AutoMovieEngineVector3.add(
-              wrist.point,
-              AutoMovieEngineQuaternion.rotateVector(wrist.rotation, socket),
+              keyedWrist.point,
+              AutoMovieEngineQuaternion.rotateVector(
+                keyedWrist.rotation,
+                socket,
+              ),
             ),
-            rotation: wrist.rotation,
+            rotation: keyedWrist.rotation,
           },
           back,
           bound: StrikingRoll.MISS,
         });
       return {
-        posture: context.entry.posture,
-        wrist,
+        posture,
+        wrist: keyedWrist,
         bend: hang,
-        judge: (
-          bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-        ): number => {
-          const hand: IAutoMovieResolvedBone = bones.get(`${props.side}Hand`)!;
+        judge: (bones: IAutoMovieResolvedBones): number => {
+          const fitted: IAutoMovieResolvedBone = bones[hand]!;
           return AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
               AutoMovieEngineVector3.add(
-                hand.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, inHand),
+                fitted.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(
+                  fitted.worldRotation,
+                  inHand,
+                ),
               ),
               site!,
             ),
           );
         },
       };
-    };
+    }
 
-    // Each roll fitted once, however often the search comes back to it: the
-    // arm alone, on the entry's pose resolved once without it, each roll
-    // continued from the fit of the roll before (adjacent rolls turn the
-    // hand a step), never the whole body fitted cold per roll.
-    const fitted: Map<number, number> = new Map();
-    let base: IAutoMoviePose | undefined;
-    let previous: IAutoMovieSwivelSeed | null = null;
-    const missed: (roll: number) => number = (roll: number): number => {
-      const known: number | undefined = fitted.get(roll);
-      if (known !== undefined) return known;
+    // Each roll fits the arm alone, on the entry's pose resolved once without it for every
+    // candidate (it reads no wrist), never the whole body. Each arm fit is
+    // solved cold, so a roll's miss is a function of the roll alone: the arm's
+    // fit has several local optima, and one continued from another roll's
+    // swivel lands where that roll left it. The chooser visits rolls an eighth
+    // of a turn apart before it refines, so a continued fit made the miss
+    // depend on the visiting order and on where the act's entry left the tool
+    // (a camera carried turned at the side was presented aimed upward, its
+    // upright roll judged 60.5 mm off where a cold fit holds it within 3.8 mm).
+    // Even a roll continued from its neighbour a refinement step away moved
+    // its miss by 0.5 mm.
+    function missed(roll: number): number {
       const candidate: IAutoMovieMotionHumanGrasp.IKey = key(roll);
-      const wrist: IAutoMovieMotionHumanHand.IWrist = candidate.wrist;
-      const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      limbs[`${props.side}Arm`] = candidate.goal ?? {
-        point: wrist.point,
-        rotation: wrist.rotation,
+      const candidateWrist: IAutoMovieMotionHumanHand.IWrist = candidate.wrist;
+      const goal: IAutoMovieHumanLimbGoal = candidate.goal ?? {
+        point: candidateWrist.point,
+        rotation: candidateWrist.rotation,
         bend: hang,
         elbow: "strain",
       };
-      if (base === undefined) {
-        const without: IAutoMovieMotionHumanPosture["limbs"] = {
-          ...posture.limbs,
-        };
-        delete without[`${props.side}Arm`];
-        base = resolveHumanPosture(context.body, {
-          ...posture,
-          limbs: without,
-        });
-      }
-      const arm: IAutoMovieSeededChainFit = HumanLimbFit.fit(
-        context.body,
-        base,
-        `${props.side}Arm`,
-        limbs[`${props.side}Arm`]!,
-        ["left", "right"],
-        undefined,
-        previous === null
-          ? undefined
-          : { ...previous, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION },
-      );
-      previous = arm.seed;
+      const arm: IAutoMovieSeededChainFit = fit(base, goal, ["left", "right"]);
       // Both judges read the hand bone alone (the grip socket and the held
       // point ride it), so only the hand is placed.
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          context.body,
-          arm.pose,
-          undefined,
-          new Set<AutoMovieHumanoidBone>([`${props.side}Hand`]),
-        );
-      const hand: IAutoMovieResolvedBone = bones.get(`${props.side}Hand`)!;
+      const bones: IAutoMovieResolvedBones = placeHand(arm.pose);
+      const fitted: IAutoMovieResolvedBone = bones[hand]!;
       const kept: number =
         props.clear === undefined
           ? 0
           : Math.min(
               0,
               props.clear({
-                point: hand.worldPosition,
-                rotation: hand.worldRotation,
+                point: fitted.worldPosition,
+                rotation: fitted.worldRotation,
               }),
             );
       const miss: number = candidate.judge!(bones) - kept;
-      fitted.set(roll, miss);
       return miss;
-    };
-    // The hand's own order of rolls, and its refinement's first sense with it.
-    const seeds: number[] = HumanFreedomChoice.turns(ROLL, props.side);
-    const roll: number = HumanFreedomChoice.chosen({
+    }
+    const roll: number = humanFreedomChoiceChosen({
       tried: seeds.map((degrees: number): number[] => [degrees]),
       freedoms: [
         {
@@ -359,7 +386,7 @@ export namespace HumanGraspUse {
       judge: (values: readonly number[]): number[] => [missed(values[0]!)],
     }).values[0]!;
     const selected: IAutoMovieMotionHumanGrasp.IKey = key(roll);
-    fitted.clear();
     return selected;
+    };
   }
 }

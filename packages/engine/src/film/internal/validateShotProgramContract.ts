@@ -1,13 +1,15 @@
 import {
-  type IAutoMovieAuthoringDiagnostic,
-  IAutoMovieDefinedShot,
   IAutoMovieShotActorProgram,
   IAutoMovieShotEventContract,
   IAutoMovieShotProgram,
   IAutoMovieStageActor,
+  type IAutoMovieAuthoringDiagnostic,
+  type IAutoMovieDefinedShot,
 } from "@automovie/interface";
 
-/*
+import type { IEventSample } from "./IEventSample";
+
+/**
  * Hold a built shot program to its registration before `compileDefinedShot`
  * stages it, returning every `build`-phase `contract-mismatch` diagnostic at
  * once; an empty list means the program may be staged.
@@ -15,10 +17,10 @@ import {
  * The staged scene id must equal the registered scene, and blocking and
  * performance must both carry the contract's beat and `durationSeconds`
  * exactly. Each actor program must name a distinct staged actor and a model,
- * with a finite speed above zero and a finite non-negative eye height; only the
- * first failing fact of an actor is reported. Event samples must cover every
- * contract event exactly once, each finite and inside its inclusive window in
- * shot-local seconds, and may name no undeclared event.
+ * with a finite speed above zero and a finite non-negative eye height; only
+ * the first failing fact of an actor is reported. Event samples must cover
+ * every contract event exactly once, each finite and inside its inclusive
+ * window in shot-local seconds, and may name no undeclared event.
  */
 export function validateShotProgramContract<Context>(
   shot: IAutoMovieDefinedShot<Context>,
@@ -73,10 +75,8 @@ export function validateShotProgramContract<Context>(
     "Make performance.duration equal the registered contract duration.",
   );
 
-  const stagedActors: Set<string> = new Set(
-    program.stage.actors.map(
-      (actor: IAutoMovieStageActor): string => actor.node,
-    ),
+  const stagedActors: string[] = program.stage.actors.map(
+    (actor: IAutoMovieStageActor): string => actor.node,
   );
   const actorFacts: Map<string, number> = new Map();
   program.actors.forEach(
@@ -86,12 +86,12 @@ export function validateShotProgramContract<Context>(
       const invalid: string | null =
         first !== undefined
           ? `node "${actor.node}" duplicates $program.actors[${first}].node`
-          : stagedActors.has(actor.node) === false
+          : stagedActors.includes(actor.node) === false
             ? `node "${actor.node}" is absent from stage.actors`
             : actor.speed <= 0
-              ? `speed is ${JSON.stringify(actor.speed)} instead of finite and above zero`
+              ? `speed is ${JSON.stringify(actor.speed)} instead of above zero`
               : actor.eyeHeight < 0
-                ? `eyeHeight is ${JSON.stringify(actor.eyeHeight)} instead of finite and non-negative`
+                ? `eyeHeight is ${JSON.stringify(actor.eyeHeight)} instead of non-negative`
                 : null;
       if (invalid === null) actorFacts.set(actor.node, index);
       else
@@ -103,7 +103,7 @@ export function validateShotProgramContract<Context>(
           impact:
             "The host cannot bind this thin actor program to one measured staged runtime.",
           recovery:
-            "Use one staged actor node and one builder model id, then provide finite positive speed and finite non-negative eye height.",
+            "Use one staged actor node and one builder model id, then provide positive speed and non-negative eye height.",
         });
     },
   );
@@ -123,9 +123,9 @@ export function validateShotProgramContract<Context>(
       });
     samples.set(sample.id, sample.time);
   });
-  const declared: Set<string> = new Set();
+  const declared: string[] = [];
   shot.contract.events.forEach((event: IAutoMovieShotEventContract): void => {
-    declared.add(event.id);
+    declared.push(event.id);
     const time: number | undefined = samples.get(event.id);
     if (
       time === undefined ||
@@ -142,11 +142,11 @@ export function validateShotProgramContract<Context>(
             : `Event "${event.id}" is sampled at ${time}s outside ${event.window.from}..${event.window.to}s.`,
         impact:
           "The engine cannot independently measure the event inside its authoritative window.",
-        recovery: `Return one finite "${event.id}" sample inside its registered event window.`,
+        recovery: `Return one "${event.id}" sample inside its registered event window.`,
       });
   });
   for (const id of samples.keys())
-    if (declared.has(id) === false)
+    if (declared.includes(id) === false)
       diagnostics.push({
         code: "contract-mismatch",
         phase: "build",
@@ -159,8 +159,3 @@ export function validateShotProgramContract<Context>(
       });
   return diagnostics;
 }
-
-/*
- * One returned event sample: a contract event id and its claimed time.
- */
-type IEventSample = IAutoMovieShotProgram["eventSamples"][number];

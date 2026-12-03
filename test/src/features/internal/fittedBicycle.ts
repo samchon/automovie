@@ -23,8 +23,9 @@ export function fittedBicycle(
   const seeded: ReturnType<typeof AutoMovieArchetypeBicycle.create> =
     AutoMovieArchetypeBicycle.create({}, seed);
   const average: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
-  const arm = (b: IAutoMovieMotionHumanBody): number =>
-    b.measure.upperArm + b.measure.forearm;
+  function arm(b: IAutoMovieMotionHumanBody): number {
+    return b.measure.upperArm + b.measure.forearm;
+  }
   return AutoMovieArchetypeBicycle.create(
     {
       saddleHeight:

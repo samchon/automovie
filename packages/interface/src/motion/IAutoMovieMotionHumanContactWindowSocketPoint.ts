@@ -1,0 +1,15 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+
+/** A held point in the foot's rest frame relative to its ankle joint. */
+export interface IAutoMovieMotionHumanContactWindowSocketPoint
+  extends IAutoMovieMotionHumanContactWindow.ISocketSelection {
+  /** Discriminant of the explicit point. */
+  type: "point";
+
+  /** The point in the foot's rest frame relative to the ankle, metres. */
+  point: IAutoMovieVector3;
+
+  /** Never present: an explicit point names no socket. */
+  name?: never;
+}

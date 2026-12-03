@@ -1,7 +1,7 @@
 import {
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
@@ -9,19 +9,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetype,
-  AutoMovieArchetypeFrame,
-  AutoMovieArchetypeRefusal,
-  type AutoMovieArchetypeRide,
-} from "../core";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeEquineLiberty } from "./AutoMovieArchetypeEquineLiberty";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
+import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuadrupedLateralRest";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
-import { EquineBlend } from "./equine/EquineBlend";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import { prepareEquineBlend } from "./equine/EquineBlend";
 
 /**
  * A trained fall from a canter or gallop onto prepared ground: the horse goes
@@ -52,7 +50,7 @@ export namespace AutoMovieArchetypeEquineFall {
    *   rise.
    * @throws {AutoMovieArchetypeRefusal} For unprepared ground, a fall started
    *   at a halt, outside the ride or above `FALL_SPEED`, or a drop or slide
-   *   that is not finite and positive or a drop longer than the slide's time.
+   *   that is not positive or a drop longer than the slide's time.
    */
   export function after<Id extends string, D extends string>(
     animal: AutoMovieArchetype<
@@ -72,7 +70,7 @@ export namespace AutoMovieArchetypeEquineFall {
      * The source dimensions with the quadruped size the ride solves.
      */
     type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
-    const refuse = (axis: string, value: unknown, reason: string): never => {
+    function refuse(axis: string, value: unknown, reason: string): never {
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: animal.archetype,
@@ -82,26 +80,26 @@ export namespace AutoMovieArchetypeEquineFall {
         reason,
         fix: "Stage a fall from a canter or gallop no faster than the bound, onto ground marked prepared, with a positive drop within the slide's time.",
       });
-    };
+    }
     if (cue.prepared !== true)
       refuse(
         "surface",
         cue.prepared,
         "a fall goes only onto ground marked prepared",
       );
-    if (!(cue.from >= 0 && cue.from < ride.duration))
+    if (cue.from < 0 || cue.from >= ride.duration)
       refuse("from", cue.from, "a fall starts within the ride");
     const speed: number = ride.plan.at(cue.from).speed;
-    if (!(speed > 0 && speed <= FALL_SPEED))
+    if (speed <= 0 || speed > FALL_SPEED)
       refuse(
         "speed",
         speed,
         `a fall starts from a moving horse no faster than ${FALL_SPEED} m/s`,
       );
-    if (!(cue.slide > 0))
+    if (cue.slide <= 0)
       refuse("slide", cue.slide, "a fall slides a positive distance");
     const stop: number = (2 * cue.slide) / speed;
-    if (!(cue.drop > 0 && cue.drop <= stop))
+    if (cue.drop <= 0 || cue.drop > stop)
       refuse(
         "drop",
         cue.drop,
@@ -112,11 +110,14 @@ export namespace AutoMovieArchetypeEquineFall {
       cue.from,
     );
     const heading: IAutoMovieQuaternion = yaw(start.placement.rotation);
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(heading, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      heading,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
     const ground: IAutoMovieTransform = {
       ...start.placement,
       rotation: heading,
@@ -135,21 +136,23 @@ export namespace AutoMovieArchetypeEquineFall {
       Id,
       Dimension
     > = clip.sample(down);
-    const travel = (seconds: number): number => {
-      const tau: number = Math.min(stop, seconds - cue.from);
+    function travel(t: number): number {
+      const tau: number = Math.min(stop, t - cue.from);
       return speed * tau - (speed * speed * tau * tau) / (4 * cue.slide);
-    };
-    const slid = (
+    }
+    function slid(
       frame: IAutoMovieTransform,
-      seconds: number,
-    ): IAutoMovieTransform => ({
-      ...frame,
-      translation: AutoMovieEngineVector3.addScaled(
-        frame.translation,
-        forward,
-        travel(seconds),
-      ),
-    });
+      t: number,
+    ): IAutoMovieTransform {
+      return {
+        ...frame,
+        translation: AutoMovieEngineVector3.addScaled(
+          frame.translation,
+          forward,
+          travel(t),
+        ),
+      };
+    }
 
     // Once standing it may walk off from where it rose, along its heading.
     const risen: number = cue.from + stop + clip.duration - down;
@@ -179,67 +182,66 @@ export namespace AutoMovieArchetypeEquineFall {
             "walk",
           );
 
-    const at = (
-      seconds: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> => {
-      if (seconds < cue.from) return ride.at(seconds);
-      if (away !== undefined && seconds >= risen)
-        return away.at(seconds - risen);
-      const course: AutoMovieArchetypeRide.ISample<Id, Dimension>["course"] =
-        ride.plan.at(Math.min(seconds, ride.duration));
-      if (seconds >= cue.from + stop) {
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const blend: ReturnType<typeof prepareEquineBlend<Id, Dimension>> =
+      prepareEquineBlend(start.archetype, lying.animal);
+
+    function at(
+      t: number,
+    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
+      if (t < cue.from) return ride.at(t);
+      if (away !== undefined && t >= risen)
+        return away.at(t - risen);
+      const trajectory: AutoMovieArchetypeRide.ISample<Id, Dimension>["trajectory"] =
+        ride.plan.at(Math.min(t, ride.duration));
+      if (t >= cue.from + stop) {
         const shown: AutoMovieArchetypeQuadrupedLateralRestPlan.ISample<
           Id,
           Dimension
         > = clip.sample(
-          Math.min(clip.duration, down + seconds - cue.from - stop),
+          Math.min(clip.duration, down + t - cue.from - stop),
         );
         return {
           archetype: shown.animal,
           placement: AutoMovieArchetypeFrame.compose(
-            slid(ground, seconds),
+            slid(ground, t),
             shown.placement,
           ),
-          course,
+          trajectory,
         };
       }
       const flat: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
-        slid(ground, seconds),
+        slid(ground, t),
         lying.placement,
       );
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, (seconds - cue.from) / cue.drop),
+      const share: number = jerk.share(
+        Math.min(1, (t - cue.from) / cue.drop),
       );
       if (share >= 1)
-        return { archetype: lying.animal, placement: flat, course };
+        return { archetype: lying.animal, placement: flat, trajectory };
       return {
-        archetype: EquineBlend(
-          start.archetype,
-          slid(start.placement, seconds),
-          lying.animal,
-          flat,
-          share,
-        ),
+        archetype: blend(slid(start.placement, t), flat, share),
         placement: flat,
-        course,
+        trajectory,
       };
-    };
+    }
     const instants: Instant[] = [
       ...ride.instants.filter(
-        (instant: Instant): boolean => instant.seconds < cue.from,
+        (instant: Instant): boolean => instant.time < cue.from,
       ),
-      { seconds: cue.from, label: "fall:start" },
-      { seconds: cue.from + cue.drop, label: "fall:down" },
-      { seconds: cue.from + stop, label: "fall:stop" },
+      { time: cue.from, label: "fall:start" },
+      { time: cue.from + cue.drop, label: "fall:down" },
+      { time: cue.from + stop, label: "fall:stop" },
       ...Object.entries(clip.events)
         .filter(([, seconds]: [string, number]): boolean => seconds > down)
         .map(
           ([label, seconds]: [string, number]): Instant => ({
             label: `rest:${label}`,
-            seconds: cue.from + stop + seconds - down,
+            time: cue.from + stop + seconds - down,
           }),
         ),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: risen + (away?.duration ?? 0),
@@ -248,14 +250,14 @@ export namespace AutoMovieArchetypeEquineFall {
         ...(away?.instants ?? []).map(
           (instant: Instant): Instant => ({
             ...instant,
-            seconds: instant.seconds + risen,
+            time: instant.time + risen,
           }),
         ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -269,18 +271,19 @@ export namespace AutoMovieArchetypeEquineFall {
    * direction on the floor.
    */
   function yaw(rotation: IAutoMovieQuaternion): IAutoMovieQuaternion {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, {
-      x: 0,
-      y: 0,
-      z: 1,
-    });
-    return AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      {
+        x: 0,
+        y: 0,
+        z: 1,
+      },
+    );
+    return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
     );
   }
 }
-
 
 /*
  * The fastest a trained fall is staged from, metres per second: an authored

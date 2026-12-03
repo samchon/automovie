@@ -1,4 +1,4 @@
-import { AutoMovieEngineValidation } from "@automovie/engine";
+import { AutoMovieEngineMotionValidation } from "@automovie/engine";
 import type {
   IAutoMovieClipShapeFault,
   IAutoMovieClipTrackShapeFaults,
@@ -16,6 +16,10 @@ import { TestValidator } from "@nestia/e2e";
  *    a wrong value width reports its length.
  * 3. A missing clock and payload report both empty arrays. A zero duration leaves
  *    the upper bound to its caller and keeps the lower bound.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers inclusive clock bounds, ordering errors, empty inputs and value shape diagnostics in their reported order.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls clipTrackShapeFaults on literal times and values, including a zero enclosing duration.
+ * @evidence contracts/development/testing.md#independent-expectations Keys at the two endpoints satisfy the interval. Repeated and descending keys violate strict ordering. Empty arrays are individually missing, and value count follows track width independently of temporal faults.
  */
 export function test_engine_validation_clip_track_clock(): void {
   const track: IAutoMovieClipTrackShapeFaults.ITrack = {
@@ -30,16 +34,17 @@ export function test_engine_validation_clip_track_clock(): void {
   };
   TestValidator.equals(
     "both clock boundaries are accepted",
-    AutoMovieEngineValidation.clipTrackShapeFaults(track, 2),
+    AutoMovieEngineMotionValidation.clipTrackShapeFaults(track, 2),
     [],
   );
 
-  const locations = (faults: readonly IAutoMovieClipShapeFault[]): unknown[] =>
-    faults.map(({ kind, field, value }) => [kind, field, value]);
+  function locations(faults: readonly IAutoMovieClipShapeFault[]): unknown[] {
+    return faults.map(({ kind, field, value }) => [kind, field, value]);
+  }
   TestValidator.equals(
     "clock bounds precede ordering and value-width faults",
     locations(
-      AutoMovieEngineValidation.clipTrackShapeFaults(
+      AutoMovieEngineMotionValidation.clipTrackShapeFaults(
         {
           ...track,
           times: [-1, 3, 2, 2],
@@ -58,7 +63,12 @@ export function test_engine_validation_clip_track_clock(): void {
   );
   TestValidator.equals(
     "each empty input is reported without trying to divide by it",
-    locations(AutoMovieEngineValidation.clipTrackShapeFaults({ ...track, times: [], values: [] }, 2)),
+    locations(
+      AutoMovieEngineMotionValidation.clipTrackShapeFaults(
+        { ...track, times: [], values: [] },
+        2,
+      ),
+    ),
     [
       ["type", "times", []],
       ["type", "values", []],
@@ -66,7 +76,12 @@ export function test_engine_validation_clip_track_clock(): void {
   );
   TestValidator.equals(
     "a nonpositive clip duration applies no upper bound to the track",
-    locations(AutoMovieEngineValidation.clipTrackShapeFaults({ ...track, times: [-1, 2] }, 0)),
+    locations(
+      AutoMovieEngineMotionValidation.clipTrackShapeFaults(
+        { ...track, times: [-1, 2] },
+        0,
+      ),
+    ),
     [["temporal", "times[0]", -1]],
   );
 }

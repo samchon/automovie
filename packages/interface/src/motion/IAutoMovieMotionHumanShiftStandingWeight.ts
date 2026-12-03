@@ -16,5 +16,5 @@ export interface IAutoMovieMotionHumanShiftStandingWeight {
    * Positive time to return to the starting pose in seconds. Omit to finish
    * shifted.
    */
-  returnSeconds?: number;
+  returnDuration?: number;
 }

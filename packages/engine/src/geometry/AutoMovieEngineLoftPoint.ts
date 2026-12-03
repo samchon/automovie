@@ -5,17 +5,17 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionPhase,
   IAutoMovieSolidSurface,
-  IAutoMovieStationHermite,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftCapRead } from "./AutoMovieEngineLoftCapRead";
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
+import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCompose";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "./AutoMovieEngineStationHermite";
+import { loftChainSampling } from "./internal/loftChainSampling";
 
 /** Value-only loft station samplers and the lazy single point reader. */
 export namespace AutoMovieEngineLoftPoint {
@@ -24,8 +24,8 @@ export namespace AutoMovieEngineLoftPoint {
    *
    * The section, plane and lift of a station cost as much as the whole chain's
    * order, so a caller reading a station at many separate phases takes them
-   * from here rather than through {@link AutoMovieEngineLoftChain.ring} one phase at a
-   * time.
+   * from here rather than through {@link AutoMovieEngineLoftChain.ring} one
+   * phase at a time.
    *
    * @param chain Chain to evaluate.
    * @param s Station within the chain; world height for horizontal layers.
@@ -80,15 +80,15 @@ export namespace AutoMovieEngineLoftPoint {
     const source: ((phi: number) => IAutoMovieLoftSectionPhase) | null =
       AutoMovieEngineLoftSection.phase(chain, s);
     const c: number[] | null =
-      source === null ? AutoMovieEngineLoftChain.coefficients(chain, s) : null;
-    const f: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftChain.frame(chain, s);
-    const n: [number, number, number] = normal(f);
-    const l: number[] | null = AutoMovieEngineLoftChain.lift(chain, s);
+      source === null ? loftChainSampling.coefficients(chain, s) : null;
+    const f: IAutoMovieLoftSectionFrame = loftChainSampling.frame(chain, s);
+    const n: [number, number, number] = AutoMovieEngineLoftFrame.normal(f);
+    const l: number[] | null = loftChainSampling.lift(chain, s);
     const lifted: number[] | null = l === null ? null : [...l, ...l];
     return (
       t: number,
     ): { p: [number, number, number]; t: [number, number, number] } => {
-      const local: { p: readonly number[]; t: readonly number[] } =
+      const local: IPhaseSamplerLocal =
         source === null ? legacyPhase(chain, c!, t) : source(t);
       const p: [number, number, number] = AutoMovieEngineLoftFrame.place(
         f,
@@ -106,7 +106,12 @@ export namespace AutoMovieEngineLoftPoint {
           dt[k]! += h[2] * n[k]!;
         }
       }
-      AutoMovieEngineLoftReliefCompose.phase({ p, t: dt }, chain.reliefs ?? [], s, t);
+      AutoMovieEngineLoftReliefCompose.phase(
+        { p, t: dt },
+        chain.reliefs ?? [],
+        s,
+        t,
+      );
       return { p, t: dt };
     };
   }
@@ -124,21 +129,19 @@ export namespace AutoMovieEngineLoftPoint {
     const source: ((phi: number) => IAutoMovieLoftSectionPhase) | null =
       AutoMovieEngineLoftSection.phase(chain, s);
     const c: number[] | null =
-      source === null ? AutoMovieEngineLoftChain.coefficients(chain, s) : null;
-    const f: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftChain.frame(chain, s);
+      source === null ? loftChainSampling.coefficients(chain, s) : null;
+    const f: IAutoMovieLoftSectionFrame = loftChainSampling.frame(chain, s);
 
     // A lifted section leaves its plane along the frame normal by the
     // spline of its lift values, evaluated as the x block of a section
     // whose z block repeats it.
-    const l: number[] | null = AutoMovieEngineLoftChain.lift(chain, s);
+    const l: number[] | null = loftChainSampling.lift(chain, s);
     const lifted: number[] | null = l === null ? null : [...l, ...l];
-    const n: [number, number, number] = normal(f);
+    const n: [number, number, number] = AutoMovieEngineLoftFrame.normal(f);
 
     return (t: number): [number, number, number] => {
       const p: readonly number[] =
-        source === null
-          ? AutoMovieEngineLoftChain.section(chain, c!, t)
-          : source(t).p;
+        source === null ? loftChainSampling.section(chain, c!, t) : source(t).p;
       const q: [number, number, number] = AutoMovieEngineLoftFrame.place(
         f,
         p[0]!,
@@ -172,13 +175,13 @@ export namespace AutoMovieEngineLoftPoint {
     s: number,
   ): (t: number) => [number, number, number] {
     const layers: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-    const [lo, hi]: [number, number] = AutoMovieEngineLoftChain.bracket(chain, s);
+    const [lo, hi]: [number, number] = loftChainSampling.bracket(chain, s);
     const a: IAutoMovieLoftChain.ILayer = layers[lo]!;
     const b: IAutoMovieLoftChain.ILayer = layers[hi]!;
     const H: number = b.y - a.y;
     const u: number = Math.min(1, Math.max(0, (s - a.y) / H));
-    const f: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftChain.frame(chain, s);
-    const n: [number, number, number] = normal(f);
+    const f: IAutoMovieLoftSectionFrame = loftChainSampling.frame(chain, s);
+    const n: [number, number, number] = AutoMovieEngineLoftFrame.normal(f);
     const N: number = chain.order;
 
     // One entry of the row, as `hermite` combines it.
@@ -191,7 +194,12 @@ export namespace AutoMovieEngineLoftPoint {
       bc: readonly number[] | undefined,
     ): ((k: number) => number) => {
       if (ac !== undefined && bc !== undefined) {
-        const w: number[] = AutoMovieEngineStationHermite.weights(u, H, 0, true);
+        const w: number[] = AutoMovieEngineStationHermite.weights(
+          u,
+          H,
+          0,
+          true,
+        );
         return (k: number): number =>
           w[0]! * av(k) +
           w[1]! * am(k) +
@@ -223,7 +231,13 @@ export namespace AutoMovieEngineLoftPoint {
             (k: number): number => b.slopes[k]!,
             b.curvatures,
           )
-        : (k: number): number => scalar(source.a, source.b, weights!, k);
+        : (k: number): number =>
+            AutoMovieEngineStationHermite.component(
+              source.a,
+              source.b,
+              weights!,
+              k,
+            );
     const lifting: ((k: number) => number) | null = !layers.some(
       (l: IAutoMovieLoftChain.ILayer): boolean => l.lift !== undefined,
     )
@@ -242,7 +256,7 @@ export namespace AutoMovieEngineLoftPoint {
     const lifted: number[] | null =
       lifting === null ? null : new Array<number>(2 * N);
     const filled: Uint8Array = new Uint8Array(N);
-    const fill: (j: number) => void = (j: number): void => {
+    function fill(j: number): void {
       if (filled[j] === 1) return;
       c[j] = section(j);
       c[N + j] = section(N + j);
@@ -252,7 +266,7 @@ export namespace AutoMovieEngineLoftPoint {
         lifted[N + j] = h;
       }
       filled[j] = 1;
-    };
+    }
     return (t: number): [number, number, number] => {
       // The four controls `AutoMovieEngineSplineCurve.evaluate` reads at t.
       const i: number = Math.min(
@@ -260,11 +274,8 @@ export namespace AutoMovieEngineLoftPoint {
         Math.floor(((((t / (2 * Math.PI)) % 1) + 1) % 1) * N),
       );
       for (let d: number = -1; d <= 2; d++) fill((i + d + N) % N);
-      const p: [number, number, number, number] = AutoMovieEngineSplineCurve.evaluate(
-        c,
-        N,
-        t,
-      );
+      const p: [number, number, number, number] =
+        AutoMovieEngineSplineCurve.evaluate(c, N, t);
       const q: [number, number, number] = AutoMovieEngineLoftFrame.place(
         f,
         p[0],
@@ -279,34 +290,9 @@ export namespace AutoMovieEngineLoftPoint {
     };
   }
 
-  /*
-   * One coefficient in the unchanged left-associated Hermite combination order.
-   */
-  function scalar(
-    a: IAutoMovieStationHermite.IEnd,
-    b: IAutoMovieStationHermite.IEnd,
-    w: readonly number[],
-    k: number,
-  ): number {
-    return (
-      w[0]! * a.value[k]! +
-      w[1]! * a.slope[k]! +
-      (a.curvature === undefined ? 0 : w[2]! * a.curvature[k]!) +
-      (b.curvature === undefined ? 0 : w[3]! * b.curvature[k]!) +
-      w[4]! * b.slope[k]! +
-      w[5]! * b.value[k]!
-    );
-  }
-
-  /*
-   * Unit normal `v x u` of a section frame: up for a horizontal frame.
-   */
-  function normal(f: IAutoMovieLoftSectionFrame): [number, number, number] {
-    return [
-      f.v[1] * f.u[2] - f.v[2] * f.u[1],
-      f.v[2] * f.u[0] - f.v[0] * f.u[2],
-      f.v[0] * f.u[1] - f.v[1] * f.u[0],
-    ];
+  interface IPhaseSamplerLocal {
+    p: readonly number[];
+    t: readonly number[];
   }
 }
 
@@ -317,8 +303,8 @@ function legacyPhase(
   chain: IAutoMovieLoftChain,
   coefficients: number[],
   phase: number,
-): { p: [number, number]; t: [number, number] } {
-  const q: [number, number, number, number] = AutoMovieEngineLoftChain.section(
+): ILegacyPhaseResult {
+  const q: [number, number, number, number] = loftChainSampling.section(
     chain,
     coefficients,
     phase,
@@ -342,3 +328,8 @@ type Entry = (
   bm: Pick,
   bc: readonly number[] | undefined,
 ) => Pick;
+
+interface ILegacyPhaseResult {
+  p: [number, number];
+  t: [number, number];
+}

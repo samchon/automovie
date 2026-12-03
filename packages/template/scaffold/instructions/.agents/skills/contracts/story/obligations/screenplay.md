@@ -30,7 +30,7 @@ Compare exchanges for vocabulary, address, register, breath, pace, interruptions
 
 Does the pattern of entry, action, speech, silence and exit vary with the pressure of the scenes?
 
-Compare how scenes open and close, who takes the floor, how long actions hold, what the camera shows and when a response arrives. Repeated headings and position cues may serve production. Test a fixed view, ritual or sustained stillness by what it achieves. Preserve staging and partition when repairing formulaic passages.
+Compare scene openings and exits, who takes the floor, holds, changes of attention and when responses arrive. Repeated headings and position cues may serve production. Test a fixed view, ritual or sustained stillness by what it achieves. Preserve the intended audience access and scene boundaries when repairing formulaic passages.
 
 ## Published version
 

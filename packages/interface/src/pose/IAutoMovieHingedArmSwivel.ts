@@ -28,15 +28,7 @@ export namespace IAutoMovieHingedArmSwivel {
    * quaternion. Each evaluation makes a new upper rotation but shares its lower
    * quaternion with other evaluations, so treat both as read-only.
    */
-  export type IPoseResult = (swivel: number) => {
-    /** Root articulation in its bone-local rest frame; unit quaternion. */
-    upper: IAutoMovieQuaternion;
-    /**
-     * Mid articulation about its bone-local hinge; unit quaternion shared
-     * across this closure's samples.
-     */
-    lower: IAutoMovieQuaternion;
-  };
+  export type IPoseResult = (swivel: number) => IPoseResultShape;
 
   /** Source geometry and one target's independent branch/pose readers. */
   export interface IPrepared {
@@ -83,5 +75,16 @@ export namespace IAutoMovieHingedArmSwivel {
      * geometry.
      */
     pose(): IAutoMovieHingedArmSwivel.IPoseResult;
+  }
+
+  /** The result of `IPoseResult`. */
+  export interface IPoseResultShape {
+    /** Root articulation in its bone-local rest frame; unit quaternion. */
+    upper: IAutoMovieQuaternion;
+    /**
+     * Mid articulation about its bone-local hinge; unit quaternion shared
+     * across this closure's samples.
+     */
+    lower: IAutoMovieQuaternion;
   }
 }

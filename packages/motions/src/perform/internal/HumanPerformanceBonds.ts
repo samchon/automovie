@@ -1,26 +1,39 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanLimbReference,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropWear,
+  IAutoMovieMotionPropWearLink,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanLimbFit } from "../../posture/internal/HumanLimbFit";
-import { HumanPerformanceGrips } from "./HumanPerformanceGrips";
+import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { HumanSegment } from "./HumanSegment";
+import { HumanSegmentClock } from "./HumanSegmentClock";
+import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
+import { composeHumanPerson } from "./composeHumanPerson";
+import { prepareHumanBoundTarget } from "./humanBoundTarget";
+import { prepareReadHumanGrips } from "./readHumanGrips";
+import { prepareReadPosedLimb } from "./readPosedLimb";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link
@@ -39,54 +52,43 @@ export namespace HumanPerformanceBonds {
    * slack, or binds a bone outside the limbs or two bones of one limb.
    */
   export function attach(self: IAutoMovieMotionHumanPerformanceState): void {
-    for (const person of self.people.values())
+    for (const person of self.people)
       for (const segment of [...person.segments, ...person.overlays])
-        for (const wear of segment.plan.wears ?? []) {
+        for (const wear of segment.motion.wears) {
           if (wear.link === undefined) continue;
           const from: number =
-            segment.start + wear.from * segment.plan.duration;
-          if (from < segment.entryTime - 1e-9 || from > segment.end + 1e-9)
-            continue;
+            segment.offset + wear.start * segment.motion.end;
+          if (from < segment.entryTime || from >= segment.end) continue;
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
             HumanPerformanceRead.person(self, wearer);
-          const limbs: readonly IBound[] = admit(wearer, wear, wear.link);
+          const link: IAutoMovieMotionPropWearLink = admitHumanBinding.wear(
+            wear.link,
+          );
+          const limbs: readonly IBound[] = admit(wearer, wear, link);
           const span: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-            HumanPerformanceGrips(self, wear.prop).find(
+            prepareReadHumanGrips(self, wear.prop)().find(
               (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
                 g.subject === wearer &&
                 g.bone === wear.bone &&
-                Math.abs(g.from - from) <= 1e-9,
+                Math.abs(g.start - from) <= 1e-9,
             );
           // Placed as a scheduled layer, so a bound limb that an action
           // grips or plants with inside the binding is refused.
           bound.layers.push(
             HumanPerformanceLayers.window(self, bound, {
-              layer: layer(self, wearer, wear, wear.link, limbs, from),
-              from,
+              layer: layer(self, wearer, wear, link, limbs, from),
+              start: from,
               // A binding no grip takes off holds to the film's end, not
               // fading out before it as a window ending there would.
-              to: span?.to ?? Infinity,
-              fade: HumanSegment.FADE,
+              end: span?.end ?? Infinity,
+              fade: HumanSegmentClock.FADE,
             }),
           );
+          composeHumanPerson(bound);
         }
   }
 }
-
-/*
- * The bones under each limb, by the part of the bone's name after its side.
- */
-const LIMBS: Readonly<Record<string, LimbKind>> = {
-  Shoulder: "Arm",
-  UpperArm: "Arm",
-  LowerArm: "Arm",
-  Hand: "Arm",
-  UpperLeg: "Leg",
-  LowerLeg: "Leg",
-  Foot: "Leg",
-  Toes: "Leg",
-};
 
 /*
  * The limbs a link binds, refusing a malformed link.
@@ -94,14 +96,14 @@ const LIMBS: Readonly<Record<string, LimbKind>> = {
 function admit(
   wearer: string,
   wear: IAutoMovieMotionPropWear,
-  link: IAutoMovieMotionPropWear.ILink,
+  link: IAutoMovieMotionPropWearLink,
 ): readonly IBound[] {
-  const refuse = (
+  function refuse(
     axis: string,
     value: Refused,
     reason: string,
     fix: string,
-  ): never => {
+  ): never {
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       performer: wearer,
@@ -110,19 +112,12 @@ function admit(
       reason,
       fix,
     });
-  };
-  if ((link.bone === undefined) === (link.target === undefined))
-    refuse(
-      "bone",
-      link.bone ?? "none",
-      `the binding of ${wear.prop} names ${link.bone === undefined ? "neither" : "both"} a second bone and a target`,
-      "link the worn bone to exactly one other end",
-    );
-  if (!(link.slack >= 0))
+  }
+  if (link.slack < 0)
     refuse(
       "slack",
       link.slack,
-      "a binding's slack is a finite length of zero or more",
+      "a binding's slack is a length of zero or more",
       "give the chain's or the rope's free length in metres",
     );
   const first: IBound =
@@ -133,7 +128,7 @@ function admit(
       `${wear.prop} is worn on ${wear.bone}, which no limb carries`,
       "bind a wrist, a forearm, an ankle or a shin",
     );
-  if (link.bone === undefined) return [first];
+  if (link.type === "target") return [first];
   const second: IBound =
     limbOf(link.bone) ??
     refuse(
@@ -157,177 +152,222 @@ function admit(
  * trunk and the head.
  */
 function limbOf(bone: AutoMovieHumanoidBone): IBound | undefined {
-  const side: AutoMovieHumanSide | undefined = bone.startsWith("left")
-    ? "left"
-    : bone.startsWith("right")
-      ? "right"
-      : undefined;
-  if (side === undefined) return undefined;
-  const kind: LimbKind | undefined = LIMBS[bone.slice(side.length)];
-  if (kind === undefined) return undefined;
-  return {
-    limb: `${side}${kind}`,
-    end: kind === "Arm" ? `${side}Hand` : `${side}Foot`,
-    middle: kind === "Arm" ? `${side}LowerArm` : `${side}LowerLeg`,
-  };
+  switch (bone) {
+    case "leftShoulder":
+    case "leftUpperArm":
+    case "leftLowerArm":
+    case "leftHand":
+      return { limb: "leftArm", end: "leftHand", middle: "leftLowerArm" };
+    case "rightShoulder":
+    case "rightUpperArm":
+    case "rightLowerArm":
+    case "rightHand":
+      return { limb: "rightArm", end: "rightHand", middle: "rightLowerArm" };
+    case "leftUpperLeg":
+    case "leftLowerLeg":
+    case "leftFoot":
+    case "leftToes":
+      return { limb: "leftLeg", end: "leftFoot", middle: "leftLowerLeg" };
+    case "rightUpperLeg":
+    case "rightLowerLeg":
+    case "rightFoot":
+    case "rightToes":
+      return { limb: "rightLeg", end: "rightFoot", middle: "rightLowerLeg" };
+    default:
+      return undefined;
+  }
 }
 
 /*
- * The binding layer: each bound limb's end and middle joint as the wearer
- * showed them when the prop went on, read once. Two bound limbs are kept in the
- * frame of the bone they hang from (the chest for arms, whose shoulders ride
- * it, the hips for legs), so the bound pair travels and turns with the body and
- * the trunk's own turn in a walk carries it; a limb bound to a target is kept
- * at its offset from the target, so a tied wrist stays at the chair's rail.
- * Ends further apart than the slack are drawn together to it.
+ * A binding as a layer: each bound limb closed on one fixed place in a live
+ * frame from when it went on, in the configuration it was bound in. Two limbs
+ * of one body are kept in the frame of the bone they hang from, the chest for
+ * arms and the hips for any leg, drawn together to the slack; a limb bound to a
+ * target is kept at its offset from it, at most the slack long.
  */
 function layer(
   self: IAutoMovieMotionHumanPerformanceState,
   wearer: string,
   wear: IAutoMovieMotionPropWear,
-  link: IAutoMovieMotionPropWear.ILink,
+  link: IAutoMovieMotionPropWearLink,
   limbs: readonly IBound[],
-  from: number,
+  start: number,
 ): IAutoMovieMotionHumanLayer {
-  // The bone the bound limbs hang from: the chest carries both shoulders,
-  // the hips both legs; a binding across the two hangs from the hips.
-  const carrier: AutoMovieHumanoidBone = limbs.every(
-    (l: IBound): boolean => l.limb === "leftArm" || l.limb === "rightArm",
-  )
-    ? "chest"
-    : "hips";
-  let kept: readonly IKept[] | undefined;
-  // Each bound arm's or leg's own solution as it was bound, so its fit
-  // stays on that branch and swivel while the binding holds it.
-  let references: readonly IAutoMovieHumanLimbReference[] | undefined;
-  const keep: (
-    context: IAutoMovieMotionHumanLayer.IContext,
-  ) => readonly IKept[] = (
-    context: IAutoMovieMotionHumanLayer.IContext,
-  ): readonly IKept[] => {
-    if (kept !== undefined) return kept;
-    const pose: IAutoMoviePose = HumanPerformanceRead.pose(self, wearer, from);
-    references = limbs.map(
-      (l: IBound): IAutoMovieHumanLimbReference =>
-        HumanLimbFit.reference(pose, l.limb),
-    );
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      HumanPerformanceRead.bones(
+  const name: string = `bond:${wear.prop}`;
+  return {
+    name,
+    channels: limbs.map((bound: IBound): Limb => bound.limb),
+    prepare: (
+      context: IAutoMovieMotionHumanLayer.IContext,
+      window: IAutoMovieMotionHumanLayer.IWindow,
+    ): IAutoMovieMotionHumanPreparedPart => {
+      const bones: IAutoMovieResolvedBones =
+        HumanPerformanceRead.prepareBones(self, wearer)(start);
+      const pose: IAutoMoviePose = HumanPerformanceRead.preparePose(
         self,
         wearer,
-        from,
-        new Set<AutoMovieHumanoidBone>([
-          carrier,
-          ...limbs.flatMap((l: IBound): AutoMovieHumanoidBone[] => [
-            l.end,
-            l.middle,
-          ]),
-        ]),
-      );
-    const hips: IAutoMovieResolvedBone = bones.get(carrier)!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      hips.worldRotation,
-    );
-    const local: (p: IAutoMovieVector3) => IAutoMovieVector3 = (
-      p: IAutoMovieVector3,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(inverse, AutoMovieEngineVector3.subtract(p, hips.worldPosition));
-    const read: IKept[] = limbs.map(
-      (l: IBound): IKept => ({
-        point: bones.get(l.end)!.worldPosition,
-        bend: bones.get(l.middle)!.worldPosition,
-        rotation: bones.get(l.end)!.worldRotation,
-      }),
-    );
-    if (link.target !== undefined) {
-      // Kept as offsets from the target, at most the slack long.
-      const anchor: IAutoMovieVector3 = context.aim(link.target, from).point;
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        read[0]!.point,
-        anchor,
-      );
-      const length: number = AutoMovieEngineVector3.length(offset);
-      const drawn: IAutoMovieVector3 =
-        length > link.slack
-          ? AutoMovieEngineVector3.scale(offset, link.slack / length)
-          : offset;
-      kept = [
-        {
-          point: drawn,
-          bend: AutoMovieEngineVector3.add(
-            drawn,
-            AutoMovieEngineVector3.subtract(read[0]!.bend, read[0]!.point),
+      )(start);
+      const goals: readonly IPreparedLimbGoal[] = limbs.map(
+        (bound: IBound): IPreparedLimbGoal =>
+          prepareReadPosedLimb(context.body, bound.limb)(
+            bone(bones[
+              AutoMovieEngineBoneIndex[
+                context.body.chains[bound.limb]!.parent!
+              ]
+            ]!),
+            pose,
           ),
-          rotation: read[0]!.rotation,
-        },
-      ];
-      return kept;
-    }
-    // Two ends in the carrying bone's frame, drawn to the slack about their
-    // middle; each hand's turn kept after the bone's.
-    const [a, b] = read.map(
-      (k: IKept): IKept => ({
-        point: local(k.point),
-        bend: local(k.bend),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(inverse, k.rotation),
-        ),
-      }),
-    ) as [IKept, IKept];
-    const apart: number = AutoMovieEngineVector3.distance(a.point, b.point);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(a.point, b.point, 0.5);
-    const draw: (k: IKept) => IKept = (k: IKept): IKept => {
-      if (!(apart > link.slack)) return k;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        middle,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(k.point, middle), link.slack / apart),
       );
-      return {
-        point,
-        bend: AutoMovieEngineVector3.add(point, AutoMovieEngineVector3.subtract(k.bend, k.point)),
-        rotation: k.rotation,
-      };
-    };
-    kept = [draw(a), draw(b)];
-    return kept;
-  };
-  return {
-    name: `bond:${wear.prop}`,
-    channels: limbs.map((l: IBound): Limb => l.limb),
-    apply: (
-      posture: IAutoMovieMotionHumanPosture,
-      seconds: number,
-      context: IAutoMovieMotionHumanLayer.IContext,
-    ): IAutoMovieMotionHumanPosture => {
-      const ends: readonly IKept[] = keep(context);
-      const goals: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      if (link.target !== undefined) {
-        const at: IAutoMovieVector3 = context.aim(link.target, seconds).point;
-        goals[limbs[0]!.limb] = {
-          point: AutoMovieEngineVector3.add(at, ends[0]!.point),
-          bend: AutoMovieEngineVector3.add(at, ends[0]!.bend),
-          rotation: ends[0]!.rotation,
-          reference: references![0]!,
-        } satisfies IAutoMovieHumanLimbGoal;
-      } else
-        limbs.forEach((l: IBound, k: number): void => {
-          goals[l.limb] = {
-            point: ends[k]!.point,
-            bend: ends[k]!.bend,
-            rotation: ends[k]!.rotation,
-            on: carrier,
-            reference: references![k]!,
-          } satisfies IAutoMovieHumanLimbGoal;
-        });
-      return { ...posture, limbs: goals };
+      const target: IAutoMovieMotionFrameTarget =
+        link.type === "target"
+          ? prepareHumanBoundTarget(link.target)(
+              context.prepareAim(link.target)(start).point,
+            )
+          : { type: "link", link: carrier(limbs) };
+      const frame: IAutoMovieRigidTransform =
+        target.type === "link"
+          ? bone(bones[AutoMovieEngineBoneIndex[carrier(limbs)]]!)
+          : prepareBound(self, wearer, target)(start);
+      const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+        AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieEngineRigidTransform.inverse(frame),
+        );
+      return prepareHumanPart({
+        inputs: [
+          {
+            name,
+            target,
+          },
+        ],
+        tracks: prepareDrawn(link.slack)(
+          goals.map(
+            (goal: IPreparedLimbGoal): IAutoMovieRigidTransform =>
+              local({ position: goal.position, rotation: goal.rotation }),
+          ),
+        ).map(
+          (
+            place: IAutoMovieRigidTransform,
+            index: number,
+          ): IAutoMovieMotionHumanPreparedLimb => ({
+            type: "limb",
+            start: window.start,
+            end: window.end,
+            limb: limbs[index]!.limb,
+            input: name,
+            position: prepareHumanCurve({
+              type: "vector",
+              keys: [{ type: "stop", time: 0, value: place.position }],
+            }),
+            rotation: prepareHumanCurve({
+              type: "rotation",
+              keys: [{ type: "stop", time: 0, value: place.rotation }],
+            }),
+            swivel: prepareHumanCurve({
+              type: "scalar",
+              keys: [{ type: "stop", time: 0, value: goals[index]!.swivel }],
+            }),
+            twist: prepareHumanCurve({
+              type: "scalar",
+              keys: [{ type: "stop", time: 0, value: goals[index]!.twist }],
+            }),
+          }),
+        ),
+      });
     },
   };
 }
 
 /*
- * The kind of limb a bone lies on.
+ * The bone bound limbs hang from: the chest carries both arms, and a binding
+ * with a leg hangs from the hips.
  */
-type LimbKind = "Arm" | "Leg";
+function carrier(limbs: readonly IBound[]): AutoMovieHumanoidBone {
+  return limbs.every(
+    (bound: IBound): boolean =>
+      bound.limb === "leftArm" || bound.limb === "rightArm",
+  )
+    ? "chest"
+    : "hips";
+}
+
+/*
+ * The bound ends in their frame, no further apart than the slack: two drawn
+ * together about their middle, one drawn to its frame's origin.
+ */
+function prepareDrawn(
+  slack: number,
+): (
+  places: readonly IAutoMovieRigidTransform[],
+) => readonly IAutoMovieRigidTransform[] {
+  return (
+    places: readonly IAutoMovieRigidTransform[],
+  ): readonly IAutoMovieRigidTransform[] => {
+    const middle: IAutoMovieVector3 =
+      places.length === 1
+        ? AutoMovieEngineVector3.create()
+        : AutoMovieEngineVector3.prepareLerp(
+            places[0]!.position,
+            places[1]!.position,
+          )(0.5);
+    const apart: number =
+      places.length === 1
+        ? AutoMovieEngineVector3.length(places[0]!.position)
+        : AutoMovieEngineVector3.distance(
+            places[0]!.position,
+            places[1]!.position,
+          );
+    return apart <= slack
+      ? places
+      : places.map(
+          (place: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
+            position: AutoMovieEngineVector3.prepareLerp(
+              middle,
+              place.position,
+            )(slack / apart),
+            rotation: place.rotation,
+          }),
+        );
+  };
+}
+
+/*
+ * A bound target's frame as the binding goes on, read as the wearer's played
+ * action reads its inputs (`AutoMovieMotionHumanFrame.at` on the segment
+ * playing then, or the last one begun before), so the limb's offset from the
+ * site is taken in the site's own frame and the limb does not step when the
+ * site is turned.
+ */
+function prepareBound(
+  self: IAutoMovieMotionHumanPerformanceState,
+  wearer: string,
+  target: IAutoMovieMotionFrameTarget,
+): (t: number) => IAutoMovieRigidTransform {
+  if (target.type === "world")
+    return (): IAutoMovieRigidTransform => target.transform;
+  const segments: readonly IAutoMovieMotionHumanSegment[] =
+    HumanPerformanceRead.person(self, wearer).segments;
+  return (t: number): IAutoMovieRigidTransform => {
+    const { context }: IAutoMovieMotionHumanSegment =
+      segments.find(
+        (s: IAutoMovieMotionHumanSegment): boolean =>
+          s.entryTime <= t && t < s.end,
+      ) ??
+      [...segments].reverse().find(
+        (s: IAutoMovieMotionHumanSegment): boolean => s.offset <= t,
+      ) ??
+      segments[0]!;
+    return AutoMovieMotionHumanFrame.prepareAt(context, { target })(
+      t - context.offset,
+    );
+  };
+}
+
+/*
+ * A posed bone's frame.
+ */
+function bone(posed: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
+  return { position: posed.worldPosition, rotation: posed.worldRotation };
+}
 
 /*
  * A value a refused link names.
@@ -359,25 +399,4 @@ interface IBound {
    * elbow or the knee.
    */
   middle: AutoMovieHumanoidBone;
-}
-
-/*
- * One bound limb's end and middle joint, kept from the binding.
- */
-interface IKept {
-  /*
-   * The wrist or the ankle.
-   */
-  point: IAutoMovieVector3;
-
-  /*
-   * The elbow or the knee.
-   */
-  bend: IAutoMovieVector3;
-
-  /*
-   * The hand's or the foot's rotation from its rest, so the bound hand keeps
-   * the turn it was bound in.
-   */
-  rotation: IAutoMovieQuaternion;
 }

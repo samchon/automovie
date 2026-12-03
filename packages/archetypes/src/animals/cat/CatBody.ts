@@ -71,9 +71,16 @@ export namespace CatBody {
    * Withers height in metres from Poradowski et al. Tape girth in metres and
    * mass in kilograms come from Madrigal-Valverde et al.
    */
-  export const REFERENCE: Readonly<{
+  export const REFERENCE: Readonly<IReference> = {
+    withers: 0.2709,
+    girth: 0.3254,
+    mass: 4.5,
+  };
+
+  /** The `REFERENCE`. */
+  export interface IReference {
     withers: number;
     girth: number;
     mass: number;
-  }> = { withers: 0.2709, girth: 0.3254, mass: 4.5 };
+  }
 }

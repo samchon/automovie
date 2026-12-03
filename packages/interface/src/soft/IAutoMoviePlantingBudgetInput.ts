@@ -15,7 +15,7 @@ import type { IAutoMoviePlantingDomain } from "./IAutoMoviePlantingDomain";
  * uses the counts for admission and measureRenderSimulation uses
  * requested-member products for cost.
  */
-export type IAutoMoviePlantingBudgetInput = {
+export interface IAutoMoviePlantingBudgetInput {
   /**
    * Recipe supplying bounded levels, branching, maximum length jitter, optional
    * foliage and declared branch/leaf caps; no admission runs inside
@@ -28,4 +28,4 @@ export type IAutoMoviePlantingBudgetInput = {
    * one member. Count is requested, not the number accepted by arrangement.
    */
   cluster?: IAutoMoviePlantingCluster | undefined;
-};
+}

@@ -4,11 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  type AutoMovieArchetypeConvexCell,
-  AutoMovieArchetypeDensity,
-  AutoMovieArchetypeRefusal,
-} from "../../core";
+import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../AutoMovieArchetypeArmour";
 
 /*
@@ -19,12 +17,7 @@ export namespace ArmourProfile {
    * Explicit coarse shirt/torso topology, dimensionless and not historical
    * measurements.
    */
-  export const TORSO: Readonly<{
-    breadthShare: number;
-    neckBreadthShare: number;
-    neckHeightShare: number;
-    sleeveHeightShare: number;
-  }> = {
+  export const TORSO: Readonly<ITorso> = {
     breadthShare: 1 / 3,
     neckBreadthShare: 1 / 3,
     neckHeightShare: 1 / 6,
@@ -108,7 +101,9 @@ export namespace ArmourProfile {
   export function create(
     kind: AutoMovieArchetypeArmour.Kind,
     model: AutoMovieArchetypeArmour.Model,
-    dimensions: Readonly<Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>>,
+    dimensions: Readonly<
+      Partial<Record<AutoMovieArchetypeArmour.Dimension, number>>
+    >,
     measure?: Partial<IAutoMovieBodyMeasure>,
   ): IProfile {
     const record: IAutoMovieVector3 = {
@@ -172,6 +167,14 @@ export namespace ArmourProfile {
     return { kind, model, fitted, record, outer, inner, plate, pad, wall };
   }
 
+  /** The `TORSO`. */
+  export interface ITorso {
+    breadthShare: number;
+    neckBreadthShare: number;
+    neckHeightShare: number;
+    sleeveHeightShare: number;
+  }
+
   /*
    * The shirt's torso/neck/side/sleeve coverage is shared with ArmourTorso.
    */
@@ -202,16 +205,17 @@ export namespace ArmourProfile {
       4 * sleeve * depthRate -
       2 * widthRate * depth;
     const volume: number = mass / AutoMovieArchetypeDensity.STEEL;
+    // A negative discriminant leaves the mass no wall at this coverage.
     const discriminant: number = a * a + 4 * b * volume;
-    const wall: number = (2 * volume) / (a + Math.sqrt(discriminant));
+    const wall: number | null =
+      discriminant < 0 ? null : (2 * volume) / (a + Math.sqrt(discriminant));
     if (
-      !(
-        wall > 0 &&
-        sleeve > 0 &&
-        wall < sleeveHeight / 2 &&
-        (fitted || 2 * wall < Math.min(breadth, depth)) &&
-        (!fitted || breadth + 2 * wall < spread)
-      )
+      wall === null ||
+      wall <= 0 ||
+      sleeve <= 0 ||
+      wall >= sleeveHeight / 2 ||
+      (!fitted && 2 * wall >= Math.min(breadth, depth)) ||
+      (fitted && breadth + 2 * wall >= spread)
     )
       refuse(
         "mail",

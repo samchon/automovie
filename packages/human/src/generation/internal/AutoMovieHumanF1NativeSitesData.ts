@@ -1,5 +1,5 @@
 import type { AutoMovieHumanF1NativeSites } from "../AutoMovieHumanF1NativeSites";
-import { AutoMovieHumanF1Placing as T } from "../AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1Placing } from "../AutoMovieHumanF1Placing";
 
 export namespace AutoMovieHumanF1NativeSitesData {
   /*
@@ -19,21 +19,21 @@ export namespace AutoMovieHumanF1NativeSitesData {
   export const PIT_STEP_MM: number = 0.01;
 
   /*
-   * The names of each course's run ends: the trunk's two course centres around the three segment origins that divide it, and each limb's
-   * course centres as `AutoMovieHumanF1Placing.COURSES` names them (the arm and the hand share one course).
+   * The names of each path's run ends: the trunk's two path centres around the three segment origins that divide it, and each limb's
+   * path centres as `AutoMovieHumanF1Placing.PATHS` names them (the arm and the hand share one path).
    */
   export const ENDS: Record<AutoMovieHumanF1NativeSites.ISite["family"], readonly string[]> = {
-    trunk: [T.COURSES["trunk"]![0]!, "pelvis", "thorax", "head", T.COURSES["trunk"]![1]!],
-    arm: T.COURSES["arm"]!,
-    hand: T.COURSES["hand"]!,
-    leg: T.COURSES["leg"]!,
+    trunk: [AutoMovieHumanF1Placing.PATHS["trunk"]![0]!, "pelvis", "thorax", "head", AutoMovieHumanF1Placing.PATHS["trunk"]![1]!],
+    arm: AutoMovieHumanF1Placing.PATHS["arm"]!,
+    hand: AutoMovieHumanF1Placing.PATHS["hand"]!,
+    leg: AutoMovieHumanF1Placing.PATHS["leg"]!,
   };
 
   /*
-   * The bind segment that carries each run of each course, by run index: the segment whose length moves the run's far end, or, for a run
+   * The bind segment that carries each run of each path, by run index: the segment whose length moves the run's far end, or, for a run
    * between two datums of one segment, that segment. The trunk's runs lie between the segment origins of the chain's pelvis, thorax and
-   * head, whose offsets are the trunk lengths (`AutoMovieHumanF1SegmentLengths`); the limbs' between the course centres of
-   * `AutoMovieHumanF1Placing.COURSES`: the arm leaves the thorax (its first two centres are thorax datums), then follows the humerus, the
+   * head, whose offsets are the trunk lengths (`AutoMovieHumanF1SegmentLengths`); the limbs' between the path centres of
+   * `AutoMovieHumanF1Placing.PATHS`: the arm leaves the thorax (its first two centres are thorax datums), then follows the humerus, the
    * forearm and the hand; the leg follows the femur, the tibia and the foot.
    */
   export const SEGMENTS: Record<AutoMovieHumanF1NativeSites.ISite["family"], readonly string[]> = {
@@ -44,7 +44,7 @@ export namespace AutoMovieHumanF1NativeSitesData {
   };
 
   /*
-   * f1's authored neck-skin site on the trunk course, mm: the native path's tape proxy for ISO 8559-1 5.3.2 neck girth ("just below the
+   * f1's authored neck-skin site on the trunk path, mm: the native path's tape proxy for ISO 8559-1 5.3.2 neck girth ("just below the
    * bulge at the thyroid cartilage, perpendicular to the longitudinal axis of the neck"). The thyroid cartilage does not show on f1's skin,
    * so the definition is unreadable; the station is carried by its tau in the suprasternale-to-bitragion run. Provisional, f1 only.
    */

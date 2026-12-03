@@ -1,4 +1,5 @@
 import {
+  AutoMovieEnginePhysicalOneStepCaptureRegion as Region,
   AutoMovieEnginePhysicalPlanarPolygon as Polygon,
   AutoMovieEnginePhysicalPushRecovery as Recovery,
 } from "@automovie/engine";
@@ -31,46 +32,54 @@ import { nclose } from "../../internal/nclose";
  *    region, recovering; a second check, recovering, moves nothing; nor does
  *    one with 0.05 s left, nor one with a small error, which counts toward
  *    safe.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes swing side choice, safe counter, reduced swing duration and the once-per-recovery adjustment rule.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the recovery module over lateral and equidistant errors, repeated safe samples, unreachable points and late or repeated adjustment.
+ * @evidence contracts/development/testing.md#independent-expectations The short-foot fixture first reaches the allowable region at 0.48 s, from direct exponential prediction. Safety starts at sample 100 and near touchdown prevents a new adjustment.
  */
 export function test_engine_physics_physical_push_recovery(): void {
-  const box = (
+  function box(
     cx: number,
     cy: number,
     hx: number,
     hy: number,
-  ): Polygon.IPoint[] =>
-    Polygon.hull([
+  ): Polygon.IPoint[] {
+    return Polygon.hull([
       { x: cx - hx, y: cy - hy },
       { x: cx + hx, y: cy - hy },
       { x: cx + hx, y: cy + hy },
       { x: cx - hx, y: cy + hy },
     ]);
+  }
   const support: Polygon.IPoint[] = Polygon.hull([
     ...box(0, 0.1, 0.1, 0.05),
     ...box(0, -0.1, 0.1, 0.05),
   ]);
-  const feet: { bone: string; centroid: Polygon.IPoint }[] = [
-    { bone: "left", centroid: { x: 0, y: 0.1 } },
-    { bone: "right", centroid: { x: 0, y: -0.1 } },
+  const feet: Polygon.IPoint[] = [
+    { x: 0, y: 0.1 },
+    { x: 0, y: -0.1 },
   ];
-  const double = (
+  const readDouble = Recovery.prepareDoubleSupport({
+    dt: 0.002,
+    period: 0.002,
+  });
+  function double(
     capture: Polygon.IPoint,
     desired: Polygon.IPoint = { x: 0, y: 0 },
     state: Recovery.IState = Recovery.initial(),
-  ): { state: Recovery.IState; swing?: string } =>
-    Recovery.doubleSupport({
+  ): Recovery.IDoubleSupportResult {
+    return readDouble({
       state,
       capture,
       desired,
       support,
       feet,
-      dt: 0.002,
-      period: 0.002,
     });
+  }
 
   // 1. The farther foot swings; the left wins a tie.
-  TestValidator.equals("lateral", double({ x: 0, y: -0.3 }).swing, "left");
-  TestValidator.equals("tie", double({ x: 0.3, y: 0 }).swing, "right");
+  TestValidator.equals("lateral", double({ x: 0, y: -0.3 }).swing, 0);
+  TestValidator.equals("tie", double({ x: 0.3, y: 0 }).swing, 1);
 
   // 2. No fall inside or near the plan; safe after a hundred updates.
   TestValidator.equals("inside", double({ x: 0, y: 0 }).swing, undefined);
@@ -87,73 +96,58 @@ export function test_engine_physics_physical_push_recovery(): void {
   TestValidator.equals("100 safe", state.safe.value, true);
 
   // 3. The preferred swing time.
-  const region = (capture: Polygon.IPoint): Recovery.IRegion => ({
-    support: "left",
-    capture,
-    omega: 3.2,
-    foot: box(0, 0, 0.01, 0.01),
-    footWidth: 0.1,
-    range: 0.6,
-  });
+  const bounds = { support: "left", footWidth: 0.1, range: 0.6 } as const;
+  const foot = box(0, 0, 0.01, 0.01);
+  const periods = { dt: 0.002, period: 0.002 };
+  const preferred = Recovery.preparePreferredSwingTime(
+    periods.dt,
+    Region.prepareCompute(bounds)(foot),
+  );
+  const update = Recovery.prepareCheckAndUpdate(periods, bounds)(foot);
   TestValidator.predicate(
     "shrunk by tenths",
     nclose(
-      Recovery.preferredSwingTime({
-        remaining: 0.6,
-        dt: 0.002,
-        region: region({ x: 0, y: -0.12 }),
-      }),
+      preferred({ remaining: 0.6, omega: 3.2, capture: { x: 0, y: -0.12 } }),
       0.48,
       PhysicalTolerance.ACCUMULATED,
     ),
   );
   TestValidator.equals(
     "within one update",
-    Recovery.preferredSwingTime({
-      remaining: 0.001,
-      dt: 0.002,
-      region: region({ x: 0, y: -0.12 }),
-    }),
+    preferred({ remaining: 0.001, omega: 3.2, capture: { x: 0, y: -0.12 } }),
     0.001,
   );
   TestValidator.predicate(
     "none",
-    Recovery.preferredSwingTime({
-      remaining: 0.6,
-      dt: 0.002,
-      region: region({ x: 0, y: -1 }),
-    }) < 0,
+    preferred({ remaining: 0.6, omega: 3.2, capture: { x: 0, y: -1 } }) < 0,
   );
 
   // 4. The footstep moves once, never near touchdown nor with a small error.
-  const check = (
+  function check(
     from: Recovery.IState,
     remaining: number,
-  ): ReturnType<typeof Recovery.checkAndUpdate> =>
-    Recovery.checkAndUpdate({
-      period: 0.002,
+  ): Recovery.ICheckAndUpdateResult {
+    return update({
       state: from,
       remaining,
-      dt: 0.002,
-      region: region({ x: 0, y: -0.12 }),
+      omega: 3.2,
+      capture: { x: 0, y: -0.12 },
       position: { x: 0, y: -0.2 },
       outline: box(0, -0.2, 0.1, 0.05),
     });
+  }
   const large: Recovery.IState = { ...Recovery.initial(), large: true };
-  const first: ReturnType<typeof Recovery.checkAndUpdate> = check(large, 0.6);
+  const first: Recovery.ICheckAndUpdateResult = check(large, 0.6);
   TestValidator.predicate(
     "moved into region",
     first.adjusted &&
       first.state.recovering &&
-      Polygon.signedDistance(first.region, first.position) <=
+      Polygon.prepareSignedDistance(first.region)(first.position) <=
         PhysicalTolerance.ACCUMULATED,
   );
   TestValidator.equals("once", check(first.state, 0.5).adjusted, false);
   TestValidator.equals("near touchdown", check(large, 0.05).adjusted, false);
-  const small: ReturnType<typeof Recovery.checkAndUpdate> = check(
-    Recovery.initial(),
-    0.6,
-  );
+  const small: Recovery.ICheckAndUpdateResult = check(Recovery.initial(), 0.6);
   TestValidator.predicate(
     "small error",
     !small.adjusted && small.state.safe.count === 1,

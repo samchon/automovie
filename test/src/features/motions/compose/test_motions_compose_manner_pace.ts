@@ -1,21 +1,16 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
-
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import {
-  motionClock
-} from "../../../../../packages/motions/src/compose/internal/motionClock";
-import {
-  motionManner
-} from "../../../../../packages/motions/src/compose/internal/motionManner";
-import {
-  HumanSkill
-} from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { TestValidator } from "@nestia/e2e";
 
+import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
+import { MOTION_MANNER_PRESETS } from "../../../../../packages/motions/src/compose/internal/MOTION_MANNER_PRESETS";
+import { motionMannerTime } from "../../../../../packages/motions/src/compose/internal/motionMannerTime";
+import { motionManner } from "../../../../../packages/motions/src/compose/internal/motionManner";
+import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of a few products and sums of seconds. */
@@ -31,29 +26,17 @@ const H: number = 1e-6;
  */
 const DIFFERENCE: number = 1e-6;
 
-/**
- * A stream that is never read: every manner here has no variation, so `resolve`
- * draws nothing from it.
- */
-const UNREAD: IAutoMovieRandom = {
-  seed: "unread",
-  block: (): [number, number, number, number] => [0, 0, 0, 0],
-  uint32: (): number => 0,
-  float: (): number => 0.5,
-  stream: (): IAutoMovieRandom => UNREAD,
-};
 
 /**
- * A manner's time scaling: `motionManner.resolve` turns a pace into
- * the tempo `Effort.tempo / pace`, Laban's Time Effort giving `1 − 0.3 time`,
- * and a hold factor `tempo (1 + 0.3 flow)`; `time` stretches the action's clock
- * span by span. Played at a pace, an action keeps its instants' names and
- * order, so its contacts and plants keep their phase, every instant moves to
- * its second times the tempo, and a quantity read at equal phase is equal and
- * changes at the rate divided by the tempo (the chain rule).
+ * A manner's time scaling: `motionManner.resolve` turns a pace into the tempo
+ * `Effort.tempo / pace`, Laban's Time Effort giving `1 − 0.3 time`, and a hold
+ * factor `tempo (1 + 0.3 flow)`; `time` stretches the action's clock span by
+ * span. Played at a pace, an action keeps its instants' names and order, so its
+ * contacts and plants keep their phase, every instant moves to its second times
+ * the tempo, and a quantity read at equal phase is equal and changes at the
+ * rate divided by the tempo (the chain rule).
  *
- * A clock (`motionClock`) of 3 s with instants `lift` at 1 s, `plant`
- * at 2 s.
+ * A clock (`motionClock`) of 3 s with instants `lift` at 1 s, `plant` at 2 s.
  *
  * Scenarios:
  *
@@ -66,21 +49,35 @@ const UNREAD: IAutoMovieRandom = {
  *    = 1.5125, the 1.51 times the time it cites, and hold 1.5125 · 1.09; its
  *    clock keeps every instant's name and order.
  * 5. A performer with elite timing and novice path skill has separate tempo and
- *    extent spreads. Explicit consistency replaces both spreads.
+ *    extent spreads. Explicit consistency changes the extent spread in this
+ *    case.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names pace, ordered scaled instants, equal phase and rate, weary timing and independent skill axes.
+ * @evidence contracts/development/testing.md#behavioral-verification Resolves manners with input pace, a preset and a seeded skill record, then reads scaled clocks and compares numerical derivatives at three phases.
+ * @evidence contracts/development/testing.md#independent-expectations Pace 2 halves the authored seconds and doubles the progress rate by the chain rule. Weary tempo is 1.21/0.8 and hold multiplies that by 1.09. Fixed draw positions and literal spreads determine timed and spatial variation separately.
  */
 export function test_motions_compose_manner_pace(): void {
   const clock: IAutoMovieMotionClock = motionClock(3, [
-    { name: "lift", seconds: 1 },
-    { name: "plant", seconds: 2 },
+    { name: "lift", time: 1 },
+    { name: "plant", time: 2 },
   ]);
-  const names = (c: IAutoMovieMotionClock): string[] =>
-    c.instants.map((i: IAutoMovieMotionClockInstant): string => i.name);
+  function names(c: IAutoMovieMotionClock): string[] {
+    return c.instants.map((i: IAutoMovieMotionClockInstant): string => i.name);
+  }
+
+  const random: IAutoMovieRandom =
+    AutoMovieEngineRandom.createRandom("manner-axes");
+  const context: Parameters<typeof motionManner>[0] = {
+    skill: HumanSkill.resolve(
+      { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
+      "manner-axes",
+    ),
+    random: (): IAutoMovieRandom => random,
+  };
 
   // 1. The tempo of a pace.
-  const fast: ReturnType<typeof motionManner.resolve> =
-    motionManner.resolve({ pace: 2 }, UNREAD);
-  const usual: ReturnType<typeof motionManner.resolve> =
-    motionManner.resolve({ pace: 1 }, UNREAD);
+  const fast: ReturnType<typeof motionManner> = motionManner(context, { pace: 2 });
+  const usual: ReturnType<typeof motionManner> = motionManner(context, { pace: 1 });
   TestValidator.predicate(
     "a pace's tempo",
     nclose(fast.tempo, 0.5, ROUNDING) &&
@@ -89,26 +86,24 @@ export function test_motions_compose_manner_pace(): void {
   );
 
   // 2. The scaled clock.
-  const played: IAutoMovieMotionClock = motionManner.time(
-    clock,
-    fast,
-    {
-      holds: [],
-    },
-  );
+  const played: IAutoMovieMotionClock = motionMannerTime(clock, fast, {
+    holds: [],
+  });
   TestValidator.predicate(
     "the instants at half their seconds, in order",
-    nclose(played.duration, 1.5, ROUNDING) &&
-      nclose(played.at("lift"), 0.5, ROUNDING) &&
-      nclose(played.at("plant"), 1, ROUNDING) &&
+    nclose(played.end, 1.5, ROUNDING) &&
+      nclose(played.time("lift"), 0.5, ROUNDING) &&
+      nclose(played.time("plant"), 1, ROUNDING) &&
       names(played).join() === names(clock).join(),
   );
 
   // 3. Equal phase, doubled rate.
-  const progress = (c: IAutoMovieMotionClock, t: number): number =>
-    c.progress("lift", "plant", t);
-  const rate = (c: IAutoMovieMotionClock, t: number): number =>
-    (progress(c, t + H) - progress(c, t - H)) / (2 * H);
+  function progress(c: IAutoMovieMotionClock, t: number): number {
+    return c.ratio("lift", "plant")(t);
+  }
+  function rate(c: IAutoMovieMotionClock, t: number): number {
+    return (progress(c, t + H) - progress(c, t - H)) / (2 * H);
+  }
   TestValidator.predicate(
     "equal phase and the chain rule",
     [1.25, 1.5, 1.75].every(
@@ -119,28 +114,22 @@ export function test_motions_compose_manner_pace(): void {
   );
 
   // 4. The weary preset.
-  const weary: ReturnType<typeof motionManner.resolve> =
-    motionManner.resolve(motionManner.PRESETS.weary, UNREAD);
+  const weary: ReturnType<typeof motionManner> = motionManner(context, MOTION_MANNER_PRESETS.weary);
   TestValidator.predicate(
     "weary's tempo and hold, its instants kept",
     nclose(weary.tempo, 1.21 / 0.8, ROUNDING) &&
       nclose(weary.hold, (1.21 / 0.8) * 1.09, ROUNDING) &&
-      names(motionManner.time(clock, weary)).join() ===
-        names(clock).join(),
+      names(motionMannerTime(clock, weary)).join() === names(clock).join(),
   );
 
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom("manner-axes");
-  const context: Parameters<typeof motionManner>[0] = {
-    skill: HumanSkill.resolve(
-      { level: "trained", axes: { timing: 1, path: 0 } },
-      "manner-axes",
-    ),
-    random: (): IAutoMovieRandom => random,
-  };
-  const varied: ReturnType<typeof motionManner> =
-    motionManner(context, { variation: 1 });
-  const consistent: ReturnType<typeof motionManner> =
-    motionManner(context, { variation: 1, consistency: 1 });
+
+  const varied: ReturnType<typeof motionManner> = motionManner(context, {
+    variation: 1,
+  });
+  const consistent: ReturnType<typeof motionManner> = motionManner(context, {
+    variation: 1,
+    consistency: 1,
+  });
   const tempo: number = 1 + 0.05 * (2 * random.float(0) - 1);
   const extent: number = 2 * random.float(1) - 1;
   TestValidator.predicate(

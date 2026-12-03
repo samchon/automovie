@@ -9,6 +9,7 @@ import type {
   IAutoMovieConstructionView,
   IAutoMovieHumanTrunkTape,
   IAutoMovieResult,
+  IAutoMovieResultFailure,
   IAutoMovieViewCurves,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
@@ -216,6 +217,23 @@ export namespace AutoMovieHumanTrunkTape {
         ],
       };
     }
+    const hullVertices = AutoMovieEnginePlanarHull.prepareVertices(0, 1);
+    const boundaryLength = AutoMovieEnginePlanarHull.prepareBoundaryLength(0, 1);
+    /*
+     * The perimeter of a point set's convex hull (Andrew's monotone chain).
+     * Parameter points: The points `[x, z]`.
+     * Parameter vertices: Optional output for the selected boundary witnesses.
+     * Returns: The hull's perimeter, mm.
+     */
+    function hull(
+      points: readonly [number, number][],
+      vertices?: [number, number][],
+    ): number {
+      if (points.length < 2) return 0;
+      const boundary: [number, number][] = hullVertices(points);
+      vertices?.push(...boundary);
+      return boundaryLength(boundary);
+    }
     function perimeter(r: number): number {
       return hull([...sectionPoints(r), ...cuts, ...additional(r)]);
     }
@@ -379,26 +397,6 @@ export namespace AutoMovieHumanTrunkTape {
    */
   const ON_PLANE: number = 1e-6;
 
-  /*
-   * The perimeter of a point set's convex hull (Andrew's monotone chain).
-   * Parameter points: The points `[x, z]`.
-   * Parameter vertices: Optional output for the selected boundary witnesses.
-   * Returns: The hull's perimeter, mm.
-   */
-  function hull(
-    points: readonly [number, number][],
-    vertices?: [number, number][],
-  ): number {
-    if (points.length < 2) return 0;
-    const boundary: [number, number][] = AutoMovieEnginePlanarHull.vertices(
-      points,
-      0,
-      1,
-    );
-    vertices?.push(...boundary);
-    return AutoMovieEnginePlanarHull.boundaryLength(boundary, 0, 1);
-  }
-
   interface ISolveOwnersEntry { owner: string; station?: number; phase?: number }
 
   interface ISolveSource { station: number; phase: number }
@@ -416,6 +414,6 @@ export namespace AutoMovieHumanTrunkTape {
 /*
  * A refused tape cut with its reason.
  */
-function fail(reason: string): IAutoMovieResult.IFailure {
+function fail(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }

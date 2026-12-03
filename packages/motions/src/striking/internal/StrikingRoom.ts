@@ -1,4 +1,8 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -8,16 +12,18 @@ import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanObstacle } from "../../perform/internal/HumanObstacle";
-import { HumanColliders } from "../../posture/internal/HumanColliders";
-import { HumanFoot } from "../../posture/internal/HumanFoot";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
-import { StrikingWeapon } from "./StrikingWeapon";
+import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
+import { prepareHumanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
+import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -30,7 +36,7 @@ import { StrikingWeapon } from "./StrikingWeapon";
  *
  * Each arm is swept as the points of its three capsules (the upper arm, the
  * forearm and the fist, the capsules the performance resolves contacts on,
- * StrikingWeapon.posed): the ends and the middle of each, with that
+ * humanWeaponPosed): the ends and the middle of each, with that
  * capsule's radius. A point swept a distance `d` along the line covers the
  * segment from it to `d` further on, whose signed distance to the other body's
  * colliders only falls as `d` grows, so the first `d` at which the swept point
@@ -57,7 +63,7 @@ export namespace StrikingRoom {
     /*
      * The striker's posed bones, world frame.
      */
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    bones: IAutoMovieResolvedBones;
 
     /*
      * The other person's body.
@@ -67,7 +73,7 @@ export namespace StrikingRoom {
     /*
      * The other person's posed bones, world frame.
      */
-    others: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+    others: IAutoMovieResolvedBones;
 
     /*
      * The horizontal unit line the striker travels along.
@@ -140,40 +146,69 @@ export namespace StrikingRoom {
    * How far the striker may travel along the line before an arm meets the other
    * body, at most the limit.
    * Parameter props: The two bodies, the line and the limit.
-   * Returns: Metres in `[0, limit]`; zero when an arm already touches.
+   * Returns: A reader of metres in `[0, limit]`, zero when an arm already
+   * touches, at the striker's posed bones and the other person's.
    */
-  export function along(props: IProps): number {
-    const geometry: ReturnType<typeof HumanColliders.reading> =
-      HumanColliders.reading(props.other, props.others);
-    const radii: ReturnType<typeof StrikingWeapon.armRadii> =
-      StrikingWeapon.armRadii(props.body);
-    // Read both arm axes before distance queries so missing frames still fail first.
-    const axes: readonly [IAutoMovieVector3[], IAutoMovieVector3[]] = [
-      StrikingWeapon.posed(props.body, props.bones, "left"),
-      StrikingWeapon.posed(props.body, props.bones, "right"),
-    ];
-    const gap: (
-      point: IAutoMovieVector3,
-      radius: number,
-      distance: number,
-    ) => number = (
-      point: IAutoMovieVector3,
-      radius: number,
-      distance: number,
-    ): number =>
-      geometry.segment(
-        point,
-        AutoMovieEngineVector3.add(point, AutoMovieEngineVector3.scale(props.line, distance)),
-      ).distance - radius;
-    const samples: ISample[] = [];
-    for (const ends of axes)
-      for (let segment: number = 0; segment < radii.length; segment++)
-        for (const share of SHARES)
-          samples.push({
-            point: AutoMovieEngineVector3.lerp(ends[segment]!, ends[segment + 1]!, share),
-            radius: StrikingWeapon.girth(radii[segment]!, share),
-          });
-    return room(samples, gap, props.limit);
+  export function prepareAlong(
+    props: Omit<IProps, "bones" | "others">,
+  ): (
+    bones: IAutoMovieResolvedBones,
+    others: IAutoMovieResolvedBones,
+  ) => number {
+    const radii: ReturnType<typeof humanWeaponGirthArmRadii> =
+      humanWeaponGirthArmRadii(props.body);
+    const reading: ReturnType<typeof prepareHumanCollidersReading> =
+      prepareHumanCollidersReading(props.other);
+    const posed: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanWeaponPosed>
+    > = {
+      left: prepareHumanWeaponPosed(props.body, "left"),
+      right: prepareHumanWeaponPosed(props.body, "right"),
+    };
+    // Each arm capsule's girth along its axis.
+    const girths: ReturnType<typeof prepareHumanWeaponGirth>[] = radii.map(
+      (radius): ReturnType<typeof prepareHumanWeaponGirth> =>
+        prepareHumanWeaponGirth(radius),
+    );
+    return (
+      bones: IAutoMovieResolvedBones,
+      others: IAutoMovieResolvedBones,
+    ): number => {
+      const geometry: ReturnType<typeof reading> = reading(others);
+      // Read both arm axes before distance queries so missing frames still fail first.
+      const axes: readonly [IAutoMovieVector3[], IAutoMovieVector3[]] = [
+        posed.left(bones),
+        posed.right(bones),
+      ];
+      function gap(
+        point: IAutoMovieVector3,
+        radius: number,
+        distance: number,
+      ): number {
+        return (
+          geometry.segment(
+            point,
+            AutoMovieEngineVector3.add(
+              point,
+              AutoMovieEngineVector3.scale(props.line, distance),
+            ),
+          ).distance - radius
+        );
+      }
+      const samples: ISample[] = [];
+      for (const ends of axes)
+        for (let segment: number = 0; segment < radii.length; segment++)
+          for (const ratio of SHARES)
+            samples.push({
+              point: AutoMovieEngineVector3.prepareLerp(
+                ends[segment]!,
+                ends[segment + 1]!,
+              )(ratio),
+              radius: girths[segment]!(ratio),
+            });
+      return room(samples, gap, props.limit);
+    };
   }
 
   /*
@@ -211,33 +246,30 @@ export namespace StrikingRoom {
    * no bound for a target that is not a person.
    * Parameter context: The striker's action context.
    * Parameter target: What the strike aims at.
-   * Parameter bones: The striker's bones at the launch, world frame.
    * Parameter line: The horizontal unit line of the step.
-   * Parameter launch: Film second of the launch.
-   * Returns: Metres, or infinity for a target that is not a person.
+   * Returns: A reader of metres, or infinity for a target that is not a person,
+   * at the striker's bones at the launch, world frame, and the film second of
+   * the launch.
    */
-  export function ahead(
+  export function prepareAhead(
     context: Pick<IAutoMovieMotionHumanActionContext, AheadContext>,
     target: IAutoMovieMotionTarget,
-    bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
     line: IAutoMovieVector3,
-    launch: number,
-  ): number {
-    if (target.kind !== "person") return Infinity;
+  ): (bones: IAutoMovieResolvedBones, launch: number) => number {
+    if (target.kind !== "person")
+      return (): number => Infinity;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
-    return along({
+    const along: ReturnType<typeof prepareAlong> = prepareAlong({
       body: context.body,
-      bones,
       other: other.body,
-      others: other.bones(
-        launch - StrikingTarget.LOOK,
-        HumanColliders.bones(other.body),
-      ),
       line,
       limit: StrikingStance.length(context.body),
     });
+    const otherAt = other.prepareBones(other.body.colliders.bones);
+    return (bones: IAutoMovieResolvedBones, launch: number): number =>
+      along(bones, otherAt(launch - StrikingTarget.LOOK));
   }
 
   /*
@@ -245,40 +277,50 @@ export namespace StrikingRoom {
    * the scene's solids, at most one stance length (the longest step a strike
    * takes).
    * Parameter context: The striker's action context.
-   * Parameter feet: Where the feet stand at the launch.
    * Parameter line: The horizontal unit line toward the target; the step back runs
    * along its opposite.
-   * Returns: Metres in `[0, stance length]`.
+   * Returns: A reader of metres in `[0, stance length]`, at where the feet
+   * stand at the launch.
    */
-  export function behind(
+  export function prepareBehind(
     context: Pick<IAutoMovieMotionHumanActionContext, BehindContext>,
+    line: IAutoMovieVector3,
+  ): (
     feet: Readonly<
       Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
     >,
-    line: IAutoMovieVector3,
-  ): number {
+  ) => number {
     const limit: number = StrikingStance.length(context.body);
-    let room: number = limit;
-    for (const side of ["left", "right"] as const) {
-      const heel: IAutoMovieVector3 = HumanFoot.point(
-        context.body,
-        side,
-        "heel",
-        feet[side],
-      );
-      const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-        HumanObstacle.blocking(
-          context.obstacles(),
-          heel,
-          AutoMovieEngineVector3.subtract(heel, AutoMovieEngineVector3.scale(line, limit)),
-          {
-            breadth: context.body.measure.chestBreadth,
-            height: context.body.measure.stature,
-          },
-        );
-      if (block !== null) room = Math.min(room, block.distance);
-    }
-    return room;
+    const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(line, limit);
+    const size: IAutoMovieMotionHumanObstacle.INeed = {
+      breadth: context.body.measure.chestBreadth,
+      height: context.body.measure.stature,
+    };
+    const heels: readonly [
+      AutoMovieHumanSide,
+      ReturnType<ReturnType<typeof prepareHumanFootPoint>>,
+    ][] = [
+      ["left", prepareHumanFootPoint(context.body, "left", "heel")()],
+      ["right", prepareHumanFootPoint(context.body, "right", "heel")()],
+    ];
+    return (
+      feet: Readonly<
+        Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
+      >,
+    ): number => {
+      let room: number = limit;
+      for (const [side, heelAt] of heels) {
+        const heel: IAutoMovieVector3 = heelAt(feet[side]);
+        // The scene's solids as they stand at this read.
+        const block: IAutoMovieMotionHumanObstacle.IBlock | null =
+          HumanObstacle.prepareBlocking(
+            context.obstacles(),
+            size,
+          )(heel, AutoMovieEngineVector3.subtract(heel, back));
+        if (block !== null) room = Math.min(room, block.distance);
+      }
+      return room;
+    };
   }
 
   /*
@@ -291,37 +333,43 @@ export namespace StrikingRoom {
    * touch).
    * Parameter context: The striker's action context.
    * Parameter target: What the feint aims at.
-   * Parameter feint: The feint's path.
-   * Returns: The share, in `[0, declared]`; the declared share for a target
-   * that is not a person or a path with no travel along the line.
+   * Returns: A reader of the share, in `[0, declared]`, at the feint's path;
+   * the declared share for a target that is not a person or a path with no
+   * travel along the line.
    */
-  export function feint(
+  export function prepareFeint(
     context: Pick<IAutoMovieMotionHumanActionContext, FeintContext>,
     target: IAutoMovieMotionTarget,
-    feint: IFeint,
-  ): number {
-    if (target.kind !== "person") return feint.declared;
+  ): (feint: IFeint) => number {
+    if (target.kind !== "person") return (feint: IFeint): number => feint.declared;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
-    const theirs: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      other.bones(feint.launch - StrikingTarget.LOOK, GUARD);
-    const guard: number = Math.max(
-      0,
-      ...(
-        ["leftHand", "rightHand", "leftLowerArm", "rightLowerArm"] as const
-      ).map((bone: AutoMovieHumanoidBone): number =>
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(feint.aimed, theirs.get(bone)!.worldPosition),
-          feint.line,
+    const girth: number =
+      context.body.measure.forearmRadius + other.body.measure.forearmRadius;
+    const guards: readonly number[] = [
+      AutoMovieEngineBoneIndex.leftHand,
+      AutoMovieEngineBoneIndex.rightHand,
+      AutoMovieEngineBoneIndex.leftLowerArm,
+      AutoMovieEngineBoneIndex.rightLowerArm,
+    ];
+    const guardAt = other.prepareBones(GUARD);
+    return (feint: IFeint): number => {
+      const theirs: IAutoMovieResolvedBones = guardAt(feint.launch - StrikingTarget.LOOK);
+      const guard: number = Math.max(
+        0,
+        ...guards.map((bone: number): number =>
+          AutoMovieEngineVector3.dot(
+            AutoMovieEngineVector3.subtract(
+              feint.aimed,
+              theirs[bone]!.worldPosition,
+            ),
+            feint.line,
+          ),
         ),
-      ),
-    );
-    return share(
-      feint,
-      guard,
-      context.body.measure.forearmRadius + other.body.measure.forearmRadius,
-    );
+      );
+      return share(feint, guard, girth);
+    };
   }
 
   /*
@@ -339,9 +387,12 @@ export namespace StrikingRoom {
       AutoMovieEngineVector3.subtract(feint.end, feint.origin),
       feint.line,
     );
-    if (!(whole > 1e-6)) return feint.declared;
+    if (whole <= 1e-6) return feint.declared;
     const clear: number =
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(feint.aimed, feint.origin), feint.line) -
+      AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(feint.aimed, feint.origin),
+        feint.line,
+      ) -
       guard -
       feint.reach -
       girth;
@@ -377,10 +428,9 @@ type AheadContext = "body" | "performer";
 /*
  * A feint reads only the four actual guard joints and their required ancestry.
  */
-const GUARD: ReadonlySet<AutoMovieHumanoidBone> =
-  new Set<AutoMovieHumanoidBone>([
-    "leftHand",
-    "rightHand",
-    "leftLowerArm",
-    "rightLowerArm",
-  ]);
+const GUARD: readonly AutoMovieHumanoidBone[] = [
+  "leftHand",
+  "rightHand",
+  "leftLowerArm",
+  "rightLowerArm",
+];

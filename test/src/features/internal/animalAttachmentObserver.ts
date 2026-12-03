@@ -14,6 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { animalReinObserver } from "./animalReinObserver";
 import { animalTerminalSole } from "./animalTerminalSole";
 import { nclose } from "./nclose";
+import { observeBarrelCell } from "./observeBarrelCell";
 
 /**
  * Observe real bar attachments and solid soles without reading the ride solver.
@@ -279,6 +280,21 @@ export function animalAttachmentObserver(
     value: IAutoMovieVector3,
     parent: IAutoMovieModelPart,
   ): void {
+    // The barrel's oval capsule, scaled to the unit capsule: lateral by its half-width, the rest by its half-depth.
+    const cell: observeBarrelCell.IBarrel | null = observeBarrelCell(parent);
+    if (cell !== null) {
+      const cap: number = Math.max(0, Math.abs(value.y) - cell.length / 2);
+      truth(
+        id,
+        Math.hypot(
+          value.x / cell.halfWidth,
+          value.z / cell.halfDepth,
+          cap / cell.halfDepth,
+        ) <=
+          1 + 1e-9,
+      );
+      return;
+    }
     const solid: { height: number; radius: number; capsule: boolean } =
       dimensions(parent);
     const capDistance: number = Math.max(
@@ -438,13 +454,17 @@ function dimensions(part: IAutoMovieModelPart): {
   };
 }
 
-/** A rigid bar's proximal/distal endpoint is its signed rotated half-height. */
+/**
+ * A rigid bar's proximal/distal endpoint is its signed rotated half-height; a
+ * barrel cell's is its measured axis's half-length.
+ */
 function endpoint(part: IAutoMovieModelPart, side: -1 | 1): IAutoMovieVector3 {
+  const cell: observeBarrelCell.IBarrel | null = observeBarrelCell(part);
   return AutoMovieEngineVector3.add(
     frame(part).translation,
     AutoMovieEngineQuaternion.rotateVector(frame(part).rotation, {
       x: 0,
-      y: (side * dimensions(part).height) / 2,
+      y: (side * (cell === null ? dimensions(part).height : cell.length)) / 2,
       z: 0,
     }),
   );

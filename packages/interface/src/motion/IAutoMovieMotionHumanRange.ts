@@ -1,3 +1,10 @@
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+
+import type { AutoMovieMotionHumanRangeShareAmount } from "./AutoMovieMotionHumanRangeShareAmount";
+import type { IAutoMovieMotionHumanRangeExplicit } from "./IAutoMovieMotionHumanRangeExplicit";
+import type { IAutoMovieMotionHumanRangeLevelSource } from "./IAutoMovieMotionHumanRangeLevelSource";
+import type { IAutoMovieMotionHumanRangeSavedExplicit } from "./IAutoMovieMotionHumanRangeSavedExplicit";
+
 /**
  * Amounts by level: how far a joint turns as a share of its range of motion,
  * how far the trunk leans as a share of the reach's lean limit, and how far the
@@ -24,46 +31,32 @@
  * explicit degrees (a magnitude, signed by the motion) with their source.
  */
 export namespace IAutoMovieMotionHumanRange {
-  /** How far, as a named share. */
-  export type Level = (readonly [
-    "slight",
-    "light",
-    "half",
-    "deep",
-    "full",
-  ])[number];
-
   /** A direction a joint turns in, by its clinical name. */
-  export type Motion = (readonly [
-    "flexion",
-    "extension",
-    "abduction",
-    "adduction",
-    "external",
-    "internal",
-  ])[number];
+  export type Motion =
+    | "flexion"
+    | "extension"
+    | "abduction"
+    | "adduction"
+    | "external"
+    | "internal";
 
-  /** A level with a scale. */
-  export interface IScaled {
-    /** The level. */
-    level: IAutoMovieMotionHumanRange.Level;
+  /** Inputs for reading one direction of the default humanoid joint range. */
+  export interface ILimit {
+    /** Humanoid bone whose default clinical range to read. */
+    readonly bone: AutoMovieHumanoidBone;
 
-    /** The factor, in [0.5, 1.5]. */
-    scale: number;
-  }
-
-  /** Explicit degrees with where they come from. */
-  export interface IExplicit {
-    /** The magnitude, degrees; not negative, since the motion gives the sign. */
-    degrees: number;
-
-    /** A citation, or `provisional: <capture case name>`. */
-    source: string;
+    /** Clinical direction selecting an endpoint of the bone's range. */
+    readonly motion: Motion;
   }
 
   /** An amount on one of three rungs. */
   export type Amount =
-    | IAutoMovieMotionHumanRange.Level
-    | IAutoMovieMotionHumanRange.IScaled
-    | IAutoMovieMotionHumanRange.IExplicit;
+    | AutoMovieMotionHumanRangeShareAmount
+    | IAutoMovieMotionHumanRangeExplicit
+    | IAutoMovieMotionHumanRangeSavedExplicit;
+
+  /** A tagged amount on any of the three rungs. */
+  export type IAmountSource =
+    | IAutoMovieMotionHumanRangeLevelSource
+    | IAutoMovieMotionHumanRangeExplicit;
 }

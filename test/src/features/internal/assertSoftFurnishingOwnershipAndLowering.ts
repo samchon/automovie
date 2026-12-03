@@ -3,6 +3,7 @@ import {
   IAutoMovieConstraintViolation,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
+  IAutoMovieSoftFurnishingFrame,
   IAutoMovieValidation,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -10,7 +11,12 @@ import { TestValidator } from "@nestia/e2e";
 import { namedFacts } from "./predicates";
 import { roomEnvironment, softFurnishing } from "./softFixtures";
 
-/** Run the original global ownership, lowering capability and time-budget cases after the owning test's local binding checks. The original panel function object and shared fixture exports preserve every input, evaluation order and assertion. */
+/**
+ * Run the original global ownership, lowering capability and time-budget cases
+ * after the owning test's local binding checks. The original panel function
+ * object and shared fixture exports preserve every input, evaluation order and
+ * assertion.
+ */
 export function assertSoftFurnishingOwnershipAndLowering(
   panel: (
     overrides?: Partial<IAutoMovieSoftBodyDomain>,
@@ -36,13 +42,13 @@ export function assertSoftFurnishingOwnershipAndLowering(
       domain: "a-domain",
     }),
   ];
-  const ownershipFacts: (
+  function ownershipFacts(
     furnishings: IAutoMovieSoftFurnishing[],
-  ) => [unknown, string][] = (
-    furnishings: IAutoMovieSoftFurnishing[],
-  ): [unknown, string][] => {
+  ): [unknown, string][] {
     const validation: IAutoMovieValidation =
-      AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership(furnishings);
+      AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership(
+        furnishings,
+      );
     return validation.success === true
       ? []
       : validation.violations.map(
@@ -51,7 +57,7 @@ export function assertSoftFurnishingOwnershipAndLowering(
             violation.expected,
           ],
         );
-  };
+  }
   const expectedOwnershipFacts: [string, string][] = [
     [
       "a-domain",
@@ -68,30 +74,33 @@ export function assertSoftFurnishingOwnershipAndLowering(
       [
         "sameEnvironment",
         (): boolean =>
-          AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership([
-            softFurnishing(),
-            softFurnishing({ id: "second-curtain" }),
-          ]).success === false,
+          AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership(
+            [softFurnishing(), softFurnishing({ id: "second-curtain" })],
+          ).success === false,
       ],
       [
         "differentEnvironment",
         (): boolean =>
-          AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership([
-            softFurnishing(),
-            softFurnishing({ id: "second-curtain", environment: "other" }),
-          ]).success === false,
+          AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership(
+            [
+              softFurnishing(),
+              softFurnishing({ id: "second-curtain", environment: "other" }),
+            ],
+          ).success === false,
       ],
       [
         "differentDomains",
         (): boolean =>
-          AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership([
-            softFurnishing(),
-            softFurnishing({
-              id: "second-curtain",
-              environment: "other",
-              domain: "other-panel",
-            }),
-          ]).success === true,
+          AutoMovieEngineSoftFurnishing.validateAutoMovieSoftFurnishingDomainOwnership(
+            [
+              softFurnishing(),
+              softFurnishing({
+                id: "second-curtain",
+                environment: "other",
+                domain: "other-panel",
+              }),
+            ],
+          ).success === true,
       ],
       [
         "stableOrder",
@@ -124,31 +133,32 @@ export function assertSoftFurnishingOwnershipAndLowering(
     },
   );
 
-  const frame: (
+  function frame(
     furnishing: IAutoMovieSoftFurnishing,
     domain: IAutoMovieSoftBodyDomain,
-  ) => ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = (
-    furnishing: IAutoMovieSoftFurnishing,
-    domain: IAutoMovieSoftBodyDomain,
-  ): ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> =>
-    AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({ furnishing, domain, time: 0.5 });
-  const notRun: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = frame(
+  ): IAutoMovieSoftFurnishingFrame {
+    return AutoMovieEngineSoftFurnishing.prepareLowerSoftFurnishing({
+      furnishing,
+      domain,
+    })(0.5);
+  }
+  const notRun: IAutoMovieSoftFurnishingFrame = frame(
     softFurnishing(),
     panel({ mass: [1] }),
   );
-  const unnamed: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = frame(
+  const unnamed: IAutoMovieSoftFurnishingFrame = frame(
     softFurnishing({ state: "shut" }),
     panel(),
   );
-  const unsupported: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = frame(
+  const unsupported: IAutoMovieSoftFurnishingFrame = frame(
     softFurnishing(),
     panel({ selfCollision: true }),
   );
-  const resting: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = frame(
+  const resting: IAutoMovieSoftFurnishingFrame = frame(
     softFurnishing({ mode: "rest" }),
     panel(),
   );
-  const solved: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = frame(
+  const solved: IAutoMovieSoftFurnishingFrame = frame(
     softFurnishing({ state: "open" }),
     panel(),
   );
@@ -194,7 +204,7 @@ export function assertSoftFurnishingOwnershipAndLowering(
       [
         "mismatchedDomain",
         (): boolean => {
-          const odd: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = frame(
+          const odd: IAutoMovieSoftFurnishingFrame = frame(
             softFurnishing({ domain: "other" }),
             panel(),
           );
@@ -225,11 +235,11 @@ export function assertSoftFurnishingOwnershipAndLowering(
 
   // The default panel steps at 1/64 s and declares 1000 of them, so its clock
   // reaches 15.625 s and no further.
-  const late: ReturnType<typeof AutoMovieEngineSoftFurnishing.lowerSoftFurnishing> = AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
+  const lowerAt = AutoMovieEngineSoftFurnishing.prepareLowerSoftFurnishing({
     furnishing: softFurnishing(),
     domain: panel(),
-    time: 16,
   });
+  const late: IAutoMovieSoftFurnishingFrame = lowerAt(16);
   TestValidator.equals(
     "a second the declared budget cannot reach is reported, not thrown",
     namedFacts([
@@ -243,21 +253,11 @@ export function assertSoftFurnishingOwnershipAndLowering(
       ],
       [
         "lastReachable",
-        (): boolean =>
-          AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
-            furnishing: softFurnishing(),
-            domain: panel(),
-            time: 15.625,
-          }).state?.step === 1_000,
+        (): boolean => lowerAt(15.625).state?.step === 1_000,
       ],
       [
         "beforeTheClock",
-        (): boolean =>
-          AutoMovieEngineSoftFurnishing.lowerSoftFurnishing({
-            furnishing: softFurnishing(),
-            domain: panel(),
-            time: -4,
-          }).state?.step === 0,
+        (): boolean => lowerAt(-4).state?.step === 0,
       ],
     ]),
     {

@@ -1,47 +1,48 @@
-import type { IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWorkoutKind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanWorkoutKind,
+} from "@automovie/interface";
 
 import { ExerciseKey } from "../../internal/ExerciseKey";
-
-import { WorkoutStance } from "../WorkoutStance";
 import { WorkoutKind } from "../WorkoutKind";
+import { WorkoutStance } from "../WorkoutStance";
 
 export namespace WorkoutGymData {
   /*
    * A key from the whole body's part and the limbs' angles, on the body it is
-   * built for (`ExerciseKey.from`).
+   * built for (`ExerciseKey.prepareFrom`).
    */
-  export const key =
-    (
-      trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
-      both: IAutoMovieMotionHumanExerciseKey.ILimb,
-    ): Keyed =>
-    (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanExerciseKey.IKey =>
-      ExerciseKey.from(body, trunk, both);
+  export function key(trunk: IAutoMovieMotionHumanExerciseKey.ITrunk, both: IAutoMovieMotionHumanExerciseKey.ILimb): Keyed {
+    return (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanExerciseKey.IKey =>
+      ExerciseKey.prepareFrom(body)(trunk, both);
+  }
 
   /*
    * A squat's bottom: the trunk pitched, the knees bent over shanks that lean,
    * with the arms as given.
    */
-  export const squat = (
+  export function squat(
     pitch: number,
     knee: number,
     shank: number,
     arms: IAutoMovieMotionHumanExerciseKey.ILimb,
-  ): Keyed =>
-    key(
+  ): Keyed {
+    return key(
       { pitch, neck: -10 },
       { ...ExerciseKey.stood(pitch, knee, shank), ...arms },
     );
+  }
 
   /*
    * A standing kind on both feet whose repetition goes between two keys.
    */
-  export const pair = (
+  export function pair(
     reps: number,
     low: readonly [Keyed, number, string, string],
     high: readonly [Keyed, number, string, string],
-  ): IAutoMovieMotionHumanWorkoutKind =>
-    WorkoutStance(
+  ): IAutoMovieMotionHumanWorkoutKind {
+    return WorkoutStance.kind(
       WorkoutStance.ANKLES,
       WorkoutStance.FEET,
       0.8,
@@ -53,6 +54,7 @@ export namespace WorkoutGymData {
         WorkoutKind.step(high[0](body), high[1], high[2], high[3]),
       ],
     );
+  }
 
   /*
    * A key of the body's, built once the body is known.

@@ -1,9 +1,12 @@
-import { AutoMovieEngineAnkleDorsiflexion, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -13,16 +16,14 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../compose/internal/AutoMovieMotionHumanTrunk";
-import { HumanBoneGroups } from "../../posture/internal/HumanBoneGroups";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareHumanPoseResolution } from "../../posture/internal/prepareHumanPoseResolution";
+import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { diveAnkleMid } from "./diveAnkleMid";
 import { diveContacts } from "./diveContacts";
@@ -30,7 +31,10 @@ import { diveCrouched } from "./diveCrouched";
 import { diveCrouchedOn } from "./diveCrouchedOn";
 import { diveFootRoll } from "./diveFootRoll";
 import { diveLift } from "./diveLift";
-import { floorEntry } from "./floorEntry";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import { prepareFloorEntryBothFeet } from "../../compose/floor/floorEntry";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -42,7 +46,7 @@ import { floorEntry } from "./floorEntry";
  * its lateral axis, leaning back), and placed with its root on a path:
  *
  * - `dive`: a crouch with the feet planted and the knees bending under the
- *   lowered root (`AutoMovieMotionHumanTrunk.preparePlanted`), then a flight
+ *   lowered root (`humanTrunkPosePlanted`), then a flight
  *   whose hips move `REACH` statures to the side on a parabola `APEX` statures
  *   above the line from take-off to landing, the body turning a quarter about
  *   its forward axis on the way while its joints extend from the crouch's
@@ -86,7 +90,9 @@ export namespace dive {
    * Cancel table: a dive or slide is left once it has come to rest.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [{ window: { start: "landed", end: 1 }, kind: "inertialize", entry: 0 }],
+    any: [
+      { window: { start: "landed", end: 1 }, kind: "inertialize", entry: 0 },
+    ],
   };
   /*
    * Each kind's joint angles at full extent, clinical degrees, for a dive to
@@ -182,12 +188,10 @@ export namespace dive {
     const toLeft: number = (context.params.side ?? "left") === "left" ? 1 : -1;
     const feet: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IParams>["entry"]["feet"] =
       context.entry.feet;
-    floorEntry.bothFeet(
-      feet.left.planted,
-      feet.right.planted,
+    prepareFloorEntryBothFeet(
       `a ${kind} starts from both feet on the floor`,
       "stand before it",
-    );
+    )(feet.left.planted, feet.right.planted);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const stature: number = body.measure.stature;
     const [crouch, travel, rest]: readonly [number, number, number] =
@@ -201,100 +205,75 @@ export namespace dive {
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
     };
-    const away: IAutoMovieVector3 = HumanFrame.point(
-      frame,
+    const away: IAutoMovieVector3 = prepareHumanFramePoint(frame)(
       kind === "dive" ? { x: toLeft, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
     );
 
-    // The joints a share of the way from `from` to the kind's shape,
+    // The joints a ratio of the way from `from` to the kind's shape,
     // mirrored for a dive to the right, turned about the kind's axis.
-    const targets: [
+    const targets: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const [bone, angles] of Object.entries(SHAPES[kind]) as [
       AutoMovieHumanoidBone,
       readonly [number, number, number],
-    ][] = (
-      Object.entries(SHAPES[kind]) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]
-    ).map(
-      ([bone, angles]: [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ]): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
+    ][])
+      targets[
         kind === "dive" && toLeft < 0
           ? ((bone.startsWith("left")
               ? bone.replace(/^left/, "right")
               : bone.replace(/^right/, "left")) as AutoMovieHumanoidBone)
-          : bone,
-        angles,
-      ],
-    );
-    const prepareShape: (
+          : bone
+      ] = angles;
+    function prepareShape(
       from: IAutoMovieMotionHumanPosture["joints"],
-    ) => ShapeReader = (
-      from: IAutoMovieMotionHumanPosture["joints"],
-    ): ShapeReader => {
+    ): ShapeReader {
       // The joints the shape leaves alone stay as `from` holds them.
-      const blend: (share: number) => IAutoMovieMotionHumanPosture["joints"] =
-        prepareHumanShapeBlend(from, {
-          ...from,
-          ...Object.fromEntries(targets),
-        });
-      return (share: number, turn: number): IAutoMovieMotionHumanPosture => {
+      const blend: (
+        ratio: number,
+      ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(
+        from,
+        { ...from, ...targets },
+      );
+      return (ratio: number, turn: number): IAutoMovieMotionHumanPosture => {
         return {
           ...entry,
           root: { x: 0, y: 0, z: 0 },
-          joints: blend(share),
+          joints: blend(ratio),
           limbs: {},
           ...(kind === "dive"
             ? { roll: entry.roll - toLeft * turn }
             : { pitch: entry.pitch + turn }),
         };
       };
-    };
+    }
     // The shape starts from the entry as it is shown: its displayed joints,
     // the stance's bent knees among them, so the crouch's first second places
     // the root where the entry stands it and the legs as the entry bends
     // them, rather than straight legs under a root raised off the stance's.
-    const shown: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
-      context.entry.pose.joints.map(
-        (
-          joint: IAutoMovieJointPose,
-        ): [AutoMovieHumanoidBone, readonly [number, number, number]] => [
-          joint.bone,
-          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
-        ],
-      ),
-    );
+    const shown: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const joint of context.entry.pose.joints)
+      shown[joint.bone] = [
+        joint.flexion ?? 0,
+        joint.abduction ?? 0,
+        joint.twist ?? 0,
+      ];
     const shape: ShapeReader = prepareShape({ ...entry.joints, ...shown });
-    const readAnkles: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
+    const readAnkles: IHumanPoseBones = preparePoseBones(
       body,
-      HumanBoneGroups.FEET,
+      HUMAN_BONES_FEET,
     );
-    const ankleMid: (
-      posture: IAutoMovieMotionHumanPosture,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-    ) => IAutoMovieVector3 = diveAnkleMid({ readAnkles, body });
+    const ankleMid = diveAnkleMid({ readAnkles, body });
 
     // Take-off: crouched on the feet, a third of the way into the shape. The
     // root goes down with the legs planted on the entry's feet, so the knees
     // bend under it instead of the straight legs sinking into the floor.
-    const plant: ReturnType<typeof AutoMovieMotionHumanTrunk.preparePlanted> =
-      AutoMovieMotionHumanTrunk.preparePlanted(
-        body,
-        {
-          left: { ankle: feet.left.ankle, rotation: feet.left.rotation },
-          right: { ankle: feet.right.ankle, rotation: feet.right.rotation },
-        },
-        ["left", "right"],
-      );
-    const crouchedOn: (
-      share: number,
-      on?: Feet,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-    ) => IAutoMovieMotionHumanPosture = diveCrouchedOn({
+    const plant: Record<
+      AutoMovieHumanSide,
+      IAutoMovieMotionHumanFoot.IPlacement
+    > = {
+      left: { ankle: feet.left.ankle, rotation: feet.left.rotation },
+      right: { ankle: feet.right.ankle, rotation: feet.right.rotation },
+    };
+    const crouchedOn = diveCrouchedOn({
       shape,
       ankleMid,
       ankles,
@@ -313,33 +292,35 @@ export namespace dive {
     const roll: (side: AutoMovieHumanSide) => FootRoll = diveFootRoll({
       feet,
       body,
-      entry,
       up,
     });
     const rolls: Readonly<Record<AutoMovieHumanSide, FootRoll>> = {
       left: roll("left"),
       right: roll("right"),
     };
-    const rolled: (lift: Lift) => Feet = (lift: Lift): Feet => ({
-      left: rolls.left(lift.left),
-      right: rolls.right(lift.right),
-    });
-    // How far each take-off ankle stays dorsiflexed past the unloaded limit.
-    const excess: (on?: Feet) => Lift = (on?: Feet): Lift => {
-      const joints: IAutoMovieMotionHumanPosture["joints"] =
-        GymnasticsFlight.frozen(body, crouchedOn(1, on)).joints;
+    function rolled(lift: Lift): Feet {
       return {
-        left: (joints.leftFoot?.[0] ?? 0) - AutoMovieEngineAnkleDorsiflexion.unloaded,
-        right: (joints.rightFoot?.[0] ?? 0) - AutoMovieEngineAnkleDorsiflexion.unloaded,
+        left: rolls.left(lift.left),
+        right: rolls.right(lift.right),
       };
-    };
+    }
+    // How far each take-off ankle stays dorsiflexed past the unloaded limit.
+    const frozen = GymnasticsFlight.prepareFrozen(body);
+    function excess(on?: Feet): Lift {
+      const joints: IAutoMovieMotionHumanPosture["joints"] =
+        frozen(crouchedOn(1, on)).joints;
+      return {
+        left:
+          (joints.leftFoot?.[0] ?? 0) -
+          AutoMovieEngineAnkleDorsiflexion.unloaded,
+        right:
+          (joints.rightFoot?.[0] ?? 0) -
+          AutoMovieEngineAnkleDorsiflexion.unloaded,
+      };
+    }
     const lift: Lift = diveLift({ kind, excess, rolled });
     const toeOff: number = Math.min(TOE_OFF, crouch);
-    const crouched: (
-      seconds: number,
-      resolution?: Parameters<typeof prepareHumanPoseResolution>[0],
-      projection?: Parameters<typeof resolveHumanPosture.seeded>[6],
-    ) => IAutoMovieMotionHumanPosture = diveCrouched({
+    const crouched = diveCrouched({
       crouch,
       toeOff,
       lift,
@@ -353,7 +334,7 @@ export namespace dive {
     // included, and extends them into the kind's shape, so the legs push out
     // of the crouch rather than snapping straight as the feet leave.
     const launch: IAutoMovieMotionHumanPosture["joints"] =
-      GymnasticsFlight.frozen(body, takeoff).joints;
+      frozen(takeoff).joints;
     const launchShape: ShapeReader = prepareShape(launch);
 
     // Landed: the full shape, its lowest joint at the ankles' height, the
@@ -363,37 +344,17 @@ export namespace dive {
       1,
       TURN[kind],
     );
-    const landedBones: ReturnType<typeof poseBones> = poseBones(
-      body,
-      resolveHumanPosture(body, landedShape),
+    const landedBones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(landedShape).pose,
     );
     let lowest: number = Infinity;
-    for (const bone of landedBones.values())
-      lowest = Math.min(lowest, bone.worldPosition.y);
-    const readHips: ReturnType<typeof poseBones.prepare> = poseBones.prepare(
-      body,
-      HumanBoneGroups.HIPS,
-    );
-    const hips: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 => {
-      const read: ReturnType<typeof prepareHumanPoseResolution> =
-        prepareHumanPoseResolution();
-      return readHips(
-        resolveHumanPosture.seeded(
-          body,
-          posture,
-          undefined,
-          undefined,
-          read,
-          HumanBoneGroups.HIPS,
-        ).pose,
-        read(),
-      ).get("hips")!.worldPosition;
-    };
-    const startHips: IAutoMovieVector3 = hips(takeoff);
+    for (const bone of landedBones)
+      if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
+    const startHips: IAutoMovieVector3 = preparePoseBones(body, HUMAN_BONES_HIPS)(
+      prepareResolveHumanPosture(body, HUMAN_BONES_HIPS)(takeoff).pose,
+    )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const landedHips: IAutoMovieVector3 =
-      landedBones.get("hips")!.worldPosition;
+      landedBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const landed: IAutoMovieVector3 = {
       x: startHips.x + away.x * REACH[kind] * stature - landedHips.x,
       y: ankles.y - lowest,
@@ -401,34 +362,37 @@ export namespace dive {
     };
 
     const duration: number = crouch + travel + rest;
-    const share: (seconds: number) => number = (seconds: number): number =>
-      seconds / duration;
+    const landingTime: number = crouch + travel;
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function ratio(t: number): number {
+      return t / duration;
+    }
     const contacts: IAutoMovieMotionHumanContactWindow[] = diveContacts({
-      share,
+      ratio,
       crouch,
       kind,
       travel,
       toLeft,
     });
     return {
-      duration,
+      end: duration,
       events: [
-        { name: "takeOff", share: share(crouch) },
-        { name: "landed", share: share(crouch + travel) },
+        { name: "takeOff", time: crouch },
+        { name: "landed", time: landingTime },
       ],
       contacts,
-      physicalWindow: { from: crouch, to: crouch + travel },
-      posture: (
-        seconds: number,
-        _channels?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[1],
-        resolution?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[2],
-        projection?: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>[3],
-      ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, seconds));
-        if (t <= crouch) return crouched(t, resolution, projection);
-        if (t >= crouch + travel) return { ...landedShape, root: landed };
-        const u: number = (t - crouch) / travel;
-        const s: number = kind === "dive" ? u : AutoMovieEngineMotionSampling.minimumJerkShare(u);
+      physicalWindow: { start: crouch, end: landingTime },
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        const clamped: number = Math.min(duration, Math.max(0, t));
+        if (clamped < crouch) return crouched(clamped);
+        if (clamped === crouch) return takeoff;
+        if (clamped >= landingTime)
+          return { ...landedShape, root: landed };
+        const u: number = (clamped - crouch) / travel;
+        const s: number =
+          kind === "dive"
+            ? u
+            : share(u);
         const posture: IAutoMovieMotionHumanPosture = launchShape(
           s,
           TURN[kind] * s,
@@ -451,7 +415,7 @@ export namespace dive {
    * One changing share/turn of a fixed entered or solved-launch articulation.
    */
   export type ShapeReader = (
-    share: number,
+    ratio: number,
     turn: number,
   ) => IAutoMovieMotionHumanPosture;
 

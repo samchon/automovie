@@ -1,6 +1,6 @@
 # Turnaround views
 
-Turnaround views show a subject's sides for a commissioned [detail option](../development/entities.md#detail) or standalone asset under [3D modeling](../3d-modeling/SKILL.md). A coarse entity needs none.
+Turnaround views show a subject's sides for a commissioned [detail option](../development/entities.md#detail) or standalone asset under 3D modeling. A coarse entity needs none.
 
 Keep this set separate from the subject's frozen canon references. [Image hints](../3d-modeling/diffusion/image-hints.md) sets the required views and their form.
 
@@ -14,4 +14,4 @@ Lay the views side by side and check that they agree on proportions, parts and c
 
 ## Limits
 
-Generated views carry no camera calibration or scale and disagree with each other at pixel level, so they are never measurements; real dimensions come from the research and the entity's code.
+Generated views carry no camera calibration or scale and disagree with each other at pixel level, so they are never measurements. Real dimensions come from the research and the entity's code.

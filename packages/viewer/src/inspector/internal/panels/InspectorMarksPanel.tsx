@@ -12,32 +12,7 @@ import type { IAutoMovieViewerInspectorAction } from "../../IAutoMovieViewerInsp
  *
  * Render lists both declared and styled kinds. A kind is checked when the request holds its name as a mark pattern. Typed patterns keep their own controls. Swatches come from supplied or measured styles, and the legend counts what is drawn now.
  */
-export function InspectorMarksPanel(props: {
-  /*
-   * The request shown.
-   */
-  request: IAutoMovieCapturePlanRequest;
-
-  /*
-   * The marks the subject supplies, from which the kinds are listed.
-   */
-  marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]>;
-
-  /*
-   * Mark kinds declared for the subject's lifetime.
-   */
-  markKinds?: readonly string[];
-
-  /*
-   * The legend of the current picture.
-   */
-  legend: readonly IAutoMovieInspectionLegendEntry[];
-
-  /*
-   * Where edits go.
-   */
-  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
-}): JSX.Element {
+export function InspectorMarksPanel(props: IInspectorMarksPanelProps): JSX.Element {
   const marks: string[] = props.request.inspection.marks;
   const colors: ReadonlyMap<string, number | undefined> =
     AutoMovieRenderInspectionRequest.listKindOptions(
@@ -123,4 +98,31 @@ export function InspectorMarksPanel(props: {
       </ul>
     </fieldset>
   );
+}
+
+interface IInspectorMarksPanelProps {
+  /*
+   * The request shown.
+   */
+  request: IAutoMovieCapturePlanRequest;
+
+  /*
+   * The marks the subject supplies, from which the kinds are listed.
+   */
+  marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]>;
+
+  /*
+   * Mark kinds declared for the subject's lifetime.
+   */
+  markKinds?: readonly string[];
+
+  /*
+   * The legend of the current picture.
+   */
+  legend: readonly IAutoMovieInspectionLegendEntry[];
+
+  /*
+   * Where edits go.
+   */
+  dispatch: (action: IAutoMovieViewerInspectorAction) => void;
 }

@@ -6,17 +6,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanRefusal
-} from "@automovie/motions";
-import {
-  HumanSupportAim
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportAim";
-import {
-  HumanSupportCarry
-} from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { HumanSupportAim } from "../../../../../packages/motions/src/carrier/internal/HumanSupportAim";
+import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -27,27 +21,24 @@ const ROUNDING: number = 1e-9;
 const CHEST: number = 0.6;
 
 /**
- * `HumanSupportAim` keeps an aim on a world target from a moving support: the
- * `correction` is the wanted line from the carried pivot to the target against
- * the carried line, its turn about the vertical and its rise; `posture` turns
- * the free arm goals by it about the vertical through the root, the trunk
- * twisting by as much of the turn as its axial range holds, shared 0.6 to the
- * chest; `check` refuses an act whose arms would present the line past the
- * aim's bound.
+ * Check world-fixed aim from a translating or rotating support.
  *
- * Scenarios, an eye at (0, 1.6, 0) aiming at (0, 1.6, 10):
+ * Scenarios:
  *
- * 1. A support that has slid 1 m along +X asks a turn of atan(-1 / 10), -5.711
- *    degrees, and no rise; one that has turned 90 degrees about +Y in place
- *    asks -90.
- * 2. Re-aiming an upright posture by the slide twists the chest by 0.6 and the
- *    spine by 0.4 of the turn and turns a free hand goal about the root's
- *    vertical by it, leaving a goal held on a bone.
- * 3. Over a second's 150-degree turn the arms present the line past a 30-degree
- *    bound, more than the trunk's axial range takes, and are refused on
- *    `target`; a support that stays put is admitted.
+ * 1. For a target 10 m ahead, move the support 1 m right and correct by atan(-1 /
+ *    10) with level pitch. A quarter turn in place needs a -90-degree
+ *    correction.
+ * 2. Split the sliding correction 60/40 between the chest and spine, turn the free
+ *    hand about the root and preserve the bone-held goal.
+ * 3. Admit a still support. Refuse the target when a 150-degree support turn
+ *    exceeds the aim's bound.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify target geometry, posture effects and its refused bound.
+ * @evidence contracts/development/testing.md#behavioral-verification Readbacks cover geometry, applied posture and admission under distinct support motion.
+ * @evidence contracts/development/testing.md#independent-expectations The expected yaw follows the eye-to-target triangle, and the fixture calculates root-pivot rotation and the authored trunk proportions directly.
  */
 export function test_motions_carrier_human_support_aim(): void {
+  const yawRotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const aim: IAutoMovieMotionHumanSupportAim.IAim = {
     pivot: { x: 0, y: 1.6, z: 0 },
     target: { x: 0, y: 1.6, z: 10 },
@@ -57,35 +48,32 @@ export function test_motions_carrier_human_support_aim(): void {
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   };
-  const carried: (
+  function carried(
     to: IAutoMovieRigidTransform,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry = (
-    to: IAutoMovieRigidTransform,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry =>
-    HumanSupportCarry(
+  ): IAutoMovieMotionHumanSupportCarry.ICarry {
+    return HumanSupportCarry.prepareOf(
+      still,
       (seconds: number): IAutoMovieRigidTransform =>
         seconds === 0 ? still : to,
-      0,
-      1,
-    );
+    )(1);
+  }
   const slid: IAutoMovieMotionHumanSupportCarry.ICarry = carried({
     position: { x: 1, y: 0, z: 0 },
     rotation: AutoMovieEngineQuaternion.identity(),
   });
   const turned: IAutoMovieMotionHumanSupportCarry.ICarry = carried({
     position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: yawRotation(90),
   });
   const yaw: number = (Math.atan2(-1, 10) * 180) / Math.PI;
-  const slide: HumanSupportAim.ICorrection = HumanSupportAim.correction(
-    slid,
-    aim,
-  );
+  const correction = HumanSupportAim.prepareCorrection(aim);
+  const prepared: HumanSupportAim.IPrepared = HumanSupportAim.prepare(aim);
+  const slide: HumanSupportAim.ICorrection = correction(slid);
   TestValidator.predicate(
     "the corrections",
     nclose(slide.yaw, yaw, ROUNDING) &&
       nclose(slide.pitch, 0, ROUNDING) &&
-      nclose(HumanSupportAim.correction(turned, aim).yaw, -90, ROUNDING),
+      nclose(correction(turned).yaw, -90, ROUNDING),
   );
   const root: IAutoMovieVector3 = { x: 1, y: 0.9, z: 0 };
   const posture: IAutoMovieMotionHumanPosture = {
@@ -106,10 +94,9 @@ export function test_motions_carrier_human_support_aim(): void {
       },
     },
   };
-  const aimed: IAutoMovieMotionHumanPosture = HumanSupportAim.posture(
+  const aimed: IAutoMovieMotionHumanPosture = prepared.posture(
     slid,
     posture,
-    aim,
   );
   const r: number = (yaw * Math.PI) / 180;
   TestValidator.predicate(
@@ -125,28 +112,24 @@ export function test_motions_carrier_human_support_aim(): void {
   );
   let axis: string | undefined;
   try {
-    HumanSupportAim.check(
+    prepared.check(
       (): IAutoMovieMotionHumanPosture => posture,
-      (seconds: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
-        HumanSupportCarry(
-          (t: number): IAutoMovieRigidTransform => ({
-            position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 150 * t),
-          }),
-          0,
-          seconds,
-        ),
-      aim,
+      HumanSupportCarry.prepareOf(
+        still,
+        (t: number): IAutoMovieRigidTransform => ({
+          position: still.position,
+          rotation: yawRotation(150 * t),
+        }),
+      ),
       1,
     );
   } catch (error: unknown) {
     if (error instanceof AutoMovieMotionHumanRefusal) axis = error.axis;
   }
   TestValidator.equals("past the arms' bound", axis, "target");
-  HumanSupportAim.check(
+  prepared.check(
     (): IAutoMovieMotionHumanPosture => posture,
     (): IAutoMovieMotionHumanSupportCarry.ICarry => carried(still),
-    aim,
     1,
   );
 }

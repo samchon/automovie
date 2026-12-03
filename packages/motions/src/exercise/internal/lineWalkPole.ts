@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -13,10 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanArm } from "../../compose/internal/AutoMovieMotionHumanArm";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Read a pole's grips.
@@ -32,49 +37,62 @@ export function lineWalkPole(
   start: IAutoMovieMotionHumanFrame,
 ): lineWalkPole.IHeld {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  const placed: IAutoMovieRigidTransform = read.frame(context.start);
+  const placed: IAutoMovieRigidTransform = read.frame(context.offset);
+  const toStart: ReturnType<typeof prepareHumanFrameLocal> =
+    prepareHumanFrameLocal(start);
   const grips: Record<AutoMovieHumanSide, ILocal> = {
-    left: local(read, placed, subject, "leftGrip", start),
-    right: local(read, placed, subject, "rightGrip", start),
+    left: local(read, placed, subject, "leftGrip", toStart),
+    right: local(read, placed, subject, "rightGrip", toStart),
+  };
+  const goalOf: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanArmTargetGoal>
+  > = {
+    left: prepareHumanArmTargetGoal(context.body, "left"),
+    right: prepareHumanArmTargetGoal(context.body, "right"),
+  };
+  const rotate: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanHand.prepareRotation>
+  > = {
+    left: HumanHand.prepareRotation("left"),
+    right: HumanHand.prepareRotation("right"),
   };
   return {
     contacts: (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
         part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
-        from: 0,
-        to: 1,
+        start: 0,
+        end: 1,
         support: { kind: "prop", subject },
       }),
     ),
     limbs: (
       frame: IAutoMovieMotionHumanFrame,
     ): IAutoMovieMotionHumanPosture["limbs"] => {
-      const goal: (side: AutoMovieHumanSide) => IAutoMovieHumanLimbGoal = (
-        side: AutoMovieHumanSide,
-      ): IAutoMovieHumanLimbGoal => {
-        const point: IAutoMovieVector3 = HumanFrame.point(
-          frame,
+      function goal(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
+        const point: IAutoMovieVector3 = prepareHumanFramePoint(frame)(
           grips[side].point,
         );
-        return AutoMovieMotionHumanArm.goal(context.body, side, {
+        return goalOf[side]({
           surface: "grip",
           shape: "fist",
           point,
           // An overhand grip: the fingers ahead over the pole, the palm down.
-          rotation: HumanHand.rotation(side, {
-            fingers: HumanFrame.forward(frame.yaw),
+          rotation: rotate[side]({
+            fingers: humanFrameForward(frame.yaw),
             palm: { x: 0, y: -1, z: 0 },
           }),
           bend: AutoMovieEngineVector3.add(
             point,
-            HumanFrame.point(
-              { origin: { x: 0, y: 0, z: 0 }, yaw: frame.yaw },
-              { x: side === "left" ? 0.3 : -0.3, y: -0.2, z: -0.2 },
-            ),
+            prepareHumanFramePoint({
+              origin: { x: 0, y: 0, z: 0 },
+              yaw: frame.yaw,
+            })({ x: side === "left" ? 0.3 : -0.3, y: -0.2, z: -0.2 }),
           ),
         });
-      };
+      }
       return { leftArm: goal("left"), rightArm: goal("right") };
     },
   };
@@ -115,7 +133,7 @@ function local(
   placed: IAutoMovieRigidTransform,
   subject: string,
   id: string,
-  start: IAutoMovieMotionHumanFrame,
+  toStart: ReturnType<typeof prepareHumanFrameLocal>,
 ): ILocal {
   const found: IAutoMovieAffordance | undefined = (
     read.prop.affordances ?? []
@@ -130,9 +148,12 @@ function local(
     });
   const world: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     placed.position,
-    AutoMovieEngineQuaternion.rotateVector(placed.rotation, found.frame.translation),
+    AutoMovieEngineQuaternion.rotateVector(
+      placed.rotation,
+      found.frame.translation,
+    ),
   );
-  return { point: HumanFrame.local(start, world) };
+  return { point: toStart(world) };
 }
 
 /*

@@ -1,3 +1,4 @@
+import type { AutoMovieToneMapping } from "./AutoMovieToneMapping";
 import type { IAutoMovieRenderFrameFormat } from "./IAutoMovieRenderFrameFormat";
 
 /**
@@ -27,7 +28,8 @@ export interface IAutoMovieRenderSpec {
 
   /**
    * Tone mapping applied before the sRGB encode: `none` for the stylized toon
-   * path, `acesFilmic` for the photoreal path.
+   * path, or a photographic curve, `acesFilmic`, `agx` or `neutral` (see
+   * {@link AutoMovieToneMapping}).
    *
    * This is the delivery default, and a scene overrides it. A scene's optional
    * `environment` owns the photographic response of that scene (its image
@@ -39,7 +41,7 @@ export interface IAutoMovieRenderSpec {
    * Structural passes (depth, normal, mask, outline) ignore both. Their pixels
    * are geometric facts, so tone mapping and exposure are bypassed there.
    */
-  toneMapping: "none" | "acesFilmic";
+  toneMapping: AutoMovieToneMapping;
 
   /** Video codec; `h264` through libx264 is the only encoder path. */
   codec: "h264";

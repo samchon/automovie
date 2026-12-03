@@ -1,8 +1,5 @@
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
 export namespace BagBandsData {
   /*
@@ -68,20 +65,17 @@ export namespace BagBandsData {
    * The NIOSH optimal handle's diameters, metres, applied to a cased or carried
    * bag's handle bar.
    */
-  export const NIOSH_HANDLE: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
-    0.019,
-    0.038,
-    NIOSH,
-    true,
-  );
+  export const NIOSH_HANDLE: IAutoMovieArchetypeBand =
+    AutoMovieArchetypeBand.metres(0.019, 0.038, NIOSH, true);
 
   /*
    * The same diameters applied to a strap's webbing.
    */
-  export const NIOSH_WEBBING: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
-    NIOSH_HANDLE.minimum,
-    NIOSH_HANDLE.maximum,
-    WEBBING,
-    true,
-  );
+  export const NIOSH_WEBBING: IAutoMovieArchetypeBand =
+    AutoMovieArchetypeBand.metres(
+      NIOSH_HANDLE.minimum,
+      NIOSH_HANDLE.maximum,
+      WEBBING,
+      true,
+    );
 }

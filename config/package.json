@@ -4,6 +4,7 @@
   "version": "0.4.3",
   "devDependencies": {
     "@ttsc/evidence": "catalog:samchon",
+    "@types/node": "catalog:utils",
     "ttsc": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "typescript": "catalog:typescript",

@@ -37,8 +37,9 @@ const next: string = path.resolve(__dirname, "..", ".next");
 const manifest: { pages: Record<string, string[]> } = JSON.parse(
   fs.readFileSync(path.join(next, "app-build-manifest.json"), "utf8"),
 );
-const read: (file: string) => string = (file: string): string =>
-  fs.readFileSync(path.join(next, file), "utf8");
+function read(file: string): string {
+  return fs.readFileSync(path.join(next, file), "utf8");
+}
 
 // The chunks to check: each route's own, and the player's.
 const chunks: Map<string, string> = new Map();

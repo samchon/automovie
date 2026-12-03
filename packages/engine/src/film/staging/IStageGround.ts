@@ -5,6 +5,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  */
 export interface IStageGround {
   /*
+   * The actor node this ground serves.
+   */
+  node: string;
+
+  /*
    * Exact shot-local changes to the set of eligible surfaces.
    */
   boundaries: readonly number[];

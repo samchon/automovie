@@ -13,63 +13,18 @@ import { readErrorCode } from "../../file/internal/readErrorCode";
  * it is; its record's film digest then differs from the new report's
  * `source.sha256`, which is how a reader tells it is stale.
  */
-export async function publishRenderAttempt(paths: {
-  /*
-   * The staged encoded film.
-   */
-  candidate: string;
-
-  /*
-   * Where the film is published.
-   */
-  video: string;
-
-  /*
-   * The staged report.
-   */
-  pendingReport: string;
-
-  /*
-   * Where the report is published.
-   */
-  report: string;
-
-  /*
-   * Staging path the former film waits at.
-   */
-  previous: string;
-
-  /*
-   * The attempt's control folder, when it drew control channels.
-   */
-  controls?: {
-    /*
-     * The staged folder of frames and record.
-     */
-    candidate: string;
-
-    /*
-     * Where the folder is published, `<out>/controls`.
-     */
-    installed: string;
-
-    /*
-     * Staging path the former folder waits at.
-     */
-    previous: string;
-  };
-}): Promise<void> {
-  const keep: (from: string, to: string) => Promise<boolean> = (
-    from: string,
-    to: string,
-  ): Promise<boolean> =>
-    fs
+export async function publishRenderAttempt(
+  paths: IPublishRenderAttemptPaths,
+): Promise<void> {
+  function keep(from: string, to: string): Promise<boolean> {
+    return fs
       .rename(from, to)
       .then(() => true)
       .catch((error: unknown): false => {
         if (readErrorCode(error) !== "ENOENT") throw error;
         return false;
       });
+  }
   const kept: boolean = await keep(paths.video, paths.previous);
   let keptControls: boolean = false;
   let installedControls: boolean = false;
@@ -104,4 +59,53 @@ export async function publishRenderAttempt(paths: {
     }
     throw cause;
   }
+}
+
+interface IPublishRenderAttemptPathsControls {
+  /*
+   * The staged folder of frames and record.
+   */
+  candidate: string;
+
+  /*
+   * Where the folder is published, `<out>/controls`.
+   */
+  installed: string;
+
+  /*
+   * Staging path the former folder waits at.
+   */
+  previous: string;
+}
+
+interface IPublishRenderAttemptPaths {
+  /*
+   * The staged encoded film.
+   */
+  candidate: string;
+
+  /*
+   * Where the film is published.
+   */
+  video: string;
+
+  /*
+   * The staged report.
+   */
+  pendingReport: string;
+
+  /*
+   * Where the report is published.
+   */
+  report: string;
+
+  /*
+   * Staging path the former film waits at.
+   */
+  previous: string;
+
+  /*
+   * The attempt's control folder, when it drew control channels.
+   */
+  controls?: IPublishRenderAttemptPathsControls;
 }

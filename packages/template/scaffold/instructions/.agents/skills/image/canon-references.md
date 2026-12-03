@@ -10,6 +10,8 @@ Model-neutral casting photographs can precede video model selection. Embed each 
 
 For model-specific references, use the chosen model's documented limits and required views. Budget its inputs across the subjects in each shot.
 
+If a canon reference and a shot frame will be submitted together, check whether the reference's pose, view or lighting competes with the intended shot.
+
 Where the commission and guide leave a character's views open, use these defaults. Show one person per image in the canonical wardrobe with flat light, a plain background and an unobstructed face:
 
 - a front full-body view, standing with the arms relaxed at the sides;
@@ -18,7 +20,7 @@ Where the commission and guide leave a character's views open, use these default
 
 For a prop reference, use a plain background. For a location plate, show the empty set in the required light. Save each view separately.
 
-Where the chosen model's terms reject references with real human faces or minors, ask the user how to give it identity, and record the answer in [project context](../production/project-context.md).
+Where the chosen model's terms reject references with real human faces or minors, ask the user how to give it identity. Record the answer in [project context](../production/project-context.md).
 
 ## Prompts
 

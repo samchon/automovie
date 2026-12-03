@@ -1,7 +1,9 @@
-import {
-  HumanRandomSeeds
-} from "../../../../../packages/motions/src/posture/internal/HumanRandomSeeds";
 import { TestValidator } from "@nestia/e2e";
+
+import type { IHumanRandomSeedsState } from "../../../../../packages/motions/src/posture/internal/IHumanRandomSeedsState";
+import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "../../../../../packages/motions/src/posture/internal/HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import { createHumanRandomSeeds } from "../../../../../packages/motions/src/posture/internal/createHumanRandomSeeds";
+import { nextHumanRandomSeed } from "../../../../../packages/motions/src/posture/internal/nextHumanRandomSeed";
 
 /**
  * The C++ standard's `ranlux24_base`,
@@ -63,32 +65,38 @@ function seeds(draw: () => number): () => number {
  *    reference distribution's.
  * 3. Seeded with 12345 the same; every seed lies in [1, 10^9].
  * 4. A first seed of zero is the default seed, as libc++'s `seed(0)`.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines deterministic seeded ranlux24_base distribution behavior and the default alias for zero seed.
+ * @evidence contracts/development/testing.md#behavioral-verification Compares the seed generator at its default and another first seed against a standalone reference implementation over 200 draws.
+ * @evidence contracts/development/testing.md#independent-expectations The reference engine's 10000th output is 7937952. Both sequences stay in [1, 10^9] and first seed zero must match the default.
  */
 export function test_motions_posture_random_seeds(): void {
   // 1. The reference engine.
-  const engine: () => number = reference(HumanRandomSeeds.DEFAULT_SEED);
+  const engine: () => number = reference(HUMAN_RANDOM_SEEDS_DEFAULT_SEED);
   let last: number = 0;
   for (let k: number = 0; k < 10000; ++k) last = engine();
   TestValidator.equals("the standard's 10000th output", last, 7937952);
 
   // 2 and 3. The seeds.
-  const agree = (first: number): boolean => {
-    const state: HumanRandomSeeds.IState = HumanRandomSeeds.create(first);
+  function agree(first: number): boolean {
+    let state: IHumanRandomSeedsState = createHumanRandomSeeds(first);
     const expected: () => number = seeds(reference(first));
     return Array.from({ length: 200 }, (): boolean => {
-      const value: number = HumanRandomSeeds.next(state);
+      const next = nextHumanRandomSeed(state);
+      state = next.state;
+      const value = next.value;
       return value === expected() && value >= 1 && value <= 1000000000;
     }).every((ok: boolean): boolean => ok);
-  };
+  }
   TestValidator.predicate(
     "the default and another seed's sequences",
-    agree(HumanRandomSeeds.DEFAULT_SEED) && agree(12345),
+    agree(HUMAN_RANDOM_SEEDS_DEFAULT_SEED) && agree(12345),
   );
 
   // 4. Zero.
   TestValidator.equals(
     "a zero seed is the default",
-    HumanRandomSeeds.create(0),
-    HumanRandomSeeds.create(HumanRandomSeeds.DEFAULT_SEED),
+    createHumanRandomSeeds(0),
+    createHumanRandomSeeds(HUMAN_RANDOM_SEEDS_DEFAULT_SEED),
   );
 }

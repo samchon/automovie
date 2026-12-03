@@ -6,7 +6,7 @@ export namespace IAutoMovieValidateContinuity {
    * Compare every prior-end actor to the incoming opening for missing presence,
    * Euclidean drift, facing angle and persistent mount changes.
    */
-  export type IProps = {
+  export interface IProps {
     /** The previous beat's resolved end-state. */
     previous: IAutoMovieBeatEndState;
 
@@ -18,5 +18,5 @@ export namespace IAutoMovieValidateContinuity {
 
     /** Facing drift tolerated (degrees); defaults to 5. */
     facingToleranceDeg?: number;
-  };
+  }
 }

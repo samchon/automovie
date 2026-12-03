@@ -18,8 +18,12 @@ import { nclose, vclose } from "../../internal/predicates";
  *
  * 1. `closestPointsBetweenSegments` and `segmentSegmentDistance` give the gap
  *    1e-6, with witnesses at the two midpoints (0, 0, 0) and (0, 0, 1e-6).
- * 2. On a 1e-10 metre segment, the midpoint is 0 from it by `pointSegmentDistance`
- *    and is its own XZ projection by `closestPointOnSegmentXZ`.
+ * 2. On a 1e-10 metre segment, the prepared point reader gives zero distance
+ *    to the midpoint, which is also its own XZ projection.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Covers micrometre closest-point witnesses and projections on a sub-nanometre segment.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the closest-pair, segment distance and XZ projection operations on explicitly scaled XYZ endpoints.
+ * @evidence contracts/development/testing.md#independent-expectations The perpendicular midpoint witnesses are one micrometre apart. The smaller test point is the exact midpoint of a 1e-10-metre segment, so distance is zero and projection is unchanged. Fixed tolerances distinguish collapse from rounding.
  */
 export function test_engine_math_segment_small_scale(): void {
   const a: IAutoMovieVector3 = { x: -5e-6, y: 0, z: 0 };
@@ -47,10 +51,18 @@ export function test_engine_math_segment_small_scale(): void {
   const middle: IAutoMovieVector3 = { x: 5e-11, y: 0, z: 0 };
   TestValidator.predicate(
     "tiny segment interior",
-    nclose(AutoMovieEngineMath.pointSegmentDistance(middle, start, end), 0, 1e-25),
+    nclose(
+      AutoMovieEngineMath.preparePointSegmentDistance(start, end)(middle),
+      0,
+      1e-25,
+    ),
   );
   TestValidator.predicate(
     "tiny segment projection",
-    vclose(AutoMovieEngineMath.closestPointOnSegmentXZ(middle, start, end), middle, 1e-25),
+    vclose(
+      AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(start, end)(middle),
+      middle,
+      1e-25,
+    ),
   );
 }

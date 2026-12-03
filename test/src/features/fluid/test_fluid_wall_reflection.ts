@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineFluid,
-} from "@automovie/engine";
+import { AutoMovieEngineFluid } from "@automovie/engine";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
@@ -11,25 +9,28 @@ import { flatBasin } from "../internal/fluidFixtures";
 import { nclose } from "../internal/predicates";
 
 /** A basin with a symmetric bump, walled all round. */
-const sloshingBasin: () => IAutoMovieFluidDomain =
-  (): IAutoMovieFluidDomain => {
-    const columns: number = 8;
-    const rows: number = 1;
-    const depth: number[] = new Array<number>(columns * rows).fill(0.25);
-    depth[3] = 0.5;
-    depth[4] = 0.5;
-    return flatBasin({
-      columns,
-      rows,
-      depth: 0.25,
-      overrides: { id: "sloshing", depth },
-    });
-  };
+function sloshingBasin(): IAutoMovieFluidDomain {
+  const columns: number = 8;
+  const rows: number = 1;
+  const depth: number[] = new Array<number>(columns * rows).fill(0.25);
+  depth[3] = 0.5;
+  depth[4] = 0.5;
+  return flatBasin({
+    columns,
+    rows,
+    depth: 0.25,
+    overrides: { id: "sloshing", depth },
+  });
+}
 
 /**
- * A disturbed walled basin has zero boundary-normal velocity and mirror-symmetric depths at the selected integration steps.
+ * A disturbed walled basin has zero boundary-normal velocity and
+ * mirror-symmetric depths at the selected integration steps.
  *
- * Opposite surface gradients and paired fluxes supply the symmetry oracle; an asymmetric update can change the final bits. The test observes sampled depths and wall faces, not a reversal of wave travel direction or every intervening step.
+ * Opposite surface gradients and paired fluxes supply the symmetry oracle; an
+ * asymmetric update can change the final bits. The test observes sampled depths
+ * and wall faces, not a reversal of wave travel direction or every intervening
+ * step.
  *
  * Scenarios:
  *
@@ -44,9 +45,7 @@ const sloshingBasin: () => IAutoMovieFluidDomain =
  *
  * @evidence contracts/development/testing.md#behavioral-verification Simulates the disturbed walled basin and checks zero external X/Z face velocities, conserved volume and zero ledgers, exact mirrored depths at steps 40/160/400 and changed depth at step 40; a motion-direction reversal is not observed here.
  * @evidence contracts/development/testing.md#independent-expectations Reflecting wall boundaries independently forbid normal edge velocity while the authored perturbation must drive an interior gradient; initial depth times cell area supplies the volume oracle.
- * @evidence contracts/development/testing.md#distinguishing-cases Preserves the two X edges and all Z faces of the one-row grid, mirrored depth equality at steps 40, 160 and 400 and the changed-depth twin; open outflow, solid interior obstacles and raised dry shore are separate entries.
- * @evidence contracts/development/testing.md#execution-ownership This named synchronous unit owns its portable absolute CPU solves and field observations with existing fixtures, without running another platform, native host or renderer.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Both outermost x faces are pinned to exactly zero at every sampled step:).
+ * @evidence contracts/development/common.md#meaningful-documentation Outer faces remain still, volume stays fixed and sampled interior depths mirror. The first disturbed sample differs from rest, so the reflection witness includes motion.
  */
 export function test_fluid_wall_reflection(): void {
   const domain: ReturnType<typeof sloshingBasin> = sloshingBasin();
@@ -56,7 +55,9 @@ export function test_fluid_wall_reflection(): void {
     0,
   );
   const samples: IAutoMovieFluidState[] = [40, 160, 400].map(
-    (step: number): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
+    (
+      step: number,
+    ): ReturnType<typeof AutoMovieEngineFluid.simulateFluidDomain> =>
       AutoMovieEngineFluid.simulateFluidDomain(domain, step),
   );
 

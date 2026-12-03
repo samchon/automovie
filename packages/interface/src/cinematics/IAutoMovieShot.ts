@@ -4,6 +4,7 @@ import type { IAutoMovieFontSource } from "../typography/IAutoMovieFontSource";
 import type { IAutoMovieCameraIntent } from "./IAutoMovieCameraIntent";
 import type { IAutoMovieEditorialMarker } from "./IAutoMovieEditorialMarker";
 import type { IAutoMovieFlameCue } from "./IAutoMovieFlameCue";
+import type { IAutoMovieFootfall } from "./IAutoMovieFootfall";
 import type { IAutoMovieInteractionEvent } from "./IAutoMovieInteractionEvent";
 import type { IAutoMoviePolygonBodyCue } from "./IAutoMoviePolygonBodyCue";
 import type { IAutoMoviePracticalSurfaceTrack } from "./IAutoMoviePracticalSurfaceTrack";
@@ -112,6 +113,14 @@ export interface IAutoMovieShot {
    * the shot was assembled and had none.
    */
   events?: IAutoMovieInteractionEvent[];
+
+  /**
+   * Every performer foot touching down in this shot, ordered by time, then id.
+   * `performShot` emits them from its stance planting, and the production sound
+   * plan plays each as a footstep against the surface under it. Absent when the
+   * performance recorded no touchdown.
+   */
+  footfalls?: IAutoMovieFootfall[];
 
   /**
    * Authored shot-local annotations in authored order. Omit when no marker list

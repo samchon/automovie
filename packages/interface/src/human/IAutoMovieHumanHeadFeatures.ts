@@ -19,7 +19,7 @@ export namespace IAutoMovieHumanHeadFeatures {
     part: IAutoMovieViewPart;
 
     /**
-     * Already-authoritative declaration when a downstream course reads this
+     * Already-authoritative declaration when a downstream path reads this
      * actual part; Composer must preserve it without another conversion.
      */
     view?: IAutoMovieConstructionView;
@@ -58,30 +58,31 @@ export namespace IAutoMovieHumanHeadFeatures {
     attachment?: IAutoMovieHumanHeadDomeHost.IHost;
 
     /**
-     * Whether the part lies along its parent, long and thin (a lip, a lid, a
-     * groove), so its curve with the parent crosses the half planes about one
-     * centre twice and is traced by its own arclength.
+     * Whether the part lies along its parent, long and thin, as a lip, a lid or
+     * a groove. Its curve with the parent then crosses the half planes about
+     * one centre twice, so it is traced by its own arclength.
      */
     elongated?: boolean;
 
     /**
      * Where the engine searches the part's station line for its meeting with
      * the parent (`IAutoMovieConstructionSearchSeed`): the phase and the shares
-     * of the station range walked; absent, phase 0 from the base (share 0) to
-     * the apex (share 1), which a dome crosses its parent on.
+     * of the station range walked. Absent, it walks phase 0 from the base
+     * (share 0) to the apex (share 1), where a dome crosses its parent.
      */
     search?: IFeatureSearch;
   }
 
-  export type IFeatureSize = {
+  /** A head part's dimensions, mm. */
+  export interface IFeatureSize {
     /** The part's height. */
     height: number;
     /** The part's least half extent. */
     halfExtent: number;
-  };
+  }
 
   /** The search object of {@link IFeature}. */
-  export type IFeatureSearch = {
+  export interface IFeatureSearch {
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -97,7 +98,7 @@ export namespace IAutoMovieHumanHeadFeatures {
      * station span.
      */
     to: number;
-  };
+  }
 
   /**
    * Explicit top-level regional requests share their actual numeric contact

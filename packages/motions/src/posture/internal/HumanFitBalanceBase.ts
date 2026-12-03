@@ -1,5 +1,8 @@
 import { AutoMovieEnginePlanarHull } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IHumanFitBalanceBaseCorner } from "./IHumanFitBalanceBaseCorner";
+import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+import type { IHumanFitBalanceBasePlanes } from "./IHumanFitBalanceBasePlanes";
 
 /*
  * The hull of floor points and its half-planes.
@@ -9,94 +12,26 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  */
 export function HumanFitBalanceBase(
   points: readonly IAutoMovieVector3[],
-): HumanFitBalanceBase.IPlanes & IOfResult {
-  const corners: HumanFitBalanceBase.ICorner[] =
-    AutoMovieEnginePlanarHull.vertices(
+): IHumanFitBalanceBasePlanes & IOfResult {
+  const corners: IHumanFitBalanceBaseCorner[] =
+    vertices(
       points.map(
-        (p: IAutoMovieVector3, i: number): HumanFitBalanceBase.ICorner => ({
+        (p: IAutoMovieVector3, i: number): IHumanFitBalanceBaseCorner => ({
           x: p.x,
           z: p.z,
           i,
         }),
       ),
-      "x",
-      "z",
     );
   return { ...halfPlanes(corners), corners };
 }
 
 /*
- * The base of support of a balance (`HumanFitBalance`) as half-planes: the
- * convex hull of the bearing points on the floor (Andrew's monotone chain), and
- * the half-planes whose intersection it is, each with the corners it passes
- * through, so a row can move the base with the corners' bones.
+ * The corners of floor points' hull.
  */
-export namespace HumanFitBalanceBase {
-  /*
-   * Which corners a half-plane passes through: a side of the base (a polygon's
-   * edge or a segment's side) the line through `p` and `q`, a cap the line
-   * across the segment at its end `p` with `q` its other end, a point's axis
-   * half-plane its one corner `p`.
-   */
-  export interface IThrough {
-    /*
-     * The half-plane's kind.
-     */
-    kind: ThroughKind;
-
-    /*
-     * Its first corner; a cap's own end.
-     */
-    p: number;
-
-    /*
-     * Its second corner; a cap's other end; `p` for a point.
-     */
-    q: number;
-  }
-
-  /*
-   * A corner of the hull: a floor point and the index of the bearing point it
-   * projects.
-   */
-  export interface ICorner {
-    /*
-     * The floor point's x, world metres.
-     */
-    x: number;
-
-    /*
-     * The floor point's z, world metres.
-     */
-    z: number;
-
-    /*
-     * The index of the bearing point it projects.
-     */
-    i: number;
-  }
-
-  /*
-   * A base's half-planes, in one order: each its anchor, its inward normal and
-   * the corners it passes through.
-   */
-  export interface IPlanes {
-    /*
-     * A floor point each half-plane passes through, world metres.
-     */
-    anchors: IPlanesAnchorsItem[];
-
-    /*
-     * Each half-plane's unit inward direction.
-     */
-    normals: IPlanesNormalsItem[];
-
-    /*
-     * Each half-plane's corners among the hull's.
-     */
-    through: IThrough[];
-  }
-}
+const vertices: ReturnType<
+  typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">
+> = AutoMovieEnginePlanarHull.prepareVertices("x", "z");
 
 /*
  * The unit inward normal of a convex polygon's edge from corner `k` to the
@@ -144,7 +79,7 @@ function mean(outline: readonly IMeanOutlineItem[]): IMeanResult {
  */
 function halfPlanes(
   corners: readonly IHalfPlanesCornersItem[],
-): HumanFitBalanceBase.IPlanes {
+): IHumanFitBalanceBasePlanes {
   if (corners.length === 0) return { anchors: [], normals: [], through: [] };
   const a: IHalfPlanesA = corners[0]!;
   const b: IHalfPlanesB = corners[corners.length - 1]!;
@@ -159,7 +94,7 @@ function halfPlanes(
         { x: 0, z: -1 },
       ],
       through: [0, 1, 2, 3].map(
-        (): HumanFitBalanceBase.IThrough => ({ kind: "point", p: 0, q: 0 }),
+        (): IHumanFitBalanceBaseThrough => ({ kind: "point", p: 0, q: 0 }),
       ),
     };
   if (corners.length === 2) {
@@ -191,7 +126,7 @@ function halfPlanes(
         inward(corners, k, middle),
     ),
     through: corners.map(
-      (_: IHalfPlanes2, k: number): HumanFitBalanceBase.IThrough => ({
+      (_: IHalfPlanes2, k: number): IHumanFitBalanceBaseThrough => ({
         kind: "side",
         p: k,
         q: (k + 1) % corners.length,
@@ -200,105 +135,39 @@ function halfPlanes(
   };
 }
 
-/*
- * The record of `IHalfPlanes2`'s site.
- */
 type IHalfPlanes2 = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanesResult`'s site.
- */
 type IHalfPlanesResult = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanes`'s site.
- */
 type IHalfPlanes = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanesMiddle`'s site.
- */
 type IHalfPlanesMiddle = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanesD`'s site.
- */
 type IHalfPlanesD = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanesB`'s site.
- */
 type IHalfPlanesB = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanesA`'s site.
- */
 type IHalfPlanesA = { x: number; z: number };
 
-/*
- * The record of `IHalfPlanesCornersItem`'s site.
- */
 type IHalfPlanesCornersItem = { x: number; z: number };
 
-/*
- * The record of `IPlanesNormalsItem`'s site.
- */
-type IPlanesNormalsItem = { x: number; z: number };
-
-/*
- * The record of `IPlanesAnchorsItem`'s site.
- */
-type IPlanesAnchorsItem = { x: number; z: number };
-
-/*
- * The record of `IMeanResult`'s site.
- */
-type IMeanResult = {
+interface IMeanResult {
   x: number;
   z: number;
-};
+}
 
-/*
- * The record of `IMeanOutlineItem`'s site.
- */
 type IMeanOutlineItem = { x: number; z: number };
 
-/*
- * The record of `IInwardN`'s site.
- */
 type IInwardN = { x: number; z: number };
 
-/*
- * The record of `IInwardB`'s site.
- */
 type IInwardB = { x: number; z: number };
 
-/*
- * The record of `IInwardA`'s site.
- */
 type IInwardA = { x: number; z: number };
 
-/*
- * The record of `IInwardResult`'s site.
- */
 type IInwardResult = { x: number; z: number };
 
-/*
- * The record of `IInwardMiddle`'s site.
- */
 type IInwardMiddle = { x: number; z: number };
 
-/*
- * The record of `IInwardOutlineItem`'s site.
- */
 type IInwardOutlineItem = { x: number; z: number };
 
-/*
- * The alternatives of `ThroughKind`'s site.
- */
-type ThroughKind = "side" | "cap" | "point";
-
-/*
- * The record of `IOfResult`'s site.
- */
-type IOfResult = { corners: HumanFitBalanceBase.ICorner[] };
+type IOfResult = { corners: IHumanFitBalanceBaseCorner[] };

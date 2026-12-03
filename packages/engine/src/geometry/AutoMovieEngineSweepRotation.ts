@@ -15,14 +15,14 @@ import { readBasisQuaternion } from "../math/internal/readBasisQuaternion";
  */
 export namespace AutoMovieEngineSweepRotation {
   /** Write the product `a b`. */
-  export const multiply = (
+  export function multiply(
     a: ArrayLike<number>,
     ai: number,
     b: ArrayLike<number>,
     bi: number,
     out: IAutoMovieSweepRotation.IMultiplyOut,
     oi: number,
-  ): void => {
+  ): void {
     const ax: number = a[ai]!;
     const ay: number = a[ai + 1]!;
     const az: number = a[ai + 2]!;
@@ -35,16 +35,16 @@ export namespace AutoMovieEngineSweepRotation {
     out[oi + 1] = aw * by - ax * bz + ay * bw + az * bx;
     out[oi + 2] = aw * bz + ax * by - ay * bx + az * bw;
     out[oi + 3] = aw * bw - ax * bx - ay * by - az * bz;
-  };
+  }
 
   /**
    * Scale a quaternion to unit length in place; a zero quaternion becomes the
    * identity.
    */
-  export const normalize = (
+  export function normalize(
     q: IAutoMovieSweepRotation.INormalizeQ,
     i: number,
-  ): void => {
+  ): void {
     const size: number = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!);
     if (size === 0) {
       q[i] = 0;
@@ -54,15 +54,15 @@ export namespace AutoMovieEngineSweepRotation {
       return;
     }
     for (let k: number = 0; k < 4; ++k) q[i + k] = q[i + k]! / size;
-  };
+  }
 
   /** Write the inverse of a unit quaternion, its conjugate. */
-  export const conjugate = (
+  export function conjugate(
     q: ArrayLike<number>,
     i: number,
     out: IAutoMovieSweepRotation.IConjugateOut,
     oi: number,
-  ): void => {
+  ): void {
     const x: number = q[i]!;
     const y: number = q[i + 1]!;
     const z: number = q[i + 2]!;
@@ -70,7 +70,7 @@ export namespace AutoMovieEngineSweepRotation {
     out[oi] = -x;
     out[oi + 1] = -y;
     out[oi + 2] = -z;
-  };
+  }
 
   /**
    * Write the unit quaternion of the rotation taking `+X`, `+Y`, `+Z` to three
@@ -78,14 +78,14 @@ export namespace AutoMovieEngineSweepRotation {
    * caller admits the basis and supplies valid array offsets. The output
    * receives `[x, y, z, w]` at `oi` and may overlap the input columns.
    */
-  export const fromBasis = (
+  export function fromBasis(
     m: ArrayLike<number>,
     xi: number,
     yi: number,
     zi: number,
     out: IAutoMovieSweepRotation.IFromBasisOut,
     oi: number,
-  ): void => {
+  ): void {
     readBasisQuaternion(
       m[xi]!,
       m[xi + 1]!,
@@ -100,17 +100,17 @@ export namespace AutoMovieEngineSweepRotation {
       out,
       oi,
     );
-  };
+  }
 
   /** Write a vector rotated by a unit quaternion. */
-  export const rotate = (
+  export function rotate(
     q: ArrayLike<number>,
     qi: number,
     v: ArrayLike<number>,
     vi: number,
     out: IAutoMovieSweepRotation.IRotateOut,
     oi: number,
-  ): void => {
+  ): void {
     const qx: number = q[qi]!;
     const qy: number = q[qi + 1]!;
     const qz: number = q[qi + 2]!;
@@ -124,13 +124,13 @@ export namespace AutoMovieEngineSweepRotation {
     out[oi] = vx + qw * tx + (qy * tz - qz * ty);
     out[oi + 1] = vy + qw * ty + (qz * tx - qx * tz);
     out[oi + 2] = vz + qw * tz + (qx * ty - qy * tx);
-  };
+  }
 
   /**
    * Write the spherical interpolation from `a` to `b` at `t`, along the shorter
    * arc.
    */
-  export const slerp = (
+  export function slerp(
     a: ArrayLike<number>,
     ai: number,
     b: ArrayLike<number>,
@@ -138,7 +138,7 @@ export namespace AutoMovieEngineSweepRotation {
     t: number,
     out: IAutoMovieSweepRotation.ISlerpOut,
     oi: number,
-  ): void => {
+  ): void {
     const ax: number = a[ai]!;
     const ay: number = a[ai + 1]!;
     const az: number = a[ai + 2]!;
@@ -171,7 +171,7 @@ export namespace AutoMovieEngineSweepRotation {
     out[oi + 1] = ay * wa + by * wb;
     out[oi + 2] = az * wa + bz * wb;
     out[oi + 3] = aw * wa + bw * wb;
-  };
+  }
 
   /*
    * Write and normalize the completed X/Y/Z/W components at the output offset.

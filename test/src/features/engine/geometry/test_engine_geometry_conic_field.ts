@@ -1,7 +1,9 @@
 import {
   AutoMovieEngineConicFieldJet,
+  AutoMovieEngineConicPreparation,
   AutoMovieEngineViewConic,
   AutoMovieEngineViewOutline,
+  AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewSectionField,
 } from "@automovie/engine";
 import type {
@@ -130,11 +132,11 @@ export function test_engine_geometry_conic_field(): void {
     const e: number[] = [a[0], b[0], a[0], b[0]];
     const rs: number[] = [r[0], r[0], r[0], r[0]];
     const numeric: IAutoMovieViewConic.ICurve =
-      AutoMovieEngineViewConic.prepareGeometry(
+      AutoMovieEngineConicPreparation.geometry(
         AutoMovieEngineConicFieldJet.NUMBER,
         e,
         rs,
-        AutoMovieEngineViewConic.curvatures(
+        AutoMovieEngineConicPreparation.curvatures(
           AutoMovieEngineConicFieldJet.NUMBER,
           e,
           rs,
@@ -202,7 +204,7 @@ export function test_engine_geometry_conic_field(): void {
   }
   function scalar(source: IAutoMovieViewOutline.IOutline, s: number): Scalar {
     const result: IAutoMovieResult<IAutoMovieViewOutline.IReading> =
-      AutoMovieEngineViewOutline.at(source, s);
+      AutoMovieEngineViewOutlineRead.at(source, s);
     if (!result.success) throw new Error(result.reason);
     const reading: IAutoMovieViewOutline.IReading = result.value;
     if (reading.stationJet === null)
@@ -247,11 +249,11 @@ export function test_engine_geometry_conic_field(): void {
   const e: number[] = [3, 2, 4, 1];
   const r: number[] = [0.2, 0.4, 0.6, 0.3];
   const base: IAutoMovieViewConic.ICurve =
-    AutoMovieEngineViewConic.prepareGeometry(
+    AutoMovieEngineConicPreparation.geometry(
       AutoMovieEngineConicFieldJet.NUMBER,
       e,
       r,
-      AutoMovieEngineViewConic.curvatures(
+      AutoMovieEngineConicPreparation.curvatures(
         AutoMovieEngineConicFieldJet.NUMBER,
         e,
         r,

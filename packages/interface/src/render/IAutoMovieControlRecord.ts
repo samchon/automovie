@@ -1,5 +1,12 @@
 import type { AutoMovieGuidePass } from "../cinematics/AutoMovieGuidePass";
-import type { IAutoMovieSemanticMaskEntry } from "./IAutoMovieSemanticMaskEntry";
+import type { IAutoMovieControlRecordAlbedoBaseColour } from "./IAutoMovieControlRecordAlbedoBaseColour";
+import type { IAutoMovieControlRecordDepthLinear } from "./IAutoMovieControlRecordDepthLinear";
+import type { IAutoMovieControlRecordGraphicsPlate } from "./IAutoMovieControlRecordGraphicsPlate";
+import type { IAutoMovieControlRecordMaskPositional } from "./IAutoMovieControlRecordMaskPositional";
+import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRecordMaskSemantic";
+import type { IAutoMovieControlRecordNormalCamera } from "./IAutoMovieControlRecordNormalCamera";
+import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
+import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
 import type { IAutoMovieDeliveryContentAudit } from "./IAutoMovieDeliveryContentAudit";
 
 /**
@@ -68,7 +75,7 @@ export namespace IAutoMovieControlRecord {
     pass: Exclude<AutoMovieGuidePass, "beauty">;
 
     /** What the pass's pixel values mean, as the pass drew them. */
-    convention: Convention;
+    convention: IConvention;
 
     /**
      * FFmpeg-style input pattern of the frame files, relative to the record's
@@ -109,129 +116,13 @@ export namespace IAutoMovieControlRecord {
    * The pixel convention of one channel, tagged by `pass` and `kind`, so a
    * later convention is a new variant beside the one that ships.
    */
-  export type Convention =
-    | IDepthLinear
-    | IMaskSemantic
-    | IMaskPositional
-    | INormalCamera
-    | IOutlineHull
-    | IPoseSegments
-    | IAlbedoBaseColour
-    | IGraphicsPlate;
-
-  /**
-   * Depth as grey linear in camera distance: `clamp(1 - viewZ / rangeMetres, 0,
-   * 1)`, near bright, black at and beyond the range and for the background.
-   */
-  export interface IDepthLinear {
-    /** The pass. */
-    pass: "depth";
-
-    /** Linear normalization over a fixed metric range. */
-    kind: "linear";
-
-    /** Camera-space distance in metres that maps to black. */
-    rangeMetres: number;
-  }
-
-  /**
-   * A segmentation mask whose colours are the attached semantic palette's, so a
-   * colour names an entity across rebuilds.
-   */
-  export interface IMaskSemantic {
-    /** The pass. */
-    pass: "mask";
-
-    /** Colours from a semantic palette. */
-    kind: "semantic";
-
-    /** The palette's digest, which seals its entries. */
-    digest: string;
-
-    /**
-     * The palette's entries, each with its exact colour; black is the
-     * background.
-     */
-    entries: IAutoMovieSemanticMaskEntry[];
-  }
-
-  /**
-   * A segmentation mask coloured by top-level scene child position, readable as
-   * coverage and silhouette but not as identity.
-   */
-  export interface IMaskPositional {
-    /** The pass. */
-    pass: "mask";
-
-    /** Colours by child index. */
-    kind: "positional";
-  }
-
-  /**
-   * Unit camera-space normals written as `rgb = n * 0.5 + 0.5`, +x right, +y up
-   * and +z toward the camera, with no colour conversion; the background is
-   * black.
-   */
-  export interface INormalCamera {
-    /** The pass. */
-    pass: "normal";
-
-    /** Camera-space normals, half-offset into RGB. */
-    kind: "camera";
-  }
-
-  /**
-   * White contours of back-face shells extruded along vertex normals over black
-   * fills, on black.
-   */
-  export interface IOutlineHull {
-    /** The pass. */
-    pass: "outline";
-
-    /** Inverted-hull contours. */
-    kind: "inverted-hull";
-
-    /**
-     * Model-space extrusion of the shells; object scale and projection change
-     * the drawn line weight.
-     */
-    edgeWidth: number;
-  }
-
-  /**
-   * Every bone-to-child segment of the scene's skeletons drawn as a line over
-   * black, meshes hidden.
-   */
-  export interface IPoseSegments {
-    /** The pass. */
-    pass: "pose";
-
-    /** Bone segments. */
-    kind: "bone-segments";
-  }
-
-  /**
-   * Each surface's unlit base colour, factor times base-colour texture, encoded
-   * to sRGB once, on black.
-   */
-  export interface IAlbedoBaseColour {
-    /** The pass. */
-    pass: "albedo";
-
-    /** Unlit base colour. */
-    kind: "base-colour";
-  }
-
-  /**
-   * The surface graphics alone as the beauty pass draws them, every other mesh
-   * held out by depth, written as RGBA with straight alpha: the compositing
-   * plate for legible screens and lettering.
-   */
-  export interface IGraphicsPlate {
-    /** The pass. */
-    pass: "graphics";
-
-    /** Straight-alpha colour over a transparent background. */
-    kind: "straight-alpha";
-  }
+  export type IConvention =
+    | IAutoMovieControlRecordDepthLinear
+    | IAutoMovieControlRecordMaskSemantic
+    | IAutoMovieControlRecordMaskPositional
+    | IAutoMovieControlRecordNormalCamera
+    | IAutoMovieControlRecordOutlineHull
+    | IAutoMovieControlRecordPoseSegments
+    | IAutoMovieControlRecordAlbedoBaseColour
+    | IAutoMovieControlRecordGraphicsPlate;
 }

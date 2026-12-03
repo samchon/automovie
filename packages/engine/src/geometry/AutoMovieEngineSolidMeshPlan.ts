@@ -1,19 +1,17 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
+  IAutoMovieSolidMeshPlanConstructionRefusal,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
-import { insertSolidMeshPoints } from "./construction/internal/insertSolidMeshPoints";
-import { legalizeSolidMesh } from "./construction/internal/legalizeSolidMesh";
-import { orientSolidChart } from "./construction/internal/orientSolidChart";
-import { probeSolidMesh } from "./construction/internal/probeSolidMesh";
+import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
 import { regionSolidMesh } from "./construction/internal/regionSolidMesh";
-import { triangulateSolidBoundary } from "./construction/internal/triangulateSolidBoundary";
-import { witnessSolidChartTriangle } from "./construction/internal/witnessSolidChartTriangle";
+import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 
 /**
  * A finite visibility triangulation of an indexed native-chart partition.
@@ -24,19 +22,19 @@ import { witnessSolidChartTriangle } from "./construction/internal/witnessSolidC
  * passing through a third vertex; each resulting boundary is ear-triangulated,
  * kept interior points are inserted, and every free diagonal is then flipped
  * until the plan is the constrained Delaunay triangulation in the caller's
- * uniform metric (`legalizeSolidMesh`), so a dense rail keeps no
- * triangle of its own consecutive vertices. The finished triangles are read
- * against the residual membership once per constraint-bounded region
- * (`regionSolidMesh`): each triangle with a represented strict
- * centroid is sampled and must be kept, and an exactly positive triangle too
- * thin for one, which an exact insertion split of ulp-collinear grid points
- * makes, takes its region's reading. A region with no sampled triangle is a
- * named failure. Each bridge is the shortest visible one in the caller's
- * uniform metric, the legalization's own, so it joins its components where they
- * stand closest (matching phase across a periodic band); original endpoint IDs
- * and the integer turn only break exact ties. The metric's phase scale carries
- * the length unit, so the choice is unchanged by length units. This is a final
- * index plan: it evaluates no surface and constructs no point.
+ * uniform metric (`legalizeSolidMesh`), so a dense rail keeps no triangle of
+ * its own consecutive vertices. The finished triangles are read against the
+ * residual membership once per constraint-bounded region (`regionSolidMesh`):
+ * each triangle with a represented strict centroid is sampled and must be kept,
+ * and an exactly positive triangle too thin for one, which an exact insertion
+ * split of ulp-collinear grid points makes, takes its region's reading. A
+ * region with no sampled triangle is a named failure. Each bridge is the
+ * shortest visible one in the caller's uniform metric, the legalization's own,
+ * so it joins its components where they stand closest (matching phase across a
+ * periodic band); original endpoint IDs and the integer turn only break exact
+ * ties. The metric's phase scale carries the length unit, so the choice is
+ * unchanged by length units. This is a final index plan: it evaluates no
+ * surface and constructs no point.
  *
  * Periodic visibility uses the shortest phase images (both at a half-period
  * tie). An untriangulated kept component is a named search failure, not a proof
@@ -65,7 +63,9 @@ export namespace AutoMovieEngineSolidMeshPlan {
    *   of `scale` (`legalizeSolidMesh`); absent, the free diagonals are
    *   legalized in `scale` too.
    * @returns Positive native-chart index triples with split-source provenance,
-   *   or a named construction failure.
+   *   or a refusal: `partition`, with the refused probe, when a planned
+   *   triangle leaves the kept source partition, and `construction` for every
+   *   other failure.
    */
   export function triangulate(
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -79,27 +79,35 @@ export namespace AutoMovieEngineSolidMeshPlan {
       ids: readonly number[],
       charts: readonly [number, number][],
     ) => [number, number],
-  ): IAutoMovieSolidMeshPlan.IPlan | string {
-    const split: IAutoMovieSolidMeshConstraints.IEdge[] | string =
-      AutoMovieEngineSolidMeshConstraints.split(vertices, constraints, period);
-    if (typeof split === "string") return split;
+  ): IAutoMovieSolidMeshPlan.IResult {
+    const splitResult: IAutoMovieResult<
+      IAutoMovieSolidMeshConstraints.IEdge[]
+    > = AutoMovieEngineSolidMeshConstraints.split(
+      vertices,
+      constraints,
+      period,
+    );
+    if (!splitResult.success) return refused(splitResult.reason);
+    const split: IAutoMovieSolidMeshConstraints.IEdge[] = splitResult.value;
     const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [...split];
-    if (vertices.size === 0) return { triangles: [], constraints: split };
+    if (vertices.size === 0)
+      return { success: true, value: { triangles: [], constraints: split } };
 
-    let boundaries: Component[] | string = components(
+    const initial: IAutoMovieResult<Component[]> = components(
       vertices,
       edges,
       keeps,
       period,
     );
-    if (typeof boundaries === "string") return boundaries;
+    if (!initial.success) return refused(initial.reason);
+    let boundaries: Component[] = initial.value;
     while (
       boundaries.some((component: Component): boolean => !component.outer)
     ) {
       const selected: number = boundaries.findIndex(
         (component: Component): boolean => !component.outer,
       );
-      const joined: Candidate | string = bridge(
+      const joined: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment> = bridge(
         vertices,
         edges,
         boundaries,
@@ -109,68 +117,72 @@ export namespace AutoMovieEngineSolidMeshPlan {
         occupied,
         scale,
       );
-      if (typeof joined === "string") return joined;
-      edges.push(joined);
-      const next: Component[] | string = components(
+      if (!joined.success) return refused(joined.reason);
+      edges.push(joined.value);
+      const next: IAutoMovieResult<Component[]> = components(
         vertices,
         edges,
         keeps,
         period,
       );
-      if (typeof next === "string") return next;
-      if (next.length >= boundaries.length)
-        return "visibility bridge did not merge kept boundary components";
-      boundaries = next;
+      if (!next.success) return refused(next.reason);
+      if (next.value.length >= boundaries.length)
+        return refused(
+          "visibility bridge did not merge kept boundary components",
+        );
+      boundaries = next.value;
     }
     const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [];
     for (const component of boundaries) {
-      const made: IAutoMovieSolidMeshPlan.ITriangle[] | string =
-        triangulateSolidBoundary(
+      const made: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
+        AutoMovieEngineConstruction.triangulateSolidBoundary(
           vertices,
           component.walk,
           period,
           indexed,
           occupied,
         );
-      if (typeof made === "string") return made;
-      for (const triangle of made) {
+      if (!made.success) return refused(made.reason);
+      for (const triangle of made.value) {
         const points: Readonly<AutoMovieVector2Tuple>[] = triangle.vertices.map(
           (id: number, index: number): Readonly<AutoMovieVector2Tuple> => [
             vertices.get(id)![0],
             vertices.get(id)![1] + triangle.lifts[index]! * (period ?? 0),
           ],
         );
-        const probe: Readonly<AutoMovieVector2Tuple> | string =
+        const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
           centroid(points);
-        if (typeof probe === "string")
-          return `boundary ear: ${probe}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`;
+        if (!probed.success)
+          return refused(
+            `boundary ear: ${probed.reason}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
+          );
+        const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
         if (!keeps(probe[0], probe[1]))
-          return `native ear left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover: points, probe })}`;
+          return {
+            success: false,
+            type: "partition",
+            reason: `native ear left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover: points, probe })}`,
+            probe: [probe[0], probe[1]],
+          };
         triangles.push(triangle);
       }
     }
-    const inserted: IAutoMovieSolidMeshPlan.ITriangle[] | string =
-      insertSolidMeshPoints(
+    const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
+      AutoMovieEngineConstruction.insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed);
+    if (!inserted.success) return refused(inserted.reason);
+    const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
+      AutoMovieEngineConstruction.legalizeSolidMesh(
         vertices,
         split,
-        triangles,
-        keeps,
-        period,
-        indexed,
-      );
-    if (typeof inserted === "string") return inserted;
-    const legal: IAutoMovieSolidMeshPlan.ITriangle[] | string =
-      legalizeSolidMesh(
-        vertices,
-        split,
-        inserted,
+        inserted.value,
         period,
         indexed,
         occupied,
         scale,
         local,
       );
-    if (typeof legal === "string") return legal;
+    if (!legalized.success) return refused(legalized.reason);
+    const legal: IAutoMovieSolidMeshPlan.ITriangle[] = legalized.value;
 
     // Membership is read once per constraint-bounded region (regionSolidMesh): every triangle with a represented strict centroid
     // is sampled and must be kept, and a triangle too thin for one, which an exact split may make, takes its region's sampled reading.
@@ -188,28 +200,36 @@ export namespace AutoMovieEngineSolidMeshPlan {
     );
     const sampled: Set<number> = new Set();
     for (let index: number = 0; index < legal.length; index++) {
-      const probe: Readonly<AutoMovieVector2Tuple> | string = centroid(
-        covers[index]!,
-      );
-      if (typeof probe === "string") continue;
+      const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
+        centroid(covers[index]!);
+      if (!probed.success) continue;
+      const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
       if (!keeps(probe[0], probe[1]))
-        return `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: legal[index]!.vertices, lifts: legal[index]!.lifts, cover: covers[index], probe })}`;
+        return {
+          success: false,
+          type: "partition",
+          reason: `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: legal[index]!.vertices, lifts: legal[index]!.lifts, cover: covers[index], probe })}`,
+          probe: [probe[0], probe[1]],
+        };
       sampled.add(regions[index]!);
     }
     const unread: number = regions.findIndex(
       (region: number): boolean => !sampled.has(region),
     );
     if (unread >= 0)
-      return `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(covers[unread])}`;
-    return { triangles: legal, constraints: split };
+      return refused(
+        `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(covers[unread])}`,
+      );
+    return { success: true, value: { triangles: legal, constraints: split } };
   }
 }
 
 /*
- * One possible straight visibility edge, ordered by original endpoint IDs and
- * turn.
+ * A planning failure other than a triangle leaving the kept partition.
  */
-type Candidate = IAutoMovieSolidMeshConstraints.ISegment;
+function refused(reason: string): IAutoMovieSolidMeshPlanConstructionRefusal {
+  return { success: false, type: "construction", reason };
+}
 
 /*
  * A kept left boundary, classified in its own finite native cover.
@@ -232,12 +252,12 @@ function components(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   keeps: (u: number, v: number) => boolean,
   period: number | undefined,
-): Component[] | string {
-  const walks: IAutoMovieSolidMeshIncidence.IWalk[] | string =
+): IAutoMovieResult<Component[]> {
+  const walks: IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[]> =
     AutoMovieEngineSolidMeshIncidence.walks(vertices, edges, period);
-  if (typeof walks === "string") return walks;
+  if (!walks.success) return walks;
   const result: Component[] = [];
-  for (const walk of walks) {
+  for (const walk of walks.value) {
     const points: Readonly<AutoMovieVector2Tuple>[] = walk.vertices.map(
       (id: number, index: number): Readonly<AutoMovieVector2Tuple> => [
         vertices.get(id)![0],
@@ -248,15 +268,20 @@ function components(
       walk.winding === 0 &&
       points.length === 3 &&
       new Set(walk.vertices).size === 3 &&
-      orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
+      AutoMovieEngineConstruction.orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
     ) {
-      const strict: Readonly<AutoMovieVector2Tuple> | string = centroid(points);
-      if (typeof strict === "string")
-        return `arrangement face: ${strict}; original vertices ${walk.vertices.join("/")}; cover ${JSON.stringify(points)}`;
+      const strict: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
+        centroid(points);
+      if (!strict.success)
+        return {
+          success: false,
+          reason: `arrangement face: ${strict.reason}; original vertices ${walk.vertices.join("/")}; cover ${JSON.stringify(points)}`,
+        };
     }
-    const probe: Readonly<AutoMovieVector2Tuple> | string =
-      probeSolidMesh(vertices, edges, walk, period);
-    if (typeof probe === "string") return probe;
+    const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> =
+      AutoMovieEngineConstruction.probeSolidMesh(vertices, edges, walk, period);
+    if (!probed.success) return probed;
+    const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
     if (!keeps(probe[0], probe[1])) continue;
     let inside: boolean = false;
     if (walk.winding === 0)
@@ -266,13 +291,13 @@ function components(
           points[(k + 1) % points.length]!;
         if (
           a[1] > probe[1] !== b[1] > probe[1] &&
-          orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
+          AutoMovieEngineConstruction.orientSolidChart(a, b, probe) * (b[1] > a[1] ? 1 : -1) > 0
         )
           inside = !inside;
       }
     result.push({ walk, outer: walk.winding === 0 && inside });
   }
-  return result;
+  return { success: true, value: result };
 }
 
 /*
@@ -306,29 +331,23 @@ function bridge(
   period: number | undefined,
   occupied: ReadonlySet<string> | undefined,
   scale: number,
-): Candidate | string {
-  type Ranked = { candidate: Candidate; length: number };
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment> {
+  type Ranked = { candidate: IAutoMovieSolidMeshConstraints.ISegment; length: number };
   /*
    * Whether a pair already holds a prior global edge, which no bridge may
    * reuse.
    */
-  const taken: (a: number, b: number) => boolean = (
-    a: number,
-    b: number,
-  ): boolean => occupied?.has(`${Math.min(a, b)}/${Math.max(a, b)}`) === true;
+  function taken(a: number, b: number): boolean {
+    return occupied?.has(`${Math.min(a, b)}/${Math.max(a, b)}`) === true;
+  }
   /*
    * Visit every candidate of a pair that may hold a bridge, with its squared
-   * metric length; a string stops the visit. A taken pair is no candidate, but
-   * the visitor asks `taken` itself, and only of a candidate it would keep: the
-   * pairs are the product of two boundaries' vertices, and keying every one of
-   * them cost more than the search. A pair whose image cannot be represented is
-   * refused only when it is not taken, as before.
+   * metric length. The visitor checks occupancy only for candidates it would
+   * retain, since the candidate count grows with both boundaries' vertex counts.
    */
-  const each: (
+  function each(
     visit: (a: number, b: number, turn: number, length: number) => void,
-  ) => string | null = (
-    visit: (a: number, b: number, turn: number, length: number) => void,
-  ): string | null => {
+  ): void {
     const span: number = period ?? 0;
     for (const a of boundaries[selected]!.walk.vertices) {
       const first: Readonly<AutoMovieVector2Tuple> = vertices.get(a)!;
@@ -356,118 +375,116 @@ function bridge(
         }
       }
     }
-    return null;
-  };
+  }
   /*
    * Whether a candidate comes strictly before a ranked one in the exact total
    * order.
    */
-  const sooner: (
+  function sooner(
     a: number,
     b: number,
     turn: number,
     length: number,
     than: Ranked,
-  ) => boolean = (
-    a: number,
-    b: number,
-    turn: number,
-    length: number,
-    than: Ranked,
-  ): boolean =>
-    (length - than.length ||
-      a - than.candidate.a ||
-      b - than.candidate.b ||
-      turn - than.candidate.turn) < 0;
+  ): boolean {
+    return (
+      (length - than.length ||
+        a - than.candidate.a ||
+        b - than.candidate.b ||
+        turn - than.candidate.turn) < 0
+    );
+  }
   /*
    * The exact total order: length, then IDs and turn.
    */
-  const before: (x: Ranked, y: Ranked) => number = (
-    x: Ranked,
-    y: Ranked,
-  ): number =>
-    x.length - y.length ||
-    x.candidate.a - y.candidate.a ||
-    x.candidate.b - y.candidate.b ||
-    x.candidate.turn - y.candidate.turn;
+  function before(x: Ranked, y: Ranked): number {
+    return (
+      x.length - y.length ||
+      x.candidate.a - y.candidate.a ||
+      x.candidate.b - y.candidate.b ||
+      x.candidate.turn - y.candidate.turn
+    );
+  }
   /*
-   * The first admitted bridge of a ranked list, or a refusal string, or null.
+   * Null lets the search try a different ranked list if this list has no visible bridge.
    */
-  const admit: (list: Ranked[]) => Ranked | string | null = (
-    list: Ranked[],
-  ): Ranked | string | null => {
+  function admit(list: Ranked[]): IAutoMovieResult<Ranked | null> {
     list.sort(before);
     for (const ranked of list) {
-      const candidate: Candidate = ranked.candidate;
+      const candidate: IAutoMovieSolidMeshConstraints.ISegment = ranked.candidate;
       const first: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.a)!;
       const last: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.b)!;
       const end: Readonly<AutoMovieVector2Tuple> = [
         last[0],
         last[1] + candidate.turn * (period ?? 0),
       ];
-      const visible: boolean | string = clear(
+      const visible: IAutoMovieResult<boolean> = clear(
         vertices,
         edges,
         candidate,
         period,
       );
-      if (typeof visible === "string") return visible;
-      if (!visible) continue;
-      const middle: Readonly<AutoMovieVector2Tuple> = midpoint(first, end);
+      if (!visible.success) return visible;
+      if (!visible.value) continue;
+      const middle: Readonly<AutoMovieVector2Tuple> =
+        AutoMovieEngineSolidMeshConstraints.midpoint(first, end);
       if (
         (middle[0] === first[0] && middle[1] === first[1]) ||
         (middle[0] === end[0] && middle[1] === end[1])
       )
         continue;
-      if (!on(first, end, middle)) {
-        const witness: boolean | string = witnessSolidChartTriangle(
+      if (!isOnSolidChartSegment(first, end, middle)) {
+        const witness: IAutoMovieResult<boolean> = AutoMovieEngineConstruction.witnessSolidChartTriangle(
           vertices,
           edges,
           candidate,
           middle,
           period,
         );
-        if (typeof witness === "string") return witness;
-        if (!witness) continue;
+        if (!witness.success) return witness;
+        if (!witness.value) continue;
       }
-      if (keeps(middle[0], middle[1])) return ranked;
+      if (keeps(middle[0], middle[1])) return { success: true, value: ranked };
     }
-    return null;
-  };
+    return { success: true, value: null };
+  }
 
   // Each selected vertex's own shortest candidate.
   const own: Map<number, Ranked> = new Map();
-  const failed: string | null = each(
-    (a: number, b: number, turn: number, length: number): void => {
-      const known: Ranked | undefined = own.get(a);
-      if (known !== undefined && !sooner(a, b, turn, length, known)) return;
-      if (taken(a, b)) return;
-      own.set(a, { candidate: { a, b, turn }, length });
-    },
-  );
-  if (failed !== null) return failed;
-  const label: (c: Candidate) => string = (c: Candidate): string =>
-    `${c.a}/${c.b}/${c.turn}`;
+  each((a: number, b: number, turn: number, length: number): void => {
+    const known: Ranked | undefined = own.get(a);
+    if (known !== undefined && !sooner(a, b, turn, length, known)) return;
+    if (taken(a, b)) return;
+    own.set(a, { candidate: { a, b, turn }, length });
+  });
+  function label(c: IAutoMovieSolidMeshConstraints.ISegment): string {
+    return `${c.a}/${c.b}/${c.turn}`;
+  }
   const tested: Set<string> = new Set(
     [...own.values()].map((r: Ranked): string => label(r.candidate)),
   );
-  const found: Ranked | string | null = admit([...own.values()]);
-  if (typeof found === "string") return found;
+  const first: IAutoMovieResult<Ranked | null> = admit([...own.values()]);
+  if (!first.success) return first;
+  const found: Ranked | null = first.value;
 
   // Every other candidate that could still be shorter than it.
   const shorter: Ranked[] = [];
   each((a: number, b: number, turn: number, length: number): void => {
     if (found !== null && !sooner(a, b, turn, length, found)) return;
     if (taken(a, b)) return;
-    const candidate: Candidate = { a, b, turn };
+    const candidate: IAutoMovieSolidMeshConstraints.ISegment = { a, b, turn };
     if (!tested.has(label(candidate))) shorter.push({ candidate, length });
   });
-  const better: Ranked | string | null = admit(shorter);
-  if (typeof better === "string") return better;
-  const chosen: Ranked | null = better ?? found;
+  const better: IAutoMovieResult<Ranked | null> = admit(shorter);
+  if (!better.success) return better;
+  const chosen: Ranked | null = better.value ?? found;
   return chosen === null
-    ? "visibility left a kept boundary without an admitted component bridge"
-    : chosen.candidate;
+    ? {
+        success: false,
+        reason:
+          "visibility left a kept boundary without an admitted component bridge",
+      }
+    : { success: true, value: chosen.candidate };
 }
 
 /*
@@ -476,72 +493,20 @@ function bridge(
  */
 function centroid(
   points: readonly Readonly<AutoMovieVector2Tuple>[],
-): Readonly<AutoMovieVector2Tuple> | string {
+): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>> {
   const point: Readonly<AutoMovieVector2Tuple> = [
     points[0]![0] / 3 + points[1]![0] / 3 + points[2]![0] / 3,
     points[0]![1] / 3 + points[1]![1] / 3 + points[2]![1] / 3,
   ];
   return points.every(
     (corner: Readonly<AutoMovieVector2Tuple>, index: number): boolean =>
-      orientSolidChart(corner, points[(index + 1) % 3]!, point) > 0,
+      AutoMovieEngineConstruction.orientSolidChart(corner, points[(index + 1) % 3]!, point) > 0,
   )
-    ? point
-    : "visibility triangle has no represented strict centroid";
-}
-
-/*
- * Identity of an unoriented edge, including its relative cover turn.
- */
-function key(edge: IAutoMovieSolidMeshConstraints.ISegment): string {
-  return edge.a < edge.b || (edge.a === edge.b && edge.turn > 0)
-    ? `${edge.a}/${edge.b}/${edge.turn}`
-    : `${edge.b}/${edge.a}/${-edge.turn}`;
-}
-
-/*
- * A finite midpoint without adding two potentially large coordinates.
- */
-function midpoint(
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-): Readonly<AutoMovieVector2Tuple> {
-  return [
-    a[0] === b[0] ? a[0] : a[0] / 2 + b[0] / 2,
-    a[1] === b[1] ? a[1] : a[1] / 2 + b[1] / 2,
-  ];
-}
-
-/*
- * Neighbour images cover comparisons with shortest-image visibility edges and
- * one-period primitives.
- */
-function images(
-  value: number,
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-  period: number | undefined,
-): number[] | null {
-  if (period === undefined) return [0];
-  const middle: Readonly<AutoMovieVector2Tuple> = midpoint(a, b);
-  const nearest: number = Math.round((middle[1] - value) / period);
-  return [nearest - 1, nearest, nearest + 1];
-}
-
-/*
- * Exact closed segment membership on the represented native points.
- */
-function on(
-  a: Readonly<AutoMovieVector2Tuple>,
-  b: Readonly<AutoMovieVector2Tuple>,
-  p: Readonly<AutoMovieVector2Tuple>,
-): boolean {
-  return (
-    p[0] >= Math.min(a[0], b[0]) &&
-    p[0] <= Math.max(a[0], b[0]) &&
-    p[1] >= Math.min(a[1], b[1]) &&
-    p[1] <= Math.max(a[1], b[1]) &&
-    orientSolidChart(a, b, p) === 0
-  );
+    ? { success: true, value: point }
+    : {
+        success: false,
+        reason: "visibility triangle has no represented strict centroid",
+      };
 }
 
 /*
@@ -552,19 +517,22 @@ function clear(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   candidate: IAutoMovieSolidMeshConstraints.ISegment,
   period: number | undefined,
-): boolean | string {
+): IAutoMovieResult<boolean> {
   const a: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.a)!;
   const stored: Readonly<AutoMovieVector2Tuple> = vertices.get(candidate.b)!;
   const b: Readonly<AutoMovieVector2Tuple> = [
     stored[0],
     stored[1] + candidate.turn * (period ?? 0),
   ];
-  if (a[0] === b[0] && a[1] === b[1]) return false;
+  if (a[0] === b[0] && a[1] === b[1]) return { success: true, value: false };
   for (const entry of vertices) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
-    const shifts: number[] | null = images(point[1], a, b, period);
-    if (shifts === null)
-      return "visibility vertex cover image is not representable";
+    const shifts: number[] = AutoMovieEngineSolidMeshConstraints.images(
+      point[1],
+      a[1],
+      b[1],
+      period,
+    );
     for (const turn of shifts) {
       if (
         (id === candidate.a && turn === 0) ||
@@ -575,16 +543,24 @@ function clear(
         point[0],
         point[1] + turn * (period ?? 0),
       ];
-      if (on(a, b, lifted)) return false;
+      if (isOnSolidChartSegment(a, b, lifted))
+        return { success: true, value: false };
     }
   }
   for (const edge of edges) {
-    if (key(edge) === key(candidate)) return false;
+    if (
+      AutoMovieEngineSolidMeshConstraints.key(edge) ===
+      AutoMovieEngineSolidMeshConstraints.key(candidate)
+    )
+      return { success: true, value: false };
     const first: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
     const last: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.b)!;
-    const shifts: number[] | null = images(first[1], a, b, period);
-    if (shifts === null)
-      return "visibility edge cover image is not representable";
+    const shifts: number[] = AutoMovieEngineSolidMeshConstraints.images(
+      first[1],
+      a[1],
+      b[1],
+      period,
+    );
     for (const turn of shifts) {
       const c: Readonly<AutoMovieVector2Tuple> = [
         first[0],
@@ -595,15 +571,11 @@ function clear(
         last[1] + (turn + edge.turn) * (period ?? 0),
       ];
       if (
-        orientSolidChart(a, b, c) *
-          orientSolidChart(a, b, d) <
-          0 &&
-        orientSolidChart(c, d, a) *
-          orientSolidChart(c, d, b) <
-          0
+        AutoMovieEngineConstruction.orientSolidChart(a, b, c) * AutoMovieEngineConstruction.orientSolidChart(a, b, d) < 0 &&
+        AutoMovieEngineConstruction.orientSolidChart(c, d, a) * AutoMovieEngineConstruction.orientSolidChart(c, d, b) < 0
       )
-        return false;
+        return { success: true, value: false };
     }
   }
-  return true;
+  return { success: true, value: true };
 }

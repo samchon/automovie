@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import {
-  HumanArmTrajectorySiteError
-} from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySiteError";
+import { HumanArmTrajectorySiteError } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySiteError";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -17,9 +15,13 @@ import { TestValidator } from "@nestia/e2e";
  * 3. A zero-radius site keeps all three Cartesian components at its centre.
  * 4. A radius-`2 sqrt(2)` disc holds a square whose corners have coordinates `±2`
  *    mm. Moving the hard contact inside that square can clear a collider.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes radius-constrained contact point selection and its exact three linearized equality rows.
+ * @evidence contracts/development/testing.md#behavioral-verification Projects a typed site outside and inside a disc, tries zero radius and solves a rectangular free-contact region.
+ * @evidence contracts/development/testing.md#independent-expectations A 3/−4 mm offset has norm 5 mm, so a 2.5 mm disc halves it. A square with ±2 mm coordinates fits the supplied radius 2√2 mm.
  */
 export function test_motions_posture_arm_site_equalities(): void {
-  const error: Parameters<typeof HumanArmTrajectorySiteError.equalities>[0] = {
+  const error: Parameters<ReturnType<typeof HumanArmTrajectorySiteError.prepareEqualities>>[0] = {
     offsets: [3, -4],
     index: [2, 7],
     offsetRows: [
@@ -28,14 +30,17 @@ export function test_motions_posture_arm_site_equalities(): void {
     ],
   };
   const outside: IAutoMovieMotionHumanQuadraticProgram.IRow[] =
-    HumanArmTrajectorySiteError.equalities(error, 2.5, "site");
+    HumanArmTrajectorySiteError.prepareEqualities(2.5, "site")(error);
   TestValidator.equals("the hard coordinates of the projected point", outside, [
     { key: "site|0", index: [2, 7], coef: [2, 1], l: -1.5, u: -1.5 },
     { key: "site|1", index: [2, 7], coef: [-1, 3], l: 2, u: 2 },
   ]);
   TestValidator.equals(
     "a contact in the disc remains fixed",
-    HumanArmTrajectorySiteError.equalities(error, 6, "site").map(
+    HumanArmTrajectorySiteError.prepareEqualities(
+      6,
+      "site",
+    )(error).map(
       (row: IAutoMovieMotionHumanQuadraticProgram.IRow): number[] => [
         row.l,
         row.u,
@@ -48,15 +53,14 @@ export function test_motions_posture_arm_site_equalities(): void {
   );
   TestValidator.equals(
     "a point site fixes three components",
-    HumanArmTrajectorySiteError.equalities(
-      {
-        ...error,
-        offsets: [3, -4, 2],
-        offsetRows: [...error.offsetRows, [0, 2]],
-      },
+    HumanArmTrajectorySiteError.prepareEqualities(
       0,
       "site",
-    ).map((row: IAutoMovieMotionHumanQuadraticProgram.IRow): number[] => [
+    )({
+      ...error,
+      offsets: [3, -4, 2],
+      offsetRows: [...error.offsetRows, [0, 2]],
+    }).map((row: IAutoMovieMotionHumanQuadraticProgram.IRow): number[] => [
       row.l,
       row.u,
     ]),
@@ -68,7 +72,7 @@ export function test_motions_posture_arm_site_equalities(): void {
   );
   TestValidator.equals(
     "a freely selected contact stays inside the authored region",
-    HumanArmTrajectorySiteError.region(error, 2 * Math.SQRT2, "site", 8),
+    HumanArmTrajectorySiteError.prepareRegion(2 * Math.SQRT2, "site", 8)(error),
     [
       { key: "site|0", index: [2, 7, 8], coef: [2, 1, -2], l: -1, u: -1 },
       { key: "site|0|box", index: [8], coef: [1], l: -2, u: 0 },

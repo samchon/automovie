@@ -19,9 +19,7 @@
  * still skin their positions. A shader missing the skinning parameter, base or
  * position chunk is refused rather than left on linear skinning.
  */
-export const dualQuaternionSkinningVertex: (vertexShader: string) => string = (
-  vertexShader: string,
-): string => {
+export function dualQuaternionSkinningVertex(vertexShader: string): string {
   for (const marker of REQUIRED)
     if (!vertexShader.includes(marker))
       throw new Error(
@@ -38,7 +36,7 @@ export const dualQuaternionSkinningVertex: (vertexShader: string) => string = (
     )
     .replace("#include <skinnormal_vertex>", NORMAL)
     .replace("#include <skinning_vertex>", POSITION);
-};
+}
 
 const REQUIRED: readonly string[] = [
   "#include <skinning_pars_vertex>",

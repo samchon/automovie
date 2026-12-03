@@ -20,22 +20,27 @@ import { hasViolation, namedFacts } from "./predicates";
  * nonfinite vertex. The parent owns point containment, volume and drawing
  * behavior.
  */
-export const assertBuiltSpaceShellTestRefusals: (
+export function assertBuiltSpaceShellTestRefusals(
   cube: IAutoMovieSpaceShell,
-) => void = (cube: IAutoMovieSpaceShell): void => {
-  const refuse: (shell: IAutoMovieSpaceShell) => boolean = (
-    shell: IAutoMovieSpaceShell,
-  ): boolean =>
-    hasViolation(
-      AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: work({ shell }) }),
-      "range",
-      ".shell",
-    ) ||
-    hasViolation(
-      AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: work({ shell }) }),
-      "type",
-      ".shell",
+): void {
+  function refuse(shell: IAutoMovieSpaceShell): boolean {
+    return (
+      hasViolation(
+        AutoMovieEngineArchitecture.validateBuiltEnvironment({
+          environment: work({ shell }),
+        }),
+        "range",
+        ".shell",
+      ) ||
+      hasViolation(
+        AutoMovieEngineArchitecture.validateBuiltEnvironment({
+          environment: work({ shell }),
+        }),
+        "type",
+        ".shell",
+      )
     );
+  }
 
   TestValidator.equals(
     "a shell is held to what makes its inside a fact",
@@ -133,4 +138,4 @@ export const assertBuiltSpaceShellTestRefusals: (
       aShellWoundInsideOut: true,
     },
   );
-};
+}

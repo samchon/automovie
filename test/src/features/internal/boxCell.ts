@@ -8,22 +8,20 @@ import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
  * @evidence contracts/development/testing.md#distinguishing-cases Returns all six planes unchanged for any numeric input, including reversed or malformed bounds; it performs no geometry admission or repair, leaving refusal semantics to consumers.
  * @evidence contracts/development/testing.md#execution-ownership Numerical fixture construction only, with fresh plane objects and no native mesh, host, file or discovered test registration.
  */
-export const boxCell: (props: {
+export function boxCell(props: {
   id: string;
   min: [number, number, number];
   max: [number, number, number];
-}) => IAutoMovieBuiltEnvironment["spaces"][number]["cells"][number] = (props: {
-  id: string;
-  min: [number, number, number];
-  max: [number, number, number];
-}): IAutoMovieBuiltEnvironment["spaces"][number]["cells"][number] => ({
-  id: props.id,
-  planes: [
-    { normal: { x: 1, y: 0, z: 0 }, offset: props.max[0] },
-    { normal: { x: -1, y: 0, z: 0 }, offset: -props.min[0] },
-    { normal: { x: 0, y: 1, z: 0 }, offset: props.max[1] },
-    { normal: { x: 0, y: -1, z: 0 }, offset: -props.min[1] },
-    { normal: { x: 0, y: 0, z: 1 }, offset: props.max[2] },
-    { normal: { x: 0, y: 0, z: -1 }, offset: -props.min[2] },
-  ],
-});
+}): IAutoMovieBuiltEnvironment["spaces"][number]["cells"][number] {
+  return {
+    id: props.id,
+    planes: [
+      { normal: { x: 1, y: 0, z: 0 }, offset: props.max[0] },
+      { normal: { x: -1, y: 0, z: 0 }, offset: -props.min[0] },
+      { normal: { x: 0, y: 1, z: 0 }, offset: props.max[1] },
+      { normal: { x: 0, y: -1, z: 0 }, offset: -props.min[1] },
+      { normal: { x: 0, y: 0, z: 1 }, offset: props.max[2] },
+      { normal: { x: 0, y: 0, z: -1 }, offset: -props.min[2] },
+    ],
+  };
+}

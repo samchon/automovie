@@ -12,7 +12,7 @@ export namespace AutoMovieHumanBendArc {
    *
    * @evidence contracts/common.md#principled-implementation Derives arclength from the declared minimum bend radius and actual angle using the engine's documented quintic angle law.
    * @evidence contracts/common.md#clear-and-simple-design One conversion keeps a radius distinct from a turn's half arclength.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts No fitted multiplier, segment shortening or per-person adjustment admits an otherwise invalid course.
+   * @evidence contracts/common.md#prohibited-implementation-shortcuts No fitted multiplier, segment shortening or per-person adjustment admits an otherwise invalid path.
    * @evidence contracts/common.md#meaningful-documentation Gives the derivative maximum, equation, straight-joint case and evidence class.
    * @evidence contracts/performance.md#efficient-algorithms Fixed-size vector arithmetic per joint.
    * @evidence contracts/performance.md#reuse-equivalent-work The same conversion serves fingers, thumbs and their shared walk.

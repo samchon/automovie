@@ -5,6 +5,15 @@ import type { IAutoMovieScheduleLaws } from "./IAutoMovieScheduleLaws";
 
 /** Data and callback contracts shared by the ScheduleWalk operations. */
 export namespace IAutoMovieScheduleWalk {
+  /** The instants available from one anchored action or cue track. */
+  export interface IAnchorReading {
+    /** Contact or start of an anchored action, absent for a cue track. */
+    readonly time?: number;
+
+    /** The instants available to name or count, in declaration order. */
+    readonly events: readonly IAutoMovieScheduleCue[];
+  }
+
   /** What one walk keeps. */
   export interface IWalk {
     /** The production's pure laws. */
@@ -14,19 +23,16 @@ export namespace IAutoMovieScheduleWalk {
     entries: IAutoMovieScheduleEntry[];
 
     /**
-     * Each anchor's contact instant, or its start when it has none, film
-     * seconds.
+     * The index an entry's cut is followed by, by the cut entry's index;
+     * absent where nothing follows a cut.
      */
-    anchors: Map<string, number>;
+    interrupted: (number | undefined)[];
 
-    /** The index an entry's cut is followed by, by the cut entry's index. */
-    interrupted: Map<number, number>;
-
-    /** The entry each anchor names. */
-    anchored: Map<string, IAutoMovieScheduleEntry>;
-
-    /** The cue tracks of the laws. */
-    tracks: Map<string, readonly IAutoMovieScheduleCue[]>;
+    /**
+     * The placed entries whose intent names an anchor, in walk order. An
+     * anchor's instant is its entry's contact, or its start when it has none.
+     */
+    anchored: IAutoMovieScheduleEntry[];
 
     /**
      * Places a subject's waiting parallel part on a law's read

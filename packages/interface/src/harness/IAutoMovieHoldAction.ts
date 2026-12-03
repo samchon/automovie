@@ -3,7 +3,7 @@ import type { IAutoMovieActionBase } from "./IAutoMovieActionBase";
 /**
  * A beat of stillness: the actor holds a pose for an explicit span.
  *
- * The reference synthesizer (`AutoMovieEngineFilm.makeActorSynthesizer`) emits
+ * The reference synthesizer (`AutoMovieEnginePerformance.makeActorSynthesizer`) emits
  * a two-keyframe `holdMotion` clip. It holds the actor context's rest pose or
  * the articulation at the end of the beat it resumes from. It does not freeze the
  * pose an earlier action of the same shot left, and an actor without an actor

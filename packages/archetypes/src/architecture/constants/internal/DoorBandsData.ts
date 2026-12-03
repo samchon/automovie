@@ -1,9 +1,6 @@
+import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
+import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDoor } from "../../AutoMovieArchetypeDoor";
-
-import {
-  type IAutoMovieArchetypeBand,
-  AutoMovieArchetypeBand,
-} from "../../../core";
 
 export namespace DoorBandsData {
   /*

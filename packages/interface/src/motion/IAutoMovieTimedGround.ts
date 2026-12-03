@@ -10,7 +10,7 @@ export interface IAutoMovieTimedGround {
    * path admission and feet for stance. Null means no static ground.
    */
   at: (
-    seconds: number,
+    t: number,
     point: IAutoMovieVector3,
     kind: "root" | "foot",
   ) => number | null;

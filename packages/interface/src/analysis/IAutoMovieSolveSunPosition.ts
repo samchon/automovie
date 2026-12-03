@@ -1,17 +1,16 @@
 /**
- * Data contracts of `solveSunPosition`, which places the sun in the
- * sky of a site at a UTC instant.
+ * Data contracts of `solveSunPosition`, which places the sun in a site's sky at
+ * a UTC instant.
  */
 export namespace IAutoMovieSolveSunPosition {
   /**
    * The observer's site and the instant to solve.
    *
-   * `solveSunPosition` refuses a latitude outside `[-90, 90]`, a
-   * non-finite longitude or elevation, a calendar field that is not an integer
-   * in its range, a non-positive pressure and a temperature at or below
-   * absolute zero, by throwing an error that names the field.
+   * Throws, naming the field, on a latitude outside `[-90, 90]`, a calendar
+   * field out of range, a non-positive pressure or a temperature at or below
+   * absolute zero.
    */
-  export type IProps = {
+  export interface IProps {
     /** Geodetic latitude in degrees, north positive; within `[-90, 90]`. */
     latitude: number;
 
@@ -22,31 +21,28 @@ export namespace IAutoMovieSolveSunPosition {
     utc: IUtc;
 
     /**
-     * Observer height above mean sea level in metres; finite. Read only by the
-     * parallax correction. Defaults to 0.
+     * Observer height above mean sea level in metres; finite. Defaults to 0.
      */
     elevation?: number;
 
     /**
-     * Mean annual local air pressure in millibars; finite and above zero. Read
-     * only by the refraction correction. Defaults to 1013.25, the standard
-     * atmosphere at sea level.
+     * Mean annual local air pressure in millibars; finite and above zero.
+     * Defaults to 1013.25.
      */
     pressure?: number;
 
     /**
      * Mean annual local air temperature in degrees Celsius; finite and above
-     * -273.15. Read only by the refraction correction. Defaults to 10.
+     * -273.15. Defaults to 10.
      */
     temperature?: number;
-  };
+  }
 
   /**
-   * A proleptic Gregorian calendar instant in Coordinated Universal Time: the
-   * Gregorian calendar extended backward before 1582. Every field is an integer
-   * except `second`.
+   * Proleptic Gregorian UTC instant, extended backward before 1582. Every field
+   * is an integer except `second`.
    */
-  export type IUtc = {
+  export interface IUtc {
     /** Astronomical year: 0 is 1 BC; an integer at or above -4712. */
     year: number;
 
@@ -64,5 +60,5 @@ export namespace IAutoMovieSolveSunPosition {
 
     /** Second of the minute, finite within `[0, 60]`; 60 admits a leap second. */
     second: number;
-  };
+  }
 }

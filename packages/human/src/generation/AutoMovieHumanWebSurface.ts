@@ -2,13 +2,13 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanWeb,
   IAutoMovieHumanWebChild,
-  IAutoMovieHumanWebColumn,
+  IAutoMovieHumanWebColumnPlain,
   IAutoMovieHumanWebSurface,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
-import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanWebCurve } from "./AutoMovieHumanWebCurve";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
  * The third stage of a web's build: the surface's laws. Near a web a column's
  * level and its distance along the ring from the pinch are the chart `z = x +
@@ -26,7 +26,7 @@ export namespace AutoMovieHumanWebSurface {
   export function of(
     rows: number,
     crestRow: number,
-  ): IAutoMovieHumanWebSurface {
+  ): IPrepared {
     // A row's level in the chart: -1 at the ring, 0 at the crests, and a
     // child's own column's depth over the margin's radius at its section.
     // The levels close on the crest as the square of the row, so the rows run
@@ -68,17 +68,19 @@ export namespace AutoMovieHumanWebSurface {
 
     // A margin's lip at a depth past the ring, as a share of its radius; past
     // the pinch above the ring for a share below zero.
-    function lip(
-      web: IAutoMovieHumanWeb,
-      side: number,
-      share: number,
-    ): Vec3 {
+    function lip(web: IAutoMovieHumanWeb, side: number, share: number): Vec3 {
       const theta: number = Math.asin(Math.min(1, Math.max(-1, share)));
-      return add(
-        scale(add(web.A, web.B), 0.5),
-        add(
-          scale(web.xi, side * web.rho * Math.cos(theta)),
-          scale(web.ea, web.rho * Math.sin(theta)),
+      return AutoMovieEngineSolidVector.add(
+        AutoMovieEngineSolidVector.scale(
+          AutoMovieEngineSolidVector.add(web.A, web.B),
+          0.5,
+        ),
+        AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.scale(
+            web.xi,
+            side * web.rho * Math.cos(theta),
+          ),
+          AutoMovieEngineSolidVector.scale(web.ea, web.rho * Math.sin(theta)),
         ),
       );
     }
@@ -91,58 +93,53 @@ export namespace AutoMovieHumanWebSurface {
     // own ring vertex and arrival in proportion to the level.
     // A column's end levels and their points are the same for every row, so
     // they are read once per column and child.
-    const ends: WeakMap<object, WeakMap<object, IEnds>> = new WeakMap();
-    function chart(
-      col: IAutoMovieHumanWebColumn.IPlain,
+    function prepareChart(
+      col: IAutoMovieHumanWebColumnPlain,
       own: IAutoMovieHumanWebChild,
-      r: number,
-    ): Vec3 {
+    ): (r: number) => Vec3 {
       function at(x: number): Vec3 {
         const h: number = Math.hypot(x, col.y);
         const u: number = Math.sqrt(Math.max(0, (h + x) / 2));
         const v: number =
           Math.sign(col.side) * Math.sqrt(Math.max(0, (h - x) / 2));
-        return add(
-          sub(own.own(col.web.rho * u * u), col.web.S),
+        return AutoMovieEngineSolidVector.add(
+          AutoMovieEngineSolidVector.sub(
+            own.own(col.web.rho * u * u),
+            col.web.S,
+          ),
           lip(col.web, Math.sign(v) || col.side, 1 - v * v),
         );
       }
-      let byChild: WeakMap<object, IEnds> | undefined = ends.get(col);
-      if (byChild === undefined) ends.set(col, (byChild = new WeakMap()));
-      let end: IEnds | undefined = byChild.get(own);
-      if (end === undefined) {
-        const first: number = levelOf(0, own, col.web);
-        const last: number = levelOf(rows, own, col.web);
-        end = {
-          top: first,
-          bottom: last,
-          atTop: at(first),
-          atBottom: at(last),
-        };
-        byChild.set(own, end);
-      }
-      const { top, bottom, atTop, atBottom }: IEnds = end;
-      const x: number = levelOf(r, own, col.web);
-      const f: number = (x - top) / (bottom - top);
-      return add(
-        at(x),
-        add(scale(sub(col.p, atTop), 1 - f), scale(sub(col.q, atBottom), f)),
-      );
+      const top: number = levelOf(0, own, col.web);
+      const bottom: number = levelOf(rows, own, col.web);
+      const topOffset: Vec3 = AutoMovieEngineSolidVector.sub(col.p, at(top));
+      const bottomOffset: Vec3 = AutoMovieEngineSolidVector.sub(col.q, at(bottom));
+      return (r: number): Vec3 => {
+        const x: number = levelOf(r, own, col.web);
+        const f: number = (x - top) / (bottom - top);
+        return AutoMovieEngineSolidVector.add(
+          at(x),
+          AutoMovieEngineSolidVector.add(
+            AutoMovieEngineSolidVector.scale(topOffset, 1 - f),
+            AutoMovieEngineSolidVector.scale(bottomOffset, f),
+          ),
+        );
+      };
     }
 
     // A column away from the webs: the Hermite from the parent's surface to
     // the child's, its rows at the same depths as the chart's levels.
-    function plainAt(
-      col: IAutoMovieHumanWebColumn.IPlain,
-    ): ((r: number) => Vec3) {
-      const L: number = norm(sub(col.q, col.p));
+    function plainAt(col: IAutoMovieHumanWebColumnPlain): (r: number) => Vec3 {
+      const L: number = AutoMovieEngineSolidVector.norm(
+        AutoMovieEngineSolidVector.sub(col.q, col.p),
+      );
       // The quintic Hermite between the two pieces' copied jets at the
       // column's own speed L: it meets the parent's ring and the child's
       // section with their station curves' tangent and curvature, so neither
       // end is a crease ring (G2; a cubic matched tangents only).
       const [, o1, o2] = AutoMovieHumanSeam.adopt(col.from, L);
       const [, d1, d2] = AutoMovieHumanSeam.adopt(col.to, L);
-      const curve = sampled(
+      const curve = AutoMovieHumanWebCurve.sampled(
         (u: number): Vec3 =>
           AutoMovieHumanSeam.quintic(
             [col.p, o1, o2],
@@ -152,7 +149,10 @@ export namespace AutoMovieHumanWebSurface {
           ) as Vec3,
         col.o,
       );
-      const total: number = dot(sub(col.q, col.p), col.o);
+      const total: number = AutoMovieEngineSolidVector.dot(
+        AutoMovieEngineSolidVector.sub(col.q, col.p),
+        col.o,
+      );
       const crest: number = Math.min(col.rho, (total * crestRow) / rows);
       return (r: number): Vec3 =>
         curve(
@@ -162,7 +162,15 @@ export namespace AutoMovieHumanWebSurface {
         );
     }
 
-    return { levelOf, rowOf, lip, chart, plainAt };
+    return { levelOf, rowOf, lip, prepareChart, plainAt };
+  }
+
+  /** The web's row laws, including a fixed column's chart reader. */
+  export interface IPrepared extends Omit<IAutoMovieHumanWebSurface, "chart"> {
+    prepareChart(
+      col: IAutoMovieHumanWebColumnPlain,
+      own: IAutoMovieHumanWebChild,
+    ): (r: number) => Vec3;
   }
 
   /*
@@ -171,39 +179,4 @@ export namespace AutoMovieHumanWebSurface {
   const CREST_ROWS: number = 2;
 }
 
-const {
-  sub,
-  plus: add,
-  scale,
-  dot,
-  norm,
-}: typeof AutoMovieHumanHandVector = AutoMovieHumanHandVector;
-
-const { sampled }: typeof AutoMovieHumanWebCurve = AutoMovieHumanWebCurve;
-
 type Vec3 = AutoMovieVector3Tuple;
-
-/*
- * A web column's end levels and its chart's points there.
- */
-interface IEnds {
-  /*
-   * Level of the column's first row.
-   */
-  top: number;
-
-  /*
-   * Level of its last row.
-   */
-  bottom: number;
-
-  /*
-   * The chart's point at the first row's level.
-   */
-  atTop: Vec3;
-
-  /*
-   * The chart's point at the last row's level.
-   */
-  atBottom: Vec3;
-}

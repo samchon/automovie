@@ -1,9 +1,50 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-import { HumanTrunk } from "../../everyday/internal/HumanTrunk";
-import { HumanFrame } from "../../posture/internal/HumanFrame";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { HandToFaceSheetData } from "./HandToFaceSheetData";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+
+/*
+ * The bones a sheet's place reads on a posture, and the point between the eyes.
+ * Parameter context: The body.
+ * Parameter side: The hand.
+ * Returns: For the posture so far, whose trunk carries the eyes and the
+ * shoulder, the bones and the eyes' midpoint.
+ */
+function prepareSight(
+  context: Pick<IAutoMovieMotionHumanActionContext, "body">,
+  side: AutoMovieHumanSide,
+): (posture: IAutoMovieMotionHumanPosture) => ISight {
+  const requested: (typeof HandToFaceSheetData.SIGHT)[AutoMovieHumanSide] =
+    HandToFaceSheetData.SIGHT[side];
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(context.body, requested);
+  return (posture: IAutoMovieMotionHumanPosture): ISight => {
+    const bones: IAutoMovieResolvedBones = trunk(posture);
+    const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(
+        bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+      ),
+      0.5,
+    );
+    return { bones, eyes };
+  };
+}
 
 /*
  * Where a held sheet is read: where the holding hand, its upper arm hanging
@@ -15,112 +56,109 @@ import { HandToFaceSheetData } from "./HandToFaceSheetData";
  * arm's reach. The line from the eyes to that place is the whole line of sight;
  * how it splits between the head and the eyes is `head`'s.
  * Parameter context: The body.
- * Parameter posture: The posture so far, whose trunk carries the eyes and the
- * shoulder.
  * Parameter side: The hand.
- * Returns: The place.
+ * Returns: For the posture so far, and the bones and eyes it gives
+ * (`prepareSight`), the place.
  */
-export function handToFaceSheet(
+function prepareLay(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
-): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  sight: ISight,
+) => Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> {
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
-  const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
-    context.body,
-    posture,
-    undefined,
-    undefined,
-    HandToFaceSheetData.SIGHT[side],
-  );
-  const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
-      bones.get("leftEye")!.worldPosition,
-      bones.get("rightEye")!.worldPosition,
-    ),
-    0.5,
-  );
-  if (context.carrier?.name === "walk") {
-    const sight: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bones.get("head")!.worldRotation,
-      HandToFaceSheetData.WALK_SIGHT,
-    );
-    const viewed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      eyes,
-      AutoMovieEngineVector3.scale(sight, HandToFaceSheetData.WALK_DISTANCE),
-    );
-    const upper: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
-    const heading: IAutoMovieVector3 = HumanFrame.local(
-      { origin: upper, yaw: posture.yaw },
-      viewed,
-    );
-    if (
-      heading.z > 0 &&
-      AutoMovieEngineVector3.distance(upper, viewed) <= m.upperArm + m.forearm + m.hand / 2
-    )
-      return { point: viewed, normal: AutoMovieEngineVector3.scale(sight, -1) };
-  }
-  const frame: IAutoMovieMotionHumanFrame = {
-    origin: { x: 0, y: 0, z: 0 },
-    yaw: posture.yaw,
-  };
-  const shoulder: IAutoMovieVector3 = HumanFrame.local(
-    frame,
-    bones.get(`${side}UpperArm`)!.worldPosition,
-  );
-  const e: IAutoMovieVector3 = HumanFrame.local(frame, eyes);
-
-  // The hanging elbow, and the circle the hand sweeps about it in the
-  // vertical plane along the heading through it.
-  const elbow: IAutoMovieVector3 = {
-    ...shoulder,
-    y: shoulder.y - m.upperArm,
-  };
+  const walking: boolean = context.carrier?.name === "walk";
+  const upperArm: number = UPPER_ARM[side];
+  const reach: number = m.upperArm + m.forearm + m.hand / 2;
   const r: number = m.forearm + m.hand / 2;
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    { bones, eyes }: ISight,
+  ): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> => {
+    if (walking) {
+      const sight: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
+        HandToFaceSheetData.WALK_SIGHT,
+      );
+      const viewed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        eyes,
+        AutoMovieEngineVector3.scale(sight, HandToFaceSheetData.WALK_DISTANCE),
+      );
+      const upper: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
+      const heading: IAutoMovieVector3 = prepareHumanFrameLocal({
+        origin: upper,
+        yaw: posture.yaw,
+      })(viewed);
+      if (
+        heading.z > 0 &&
+        AutoMovieEngineVector3.distance(upper, viewed) <= reach
+      )
+        return {
+          point: viewed,
+          normal: AutoMovieEngineVector3.scale(sight, -1),
+        };
+    }
+    const frame: IAutoMovieMotionHumanFrame = {
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: posture.yaw,
+    };
+    const inFrame: ReturnType<typeof prepareHumanFrameLocal> =
+      prepareHumanFrameLocal(frame);
+    const shoulder: IAutoMovieVector3 = inFrame(bones[upperArm]!.worldPosition);
+    const e: IAutoMovieVector3 = inFrame(eyes);
 
-  // The reading distance's sphere about the eyes, cut by that plane.
-  const across: number = e.x - elbow.x;
-  const R: number = Math.sqrt(
-    Math.max(
-      0,
-      handToFaceSheet.READING * handToFaceSheet.READING - across * across,
-    ),
-  );
-  const dy: number = e.y - elbow.y;
-  const dz: number = e.z - elbow.z;
-  const d: number = Math.hypot(dy, dz);
-  let y: number;
-  let z: number;
-  if (d > 0 && d <= R + r && d >= Math.abs(R - r)) {
-    // Two circles' intersection: along the centres' line a, across it h,
-    // the forward one of the two.
-    const a: number = (r * r - R * R + d * d) / (2 * d);
-    const h: number = Math.sqrt(Math.max(0, r * r - a * a));
-    const uy: number = dy / d;
-    const uz: number = dz / d;
-    const ny: number = -uz;
-    const nz: number = uy;
-    const sign: number = nz >= 0 ? 1 : -1;
-    y = elbow.y + a * uy + sign * h * ny;
-    z = elbow.z + a * uz + sign * h * nz;
-  } else {
-    // Out of the arm's reach of the distance: the hand as near the eyes
-    // as its circle comes.
-    const scale: number = d > 0 ? r / d : 0;
-    y = elbow.y + dy * scale;
-    z = elbow.z + (d > 0 ? dz * scale : r);
-  }
-  const point: IAutoMovieVector3 = HumanFrame.point(frame, {
-    x: elbow.x,
-    y,
-    z,
-  });
-  return {
-    point,
-    normal: AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(eyes, point)),
+    // The hanging elbow, and the circle the hand sweeps about it in the
+    // vertical plane along the heading through it.
+    const elbow: IAutoMovieVector3 = {
+      ...shoulder,
+      y: shoulder.y - m.upperArm,
+    };
+
+    // The reading distance's sphere about the eyes, cut by that plane.
+    const across: number = e.x - elbow.x;
+    const R: number = Math.sqrt(
+      Math.max(
+        0,
+        handToFaceSheet.READING * handToFaceSheet.READING - across * across,
+      ),
+    );
+    const dy: number = e.y - elbow.y;
+    const dz: number = e.z - elbow.z;
+    const d: number = Math.hypot(dy, dz);
+    let y: number;
+    let z: number;
+    if (d > 0 && d <= R + r && d >= Math.abs(R - r)) {
+      // Two circles' intersection: along the centres' line a, across it h,
+      // the forward one of the two.
+      const a: number = (r * r - R * R + d * d) / (2 * d);
+      const h: number = Math.sqrt(Math.max(0, r * r - a * a));
+      const uy: number = dy / d;
+      const uz: number = dz / d;
+      const ny: number = -uz;
+      const nz: number = uy;
+      const sign: number = nz >= 0 ? 1 : -1;
+      y = elbow.y + a * uy + sign * h * ny;
+      z = elbow.z + a * uz + sign * h * nz;
+    } else {
+      // Out of the arm's reach of the distance: the hand as near the eyes
+      // as its circle comes.
+      const scale: number = d > 0 ? r / d : 0;
+      y = elbow.y + dy * scale;
+      z = elbow.z + (d > 0 ? dz * scale : r);
+    }
+    const point: IAutoMovieVector3 = prepareHumanFramePoint(frame)({
+      x: elbow.x,
+      y,
+      z,
+    });
+    return {
+      point,
+      normal: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(eyes, point),
+      ),
+    };
   };
 }
 
@@ -130,6 +168,27 @@ export function handToFaceSheet(
  * `handToFace` so each file holds one responsibility.
  */
 export namespace handToFaceSheet {
+  /*
+   * Where the held sheet is read (`prepareLay`).
+   * Parameter context: The body.
+   * Parameter side: The hand.
+   * Returns: For the posture so far, whose trunk carries the eyes and the
+   * shoulder, the place.
+   */
+  export function preparePlace(
+    context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+    side: AutoMovieHumanSide,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> {
+    const sight: ReturnType<typeof prepareSight> = prepareSight(context, side);
+    const lay: ReturnType<typeof prepareLay> = prepareLay(context, side);
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): Pick<IAutoMovieMotionHumanTarget.IPlace, OfResult> =>
+      lay(posture, sight(posture));
+  }
+
   /*
    * The reading distance from the eyes to a held text, metres (Bababekova et
    * al. 2011, mean for text).
@@ -156,37 +215,43 @@ export namespace handToFaceSheet {
    * falls further below the head than the eye can turn (`EYE_DOWN`), the rest
    * of it then carried by the head.
    * Parameter context: The body.
-   * Parameter posture: The entry posture, whose eyes and shoulder place the sheet.
    * Parameter side: The reading hand.
-   * Returns: Degrees of flexion, positive down.
+   * Returns: For the entry posture, whose eyes and shoulder place the sheet,
+   * degrees of flexion, positive down.
    */
-  export function head(
+  export function prepareHead(
     context: Pick<IAutoMovieMotionHumanActionContext, HeadContext>,
-    posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
-  ): number {
-    const bones: ReturnType<typeof HumanTrunk.resolve> = HumanTrunk.resolve(
-      context.body,
-      posture,
-      undefined,
-      undefined,
-      HandToFaceSheetData.SIGHT[side],
-    );
-    const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        bones.get("leftEye")!.worldPosition,
-        bones.get("rightEye")!.worldPosition,
-      ),
-      0.5,
-    );
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      handToFaceSheet(context, posture, side).point,
-      eyes,
-    );
-    const down: number =
-      (Math.atan2(-line.y, Math.hypot(line.x, line.z)) * 180) / Math.PI;
-    return Math.max(HEAD, down - EYE_DOWN);
+  ): (posture: IAutoMovieMotionHumanPosture) => number {
+    const sight: ReturnType<typeof prepareSight> = prepareSight(context, side);
+    const lay: ReturnType<typeof prepareLay> = prepareLay(context, side);
+    return (posture: IAutoMovieMotionHumanPosture): number => {
+      const seen: ISight = sight(posture);
+      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        lay(posture, seen).point,
+        seen.eyes,
+      );
+      const down: number =
+        (Math.atan2(-line.y, Math.hypot(line.x, line.z)) * 180) / Math.PI;
+      return Math.max(HEAD, down - EYE_DOWN);
+    };
   }
+}
+
+/*
+ * The holding shoulder's bone, by the holding side.
+ */
+const UPPER_ARM: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftUpperArm,
+  right: AutoMovieEngineBoneIndex.rightUpperArm,
+};
+
+/*
+ * The bones of a sheet's place and the midpoint between the eyes.
+ */
+interface ISight {
+  bones: IAutoMovieResolvedBones;
+  eyes: IAutoMovieVector3;
 }
 
 /*

@@ -25,25 +25,30 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  *    soles, its forward axis perpendicular to the left-to-right vector with the
  *    left sole on its left; facing +x for soles side by side along z; and the
  *    fallback's axis for coincident soles.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Explains constant-pivot evolution, cubic interpolation, corner chaining and the planar midfeet frame including degenerate inputs.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls each planner helper with an authored frequency, endpoint rates, positive and zero durations, and distinct or coincident soles.
+ * @evidence contracts/development/testing.md#independent-expectations Exponential growth and the Hermite midpoint supply closed forms. Forward is perpendicular to the separation axis and the fallback fixes coincident soles.
  */
 export function test_engine_physics_physical_icp_planner_tools(): void {
   const tools = AutoMovieEnginePhysicalIcpPlannerTools;
   const omega: number = Math.sqrt(9.81 / 0.9);
-  const near = (
+  function near(
     title: string,
     a: { x: number; z: number },
     b: { x: number; z: number },
-  ): void =>
-    TestValidator.predicate(
+  ): void {
+    return TestValidator.predicate(
       `${title}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`,
       Math.abs(a.x - b.x) <= PhysicalTolerance.ROUNDING &&
         Math.abs(a.z - b.z) <= PhysicalTolerance.ROUNDING,
     );
+  }
 
   // 1. Divergence over a pivot.
   const pivot = { x: 0.05, z: -0.02 };
   const initial = { x: 0.08, z: 0.01 };
-  const at = tools.capturePoint(omega, 0.2, initial, pivot);
+  const at = tools.prepareCapturePoint(omega, initial, pivot)(0.2);
   const growth: number = Math.exp(omega * 0.2);
   near("offset grows", at.position, {
     x: pivot.x + growth * (initial.x - pivot.x),
@@ -57,7 +62,7 @@ export function test_engine_physics_physical_icp_planner_tools(): void {
   // 2. On the pivot.
   TestValidator.equals(
     "on the pivot",
-    tools.capturePoint(omega, 0.3, pivot, { x: pivot.x + 1e-16, z: pivot.z }),
+    tools.prepareCapturePoint(omega, pivot, { x: pivot.x + 1e-16, z: pivot.z })(0.3),
     {
       position: pivot,
       velocity: { x: 0, z: 0 },
@@ -72,29 +77,26 @@ export function test_engine_physics_physical_icp_planner_tools(): void {
     final: { x: -0.05, z: 0.15 },
     finalVelocity: { x: -0.2, z: 0.4 },
   };
-  near("cubic start", tools.cubic(cubic, 0).position, cubic.initial);
-  near(
-    "cubic start rate",
-    tools.cubic(cubic, 0).velocity,
-    cubic.initialVelocity,
-  );
-  near("cubic end", tools.cubic(cubic, 0.4).position, cubic.final);
-  near("cubic end rate", tools.cubic(cubic, 0.4).velocity, cubic.finalVelocity);
-  near("cubic midpoint", tools.cubic(cubic, 0.2).position, {
+  const cubicAt = tools.prepareCubic(cubic);
+  near("cubic start", cubicAt(0).position, cubic.initial);
+  near("cubic start rate", cubicAt(0).velocity, cubic.initialVelocity);
+  near("cubic end", cubicAt(0.4).position, cubic.final);
+  near("cubic end rate", cubicAt(0.4).velocity, cubic.finalVelocity);
+  near("cubic midpoint", cubicAt(0.2).position, {
     x: (0.1 - 0.05) / 2 + (0.4 * (0.3 + 0.2)) / 8,
     z: (-0.2 + 0.15) / 2 + (0.4 * (0.1 - 0.4)) / 8,
   });
-  TestValidator.equals("before", tools.cubic(cubic, -0.1), {
+  TestValidator.equals("before", cubicAt(-0.1), {
     position: cubic.initial,
     velocity: { x: 0, z: 0 },
   });
-  TestValidator.equals("after", tools.cubic(cubic, 0.5), {
+  TestValidator.equals("after", cubicAt(0.5), {
     position: cubic.final,
     velocity: { x: 0, z: 0 },
   });
   TestValidator.equals(
     "zero duration",
-    tools.cubic({ ...cubic, duration: 0 }, 0),
+    tools.prepareCubic({ ...cubic, duration: 0 })(0),
     {
       position: cubic.initial,
       velocity: cubic.initialVelocity,
@@ -135,12 +137,13 @@ export function test_engine_physics_physical_icp_planner_tools(): void {
     const next = i === 1 ? entries[2]! : corners.entries[1]!;
     near(
       `exit corner ${i} reaches the next entry`,
-      tools.capturePoint(omega, onExit, corners.exits[i]!, exits[i]!).position,
+      tools.prepareCapturePoint(omega, corners.exits[i]!, exits[i]!)(onExit)
+        .position,
       next,
     );
     near(
       `entry corner ${i} reaches the exit corner`,
-      tools.capturePoint(omega, onEntry, corners.entries[i]!, entries[i]!)
+      tools.prepareCapturePoint(omega, corners.entries[i]!, entries[i]!)(onEntry)
         .position,
       corners.exits[i]!,
     );
@@ -162,15 +165,17 @@ export function test_engine_physics_physical_icp_planner_tools(): void {
   const onExit: number = 0.6 * 0.5 + 0.2 * 0.6;
   near(
     "the skipped step's entry pivot is the next entry",
-    tools.capturePoint(omega, onExit, skipped.exits[0]!, exits[0]!).position,
+    tools.prepareCapturePoint(omega, skipped.exits[0]!, exits[0]!)(onExit).position,
     entries[1]!,
   );
 
   // 5. The mid-feet frame.
-  const frame = (x: number, z: number) => ({
-    origin: { x, z },
-    forward: { x: 1, z: 0 },
-  });
+  function frame(x: number, z: number) {
+    return {
+      origin: { x, z },
+      forward: { x: 1, z: 0 },
+    };
+  }
   const mid = tools.midFeet(frame(0, -0.1), frame(0.2, 0.1), frame(0, 0));
   near("mid origin", mid.origin, { x: 0.1, z: 0 });
   near("mid forward", mid.forward, {

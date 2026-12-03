@@ -1,12 +1,15 @@
 import type {
   IAutoMovieComposition,
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanContinuation,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
@@ -14,18 +17,6 @@ import { AutoMovieMotionHumanPerformance } from "./AutoMovieMotionHumanPerforman
 
 /** Compile replacement motion while preserving the prepared source prefix. */
 export namespace AutoMovieMotionHumanContinuation {
-  /** Prepared performers on both sides of the continuation boundary. */
-  export interface IResult {
-    /** Reader that owns the source take before the join. */
-    source: AutoMovieMotionHumanPerformance;
-
-    /** Reader for the replacement from the join onward. */
-    branch: AutoMovieMotionHumanPerformance;
-
-    /** Second of the join on the source take's clock. */
-    branchStart: number;
-  }
-
   /**
    * Rebuild an authored take with a replacement after complete action groups.
    * The provider supplies the same immutable input and deterministic registered
@@ -35,7 +26,7 @@ export namespace AutoMovieMotionHumanContinuation {
    * retained-action events keep their exact join time in the branch reader.
    *
    * @param input Admitted source take, with an outer sequence of action groups.
-   * @param sourceSeconds Saved source second, strictly before the join.
+   * @param sourceTime Saved source second, strictly before the join.
    * @param retainedParts Number of complete outer sequence groups to preserve.
    * @param suffix Replacement composition made of untimed groups and intents.
    * @returns The original reader, branch reader and exact source second of the
@@ -45,10 +36,10 @@ export namespace AutoMovieMotionHumanContinuation {
    */
   export function compile(
     input: IAutoMovieMotionHumanPerformance.IInput,
-    sourceSeconds: number,
+    sourceTime: number,
     retainedParts: number,
     suffix: IAutoMovieComposition,
-  ): IResult {
+  ): IAutoMovieMotionHumanContinuation.IResult {
     if (
       input.composition.type !== "sequence" ||
       retainedParts < 1 ||
@@ -57,14 +48,10 @@ export namespace AutoMovieMotionHumanContinuation {
       refuse(
         "choose complete leading groups of a source sequence with an existing tail",
       );
-    if (!(sourceSeconds >= 0))
-      refuse("the source second must be finite and nonnegative");
-    if (
-      input.flight === "physical" ||
-      input.props?.some((prop) => prop.soft !== undefined)
-    )
+    if (sourceTime < 0) refuse("the source second must be nonnegative");
+    if (input.props?.some((prop) => prop.soft !== undefined))
       refuse(
-        "physical rotation and soft props require a different continuation route",
+        "soft props require a different continuation route",
       );
 
     const parts: readonly IAutoMovieComposition[] =
@@ -77,8 +64,8 @@ export namespace AutoMovieMotionHumanContinuation {
     if (retained === 0 || count(suffix, true) === 0)
       refuse("the retained groups and replacement must both place actions");
 
-    const source: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance(input);
-    checkPhysicalFlights(source);
+    const source: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance(input);
     const prefix: readonly IAutoMovieScheduleEntry[] =
       source.schedule.entries.filter(
         (entry: IAutoMovieScheduleEntry): boolean => entry.index < retained,
@@ -88,17 +75,17 @@ export namespace AutoMovieMotionHumanContinuation {
         Math.max(end, entry.end),
       0,
     );
-    if (sourceSeconds >= branchStart || branchStart >= source.duration)
+    if (sourceTime >= branchStart || branchStart >= source.end)
       refuse(
         "the replacement must start after the saved second and before the original take ends",
       );
     checkTail(source, retained, branchStart);
 
-    const branch: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
-      ...input,
-      composition: { type: "sequence", parts: [...parts, suffix] },
-    });
-    checkPhysicalFlights(branch);
+    const branch: AutoMovieMotionHumanPerformance =
+      new AutoMovieMotionHumanPerformance({
+        ...input,
+        composition: { type: "sequence", parts: [...parts, suffix] },
+      });
     checkTail(branch, retained, branchStart);
     const kept: readonly IAutoMovieScheduleEntry[] =
       branch.schedule.entries.filter(
@@ -112,9 +99,9 @@ export namespace AutoMovieMotionHumanContinuation {
     // Read the outgoing law outside the existing action entry allowance.
     const closing: number =
       branchStart - Math.max(2e-12, 2 * Number.EPSILON * branchStart);
-    if (closing <= sourceSeconds)
+    if (closing <= sourceTime)
       refuse("the saved second is inside the motion solver's join allowance");
-    const seconds: readonly number[] = [sourceSeconds, closing];
+    const times: readonly number[] = [sourceTime, closing];
     for (const person of input.performers) {
       const id: IAutoMovieMotionHumanPerformer["subject"] = person.subject;
       const originalEntry: IAutoMovieMotionHumanEntryState | undefined =
@@ -127,27 +114,44 @@ export namespace AutoMovieMotionHumanContinuation {
         );
       if (branch.overlays(id).some((overlay) => overlay.entry >= retained))
         refuse("the replacement cannot add an overlay");
-      for (const at of seconds)
-        if (!same(source.pose(id, at), branch.pose(id, at)))
+      const sourcePose: (t: number) => IAutoMoviePose = source.pose(id);
+      const branchPose: (t: number) => IAutoMoviePose = branch.pose(id);
+      for (const t of times)
+        if (!same(sourcePose(t), branchPose(t)))
           refuse(
-            `the replacement changed the preserved pose of ${id} at ${at} s`,
+            `the replacement changed the preserved pose of ${id} at ${t} s`,
           );
     }
     for (const prop of input.props ?? []) {
       checkFlights(source, branch, prop, branchStart);
-      for (const at of [...seconds, branchStart])
+      const sourceProp: (t: number) => IAutoMovieRigidTransform = source.prop(
+        prop.subject,
+      );
+      const branchProp: (t: number) => IAutoMovieRigidTransform = branch.prop(
+        prop.subject,
+      );
+      const sourceState: (t: number) => Record<string, number> = source.state(
+        prop.subject,
+      );
+      const branchState: (t: number) => Record<string, number> = branch.state(
+        prop.subject,
+      );
+      for (const t of [...times, branchStart])
         if (
-          !same(source.prop(prop.subject, at), branch.prop(prop.subject, at)) ||
-          !same(source.state(prop.subject, at), branch.state(prop.subject, at))
+          !same(sourceProp(t), branchProp(t)) ||
+          !same(sourceState(t), branchState(t))
         )
           refuse(
-            `the replacement changed the preserved frame or articulation of ${prop.subject} at ${at} s`,
+            `the replacement changed the preserved frame or articulation of ${prop.subject} at ${t} s`,
           );
     }
-    const retainedEvent = (event: IAutoMovieInteractionEvent): boolean =>
-      event.time < branchStart ||
-      (event.time === branchStart &&
-        (event.actionIndex === null || event.actionIndex < retained));
+    function retainedEvent(event: IAutoMovieInteractionEvent): boolean {
+      return (
+        event.time < branchStart ||
+        (event.time === branchStart &&
+          (event.actionIndex === null || event.actionIndex < retained))
+      );
+    }
     if (
       !same(
         source.hits().filter(retainedEvent),
@@ -186,7 +190,7 @@ function entryState(
 ): unknown {
   if (entry === undefined) return undefined;
   return [
-    entry.seconds,
+    entry.time,
     entry.pose,
     entry.posture,
     entry.velocity,
@@ -199,24 +203,9 @@ function entryState(
     entry.from?.name,
     entry.from?.family,
     entry.from?.params,
-    entry.from?.start,
+    entry.from?.offset,
     entry.from?.share,
   ];
-}
-
-/*
- * Supplied momentum selects physical airborne rotation even in staged mode.
- */
-function checkPhysicalFlights(performance: AutoMovieMotionHumanPerformance): void {
-  for (const person of performance.performers)
-    for (const segment of performance.segments(person.subject))
-      if (
-        segment.plan.airborne !== undefined &&
-        segment.plan.flight?.momentum.kind === "momentum"
-      )
-        refuse(
-          `supplied angular momentum for ${person.subject}/${segment.id} requires a different continuation route`,
-        );
 }
 
 /*
@@ -287,8 +276,8 @@ function checkFlights(
   prop: IAutoMovieMotionHumanProp,
   join: number,
 ): void {
-  const prefix = (performance: AutoMovieMotionHumanPerformance): unknown[] =>
-    performance
+  function prefix(performance: AutoMovieMotionHumanPerformance): unknown[] {
+    return performance
       .flights(prop.subject)
       .filter(
         (flight: IAutoMovieMotionHumanPropFlight.IFlight): boolean =>
@@ -296,10 +285,8 @@ function checkFlights(
       )
       .map((flight: IAutoMovieMotionHumanPropFlight.IFlight): unknown => {
         if (
-          !(
-            (flight.capturedAt ?? Infinity) < join ||
-            (flight.end < join && !flight.legs?.length)
-          )
+          (flight.capturedAt ?? Infinity) >= join &&
+          (flight.end >= join || (flight.legs?.length ?? 0) > 0)
         )
           refuse(
             `flight of ${prop.subject} must settle or be captured before the join`,
@@ -312,6 +299,7 @@ function checkFlights(
           flight.contact,
         ];
       });
+  }
   if (!same(prefix(source), prefix(branch)))
     refuse(`the replacement changed a retained flight of ${prop.subject}`);
 }

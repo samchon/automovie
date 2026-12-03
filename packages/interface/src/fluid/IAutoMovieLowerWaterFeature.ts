@@ -16,13 +16,11 @@ export namespace IAutoMovieLowerWaterFeature {
    * intentionally differ. The viewer records flowing as metadata; its stock
    * material does not consume that flag or flow vectors for animation.
    *
-   * Throws for a feature/domain id mismatch and propagates child failures.
-   * Non-finite time is refused only for nonstatic modes; non-finite camera
-   * distance is refused for every mode. The caller must run domain/binding
-   * admission, whose documented arithmetic and containment gaps remain;
-   * lowering does not revalidate them.
+   * Throws for a feature/domain id mismatch and propagates child failures. The
+   * caller must run domain/binding admission, whose documented arithmetic and
+   * containment gaps remain; lowering does not revalidate them.
    */
-  export type IProps = {
+  export interface IProps {
     /** The binding being drawn; its `domain` must name `domain.id`. */
     feature: IAutoMovieWaterFeature;
 
@@ -34,9 +32,8 @@ export namespace IAutoMovieLowerWaterFeature {
 
     /**
      * Camera distance in metres driving spray LOD; defaults to zero.
-     * sampleFluidSpray refuses non-finite distance and clamps negative distance
-     * to the nearest LOD.
+     * sampleFluidSpray clamps negative distance to the nearest LOD.
      */
     cameraDistance?: number;
-  };
+  }
 }

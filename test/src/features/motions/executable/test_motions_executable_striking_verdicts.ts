@@ -1,28 +1,31 @@
-import type { AutoMovieHumanoidBone, IAutoMovieMotionEvent } from "@automovie/interface";
 import type {
-  IMotionCaptureCase
-} from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
-import {
-  StrikingEventVerdicts
-} from "../../../../../packages/motions/src/executable/cases/StrikingEventVerdicts";
-import {
-  StrikingVerdicts
-} from "../../../../../packages/motions/src/executable/cases/StrikingVerdicts";
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-/** A strike over 1 to 2 s on a 1 s plan with its events. */
-const timed = (
-  contact: number | undefined,
+import { StrikingEventVerdicts } from "../../../../../packages/motions/src/executable/cases/StrikingEventVerdicts";
+import { StrikingVerdicts } from "../../../../../packages/motions/src/executable/cases/StrikingVerdicts";
+import type { IMotionCaptureCase } from "../../../../../packages/motions/src/executable/internal/IMotionCaptureCase";
+
+/**
+ * A strike over 1 to 2 s on a 1 s plan with its events, its contact one of
+ * them.
+ */
+function timed(
+  decisive: string | undefined,
   events: IAutoMovieMotionEvent[],
-): StrikingVerdicts.ITimed => ({
-  start: 1,
-  end: 2,
-  plan: {
-    duration: 1,
-    events,
-    ...(contact === undefined ? {} : { contact }),
-  },
-});
+): StrikingVerdicts.ITimed {
+  return {
+    offset: 1,
+    end: 2,
+    motion: {
+      end: 1,
+      events,
+      ...(decisive === undefined ? {} : { decisive }),
+    },
+  };
+}
 
 /**
  * The striking captures' verdicts: the class of the bone a strike met, the
@@ -38,6 +41,10 @@ const timed = (
  *    s, 0.1 s past the contact within half its 0.4 s movement, is late;
  *    declared late and set at 0.8 s it fails.
  * 4. A late redirect refused as a cut into a kick passes; an accepted one fails.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Defines virtual contact classification, peak event precedence, timing verdict and accepted versus refused redirect.
+ * @evidence contracts/development/testing.md#behavioral-verification Feeds typed bone names and authored event records to the family verdict helpers, then compares simulated timing and refusal cases.
+ * @evidence contracts/development/testing.md#independent-expectations A contact at local 0.4 s on an action beginning at 1 s peaks at 1.4. Explicit motion times give late versus failed, and a refused redirect retains its structured case.
  */
 export function test_motions_executable_striking_verdicts(): void {
   TestValidator.equals(
@@ -58,34 +65,32 @@ export function test_motions_executable_striking_verdicts(): void {
   TestValidator.equals(
     "the contact, then the shown event",
     [
-      StrikingVerdicts.peak(timed(0.4, [])),
+      StrikingVerdicts.peak(timed("impact", [{ name: "impact", time: 0.4 }])),
       StrikingVerdicts.peak(
         timed(undefined, [
-          { name: "chamber", share: 0.2 },
-          { name: "shown", share: 0.5 },
+          { name: "chamber", time: 0.2 },
+          { name: "shown", time: 0.5 },
         ]),
       ),
     ],
     [1.4, 1.5],
   );
-  const defence = (
-    set: number,
-    outcome?: string,
-  ): IMotionCaptureCase.IVerdict =>
-    StrikingEventVerdicts.defence("b", {
+  function defence(set: number, outcome?: string): IMotionCaptureCase.IVerdict {
+    return StrikingEventVerdicts.defence("b", {
       id: "d1",
       params: outcome === undefined ? {} : { outcome },
-      start: 1,
+      offset: 1,
       end: 2,
-      plan: {
-        duration: 1,
+      motion: {
+        end: 1,
         events: [
-          { name: "read", share: 0.1 },
-          { name: "contact", share: 0.4 },
-          { name: "set", share: set },
+          { name: "read", time: 0.1 },
+          { name: "contact", time: 0.4 },
+          { name: "set", time: set },
         ],
       },
     });
+  }
   TestValidator.equals(
     "late, and failed against a declared late",
     [

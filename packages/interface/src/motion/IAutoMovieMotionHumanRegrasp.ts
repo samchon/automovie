@@ -5,7 +5,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * down: turned about one of its own axes (a key in a lock, a cap), shifted to
  * another of its grips (a pen turned into a writing grip, a phone from a carry
  * grip to a texting grip), or rolled across the fingers (a coin). Rows name
- * each kind (`HumanRegrasp`).
+ * each kind.
  *
  * `twist`: the wrist does the turn and the grip holds. The hand, and the object
  * riding it with the offset stored at closure, rotate together about the
@@ -14,7 +14,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * angle is counter-clockwise looking down the axis.
  *
  * `regrip`: the object moves in the still hand from the grip it is held by to
- * the grip a named affordance takes (`HumanGrasp.hand`, the grip a pick-up of
+ * the grip a named affordance takes (the grip a pick-up of
  * that affordance would close), as the grip window's in-hand motion
  * (`IAutoMovieMotionHumanContactWindow.inHand`): its origin on a straight line
  * in the hand and its rotation along the shortest arc, both on one minimum-jerk
@@ -24,18 +24,16 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * little finger's across the relaxed hand, turning about the palm's normal by
  * the distance over its radius (the affordance `axis`'s `radius`).
  *
- * This is the first pass the in-hand manipulation issue states for when the
- * literature gives no deterministic finger-gaiting rule that fits: the digits
- * keep the hand's shape while the object moves, so no digit lifts and replaces;
- * a schedule of digit contacts waits on that rule. A turn beyond the forearm's
- * range would need such regrips between turns.
+ * The fingers keep the same shape as the prop moves. Turn the prop in several
+ * smaller twists if it needs more than the forearm's 160-degree arc.
  *
  * Every kind follows a minimum-jerk profile (Flash and Hogan 1985). Its
  * duration is 0.6 s for a quarter turn, a grip change or a roll across the hand
  * (provisional: a search for measured key-turning and in-hand manipulation
  * times found none), a twist's in proportion to its angle. The hand must hold
  * the object at entry, or the act is refused. Event `done` at the end; the hand
- * keeps the object after.
+ * keeps the object after. Skill and seed preserve these move lengths and
+ * times.
  */
 export namespace IAutoMovieMotionHumanRegrasp {
   /** Parameters. */
@@ -55,7 +53,10 @@ export namespace IAutoMovieMotionHumanRegrasp {
      */
     axis?: string;
 
-    /** A twist's turn, degrees, counter-clockwise looking down the axis. */
+    /**
+     * A twist's nonzero angle, within [-160, 160] degrees. Positive turns
+     * counter-clockwise from +X looking toward the axis origin.
+     */
     angle?: number;
 
     /** A regrip's new grip: the affordance the hand takes the object by. */

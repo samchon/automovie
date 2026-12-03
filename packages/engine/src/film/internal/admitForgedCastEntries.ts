@@ -1,14 +1,16 @@
 import {
   IAutoMovieCastMember,
   IAutoMovieForgeEntry,
-  type IAutoMovieForgedCast,
   IAutoMovieModel,
   IAutoMovieValidation,
-  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
+import type {
+  IAutoMovieForgedCast,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
-import { validateModel } from "../../validation/internal/validateModel";
+import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
 
 /*
  * The FORGE consumer: accept the stand-in rigs the forge stage built for the
@@ -50,7 +52,7 @@ export function admitForgedCastEntries(
     cast.set(member.node, { member, index });
   });
 
-  const seen: Set<string> = new Set();
+  const seen: string[] = [];
   entries.forEach((entry: IAutoMovieForgeEntry, i: number): void => {
     const ep: string = `$input.entries[${i}]`;
     const found: IDeclaredMember | undefined = cast.get(entry.node);
@@ -71,14 +73,14 @@ export function admitForgedCastEntries(
         `cast node "${entry.node}" already has modelRef "${member.modelRef}" (an imported asset) and must not be forged`,
         entry.node,
       );
-    if (seen.has(entry.node))
+    if (seen.includes(entry.node))
       out.push(
         "type",
         `${ep}.node`,
         `cast node "${entry.node}" is forged more than once`,
         entry.node,
       );
-    seen.add(entry.node);
+    seen.push(entry.node);
 
     if (entry.model.id !== entry.node)
       out.push(
@@ -103,7 +105,7 @@ export function admitForgedCastEntries(
         entry.model.skeleton,
       );
 
-    const validated: IAutoMovieValidation = validateModel({
+    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel({
       model: entry.model,
     });
     if (validated.success === false)
@@ -115,7 +117,7 @@ export function admitForgedCastEntries(
   });
 
   members.forEach((member: IAutoMovieCastMember, i: number): void => {
-    if (member.modelRef === null && !seen.has(member.node))
+    if (member.modelRef === null && !seen.includes(member.node))
       out.push(
         "type",
         "$input.entries",
