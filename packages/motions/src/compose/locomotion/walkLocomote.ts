@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkGait,
@@ -17,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../internal/motionManner";
+import { prepareMotionIntervalProgress } from "../internal/motionIntervalProgress";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
@@ -154,6 +156,10 @@ export function walkLocomote(
   const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(steps);
   const { events, contacts }: ReturnType<typeof walkWindows> =
     walkWindows(steps);
+  const tilt: ReturnType<typeof prepareEntryTilt> = prepareEntryTilt(
+    context.entry.posture,
+    steps,
+  );
   // Every swing of the schedule, so each swing's constants are prepared as
   // the walk is planned rather than on the first second that reads them.
   const swings: IWalkLocomoteSwingsSwing[] = walkLocomoteSwings(steps);
@@ -208,6 +214,7 @@ export function walkLocomote(
     arms,
     elbows,
     steps,
+    tilt,
     prepareWalkLocomoteSolve(
       {
         body,
@@ -254,7 +261,7 @@ export function walkLocomote(
     ...(poles.length === 0
       ? {}
       : { holds: walkPoleCarriageKept(context, poles) }),
-    horizontalRoot: prepareWalkHorizontalRoot(body, gait, steps),
+    horizontalRoot: prepareWalkHorizontalRoot(body, gait, steps, tilt),
     ...preparePosture(
       unswung,
       full,
@@ -265,6 +272,23 @@ export function walkLocomote(
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
   return walkClock(context, planned, gait, clock);
+}
+
+/* Carry the entry's tilt about the hips until the first new footfall. */
+function prepareEntryTilt(
+  { pitch, roll }: IAutoMovieMotionHumanLean.IAngles,
+  steps: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "events" | "end">,
+): (t: number, forward: number) => IAutoMovieMotionHumanLean.IAngles {
+  if (pitch === 0 && roll === 0)
+    return (_t, forward) => ({ pitch: forward, roll: 0 });
+  const landing: number = steps.events.find(
+    ({ name, time }): boolean => time > 0 && /HeelStrike\d+$/.test(name),
+  )?.time ?? steps.end;
+  const through: (t: number) => number = prepareMotionIntervalProgress(0, landing);
+  return (t, forward) => {
+    const rest: number = 1 - through(t);
+    return { pitch: forward + pitch * rest, roll: roll * rest };
+  };
 }
 
 /*

@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
@@ -66,20 +65,8 @@ export async function test_motions_authoring_step_locomote_turn(): Promise<void>
   });
   const source: IAutoMovieMotionHumanSegment = original.segments(subject)[0]!;
   const bones: ReturnType<typeof original.bones> = original.bones(subject);
-  const stance: IAutoMovieMotionHumanPreparedContact | undefined = source.motion.contacts.find((contact): boolean => {
-    if (contact.part !== "leftFoot" || contact.kind !== "plant" || contact.start * source.motion.end < 1 ||
-      contact.end === 1) return false;
-    const middle: number = (contact.start + contact.end) / 2;
-    const onRight: boolean = source.motion.contacts.some((other): boolean =>
-      other.part === "rightFoot" && other.start <= middle && middle < other.end,
-    );
-    const displayed: ReturnType<typeof bones> = bones(source.offset + middle * source.motion.end);
-    const heel: IAutoMovieVector3 = sole(body, displayed, "left", "heel");
-    const ball: IAutoMovieVector3 = sole(body, displayed, "left", "ball");
-    return !onRight && Math.abs(heel.y - ball.y) <= AutoMovieEngineFilmTolerance.RIGID;
-  });
-  assert.ok(stance, "source displays a flat left single-foot stance while travelling");
-  const ratio: number = (stance.start + stance.end) / 2;
+  const ratio: number | undefined = flatSingleFootShare(body, source, bones);
+  assert.ok(ratio !== undefined, "source displays a flat left single-foot stance while travelling");
   const cut: number = source.offset + ratio * source.motion.end;
   const at: IAutoMovieVector3 = original.posture(subject)(cut).root;
   const destination: IAutoMovieVector3 = { x: at.x + 1.5, y: 0, z: at.z + 3 };
@@ -117,6 +104,37 @@ export async function test_motions_authoring_step_locomote_turn(): Promise<void>
     ...request, path: [{ x: at.x, y: 0, z: at.z - 2 }],
   });
   assert.ok(!backwards.success && backwards.axis === "entry");
+}
+
+/** Select a displayed flat stance between the heel and forefoot rockers. */
+function flatSingleFootShare(
+  body: IAutoMovieMotionHumanBody,
+  source: IAutoMovieMotionHumanSegment,
+  bones: ReturnType<AutoMovieMotionHumanPerformance["bones"]>,
+): number | undefined {
+  const { contacts, end } = source.motion;
+  const tolerance: number = AutoMovieEngineFilmTolerance.RIGID;
+  for (const contact of contacts) {
+    if (contact.part !== "leftFoot" || contact.kind !== "plant" ||
+      contact.start * end < 1 || contact.end === 1) continue;
+    // A plant includes both rockers. Its midpoint can already be heel-up.
+    const first: number = Math.ceil(60 * contact.start * end);
+    const last: number = 60 * contact.end * end;
+    for (let frame: number = first; frame < last; ++frame) {
+      const time: number = frame / 60;
+      const ratio: number = time / end;
+      const onRight: boolean = contacts.some((other): boolean =>
+        other.part === "rightFoot" && other.start <= ratio && ratio < other.end,
+      );
+      if (onRight) continue;
+      const displayed: ReturnType<typeof bones> = bones(source.offset + time);
+      const heel: IAutoMovieVector3 = sole(body, displayed, "left", "heel");
+      const ball: IAutoMovieVector3 = sole(body, displayed, "left", "ball");
+      if (Math.max(Math.abs(heel.y), Math.abs(ball.y), Math.abs(heel.y - ball.y)) <= tolerance)
+        return ratio;
+    }
+  }
+  return undefined;
 }
 
 /** Read one material sole socket on the displayed performer. */

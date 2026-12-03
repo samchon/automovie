@@ -511,7 +511,6 @@ export function planWalkSteps(
     input,
     body,
     start,
-    placement,
     path,
     pace,
     flight,

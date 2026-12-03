@@ -62,8 +62,15 @@ export function prepareStepLocomotionTurn(
     const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(plan.posture(0)));
     for (const bone of ["hips", "leftFoot", "rightFoot"] as const) {
       const index: number = AutoMovieEngineBoneIndex[bone];
-      if (AutoMovieEngineVector3.distance(shown[index]!.worldPosition, before[index]!.worldPosition) > AutoMovieEngineFilmTolerance.JUMP)
-        fail("entry", bone, "the fitted gait jumps at the displayed cut");
+      const entered: IAutoMovieVector3 = before[index]!.worldPosition;
+      const fitted: IAutoMovieVector3 = shown[index]!.worldPosition;
+      const jump: number = AutoMovieEngineVector3.distance(fitted, entered);
+      if (jump > AutoMovieEngineFilmTolerance.JUMP)
+        fail(
+          "entry",
+          bone,
+          `the fitted gait jumps ${jump.toFixed(4)} m at the displayed cut (limit ${AutoMovieEngineFilmTolerance.JUMP} m, vertical change ${(fitted.y - entered.y).toFixed(4)} m)`,
+        );
     }
     for (const { part, sockets, contact } of anchors) {
       const window: IAutoMovieMotionHumanContactWindow | undefined = plan.contacts.find((one): boolean =>

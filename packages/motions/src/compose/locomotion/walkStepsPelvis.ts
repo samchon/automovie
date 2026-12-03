@@ -15,6 +15,7 @@ import { walkFootStanceLanding } from "./walkFootStance";
 import { prepareWalkStepFootSchedule } from "./walkStepFoot";
 import { prepareWalkStrideFlying } from "./walkStride";
 import { walkStepFootRockers } from "./walkStepFoot";
+import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
 import type { IWalkStepFootStep } from "./walkStepFoot";
 import type { IWalkStepFootScheduled } from "./walkStepFoot";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
@@ -36,7 +37,6 @@ export function walkStepsPelvis(
     input,
     body,
     start,
-    placement,
     path,
     pace,
     flight,
@@ -121,15 +121,26 @@ export function walkStepsPelvis(
   ): IWalkStepFootScheduled {
     return side === "left" ? leftFoot(t) : rightFoot(t);
   }
+  // The schedule places upright hips, then the posture tilts about them.
+  // Undo the entry's tilt about the same pivot before anchoring that schedule.
+  const entered: IAutoMovieMotionHumanWalkSteps.IInput["entry"]["posture"] =
+    input.entry.posture;
+  const startRoot: IAutoMovieVector3 =
+    entered.pitch === 0 && entered.roll === 0
+      ? entered.root
+      : prepareHumanTrunkPosePivot(body)(entered, {
+          pitch: -entered.pitch,
+          roll: -entered.roll,
+        }).root;
   const { root, amount }: Pick<IWalkStepsPelvisPelvis, "root" | "amount"> =
     inPlace
       ? {
-          root: (): IAutoMovieVector3 => ({ ...placement }),
+          root: (): IAutoMovieVector3 => ({ ...startRoot }),
           amount: (): number => 0,
         }
       : prepareWalkRoot({
           body,
-          start: input.entry.posture.root,
+          start: startRoot,
           period: T,
           lag,
           first,
@@ -189,11 +200,6 @@ export interface IWalkStepsPelvisScope {
    * Each foot's entered placement, laid flat.
    */
   start: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-
-  /*
-   * The entered pelvis.
-   */
-  placement: IAutoMovieVector3;
 
   /*
    * The walk's path on the floor.

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 import { walkReachTurn } from "./walkReach";
@@ -14,12 +15,14 @@ import type { IWalkTempoPlan } from "./walkTempo";
  * Parameter body: The fixed walking body.
  * Parameter gait: The gait's trunk inclination.
  * Parameter steps: The walking plan's fixed foot and root schedule.
+ * Parameter tilt: The gait inclination with the tilt carried from entry.
  * Returns: The world X and Z coordinates at an action second.
  */
 export function prepareWalkHorizontalRoot(
   body: IAutoMovieMotionHumanBody,
   gait: IAutoMovieMotionHumanWalkGait,
   steps: IWalkStepsPlanResult,
+  tilt: (t: number, forward: number) => IAutoMovieMotionHumanLean.IAngles,
 ): NonNullable<IWalkTempoPlan["horizontalRoot"]> {
   const { lean }: IAutoMovieMotionHumanWalkGait = gait;
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
@@ -34,7 +37,7 @@ export function prepareWalkHorizontalRoot(
     }).yaw;
     return pivot(
       { root: steps.root(inside, film), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
-      { pitch: pelvisPitch(lean * steps.amount(inside)), roll: 0 },
+      tilt(inside, pelvisPitch(lean * steps.amount(inside))),
     ).root;
   };
 }

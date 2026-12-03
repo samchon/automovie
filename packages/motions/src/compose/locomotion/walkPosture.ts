@@ -3,6 +3,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStandUpright,
   IAutoMovieMotionHumanWalkGait,
@@ -37,6 +38,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * Parameter arms: The authored and manner-scaled arm swing multiplier.
  * Parameter elbows: The authored added shoulder abduction, degrees.
  * Parameter steps: The take's fixed step clock and phase readers.
+ * Parameter tilt: The gait inclination with the tilt carried from entry.
  * Parameter solve: The take's same-second pelvis/foot solve, sharing the phase and
  * amount this reader already evaluated at that exact second.
  * Parameter swings: The scheduled transitions between stance and flight.
@@ -49,6 +51,7 @@ export function prepareWalkPosture(
   arms: number,
   elbows: number,
   steps: IAutoMovieMotionHumanWalkSteps.IPlan,
+  tilt: (t: number, forward: number) => IAutoMovieMotionHumanLean.IAngles,
   solve: ReturnType<typeof prepareWalkLocomoteSolve>,
   swings: readonly IWalkLocomoteSwingsSwing[],
   places: IWalkLocomoteSwingPlaces,
@@ -162,7 +165,7 @@ export function prepareWalkPosture(
       }
       return pivot(
         { root, yaw, pitch: 0, roll: 0, joints: worn, limbs },
-        { pitch: inclined.pitch, roll: 0 },
+        tilt(t, inclined.pitch),
       );
       };
     };
