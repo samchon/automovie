@@ -1,16 +1,14 @@
 # Narrative rounds
 
-The narrative route sets the rounds and what follows.
-
 ## Records
 
 Keep current reviews at the [review locations](../story/document-layout.md#documents). Mirror each authored file and H2 and keep one verdict document for the whole pass. Keep the locked first reads and any sentence classifications.
 
-Carry a unit review forward only if its body and cited context are unchanged. Compare them with the recorded revision. A whole-work review reads every selected body afresh.
+In a partial reread, carry a unit review forward only if its body and cited context match the recorded revision. A whole-work review reads every selected body afresh.
 
 ## Reviewers
 
-Lock your [independent reading](independent-reading.md#reading-as-the-recipient). Open the parents and cited studies yourself. Check findings against them and the commission before reading past decisions. Leave Evidence answers with the answerer. Add a reader only for a question beyond the reviewer's competence.
+Lock your [independent reading](independent-reading.md#reading-as-the-recipient). Open the parents and cited studies yourself. Check findings against them and the commission before reading past decisions. Add a reader only for a question beyond the reviewer's competence.
 
 Record the revision, inputs, scope, findings with literal support, causes, protected achievements, author decisions, limits and outcome. Send a recurring uncovered loss to [discovery](../story/planning/discovery.md).
 

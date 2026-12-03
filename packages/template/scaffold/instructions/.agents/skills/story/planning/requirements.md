@@ -16,7 +16,7 @@ Cite instruction sections from the settings and treatments that adopt or realize
 
 Before assigning the writer, ask about unresolved creative choices such as events, characters, ending, tone, form, runtime and frame. Record the user's answers. The user may delegate the remaining choices together for the director to settle under [direction](direction.md).
 
-Afterwards, ask only when a discovery checkpoint finds a new such element or two fixed conditions conflict. Record unanswered questions as open choices in `PROJECT.md`.
+Ask again when a new reserved choice affects the work or fixed conditions conflict. Record the unresolved choices in `PROJECT.md`.
 
 ## Factual basis
 

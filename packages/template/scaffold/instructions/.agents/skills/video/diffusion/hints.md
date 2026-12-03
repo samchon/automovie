@@ -6,7 +6,7 @@ Choose an input role the endpoint can use for the required motion or camera. A g
 
 ### Editing and reference video
 
-For a video edit, pass the hint as the source to edit. Preserve the source framing, positions and timing that the request requires. Use matched frames to detect a crop, zoom or recentering.
+To restyle the hint through a video edit, pass the hint as the edit source. Preserve the source framing, positions and timing that the request requires. Use matched frames to detect a crop, zoom or recentering.
 
 For reference generation, send the hint in its reference role. Identify what it supplies, such as blocking and camera movement. Supply appearance separately when the hint uses coarse forms. Strengthen a required pose or framing with a [shot frame](../../image/diffusion/conditioning.md#shot-frames) when supported.
 

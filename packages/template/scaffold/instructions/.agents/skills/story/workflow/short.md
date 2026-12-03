@@ -10,7 +10,7 @@ Follow these steps when [the screenplay choice](routes.md#who-writes-the-screenp
 
 ### 1. Questions
 
-Run [discovery](../planning/discovery.md) once on the director's [recorded answers](../planning/requirements.md#asking-the-user). A short runs none of discovery's later checkpoints.
+Run [discovery](../planning/discovery.md) once on the director's [recorded answers](../planning/requirements.md#asking-the-user).
 
 ### 2. Brief
 

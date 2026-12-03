@@ -34,6 +34,6 @@ If a closed unit is rewritten, replace its current review and update its descend
 
 ### Scope expansion
 
-A first-part pilot needs the user's commission and its exact part. Settings stay work-wide; the other layers cover the slice with its lineage, and the result states what the slice cannot establish.
+A first-part pilot needs the user's commission and its exact part. Settings stay work-wide. Cover the slice and its lineage in the other layers. Record what the slice cannot establish.
 
 To expand a pilot, reconfigure Evidence and reset affected passes together. Design the full treatment sequence including the pilot and run whole-population Evidence and review.

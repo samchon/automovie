@@ -10,24 +10,23 @@ Each image given to the model shows:
 
 - one uncropped subject filling most of the frame, with a margin on every side
 - a plain contrasting background or real transparency
-  - Never use a gradient or reflective floor.
+  - Remove gradients or reflections the service reads as foreground.
 - even diffuse light without glare or hard shadows
-  - A shadow becomes a dark patch in the texture.
-- a distant front or three-quarter view with a long lens
-  - Perspective distortion becomes geometry.
-- the face and hands large enough to read, with the fingers apart
+  - Check whether input shadows become texture.
+- the endpoint's required view with little perspective distortion
+- readable features, including separated fingers for a rigged hand
 - the resolution in the model guide
-  - Disable enhancement that redraws input details.
+  - Disable optional enhancement if it redraws required features.
 
-If the model crops or removes backgrounds, provide a square image with a real alpha channel to protect the silhouette.
+When preprocessing changes the silhouette, use an admitted aspect ratio and alpha channel. Check the actual crop when the service exposes it.
 
-Glass, mirrors, hair and thin wires reconstruct poorly, so give such a subject an opaque reference or build its thin parts in code.
+When reflections or very thin features confuse reconstruction, render an opaque reference or craft the affected part.
 
 ## Pose
 
 <!-- @reference [Meshy's character guide](https://help.meshy.ai/en/articles/16102152-fix-character-pose-face-and-hand-issues-in-meshy) explains how pose and hand visibility affect reconstruction and rigging. -->
 
-Keep the limbs apart and remove large props before rigging. Use the target skeleton's A-pose or T-pose.
+Prepare a deforming subject in the target rig's rest pose with enough separation to distinguish moving parts. Generate detachable props separately when they obscure the rig.
 
 ## Several views
 

@@ -25,7 +25,7 @@ Write for the commissioned representation in [project context](../../production/
 
 ## Beats
 
-Write one beat per exchange, ending when intent or initiative changes. Give speakers an aim and let reactions follow the cue the participant can see or hear.
+Mark beats at changes in aim, initiative, state or attention. Let reactions follow cues the participant can see or hear.
 
 Show movement, circumstances and atmosphere through action and sound. Specify a gesture, view, sound, transition or synchronization when the audience's reading or a fixed requirement depends on it.
 

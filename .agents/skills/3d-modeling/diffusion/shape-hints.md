@@ -14,7 +14,7 @@ Start with the existing geometry. Choose a technique by what must hold. See [3D 
 
 ### Geometry condition
 
-Geometry conditioning guides a new mesh's layout and proportions. Supply appearance separately where required. Where the model adds noise to the condition, use its strength setting to control adherence.
+Geometry conditioning guides a new mesh's layout and proportions. Supply appearance separately where required. When the endpoint exposes geometry strength, use it to control adherence.
 
 ### Texture on the given mesh
 
@@ -26,7 +26,7 @@ If texturing changes a required property, keep the accepted mesh. When the surfa
 
 ### Refinement of the given mesh
 
-A refiner adds geometric detail to a mesh from a reference image, anchored to its voxels. It expects a mesh already near the final shape, far finer than a few primitives.
+Use refinement on a mesh close to the intended silhouette. Check the refiner's required mesh fidelity and compare the resulting shape with the accepted source.
 
 ### Views rendered from the shape
 
@@ -34,4 +34,4 @@ Render depth or normals from fixed cameras. Restyle under depth control with sha
 
 ### Bodies
 
-Condition the pose on the skeleton's joint positions. Use a service that accepts the project skeleton or a model that predicts weights for it. Bind the result to those exact joints under [Rigging](../rigging.md).
+Guide the shape with the skeleton's rest pose where the endpoint accepts it. Match the resulting mesh to the accepted skeleton under [rigging](../rigging.md).

@@ -2,7 +2,7 @@
 
 ## Director
 
-The [director](director.md) assigns work, makes delegated creative decisions and judges each handoff.
+Follow the [director's assignments and handoff checks](director.md).
 
 ## Commissioned outputs
 
@@ -22,7 +22,7 @@ Accept the [programmed performance](#programmed-performance). Follow [rendering]
 
 ### Generated film
 
-Follow [endpoint and input planning](../video/diffusion/workflow.md#model-and-inputs) before preparing model-dependent inputs. Build the [programmed performance](#programmed-performance) the [diffusion workflow](../video/diffusion/workflow.md) needs. Model-neutral appearance references may start in parallel.
+Build the [programmed performance](#programmed-performance) in the order set by the [diffusion workflow](../video/diffusion/workflow.md).
 
 [Assemble](assembly.md) the finished takes and pass [video review](../review/delivery-review.md#video).
 

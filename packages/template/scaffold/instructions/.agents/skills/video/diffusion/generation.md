@@ -1,6 +1,6 @@
 # Generation
 
-After meeting generation prerequisites, submit each [request](requests.md) through the adopted provider's connector, CLI or API. Inspect and choose its takes.
+Submit through the adopted provider's connector, CLI or API. Meet the production prerequisites before submitting a [request](requests.md) for take adoption.
 
 ## Requests
 
@@ -24,7 +24,7 @@ Check the provider's content policy, including refusal billing and account limit
 
 Compare takes within the recorded limit. Stop a batch when a shared input or setting causes the same failure. If the model supports drafts, check the promoted take before adopting it.
 
-Compare takes with matched hint frames for contacts, outcomes, identity, placement, camera and motion. Before adoption, decode and inspect the intended interval under [capture timing](../../visual-debugging/capture.md#times). Watch the take continuously. Obtain any missing [listening](../../audio/listening.md#listening-and-acceptance) or playback observation from the designated reviewer.
+Decode and inspect the intended interval under [capture timing](../../visual-debugging/capture.md#times). Compare matched hint frames for contacts, outcomes, identity, placement, camera and motion. Watch the take continuously before adoption. Obtain any missing [listening](../../audio/listening.md#listening-and-acceptance) or playback observation from the designated reviewer.
 
 Repair a take by its cause:
 
@@ -32,10 +32,8 @@ Repair a take by its cause:
 | --- | --- |
 | Lost action, identity or causality | Fix source, request or selection |
 | A local flaw in an otherwise right take | Repair it under [partial repair](finishing.md#partial-repair) |
-| Repeated loss of framing | Compare the hint with the request and take |
-| Drifting motion or camera | Try a supported control or a shorter request |
-
-If the hint loses the intended framing, repair its [camera](../../motion/cameras-and-lights.md). If the take drifts, revise the input or interval. Adjust adherence only where the endpoint offers a relevant setting.
+| Framing already lost in the hint | Repair its [camera](../../motion/cameras-and-lights.md) |
+| Drift in a take | Try a supported control or a shorter request |
 
 ### Placement in time
 

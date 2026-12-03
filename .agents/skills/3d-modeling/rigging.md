@@ -14,7 +14,7 @@ Read the required use, retained source and package contracts for import, model, 
 
 Add no joint that nothing drives.
 
-Align added detail to the accepted skeleton's rest pose and joints. Changing the character's proportions requires the user's choice and retargeting.
+Align added detail to the accepted skeleton's rest pose and joints. Change established proportions within the recorded authority, then retarget.
 
 ## Characterization
 
@@ -36,7 +36,7 @@ Keep unknown joints and extra influences. A deliberate reduction is a new deriva
 
 ## Weight sources
 
-Bind the reduced mesh in rest pose with limbs apart. Join loose deforming pieces or make them rigid attachments. Use the first applicable weight source below. For crafted forms, evaluate weights on the [generating definition](crafting/construction.md#generating-definition).
+Bind the accepted mesh in rest pose. Use a weight source that fits its skeleton and intended deformation. For crafted forms, evaluate weights on the [generating definition](crafting/construction.md#generating-definition).
 
 Prove one representative export, import and deformation path before rigging more assets the same way.
 
@@ -56,7 +56,7 @@ Compute the weights from the skeleton and the surface when the surface is one cl
 
 ### Learned rigging model
 
-Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy, such as [UniRig](https://github.com/VAST-AI-Research/UniRig), [Puppeteer](https://github.com/Seed3D/Puppeteer) or [RigAnything](https://arxiv.org/abs/2502.09615). Check licenses for code, weights and data before adopting a model.
+Use learned rigging to infer joints or weights when source rigs and transfer cannot meet the requirement. Choose a model that supports the anatomy, such as [UniRig](https://github.com/VAST-AI-Research/UniRig), [Puppeteer](https://github.com/Seed3D/Puppeteer) or [RigAnything](https://arxiv.org/abs/2502.09615). Check licenses for code, weights and data before adopting a model.
 
 When the model predicts joints before binding, correct the joints before adopting the skin. Map the joints and retarget the motion.
 
@@ -66,7 +66,7 @@ When the model predicts joints before binding, correct the joints before adoptin
 
 Check the rest result first, then each required control alone, then combined poses and the shot sequence, in the rounds [correction rounds](../visual-debugging/correction-rounds.md) set.
 
-Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. Coverage includes shoulder and hip bends, twisting, hands and face, attachments and returns to rest.
+Choose coverage from the asset's anatomy, promised use, silhouettes, junctions and screen scale. For a humanoid, choose relevant shoulder and hip bends, torsion, hands, face, attachments and returns to rest.
 
 | Seen | Common cause |
 | --- | --- |
@@ -75,7 +75,7 @@ Choose coverage from the asset's anatomy, promised use, silhouettes, junctions a
 | Joint pinches when twisting or bending | Linear blending's limit |
 | A piece left behind or torn off | A loose piece with no weights |
 
-Attach a loose piece to one joint. For a joint that pinches flat, add a twist joint or compare the other skinning method.
+Bind a loose deforming piece across its joints or attach a rigid piece to its owner. For a pinched joint, compare compatible skinning methods or test a twist joint.
 
 Look also for clothing or accessories passing through the body, and for normals or materials that change with the pose.
 

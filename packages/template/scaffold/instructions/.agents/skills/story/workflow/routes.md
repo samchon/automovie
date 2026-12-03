@@ -8,8 +8,6 @@ Use the long route for causes, setups and payoffs that span many scenes or relea
 
 Record the route in `PROJECT.md`. In a workspace, `movies/shorts/<name>` takes the short route and `movies/series/<name>` the long route.
 
-Asset-only work has no narrative: choose its form and scale through [direction](../planning/direction.md), and make the complete work unless the user authorizes a slice.
-
 ### Who writes the screenplay
 
 At intake, use the user's explicit choice or ask which approach they want. Record their answer in `PROJECT.md`. Follow the chosen route in order. Changing or skipping a required stage needs the user's explicit direction. Creative delegation covers only the choices delegated.
@@ -31,7 +29,7 @@ Settle [undelegated creative choices](../planning/requirements.md#asking-the-use
 
 ## One chain
 
-Trace commissioned video from settings or brief through screenplay, entities, needed motion laws, verified capabilities, scene compositions and film. With no narrative pass, use instructions in place of settings or brief.
+Trace commissioned video to the screenplay and the decisions it realizes. For programmed performance, trace the source through entities, needed motion laws, verified capabilities and scene compositions. Use instructions as the source of story decisions when the route has no canon layer.
 
 Cite the preceding decisions each stage realizes.
 

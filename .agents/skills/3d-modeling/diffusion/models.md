@@ -4,15 +4,15 @@ Check the chosen model's documentation for input limits, available outputs and u
 
 ## Generators
 
-Meshy, Tripo and Rodin are hosted services; Hunyuan3D and TRELLIS.2 are open weights, TRELLIS.2 under MIT.
+Meshy, Tripo and Rodin are hosted services. Hunyuan3D and TRELLIS.2 publish weights.
 
 ### Meshy
 
-Meshy takes text, up to four front-first views or a mesh for retexturing or remeshing. It offers rest pose, triangle and topology controls, size estimates and standard biped [rigging](https://docs.meshy.ai/api/rigging). See [image to 3D](https://docs.meshy.ai/api/image-to-3d).
+Meshy separates [image to 3D](https://docs.meshy.ai/en/api/image-to-3d), [multiview](https://docs.meshy.ai/en/api/multi-image-to-3d), [retexture](https://docs.meshy.ai/en/api/retexture) and [rigging](https://docs.meshy.ai/en/api/rigging). Check the model's triangle count and topology controls.
 
 ### Tripo
 
-Tripo accepts text and a negative prompt, one image, keyed views with the front required, or a mesh to texture. It offers parts, retopology, seeds, size estimates and standard rigging checks. See [quick start](https://developers.tripo3d.com/en/docs/quick-start).
+The [Tripo quick start](https://developers.tripo3d.com/en/docs/quick-start) routes text, images and multiview by model family. The [H Series multiview endpoint](https://developers.tripo3d.com/en/docs/generation-multiview-to-model/standard) requires a front view and at least two images. Check the chosen operation for parts, retopology, seed and rigging support.
 
 ### Rodin
 
@@ -20,15 +20,15 @@ Rodin takes text or up to five images, with materials from the first. It offers 
 
 ### Hunyuan3D
 
-Hunyuan3D takes one image, or front, left, back and right views in 2mv. Omni adds shape conditions, and Paint textures a given mesh. Beyond the mesh it delivers material channels. Its documentation is the repositories of [2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1), [2mv](https://huggingface.co/tencent/Hunyuan3D-2mv) and [Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni).
+[Hunyuan3D 2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1) takes an image and offers Paint for material maps on a mesh. [2mv](https://huggingface.co/tencent/Hunyuan3D-2mv) takes named views. [Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) adds shape conditions.
 
 ### TRELLIS.2
 
-[TRELLIS.2](https://github.com/microsoft/TRELLIS.2) accepts an image or a mesh to texture. Its material output includes opacity, which must be enabled after export.
+[TRELLIS.2](https://github.com/microsoft/TRELLIS.2) generates from an image and has a mesh texturing pipeline. Check the exported material's alpha mode when the asset needs opacity from its map.
 
 ## Shape techniques
 
-A geometry condition is taken by [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni), [SpaceControl](https://github.com/spacecontrol3d/spacecontrol) and the [TRELLIS variants](https://github.com/microsoft/TRELLIS). Hunyuan3D-Omni takes point, voxel, box or pose conditions, SpaceControl works over TRELLIS, and the TRELLIS variants start from a mesh and a prompt.
+[Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) takes point, voxel, box or pose conditions. [SpaceControl](https://github.com/spacecontrol3d/spacecontrol) adds spatial control to TRELLIS. [TRELLIS](https://github.com/microsoft/TRELLIS) provides variants and localized edits.
 
 Texture on the given mesh comes from [Hunyuan3D-Paint](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1), [TRELLIS.2](https://github.com/microsoft/TRELLIS.2) and [MV-Adapter](https://github.com/huanngzh/MV-Adapter), or from hosted retexturing in [Meshy](https://docs.meshy.ai/en/api/retexture) or [Tripo](https://developers.tripo3d.com/en/docs/models-texture).
 
@@ -40,4 +40,4 @@ Bodies use the pose condition of [Hunyuan3D-Omni](https://github.com/Tencent-Hun
 
 ## Terms
 
-Check hosted plan terms and save outputs before they expire. Open weights may restrict regions or large services. The Hunyuan3D license excludes the EU, UK and South Korea.
+Check hosted terms and retention for the selected plan. Check the weights' release terms before adopting a local model. The [Hunyuan3D 2.1 license](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE) lists territories the grant excludes.

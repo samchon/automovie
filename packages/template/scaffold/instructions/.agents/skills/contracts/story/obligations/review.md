@@ -18,4 +18,4 @@ Does the verdict record the inspected scope, findings, repairs and open items fo
 
 Identify the source revision, review kind, achievements and functions to preserve. Group findings by cause and contributing factors, including author decisions, reasons, accepted repairs and outstanding decisions.
 
-Distinguish surplus removed below a duration target from missing event material. Trace accepted repairs through affected descendants and the required route. State whether the pass is open or clean and which host or output claims remain unverified.
+For timing findings, distinguish surplus cut during revision from missing event material. Trace accepted repairs through affected descendants and the required route. State whether the pass is open or clean and which host or output claims remain unverified.

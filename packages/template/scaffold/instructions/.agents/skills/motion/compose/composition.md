@@ -13,7 +13,7 @@ Find candidates in the installed `@automovie/motions` exports. Compare the templ
 | What the beat needs | Where to work |
 | --- | --- |
 | An installed action fits | Play its template with the beat's parameters |
-| The same fitted action recurs | Share its named playing and parameters |
+| The same fitted action recurs | Reuse its template and unchanged parameters |
 | Fitted actions need coordination | [Join or overlap them](#combining-actions) |
 | A beat needs a behavior a template leaves open | [Compose commands](../laws/declaring.md) |
 | No public mechanism fits | Follow [refusals](refusals.md#when-no-repair-holds) |
@@ -24,7 +24,7 @@ Use [scene recipes](scene-recipes.md) to find staged examples that combine suppo
 
 <!-- @reference [Ozz partial blending](https://github.com/guillaumeblanc/ozz-animation/tree/744eb9d99f606eda849acb0b1204f7a3dc20bca1/samples/partial_blend) separates movement by body region. `AutoMovieMotionHumanChainCore` and `IAutoMovieMotionHumanInterruptRow` define AutoMovie's channel claims and cuts. -->
 
-Play the fitted approach or follow-through around a custom action. To use only the start of a template, cut it within its admitted window. To enter a template partway through, use an admitted cut into the named event or share. Prepare the next occurrence from the resolved entry.
+Reuse a fitted approach or follow-through where it joins the custom interval. To use only the start of a template, cut it within its admitted window. To enter a template partway through, use an admitted cut into the named event or share. Prepare the next occurrence from the resolved entry.
 
 Keep the carrier running when the local action uses channels it yields. Check the available channels across the whole overlap. If the detail changes support, travel or a held contact, join a separate action or prepare both parts together.
 
@@ -87,13 +87,13 @@ Check the displayed pose, speed, support and custody on both sides of a join. Me
 
 For a handover, verify the contact, release and new holder at the transfer and on both sides. Each role needs a prepared action that declares its part of the transfer. `together` places both starts. Confirm the prepared law itself changes custody.
 
-Check support, clearance and any preserved gait phase. Keep intended discontinuities such as impact.
+Check clearance and any preserved gait phase. Keep intended discontinuities such as impact.
 
 ## Crowds and variation
 
 ### Groups
 
-Use the installed group capability. Take the group's action and affected count or rate from its beat and study.
+Use the installed group capability. Take the group's action and affected count or rate from its beat and any governing study.
 
 ### Seed
 

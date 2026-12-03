@@ -18,13 +18,13 @@ Use the adopted [route](../story/workflow/routes.md#choosing-the-route) when it 
 
 Set the finished draft's layer in `narrative.construction` to `"evidence"` for its Evidence pass. Set it to `"disabled"` once that pass is accepted. Later layers still use the closed manuscript as source material. A downstream pass can check discovery that governs its own scope. Close an explicitly enabled `index` stage with the outline.
 
+Complete work is the default scope. A pilot follows [scope expansion](../story/correction/repair.md#scope-expansion).
+
 ### Research
 
 On the short route with narrative passes, a study under `docs/research/` enables research by default. On other routes, set top-level `research: "evidence"` when a study is ready to check. The research selection is independent of the narrative stages.
 
 After checking the studies, record their checked revision under [route completion](../story/workflow/routes.md#completion). Set top-level `research: "disabled"` when no new study needs checking. Cite the checked revision during later work.
-
-Complete work is the default scope. A pilot follows [scope expansion](../story/correction/repair.md#scope-expansion).
 
 ## Changing the graph
 

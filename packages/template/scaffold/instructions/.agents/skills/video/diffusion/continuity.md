@@ -1,7 +1,5 @@
 # Continuity
 
-Every request is a separate generation, so identity, light, color and motion can jump wherever two requests meet.
-
 ## Chaining requests
 
 <!-- @reference The [VACE user guide](https://github.com/ali-vilab/VACE/blob/main/UserGuide.md) describes extension from selected frames. -->
@@ -20,4 +18,4 @@ Bind recurring character references as elements where supported. Check photoreal
 
 ## Seams
 
-Check every seam on the consecutive frames of both takes under [comparison](../../visual-debugging/comparison.md). Use [partial repair](finishing.md#partial-repair) when the endpoint can isolate the failed seam. Recheck both sides with the altered take.
+Check continuity of identity, light, color and motion on consecutive frames at each seam under [comparison](../../visual-debugging/comparison.md). Use [partial repair](finishing.md#partial-repair) when the endpoint can isolate the failed seam. Recheck both sides with the altered take.

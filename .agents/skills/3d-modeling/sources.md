@@ -6,11 +6,11 @@ Adopt an existing asset when the shot needs it or the user requests it, and take
 
 ### Poly Haven
 
-[Poly Haven](https://polyhaven.com/license) offers photoreal models, HDRIs and textures under CC0, with a [public API](https://api.polyhaven.com) for scripted fetching. The API's `info` gives a texture's physical `dimensions` in millimeters. Its HDRIs suit environment light. Its models are fewer and cover common props and furniture, not specific subjects.
+[Poly Haven](https://polyhaven.com/license) offers photoreal models, HDRIs and textures under CC0, with a [public API](https://api.polyhaven.com) for scripted fetching. The API's `info` gives a texture's physical `dimensions` in millimeters. Its HDRIs suit environment light. Browse the models for common props and furniture.
 
 ### ambientCG
 
-[ambientCG](https://docs.ambientcg.com/license/) offers PBR materials and HDRIs under CC0, for surfaces on crafted or recovered geometry rather than meshes.
+[ambientCG](https://docs.ambientcg.com/license/) offers PBR materials and HDRIs under CC0.
 
 ### Kenney
 
@@ -18,11 +18,11 @@ Adopt an existing asset when the shot needs it or the user requests it, and take
 
 ### codepawl GLB repacks
 
-[codepawl](https://huggingface.co/datasets/codepawl/abo-glb) repacks Amazon Berkeley Objects (`abo-glb`), Google Scanned Objects (`scanned-objects-glb`) and NVIDIA SimReady (`simready-glb`) as real-scale GLB files. For CC BY 4.0 attribution, credit the original creator.
+[codepawl](https://huggingface.co/datasets/codepawl/abo-glb) repacks asset collections as GLB. Verify scale against the original and preserve the individual asset's source, license and required credit.
 
 ### Quixel Megascans
 
-[Quixel Megascans](https://www.fab.com/sellers/Quixel%20Megascans) offers photoscanned assets, surfaces and vegetation with a Fab account. The [Fab Standard License](https://www.fab.com/eula) allows commercial use and modification. Keep source scans out of public commits, and simplify detail no view resolves.
+[Quixel Megascans](https://www.fab.com/sellers/Quixel%20Megascans) offers photoscanned assets, surfaces and vegetation with a Fab account. Check the item's grant under the [Fab Standard License](https://www.fab.com/eula) before adoption or sharing.
 
 ### 100STYLE
 

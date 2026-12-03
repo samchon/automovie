@@ -22,7 +22,7 @@ For a new host or changed export, decode a shot through a join before scaling. C
 
 After [segment review](../motion/segment-review.md), render the whole hint or direct 3D film with the render command. For generated film, assemble finished takes and any [composited elements](../video/diffusion/finishing.md#compositing).
 
-Declare the render audit's checks on the film production, or the render report lists support, grip, custody and continuity as unsupported and blocks nothing. Return them from `inspectionChecks` with `AutoMovieRenderInspection.selectPlacedChecks` from `@automovie/render`:
+The render report marks undeclared support, grip, custody and continuity checks unsupported. Return applicable checks from `inspectionChecks` with `AutoMovieRenderInspection.selectPlacedChecks` from `@automovie/render`:
 
 - `supports` for each planted support of a staged person;
 - `grips` for each held prop;
@@ -35,7 +35,7 @@ Mark each check `required: true`. A required check that fails, or that the rende
 
 Declare an intentional blackout or still hold in `delivery.allowances` if it triggers a content check. Name the detector and exact interval. Verify those frames in the decoded cut.
 
-To resume a render, pass `--checkpoint-dir` and `--checkpoint-identity`. Hash the manifest of the exact source, dependencies, props, assets and browser installation with SHA-256. Include any speech file or receipt that drives the picture. Keep the manifest with the report. Use a new identity and directory when those inputs change.
+To resume a render, pass `--checkpoint-dir` and `--checkpoint-identity`. Use the manifest's lowercase SHA-256 as the identity. Include the exact source, dependencies, props, assets and browser installation. Include any speech file or receipt that drives the picture. Keep the manifest with the report. Use a new identity and directory when those inputs change.
 
 Include only commissioned [sound](../audio/film-sound.md) and [captions](captions.md). [Measure](../review/delivery-review.md#measurement-and-comparison) the assembled file against its profile.
 

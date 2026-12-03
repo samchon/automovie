@@ -11,13 +11,11 @@ Answer for the declaration's responsibility:
 | Pure rule or table | Legality, outcome classification or variation bounds |
 | Consequence | The effect of an actual outcome |
 
-When a behavior follows a study, name its file, section and values in the studied laws answer.
-
 ## Studied laws
 
 What facts or observations support the behavior's choices, timing and outcomes?
 
-Identify the screenplay facts, installed actions and operators the relation uses. For skilled practice, cite the [study](../../story/planning/research.md#performance-study) passage that supports their coordination.
+Identify the screenplay facts, installed actions and operators the relation uses. For skilled practice, cite the [study](../../story/planning/research.md#performance-study) section and record the values the behavior uses.
 
 Follow [action authoring](../../motion/laws/declaring.md) when a needed interval requires a custom action. If changing body or pace changes its timing, compare the performed timing with the practice observed. Explain deliberate stylization.
 

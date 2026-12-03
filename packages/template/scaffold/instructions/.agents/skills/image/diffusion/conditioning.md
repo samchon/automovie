@@ -1,6 +1,6 @@
 # Conditioning
 
-Conditioning uses a render to guide an image's pose, camera and shape, while frozen canon references supply appearance. Choose inputs the endpoint's documentation admits.
+Use a render to guide pose, camera or shape. Supply frozen canon references when the result must preserve a subject's look. Choose inputs the endpoint supports.
 
 ## Routes
 

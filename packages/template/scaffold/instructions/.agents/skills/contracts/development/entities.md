@@ -1,6 +1,6 @@
 # Entities
 
-Each exported declaration under `src/entities/` answers these items in its doc comment, beside [common](common.md), [design](design.md) and [implementation](implementation.md). An entity is one cast member, crowd, prop, set, camera or light.
+When the entity stage is selected, exported types, functions and methods in `src/entities/` answer these items. They also answer [common](common.md) and the applicable [design](design.md) or [implementation](implementation.md) items.
 
 For a short's screenplay decision, cite its scene file and anchor. With fixed text, identify the passage in the scene file if no anchor exists. With no narrative pass, tag each applicable instruction as `@evidence docs/instructions/<topic>.md#<anchor> <how>`.
 
@@ -30,7 +30,7 @@ Is the entity immutable and constructed from its subject's facts? Do its capabil
 
 Compose the class from small fragments, cited facts and immutable configuration. Use `readonly` fields and keep other entities outside its imports.
 
-A capability returns an immutable action and target. The vocabulary resolves poses, offsets and contact times within the chosen action. Use installed compositions or a [custom template](../../motion/laws/declaring.md) where needed. Use commissioned clips after [retargeting](../../motion/retargeting.md).
+A motion capability supplies an immutable action and its target as needed. The vocabulary resolves poses, offsets and contact times within the chosen action. Use installed compositions or a [custom template](../../motion/laws/declaring.md) where needed. Use commissioned clips after [retargeting](../../motion/retargeting.md).
 
 Resolve equipment, fatigue and habits into explicit schedule snapshots. Connect a habit's trigger and response as its fact describes, at a timing supported by its research.
 

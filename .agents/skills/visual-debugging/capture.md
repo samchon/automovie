@@ -56,7 +56,7 @@ Read contact sheets with labeled cells, and open full-size stills or crops for d
 
 Keep each sheet within the reading model's documented image limits, with enough pixels per cell to see the deciding detail, and split it otherwise. For GPT image inputs, see [Images and vision](https://developers.openai.com/api/docs/guides/images-vision#analyze-images).
 
-Where a pixel's owner is in doubt, ask the capture what lies under it instead of guessing from color.
+When color leaves pixel ownership uncertain, inspect a matched mask pass or isolate the candidate subjects.
 
 Mark missing cells with their cause and leave them unverified.
 

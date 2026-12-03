@@ -6,7 +6,7 @@ Before wiring audio, check the installed format and mixing contracts and the del
 
 ## Source choice
 
-Start with the user's recordings or provider. [Research](../story/planning/research.md) reference sounds as needed. Compare libraries, hosted and local generation by language, performance, privacy, cost and time. Reuse connectors and CLI tools.
+Start with the user's recordings or provider. [Research](../story/planning/research.md) the sound when a source or acoustic detail is uncertain. Compare libraries, hosted and local generation by language, performance, privacy, cost and time. Reuse connectors and CLI tools.
 
 Check [all rights layers](../production/media-records.md#records) for the intended use. For recorded music in the film, clear composition synchronization and recording master use. Check raw-file distribution when the files will be shared.
 
@@ -24,7 +24,7 @@ Keep accepted bytes and their record under [media records](../production/media-r
 
 Store each generated line in a direct 3D film's sound list as a mono 32-bit float WAVE file at the model's own rate. Put a version 7 `IAutoMovieProductionTtsReceipt` beside it, whose JSDoc defines its fields. Generate the file once and keep the bytes, because the receipt pins its samples and the render resamples the line itself. Record a line again rather than editing its file or receipt.
 
-Convert a take for any other output to a format the installed packages admit, at the sample rate that output requires, keeping the original.
+Convert a take when the receiving tool or delivery profile requires another format or rate. Keep the original.
 
 Measure durations and trims from the accepted bytes, and place dialogue, captions, cuts and cues against them. When a line does not fit, edit the take, script or shot deliberately and [listen](listening.md#listening-and-acceptance) to the result.
 

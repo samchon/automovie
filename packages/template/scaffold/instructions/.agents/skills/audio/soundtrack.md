@@ -1,10 +1,10 @@
 # Commissioned soundtrack
 
-Record a commissioned soundtrack's tracks and [loudness](film-sound.md#loudness) target in the [delivery profile](../production/project-context.md#the-delivery-profile). Follow [acquisition](acquisition.md) for material, [sound effects](sound-effects.md) for cue design and [listening](listening.md#listening-and-acceptance) for acceptance.
+Record the soundtrack's tracks in the [delivery profile](../production/project-context.md#the-delivery-profile). Follow [acquisition](acquisition.md) for material, [sound effects](sound-effects.md) for cue design and [listening](listening.md#listening-and-acceptance) for acceptance.
 
 A direct 3D film's dialogue belongs to its soundtrack. Follow [direct film speech](../video/rendering/speech.md#faces-and-speech) to time the mouths.
 
-Write a generated score's request under [music prompts](diffusion/prompts.md#music), then adopt its take under acquisition.
+For a separately generated score, write the request under [music prompts](diffusion/prompts.md#music). Adopt its take under acquisition.
 
 ## Sound list
 

@@ -52,8 +52,7 @@ At each handoff:
 - Read a supplied or authored screenplay in viewing order.
   - Follow people and props. Check timing, space and intended effect.
 - Test any standalone asset in its commissioned use. Record your judgment.
-- Locate issues with reports.
-  - Verify each verdict and Evidence result against the revision it inspected.
+- Match each verdict and Evidence result to the revision it inspected.
 - Leave unobserved work pending.
 
 Batch findings. Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.

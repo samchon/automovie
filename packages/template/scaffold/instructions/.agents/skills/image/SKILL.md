@@ -5,7 +5,7 @@ description: Prepares canon references, shot frames and turnaround views.
 
 # Image
 
-Image work supplies the appearance of people, places and props, shot frames for a video model, and views for image-to-3D. The motion hint carries pose and camera; images supply the intended look.
+Image work supplies the appearance of people, places and props, shot frames for a video model, and views for image-to-3D.
 
 | Read | To |
 | --- | --- |

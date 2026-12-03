@@ -6,7 +6,7 @@ Match the event, material, action, intensity, distance and space with recorded s
 
 ## Sound acquisition
 
-Check each recording's origin, recording method and license under [acquisition](acquisition.md). [Freesound](https://freesound.org/) and [OpenGameArt](https://opengameart.org/) list terms per asset. Check raw-file redistribution under [CC0](https://creativecommons.org/publicdomain/zero/1.0/) or attribution under [CC BY](https://creativecommons.org/licenses/by/4.0/) where applicable.
+Check each recording's origin, recording method and license under [acquisition](acquisition.md). [Freesound](https://freesound.org/) and [OpenGameArt](https://opengameart.org/) list terms per asset.
 
 Record Foley when the required material or movement is missing, capturing isolated variations that differ usefully in intensity and perspective.
 

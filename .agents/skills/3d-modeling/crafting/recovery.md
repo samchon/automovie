@@ -9,7 +9,7 @@ Recover only for what the fixed mesh cannot give:
 - a smooth join to a lofted body;
 - an internal model the commission requires in place of the mesh.
 
-Recovery costs the most of any route and discards a usable rig. Nearness to the camera, or a deformation that a rig on the mesh can give, is therefore no reason for it. Keep a usable mesh and rig when conditioning meets the requirements.
+Keep the mesh and rig when conditioning meets the requirements. Budget for new binding if recovery replaces a rigged surface.
 
 ## Observation and fitting
 

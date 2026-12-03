@@ -18,7 +18,7 @@ Play the passage in the [intended frame and light](cameras-and-lights.md). Use [
 
 Use the registered film's source, camera and participant identities. Mount the passage's participants, props and entry state before preparing unrelated performances. Preserve the realized support, direction, speed and custody at each join. Recheck a new participant or prop when it can change the event or hide it.
 
-If the preview drops frames, use a timed export. Keep the pace judgment open until someone watches the passage at speed. Measure evaluation and capture cost before planning the whole-film render. Check new conditions as they enter the film.
+Keep the pace judgment open until someone watches the passage at speed under [frame verification](frame-evaluation.md#verification). Measure evaluation and capture cost before planning the whole-film render. Check new conditions as they enter the film.
 
 ## Film handoff
 

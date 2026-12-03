@@ -15,9 +15,9 @@ Record applicable measures in the form's `IAutoMovieFormExpectation` where it ha
 - open or nonmanifold edges against the intended openings and connections;
 - reversed faces, triangles without area and a surface passing through itself.
 
-Check the form against the expectation with `AutoMovieEngineGeometry.checkFormExpectation` from `@automovie/engine`. The check also tries the form's box and convex hull, which a useful expectation rejects. When it reports either as loose, add the empty point or genus that tells the form from it. List it in `matches` when the form is meant to equal it.
+Check forms with volume using `AutoMovieEngineGeometry.checkFormExpectation` from `@automovie/engine`. If its box or hull passes unexpectedly, add a shape expectation that distinguishes it. List an intended equivalent in `matches`. Measure planar surfaces directly when the hull check requires volume.
 
-The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
+The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. Use the placed vertices for the actual shape of a rotated part.
 
 If parts should touch, inspect the contact and the space around it in the placed configuration. Check whether either surface crosses the other.
 

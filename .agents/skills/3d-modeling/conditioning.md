@@ -4,14 +4,14 @@
 
 Keep the source and every derivative reproducible, in this order:
 
-1. Freeze the file, sidecars and hashes before any tool reads them.
+1. Freeze the file, sidecars and hashes before editing or conversion.
 2. Record its origin, usage terms and their verification date beside it.
    - Record a texture's physical size from its source to set its scale.
 3. Keep the original apart from converted, reduced or rigged derivatives.
    - Record the source each derivative consumes.
 4. Keep the editable source or the recipe and settings for each derivative.
 
-A generated mesh's record also holds the model, version, seed, prompt, inputs by digest, settings and job identifier. It names the plan whose terms cover the output.
+For a generated mesh, record the model and version, prompt, input digests, settings and plan terms. Include the seed and job identifier when available.
 
 Keep the frozen bytes locally, since service links can expire.
 
@@ -64,7 +64,7 @@ Reduce any other cost only when [measurement](../visual-debugging/rendering-cost
 | Measured cost | Remedy |
 | --- | --- |
 | Far or repeated triangles | Detail levels, distant cards, instanced repeats |
-| Draw calls | Merge meshes by material; remove duplicate materials or maps |
+| Draw calls | Merge meshes by shared material or remove duplicate materials |
 | Texture memory | Lower resolution, small-texture atlas, GPU compression |
 | Skinning | Fewer joints or influences per vertex |
 | File size and load time | Quantized vertices and a compressed mesh |

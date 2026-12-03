@@ -14,8 +14,6 @@ On the long route, repeat discovery at each applicable checkpoint. Inspect avail
 | Before composition, if commissioned | Gaps in sources, research or contract |
 | After output review | What the output or handoff shows the work still needs |
 
-Before composition, look for unowned element kinds, unsupported behavior, camera or staging choices, and failures no contract covers.
-
 Update the discovery result at each applicable checkpoint. Leave an applicable checkpoint open if it has not run. Mark checkpoints outside the commission as inapplicable.
 
 ## Result

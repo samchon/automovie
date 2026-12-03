@@ -1,6 +1,6 @@
 # Films
 
-Each exported function and method of a screenplay film in `src/composition/films/<film>.ts` answers these items in its doc comment, beside [implementation](implementation.md). A film plays a screenplay folder rather than serving callers, so it documents that realization here instead of under [common](common.md). Without narrative passes, the film also cites the instructions it realizes. The catalog film answers [catalog](catalog.md) instead.
+When composition is selected, exported functions and methods under `src/composition/films/` answer these items beside [implementation](implementation.md). Use this realization checklist in place of [common](common.md). Without narrative passes, the film also cites the instructions it realizes. The catalog film answers [catalog](catalog.md).
 
 ## Scene order
 
@@ -16,7 +16,7 @@ Does the film take its raster, frame rate and running time from the delivery pro
 
 Use the [delivery profile](../../production/project-context.md#the-delivery-profile) for raster, frame rate and running time. A [channel render](../../video/diffusion/requests.md#request-render) may use the model's format.
 
-Verify adopted sound against the profile. For sound mixed from a declared list, check the [loudness record](../../audio/soundtrack.md#loudness-record) in `delivery.loudness` against the same targets.
+Verify commissioned finished sound against the profile. For sound mixed from a declared list, check the [loudness record](../../audio/soundtrack.md#loudness-record) in `delivery.loudness` against the same targets.
 
 ## Camera response
 

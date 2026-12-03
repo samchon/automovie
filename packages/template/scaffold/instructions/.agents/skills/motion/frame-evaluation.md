@@ -20,4 +20,6 @@ Before seeking, retrying or splitting a render, locate state carried between fra
 
 ## Verification
 
+Use a timed export when preview playback drops frames and you need to judge pace.
+
 At matched times, compare pose, transforms, contacts and stills after sequential capture, restart and promised seeks or splits. Cover settling and cuts. Use [tests](../development/testing.md) and [still comparison](../visual-debugging/comparison.md). Report unsupported paths.

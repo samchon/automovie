@@ -1,6 +1,6 @@
 # Scene recipes
 
-Compile and play a recipe with the project's installed package versions. Check their public JSDoc for argument names, available roles and defaults. Keep the choices that serve the beat and qualify changes in the delivery view.
+Adapt the recipe to the beat using the installed package's public JSDoc. Play the adopted choices in the delivery view.
 
 ## Move a bottle
 

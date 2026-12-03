@@ -9,7 +9,7 @@ Pick the representation by the form, then optimize the form within it:
 | Code CAD | Made of dimensions, such as furniture or a building |
 | Lofted sections | Section changes along an axis, as in a limb or bottle |
 | Procedural grammar or scattering | Repeats such as fences or foliage |
-| Implicit surfaces | Blended masses that never deform |
+| Implicit surfaces | Blended volumes defined by a field |
 | Formula fields, such as displacement | Fine detail over any of these |
 
 Build code CAD from dimensioned primitives with extrusion, revolution, sweeps and Boolean operations. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from dimensioned formulas, and draw the construction beside the result to trace defects to their inputs.
@@ -24,7 +24,7 @@ Measure the triangles themselves where no generating definition exists. That cov
 
 ### Dimensions
 
-Where a drawing, plan or image's labeled dimensions disagree with its pixels, read the labels. An image model can draw a labeled 14 m square 745 px wide and 670 px tall. Derive each axis's scale separately, from a scale bar where the source has one. Read openings and furniture against a metric grid laid over the source, since automatic opening detection can place a door across a room.
+Use labeled dimensions before pixel measurements. Read positions on a metric grid over an orthographic drawing calibrated against known dimensions. When its axes need different scales, calibrate each from its own reference. Use perspective imagery for visible relationships unless a known projection supports measurement.
 
 Derive positions in local frames from named dimensions and dimensionless ratios. Give related curves shared axes, parameters and constraints. Keep independently measured dimensions independent and cite calibration inputs.
 
@@ -40,6 +40,8 @@ On a subdivision surface, place extraordinary vertices where curvature is low an
 
 ### Form tiers
 
+<!-- @reference [Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969) gives the sampling bound for band-limited signals. -->
+
 Plan each part in one of three form tiers, together with the closest distance a camera sees it from:
 
 | Tier | Parts |
@@ -50,13 +52,13 @@ Plan each part in one of three form tiers, together with the closest distance a 
 
 Tertiary features leave each part's overall shape intact.
 
-Build a tier only where its smallest feature and the gap to its neighbor together span at least two pixels at that distance. A feature and its gap make one period of the pattern. A period sampled fewer than two times cannot be resolved ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)).
+Use two pixels per projected period as a starting bound for repeated surface detail. Confirm the tier in the closest required view. Keep geometry needed for contact or controls at any scale.
 
 Let `d` be distance in meters, `θ` vertical field of view and `H` image height in pixels. At that distance, one meter covers `p = H / (2 d tan(θ / 2))` pixels.
 
 ### Segment budget
 
-Give a curved section of radius `r` the fewest segments `n` whose chords stray from the arc by at most one pixel footprint. With that footprint `e = 1 / p` meters, `n = ceil(π / acos(1 - e / r))`. Hold the chords along a profile to the same tolerance `e`.
+Estimate a circle's segment budget from its projected pixel footprint `e = 1 / p` metres. For radius `r` and `0 < e < r / 2`, use `n = ceil(π / acos(1 - e / r))`. For `e >= r / 2`, three segments meet that chord error. Check the projected silhouette and use more segments if its shape needs them. For other profiles, measure chord error against the profile.
 
 For example, with `H` 1080, `θ` 50 degrees and `r` 0.25 m, the budget is 17 segments at 5 m and 9 at 20 m.
 
@@ -72,8 +74,8 @@ Test each operator against an analytic oracle, including its declared continuity
 
 Audit these invariants over every section and join of the finished form:
 
-- each section is closed and free of self-intersection;
-- each surface is continuous;
+- each section has its intended closure and no unintended self-intersection;
+- each surface has its declared continuity;
 - each join holds its declared continuity.
 
 Check each input on the finished form at its own definition, such as a measurement taken at its site the way it is defined. A per-part test that recomputes the construction's formulas passes whatever the construction does.

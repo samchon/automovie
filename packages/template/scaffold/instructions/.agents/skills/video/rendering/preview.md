@@ -4,7 +4,7 @@
 
 <!-- @reference [Cinematic 3D Production's viewport-first guide](https://github.com/Kian-hdr/cinematic-3d-production/blob/7e378347d4f22bdb0e1bab725c377ee8ade388f8/references/viewport-first-production.md) distinguishes full timed playback from a short native-quality proof. [Blender Studio animation](https://studio.blender.org/tools/artist-guide/shot-production/animation) reviews blocked action in the edit. -->
 
-Use inexpensive playback of the timed cut to judge pace, action and framing. Locate spatial defects with [frames](../../visual-debugging/capture.md#times) around the decisive action and joins. Use a timed export if the preview drops frames.
+Use inexpensive [playback](../../motion/frame-evaluation.md#verification) of the timed cut to judge pace, action and framing. Locate spatial defects with [frames](../../visual-debugging/capture.md#times) around the decisive action and joins.
 
 Before a costly full render, inspect a short beauty passage at the output raster with the intended effects. Include the cut, support change or focus move that makes it representative. Use the same production source and placements. The render command takes a subject's complete clock. For a shorter render, register a subject that preserves the relevant intervals and joins.
 

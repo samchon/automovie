@@ -1,7 +1,5 @@
 # Editing
 
-How to change part of an accepted image and keep the rest.
-
 ## Instruction edits
 
 <!-- @reference [FreqEdit](https://arxiv.org/abs/2512.01755) examines detail lost over successive image edits. -->

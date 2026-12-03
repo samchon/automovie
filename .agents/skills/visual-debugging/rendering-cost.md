@@ -2,6 +2,6 @@
 
 Measure startup or compilation, motion evaluation, transform updates, drawing, capture and encoding separately, at the intended resolution, asset count and motion load.
 
-Measure deforming and rigidly moving geometry apart. A path tracer with motion blur stores a deforming mesh's vertices at every blur step, but a rigid part's transform only.
+Measure deforming and rigidly moving geometry apart.
 
-Test a lower-spec host when required or report it as untested. Record measured budgets and accepted compromises in the project's decisions.
+When delivery has a lower-spec target, measure on it or record that target as untested. Record measured budgets and accepted compromises in the project's decisions.

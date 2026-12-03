@@ -6,9 +6,7 @@ Translate the commission or screenplay's sound cues into the chosen [endpoint's]
 
 ### Spoken text
 
-Give the exact lines in the requested language. Resolve ambiguous numbers, dates and abbreviations into their intended spoken reading. Keep the transcript of a reference recording separate from the new lines.
-
-Use supported pronunciation dictionaries, aliases or phonemes for readings that matter. Check whether a language setting controls normalization, accent or both.
+Give the exact lines in the requested language and keep any reference transcript separate. Resolve ambiguous numbers, dates and abbreviations with supported pronunciation controls. If the endpoint needs spoken spellings, record them beside the fixed lines. Check whether the language setting controls text normalization, accent or both.
 
 ### Voice design
 
@@ -30,7 +28,7 @@ For the line in this example, keep the words unchanged in the transcript. Send t
 
 > Speak quietly and pause briefly after "cup".
 
-Set a duration control when available. Fit the measured take under [take adoption](../acquisition.md#take-adoption).
+When timing is fixed, use a supported duration control. Fit the measured take under [take adoption](../acquisition.md#take-adoption).
 
 ### First take
 

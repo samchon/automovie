@@ -51,11 +51,11 @@ The `support` findings refuse nothing, because a piece can be meant to fly. Each
 
 ## Clearance
 
-The `clearance` findings refuse nothing, because a beat may never open a door that far. Each one names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A `bounds` finding gives none, so read it as meeting at rest unless step 4's capture shows otherwise. Compare `blockedAt` with the travel the beats play the leaf through:
+Use clearance findings when the beat moves the named opening. An `exact` finding gives `blockedAt`, the first contact in radians for a swing or metres for a slide. A `bounds` finding marks a possible overlap anywhere in the envelope. Inspect the played travel to locate any contact. For an exact finding, compare `blockedAt` with the travel the beat uses.
 
 | Beats play the leaf | Outcome |
 | --- | --- |
-| To `blockedAt` or past it | Move the piece or limit the swing |
+| To `blockedAt` or past it | Move the piece or limit the travel |
 | Short of `blockedAt` | Note that the leaf never opens that far |
 
 To keep furnishing out of a swing, give the room a `keepClear` area over it.

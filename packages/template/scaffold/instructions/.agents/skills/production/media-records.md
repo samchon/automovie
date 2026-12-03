@@ -42,11 +42,9 @@ The pipeline keeps one film's files in these folders of `media/automovie/<film>/
 | `transparent/` | Straight-alpha backgroundless `film.mov` and report |
 | `audios/` | Audio made for the user to hear |
 
-The film's acceptance record holds its current verdict.
-
 ### Render reports
 
-Each attempt writes `render-report.json`. A blocked or failed attempt leaves the previous video in place. A blocked attempt also leaves its refused cut as `film.blocked.mp4`, named by the report's `candidate`, for review only; never deliver it. Before using the files, verify `status: published` and match `source.sha256` to the video's SHA-256. Match `filmSha256` in `controls/record.json` to the same digest. Render again if a check fails.
+Read `render-report.json` for the current attempt. Before using a published render or its controls, verify `status: published` and match `source.sha256` to the video's SHA-256. If the render produced controls, match their `record.json` `filmSha256` to the same digest. A blocked or failed attempt keeps the previous video. Use a blocked report's `candidate` only for review. Render again if a check fails.
 
 The trusted report's `cut` lists each entry's output `liveFrames` as `[first, endExclusive)`. An entry starts at its transition's first frame. The picture then still shows mostly the previous shot in a dissolve, or only the shot fading out in a fade's first half.
 

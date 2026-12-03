@@ -1,6 +1,6 @@
 # Common requirement discovery
 
-The discovery result answers for the entire inspected layer population. Authors write it where the story document layout puts it, from findings and inspected negatives; the scaffold supplies no completed negative.
+The discovery result answers for the entire inspected layer population. Record supported negatives at its [document location](../../../story/document-layout.md#documents).
 
 ## Requirement ownership
 
@@ -10,7 +10,7 @@ Did discovery find each requirement from the instructions, adopted language and 
 
 Read the instructions, promises, subjects, sources, assets, genre, form and body. Adopt a requirement when it changes what can be made or omitted. Identify the choice, observable failure, audience effect, smallest population that can answer and owner of a repair.
 
-Inspect available settings, research, screenplay, source and acceptance records for unowned elements, unsupported behavior or staging, missing tools and failures no contract covers. Check against installed actions, [shots and cuts](../../../motion/shots.md) and relevant studies.
+Inspect records in the checkpoint's scope for unowned elements, missing tools and failures no contract covers. When composition is commissioned, check whether installed actions, [shots and cuts](../../../motion/shots.md) and studies cover the staging decisions.
 
 ### Assigning an owner
 
@@ -22,6 +22,5 @@ At each discovery checkpoint, account for what the team inspected.
 
 - Assign a local gap to a work contract or folder.
 - Research proposed shared criteria. Keep them local pending corroboration.
-- For a negative, name the risk and the owner that covers it.
 
 Leave unread scope open. Record each [user decision](../../../story/planning/requirements.md#asking-the-user) as fixed, delegated or open.

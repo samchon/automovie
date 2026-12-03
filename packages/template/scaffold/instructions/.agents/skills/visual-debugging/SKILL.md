@@ -16,5 +16,3 @@ The inspector and capture share a renderer request. Use the capture and dev comm
 | [Comparison](comparison.md) | Set two captures against each other |
 | [Correction rounds](correction-rounds.md) | Correct what a capture shows |
 | [Rendering cost](rendering-cost.md) | Measure what drawing costs |
-
-Inspect each entity in its commissioned use.

@@ -16,13 +16,13 @@ Resolve paths and run commands from `PROJECT.md`'s directory.
 
 ## Principles
 
-For commissioned performance, stage the screenplay in code with simple forms.
+Stage commissioned performance in code with simple forms.
 
 - Stage people with the polygon man from `@automovie/human`.
 - Stage objects with `@automovie/archetypes` or a coarse form.
 - Compose installed actions from `@automovie/motions` first.
   - Read JSDoc for what each input and default performs.
-- Develop [staging](.agents/skills/motion/staging.md#reading-the-scene) from screenplay decisions.
+- For a film, [stage](.agents/skills/motion/staging.md#reading-the-scene) the screenplay's decisions.
 - [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
 - [Prepare motion once](.agents/skills/motion/frame-evaluation.md#sampling) and sample it by time.
 - Compute physics only for the response, parts and time the scene needs.
@@ -49,7 +49,7 @@ Work with the user.
 - Answer user questions before resuming work.
 - Write all user-facing material in the user's language.
 
-Directors, writers, reviewers and Evidence answerers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
+Inspect the work firsthand. Raise every defect you observe, including small unnatural details.
 
 ## Skills
 

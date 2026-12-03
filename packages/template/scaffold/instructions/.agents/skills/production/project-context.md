@@ -79,7 +79,7 @@ For a film with sound, it also records the audio tracks and sample rate, and the
 
 For standalone audio, record the promised format, sample rate and any required loudness targets.
 
-The delivered render follows this profile. Channel renders for generation may use the model's format. Match long-form settings to the profile's runtime and frame conditions. Resolve conflicts from the user's commission through the profile.
+The delivered render follows this profile. Channel renders for generation may use the model's format. Resolve conflicts against the user's commission.
 
 ## When to read and update it
 

@@ -8,7 +8,7 @@ Inspect the complete current output against the [commission](../production/proje
 
 For [direct writing or fixed text](../story/workflow/routes.md#who-writes-the-screenplay), check completeness and compare fixed text verbatim with the supplied revision. Record the handoff without a narrative verdict.
 
-Where narrative passes apply, check setups, consequences, ending, promises, duration, narrative records and commissioned references.
+For a screenplay with passes, check its [narrative records](#narrative-records), delivered format, duration and commissioned references.
 
 ### Video
 
@@ -58,7 +58,7 @@ Keep one `docs/acceptance/<output>.md` across revisions. For text or a standalon
 
 - Candidate revision, scenes, beats, actors, views, contacts and joins reviewed
 - Frame reviewer, cadence, sheets and findings
-- 1× viewer or listener and observations
+- 1× viewers, sound listeners and their observations
 - Technical results and judgment of depicted practice
 - Disputed findings, times, resolutions and open repairs or approved exclusions
 - The director's decision on that cut

@@ -1,12 +1,12 @@
 # Requests
 
-Plan each request from a screenplay scene and the rendered hint. A request records an interval, its inputs and settings, and a prompt. A take is a result kept for inspection or use.
+Plan each request from a screenplay scene and its composed shots. A request records an interval, its inputs and settings, and a prompt. A take is a result kept for inspection or use.
 
 ## Intervals
 
 <!-- @reference The [OpenTimelineIO time range guide](https://opentimelineio.readthedocs.io/en/latest/tutorials/time-ranges.html) distinguishes trimmed media from the frames a transition needs. -->
 
-Start with one request per composed shot. Combine shots when the endpoint supports the edits the scene needs. Ask for a continuous shot and disable automatic cuts if the endpoint lets you. Cut in finishing where the delivery needs a frame-accurate edit.
+Start with one request per composed shot. Combine shots when the endpoint can preserve their cuts. For a continuous shot, request no cuts through the controls the endpoint provides. Cut in finishing where the delivery needs a frame-accurate edit.
 
 Split a shot when the endpoint's duration or the observed drift calls for it. Choose a boundary that preserves contact, speech and reaction across the edit. Time beats from the rendered hint frames.
 
@@ -39,7 +39,7 @@ Choose from these roles according to what the endpoint accepts together. Prepare
 
 ### Request render
 
-Render the hint and [control channels](../../motion/control-channels.md) in the format the receiver accepts. Derive `durationSeconds` from the whole frame count and rate. Match the crop, camera, temporal boundaries and frame anchors across inputs.
+Render the required hint and [control channels](../../motion/control-channels.md) in the receiver's format. Derive `durationSeconds` from the whole frame count and rate. Match crop, camera, time boundaries and frame anchors across submitted inputs.
 
 ## Record
 

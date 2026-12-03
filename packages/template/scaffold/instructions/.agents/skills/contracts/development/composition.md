@@ -1,6 +1,6 @@
 # Composition
 
-Each exported function and method in `src/composition/scenes/<film>/<scene>/` answers these items and [implementation](implementation.md) in its doc comment. Use these realization items in place of [common](common.md). Screenplay films answer [films](films.md). Catalogs answer [catalog](catalog.md).
+When composition is selected, these items apply to exported functions and methods in `src/composition/scenes/` outside `catalog/`. Answer them beside [implementation](implementation.md) in place of [common](common.md). Screenplay films answer [films](films.md). Catalogs answer [catalog](catalog.md).
 
 For authored text, cite each realized H2 section and H3 beat with `@evidence docs/body/screenplay/<film folder>/<scene file>#<anchor> <what it realizes>`. For fixed text, cite the whole scene file without an anchor. Identify the realized passage or existing heading in the answer. Without narrative passes, cite the instruction sections the composition realizes.
 

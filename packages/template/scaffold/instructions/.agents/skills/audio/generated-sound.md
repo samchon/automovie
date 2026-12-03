@@ -4,7 +4,7 @@
 
 When the selected video endpoint supplies commissioned sound, specify its lines, effects and ambience under [video prompts](../video/diffusion/prompts.md#sound). Check its audio input roles separately from native sound output.
 
-If sound is outside scope, use the endpoint's mute option when available. Check the [delivered tracks](../production/project-context.md#the-delivery-profile).
+If sound is outside scope, use the endpoint's mute option or omit its sound in assembly. Check the [delivered tracks](../production/project-context.md#the-delivery-profile).
 
 When the model generates speech, allow time for the words, pauses and reaction. Check the speaker, wording and timing against the moving picture.
 

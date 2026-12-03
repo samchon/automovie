@@ -10,4 +10,4 @@ Settle any rule, group role, layout or prop behavior on which the premise depend
 
 ## Growth
 
-If writing or staging reveals another subject or fact within this scope, the writer updates its record. The writer links to it from each affected scene before that scene goes forward. Cite the establishing beat when the screenplay first makes the decision. For a closed pass, follow [repair](../correction/repair.md#closed-passes).
+If writing or staging reveals another subject or fact within this scope, the writer updates its record before the affected scenes go forward. When the screenplay establishes the fact, cite its beat in prose. For a closed pass, follow [repair](../correction/repair.md#closed-passes).

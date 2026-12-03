@@ -20,7 +20,7 @@ For work- or language-specific questions, follow [adoption](../evidence/adoption
 
 ### Construction answers
 
-Keep construction answers in the [separate answer files](document-layout.md#documents). Use the respondent's production-relative path in the H1. Append `#<anchor>` for a unit.
+Keep unit and whole-file construction answers in their [separate locations](document-layout.md#documents). Use the respondent's production-relative path in the H1. Append `#<anchor>` for a unit.
 
 Write `## @evidence <target>` for an answer or `## @evidenceExclude <target>` for a permitted exclusion. Put the reason in prose below its heading. When the reason starts with inline code, put it after the target on the heading line.
 

@@ -20,7 +20,7 @@ Route a walk through a built set with `AutoMovieEngineBuiltRoute.plan` from `@au
 
 Use [composition](compose/composition.md#choosing-movement) for each person's actions and reactions. Preserve authored pauses and anticipation.
 
-Give each person purposeful behavior, including off camera. Preserve authored stillness.
+Give each visible or continuity-relevant participant purposeful action or stillness.
 
 When the screenplay leaves an approach open, compare who closes the distance and who holds position. Choose the blocking that makes the intended initiative readable.
 

@@ -6,7 +6,7 @@ Inspect the capability in its scene interval. Use a separate case for a standalo
 
 Play the complete case with the relevant body, load, support, surface and partner. When the action can miss, test that its contact-dependent effects occur only on contact. Capture with the capture command and use joint marks where available. Apply [motion judgment](judgment.md) against the subject record and, for skilled practice, the observed exchange.
 
-Resolve a case once on load. Audit it separately from loading, playback and capture, and again only when its inputs or package versions change.
+Resolve a case once from its inputs and seed. Check mechanics before capture. Rerun affected checks when the case, inputs or package versions change.
 
 ## What each case owes
 
@@ -14,7 +14,7 @@ Select automated checks for the implementation the catalog plays.
 
 | Implementation | Check |
 | --- | --- |
-| Installed action used as documented | The package tests mechanics |
+| Installed action used as documented | Check the production's use and result |
 | Production row or law, or a body it moves | Motion checks and clean report |
 | Other production code, such as entity or retargeted clip | Passing tests |
 

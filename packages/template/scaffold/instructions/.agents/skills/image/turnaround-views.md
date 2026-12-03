@@ -14,4 +14,4 @@ Lay the views side by side and check that they agree on proportions, parts and c
 
 ## Limits
 
-Use generated views as visual guides. Take dimensions from measured or researched references. Check the views for mismatches before modeling.
+Take dimensions from measured or researched references. Use generated views as visual guides.

@@ -4,7 +4,7 @@ Finish a copy. Record the original as input and preserve its content credentials
 
 ## Upscaling
 
-Use faithful upscaling for canon images, shot frames and turnarounds. Overlay each upscaled shot frame on its render again.
+Upscale when a receiving step needs a larger image. Preserve canon identity and the geometry of shot frames and turnarounds. Overlay an upscaled shot frame on its render again.
 
 ## Transparency
 

@@ -8,7 +8,7 @@ Give a [separate classifier](../workflow/routes.md#separate-contexts) the curren
 
 Check script scenes and draft exchanges for story gaps and continuity. For the screenplay, classify each sentence against the [named expression failures](../../contracts/story/principles/screenplay.md#reads-as-written) and any selected language or work criteria. Decide borderline cases by their effect on the recipient.
 
-Pair each paragraph with its parent under [parent differentiation](../../contracts/story/principles/narratives.md#parent-differentiation). Compare inherited names, address, quantities, dates, places, states and certainty. Keep source checks with the [parent](../planning/research.md#sources).
+Compare inherited material with its parent under [parent differentiation](../../contracts/story/principles/narratives.md#parent-differentiation). Trace a disputed factual basis to the source its owner cites.
 
 Record revision, coverage and tested failures once. In sentence classification, list each sentence's locator and failure names or `-`. Note other recipient losses. Keep the table and record supported findings.
 
@@ -20,4 +20,4 @@ The body's author makes every repair until the cycle closes. Recheck the changed
 
 Change an earlier classification only on new body, parent, source or contract evidence. Flag clear applicable failures in the repair and reread changed passages under [cause rounds](repair.md#cause-rounds).
 
-Finish classification when coverage is complete and no applicable failure remains in the rechecked work. Independent review closes the pass.
+Finish classification when coverage is complete and no applicable failure remains in the rechecked work.

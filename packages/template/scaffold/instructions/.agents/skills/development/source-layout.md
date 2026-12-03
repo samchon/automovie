@@ -34,11 +34,11 @@ A film owns scene order, transitions, titles and subtitles. A direct 3D film als
 
 Register every film in `src/composition/films/index.ts`. Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`, and `<scene>` from its file name without `.md`. Keep the film's media in `media/automovie/<film>/` under [media records](../production/media-records.md).
 
-A catalog case is a function or public method its implementation module exports. It takes the parameters of the behavior or entity state it exhibits.
+A catalog case is an exported function or public method. It takes the parameters of the behavior or entity state it exhibits.
 
 ### Laws, interactions and consequences
 
-Keep a custom template made from public commands and its playing in the composition while only that scene uses them. Put reusable custom templates and rules in `src/laws/<discipline>/`. Send missing package primitives to their package owner.
+Keep a custom template made from public commands and its playing in the composition while only that scene uses them. Put reusable custom templates and rules in `src/laws/<discipline>/`.
 
 A relation stays in its scene until a second scene, a catalog case included, uses it.
 
@@ -66,7 +66,7 @@ Each settings or brief domain maps onto code:
 | Sound palettes | Each shot's sound description |
 | Weather and atmosphere | A set's state by story day |
 
-For a generated film, carry each shot's sound description into its video requests. Derive ambience from the set's state when the commission includes sound.
+Video requests describe cues assigned to endpoint-native sound. Give separately made cues to the adopted sound owner. Derive commissioned ambience from the set's state.
 
 A generated film carries its look in the video prompts' shared description. A direct 3D film carries it in its entities' detail materials and its grade.
 
