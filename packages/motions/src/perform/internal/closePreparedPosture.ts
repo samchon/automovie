@@ -1,7 +1,7 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
-  IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -45,17 +45,21 @@ export function prepareClosePreparedPosture(
     (limb: AutoMovieHumanLimb): boolean => track.channels.includes(limb),
   );
   const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
-  // By the bone's place in the skeleton, the writer of a joint the goals place.
-  const writers: readonly (Mix | undefined)[] = body.skeleton.bones.map(
-    ({ bone }: IAutoMovieBone): Mix | undefined => {
-      const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
-      return channel === "trunk" ||
-        channel === "head" ||
-        !track.channels.includes(channel)
-        ? undefined
-        : prepareMixPreparedJoint(body, bone, mixes);
-    },
-  );
+  // A limb fit appends its solved records, so their order can change.
+  const writers: (Mix | undefined)[] = [];
+  for (const { bone } of body.skeleton.bones) {
+    const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+    if (
+      channel !== "trunk" &&
+      channel !== "head" &&
+      track.channels.includes(channel)
+    )
+      writers[AutoMovieEngineBoneIndex[bone]] = prepareMixPreparedJoint(
+        body,
+        bone,
+        mixes,
+      );
+  }
   const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined = still
     ? seeds?.legs
     : undefined;
@@ -96,8 +100,9 @@ export function prepareClosePreparedPosture(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
-    solved.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
-      const write: Mix | undefined = writers[i];
+    solved.pose.joints.forEach((joint: IAutoMovieJointPose): void => {
+      const write: Mix | undefined =
+        writers[AutoMovieEngineBoneIndex[joint.bone]];
       const was: readonly [number, number, number] | undefined =
         posture.joints[joint.bone];
       if (

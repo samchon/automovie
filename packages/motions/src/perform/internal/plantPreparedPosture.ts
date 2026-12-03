@@ -1,4 +1,7 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineTransform,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieBone,
@@ -37,19 +40,18 @@ export function preparePlantPreparedPosture(
   plain: boolean,
 ) => IPlanted {
   const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
-  const joints: readonly IJoint[] = bones.map(
-    ({ bone }: IAutoMovieBone): IJoint => {
-      const channel: string = motionHumanChannel(bone);
-      const limb: AutoMovieHumanLimb | undefined = HUMAN_POSTURE_LIMBS.find(
-        (each: AutoMovieHumanLimb): boolean => each === channel,
-      );
-      return {
-        limb,
-        settled: body.settled.includes(bone),
-        write: prepareMixPreparedJoint(body, bone, limb !== undefined),
-      };
-    },
-  );
+  const joints: IJoint[] = [];
+  for (const { bone } of bones) {
+    const channel: string = motionHumanChannel(bone);
+    const limb: AutoMovieHumanLimb | undefined = HUMAN_POSTURE_LIMBS.find(
+      (each: AutoMovieHumanLimb): boolean => each === channel,
+    );
+    joints[AutoMovieEngineBoneIndex[bone]] = {
+      limb,
+      settled: body.settled.includes(bone),
+      write: prepareMixPreparedJoint(body, bone, limb !== undefined),
+    };
+  }
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     return {
       skeleton: id,
@@ -77,8 +79,10 @@ export function preparePlantPreparedPosture(
       ? {
           ...before,
           joints: before.joints.map(
-            (joint: IAutoMovieJointPose, i: number): IAutoMovieJointPose =>
-              joints[i]!.settled ? joint : body.projection.joints(joint),
+            (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+              joints[AutoMovieEngineBoneIndex[joint.bone]]!.settled
+                ? joint
+                : body.projection.joints(joint),
           ),
         }
       : body.projection(before);
@@ -105,7 +109,8 @@ export function preparePlantPreparedPosture(
           ) &&
           before.joints.every((was: IAutoMovieJointPose, i: number): boolean => {
             const now: IAutoMovieJointPose | undefined = clamped.joints[i];
-            const limb: AutoMovieHumanLimb | undefined = joints[i]!.limb;
+            const limb: AutoMovieHumanLimb | undefined =
+              joints[AutoMovieEngineBoneIndex[was.bone]]!.limb;
             return (
               limb === undefined ||
               plants[limb] === undefined ||
@@ -124,8 +129,9 @@ export function preparePlantPreparedPosture(
           near ?? nearPrepared(seeds),
         );
       planted = { ...planted, ...fitted.seeds };
-      fitted.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
-        const { limb, write }: IJoint = joints[i]!;
+      fitted.pose.joints.forEach((joint: IAutoMovieJointPose): void => {
+        const { limb, write }: IJoint =
+          joints[AutoMovieEngineBoneIndex[joint.bone]]!;
         if (limb !== undefined && plants[limb] !== undefined)
           placed[joint.bone] = write(
             placed[joint.bone],
