@@ -1598,7 +1598,8 @@ function prepareProjectileContactSpeed(
     drag.area !== 0 &&
     drag.density !== 0
   ) {
-    const flown: IAutoMovieProjectile = { ...projectile, flight };
+    const windFlight: IAutoMovieProjectileFlight = flight;
+    const flown: IAutoMovieProjectile = { ...projectile, flight: windFlight };
     function bound(span: IAutoMovieProjectileFirstContact.ISpan): number {
       if (span.end === Infinity)
         throw new RangeError(
@@ -1606,7 +1607,7 @@ function prepareProjectileContactSpeed(
         );
       const solved: IAutoMovieProjectileFlight =
         ProjectileDragFlightImplementation.prepareSearch(flown, span.end)
-          ?.flight ?? flight;
+          ?.flight ?? windFlight;
       return windFlightSpeed(solved, span) + turning;
     }
     if (searchSpan === undefined) return bound;
