@@ -705,15 +705,20 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The participant, the turns, each turn's partner, the stream,
    *   the eye height and whether the last glance releases.
    * @returns The gaze layers, in time order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `turns.end`) for a
-   *   turn that does not end at a finite second after its start: end each turn
-   *   after it starts. `parameter` (axis `turns.anchor`) for an empty or
-   *   repeated anchor: give each anchored turn a distinct, nonempty anchor.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns.start` below
+   *   zero, `turns.end` outside the finite seconds after the turn's start, or
+   *   `turns.anchor` for an empty or repeated anchor.
    */
   export function glances(
     props: IAutoMovieMotionHumanLook.IGlances,
   ): IAutoMovieMotionHumanGaze.ILayer[] {
-    return planGlances(props);
+    return planGlances({
+      ...props,
+      partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
+        AutoMovieMotionHumanRefusal.Bound.least("turns.start", turn.start, 0, "s");
+        return props.partner(turn);
+      },
+    });
   }
 
   /**
@@ -742,13 +747,31 @@ export namespace AutoMovieMotionHumanLook {
    * Use it to check a conversation's attention, such as how much of a turn a
    * listener spends on the speaker's face; it plans nothing. A layer lasts
    * until its own end or the next layer's start, whichever comes first. It
-   * measures the authored attention, not the blended head motion. Skill and
-   * seed change nothing. No refusal.
+   * measures the authored attention before blending. Skill and seed change
+   * nothing.
    *
    * @param props The layers and the window.
    * @returns The share, in [0, 1].
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a nonfinite `start`
+   *   or an `end` outside the finite seconds after `start`.
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "start",
+      props.start,
+      -Infinity,
+      Infinity,
+      "s",
+      "both",
+    );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "end",
+      props.end,
+      props.start,
+      Infinity,
+      "s",
+      "both",
+    );
     const layers: readonly IAutoMovieMotionHumanGaze.ILayer[] = props.layers;
     function start(index: number): number {
       return layers[index]!.start;

@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /** Plans and measures a participant's attention during conversation. */
 export namespace AutoMovieMotionHumanConversation {
@@ -33,12 +32,10 @@ export namespace AutoMovieMotionHumanConversation {
       partner: string;
     },
   ): IAutoMovieMotionHumanGaze.ILayer[] {
+    const { partner, ...plan } = props;
     return AutoMovieMotionHumanLook.glances({
-      ...props,
-      partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
-        AutoMovieMotionHumanRefusal.Bound.least("turns.start", turn.start, 0, "s");
-        return props.partner;
-      },
+      ...plan,
+      partner: (): string => partner,
     });
   }
 
@@ -73,12 +70,6 @@ export namespace AutoMovieMotionHumanConversation {
    *   or an `end` outside the finite seconds after `start`.
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {
-    AutoMovieMotionHumanRefusal.Bound.within(
-      "start", props.start, -Infinity, Infinity, "s", "both",
-    );
-    AutoMovieMotionHumanRefusal.Bound.within(
-      "end", props.end, props.start, Infinity, "s", "both",
-    );
     return AutoMovieMotionHumanLook.share(props);
   }
 }
