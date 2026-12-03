@@ -1,27 +1,27 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
-import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -31,6 +31,8 @@ import { vclose } from "../../internal/vclose";
  *
  * On a trained m-average performer standing at the origin facing +Z, over a
  * reach's phases (keys at `start`, `contact` and `end`):
+ *
+ * Scenarios:
  *
  * 1. Two key postures are held exactly at their instants; at the midpoint
  *    second between them, where the minimum-jerk share is one half, the
@@ -49,8 +51,8 @@ import { vclose } from "../../internal/vclose";
  *    and 15 degrees. The part is a primitive on the root and the trunk.
  * 6. An added neck flexion given as a skill range (10 degrees novice, 20
  *    elite, no scatter) adds 10 for a novice and 20 for an elite, reports the
- *    one reading, and replays for the same performer; a plain angle reports
- *    none.
+ *    one reading, and replays for the same performer. A literal angle reports
+ *    an empty variation list.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the key interpolation, the refusals, the additive layer and the root's placement.
  * @evidence contracts/development/testing.md#behavioral-verification Builds pose parts through the owner and reads their writers' postures and refusals.
@@ -200,7 +202,12 @@ export async function test_motions_authoring_pose(): Promise<void> {
       added.tracks.every((track) => track.type === "joint" && track.bone === "neck" && track.blend === "add"),
   );
 
-  const pitched = humanPostureHeading({ yaw: 0, pitch: 30, roll: 0 });
+  const pitched: IAutoMovieQuaternion = {
+    x: Math.sin(Math.PI / 12),
+    y: 0,
+    z: 0,
+    w: Math.cos(Math.PI / 12),
+  };
   const placed: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(
     context,
     {
@@ -220,13 +227,16 @@ export async function test_motions_authoring_pose(): Promise<void> {
   const rooted = reader(placed);
   // The entry frame: the entry's root and heading; its forward axis carries
   // the key's metre, and a pitch about its left axis adds to the entry's.
-  const forward = AutoMovieEngineQuaternion.rotateVector(
-    humanPostureHeading(entry),
-    { x: 0, y: 0, z: 1 },
-  );
+  const pitch: number = (entry.pitch * Math.PI) / 180;
+  const forward: IAutoMovieVector3 = {
+    x: 0,
+    y: -Math.sin(pitch),
+    z: Math.cos(pitch),
+  };
   TestValidator.predicate(
     "the root's keys place it in the entry frame and move halfway at the midpoint",
-    entry.roll === 0 &&
+    entry.yaw === 0 &&
+      entry.roll === 0 &&
       vclose(rooted(start).root, entry.root, 1e-12) &&
       nclose(rooted(start).pitch, entry.pitch, 1e-9) &&
       vclose(
@@ -256,23 +266,33 @@ export async function test_motions_authoring_pose(): Promise<void> {
   };
   const ranged = (level: "novice" | "elite") => {
     const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
-      { ...context, skill: HumanSkill.resolve({ type: "level", level }, "unit") },
+      {
+        ...context,
+        skill: motionActionContext.skill(
+          level === "novice" ? 0 : 1,
+          context.skill.seed,
+        ),
+      },
       { phases, start: "start", end: "end", angles: { neck: [NOD, 0, 0] } },
     );
     const written = reader(part)(contact);
     return {
       added: written.joints.neck![0] - (entry.joints.neck?.[0] ?? 0),
-      variations: part.variations ?? [],
+      variations: part.variations,
     };
   };
   const novice = ranged("novice");
   TestValidator.predicate(
-    "a ranged angle is read at the performer's skill and reported; a plain one reports none",
+    "a ranged angle is read at the performer's skill and reported",
     nclose(novice.added, 10, 1e-9) &&
       nclose(ranged("elite").added, 20, 1e-9) &&
       novice.variations.length === 1 &&
       novice.variations[0]!.key === "test.nod" &&
-      JSON.stringify(ranged("novice")) === JSON.stringify(novice) &&
-      added.variations === undefined,
+      JSON.stringify(ranged("novice")) === JSON.stringify(novice),
+  );
+  TestValidator.equals(
+    "a literal angle reports no variations",
+    added.variations,
+    [],
   );
 }

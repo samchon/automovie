@@ -44,9 +44,10 @@ import { vclose } from "../../internal/vclose";
  * 2. `toward` refuses a window 1 µs shorter than the steps with `parameter`
  *    (axis `end`), feasible from the opening plus the measured duration.
  * 3. `capture` of a 5 N·s push is absorbed: the part has no primitive and no
- *    event. A 1500 N·s push is beyond capture (`base`, axis `impulse`), its
- *    feasible maximum the largest push caught: 1 µN·s inside it is caught and
- *    1 µN·s beyond it refused. A forward push of 0.7 of that largest steps:
+ *    event. A 1500 N·s push reports the asymptotic capture limit (`base`, axis
+ *    `impulse`). A push 1 µN·s above that limit has the same refusal. A push
+ *    1 µN·s below needs a longer window (`parameter`, axis `time`) and lands
+ *    its last step at the end of that window. At 0.7 times the limit,
  *    the k-th landing `capture<k>` falls
  *    exactly `k` step periods after the push, the root keeps its height, the
  *    root's horizontal change equals the ankles' midpoint's at the end, and
@@ -143,15 +144,20 @@ export async function test_motions_authoring_step(): Promise<void> {
   );
 
   // 3: capture.
-  const pushPhases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "push", length: 0.2, still: true, event: false },
-      { name: "recover", length: 2.8, still: true },
-    ],
-  });
-  const push = (impulse: IAutoMovieVector3): IAutoMovieMotionHumanPreparedPart =>
+  const pushWindow = (length: number) =>
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "push", length: 0.2, still: true, event: false },
+        { name: "recover", length, still: true },
+      ],
+    });
+  const pushPhases = pushWindow(2.8);
+  const push = (
+    impulse: IAutoMovieVector3,
+    phases: typeof pushPhases = pushPhases,
+  ): IAutoMovieMotionHumanPreparedPart =>
     AutoMovieMotionHumanStep.capture(context, {
-      phases: pushPhases,
+      phases,
       impulse,
       time: "recover",
     });
@@ -160,34 +166,53 @@ export async function test_motions_authoring_step(): Promise<void> {
     "a small push is absorbed without a step",
     absorbed.tracks.length === 0 && absorbed.events.length === 0,
   );
-  // The largest push the steps catch, as the refusal of a hopeless one states
-  // it; 0.7 of it steps.
   const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
     AutoMovieMotionHumanRefusal,
     () => push({ x: 0, y: 0, z: 1500 }),
   );
   TestValidator.predicate(
-    "a push beyond capture is refused on impulse with the largest it catches",
+    "a push beyond capture is refused on impulse with the asymptotic limit",
     hopeless?.kind === "base" &&
       hopeless.axis === "impulse" &&
       hopeless.feasible?.kind === "range" &&
       (hopeless.feasible.maximum ?? 0) > 5,
   );
-  const largest: number =
+  const limit: number =
     hopeless?.feasible?.kind === "range" ? hopeless.feasible.maximum ?? 0 : 0;
+  const beyond: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push({ x: 0, y: 0, z: limit + 1e-6 }),
+  );
   TestValidator.predicate(
-    "a push 1 µN·s inside the largest is caught and one 1 µN·s beyond is refused",
-    captureRefusal(AutoMovieMotionHumanRefusal, () =>
-      push({ x: 0, y: 0, z: largest - 1e-6 }),
-    ) === null &&
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
-        push({ x: 0, y: 0, z: largest + 1e-6 }),
-      )?.axis === "impulse",
+    "a push 1 µN·s above the asymptotic limit is refused on impulse",
+    beyond?.kind === "base" && beyond.axis === "impulse",
+  );
+  const within: IAutoMovieVector3 = { x: 0, y: 0, z: limit - 1e-6 };
+  const timeRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => push(within),
+  );
+  if (
+    timeRefusal?.kind !== "parameter" ||
+    timeRefusal.axis !== "time" ||
+    timeRefusal.feasible?.kind !== "range" ||
+    timeRefusal.feasible.maximum === undefined
+  )
+    throw new Error("a push 1 µN·s below the asymptotic limit needs more time");
+  const latestPush: number = timeRefusal.feasible.maximum;
+  const recovery = pushWindow(pushPhases.end - latestPush);
+  const finalLanding = push(within, recovery).events.at(-1);
+  TestValidator.predicate(
+    "the same push lands its last capture step at the end of the extended window",
+    latestPush < pushPhases.time("recover") &&
+      finalLanding !== undefined &&
+      /^capture\d+$/.test(finalLanding.name) &&
+      nclose(finalLanding.time, recovery.end, 1e-9),
   );
   const shoved: IAutoMovieMotionHumanPreparedPart = push({
     x: 0,
     y: 0,
-    z: 0.7 * largest,
+    z: 0.7 * limit,
   });
   const period: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.period",
