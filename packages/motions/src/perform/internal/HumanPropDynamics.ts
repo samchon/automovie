@@ -225,11 +225,10 @@ export namespace HumanPropDynamics {
    * stop is located inside its step and the integration restarted there at
    * rest: the switching point of a discontinuous right-hand side (Hairer,
    * Nørsett and Wanner, Solving Ordinary Differential Equations I, section
-   * II.6, located, not yet read). The stop is the root of one sliding step's
-   * speed from the step's start, found by bisection down to the resolution of a
-   * double. A second the push itself jumps at (`ISlide.breaks`) is known
-   * beforehand, so the integration ends there and restarts from its state
-   * (`pieces`), the push read on each side of it as that side's limit.
+   * II.6). The integrator locates the falling zero of speed on the kinetic
+   * step's cubic Hermite curve. At each declared jump in the push
+   * (`ISlide.breaks`), integration ends and restarts from the same state,
+   * reading the push from the corresponding side of the jump.
    * Parameter props: The prop and the force.
    * Returns: The trajectory of `[distance, speed]`, the integrator's step its
    * first piece's and its knots those of all its pieces.
@@ -262,20 +261,6 @@ export namespace HumanPropDynamics {
           ? { dx: [0, 0] }
           : sliding(t, x);
       }
-      // One sliding step from a knot to an instant inside its step.
-      function step(
-        start: number,
-        x: readonly number[],
-        until: number,
-      ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-        return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-          f: sliding,
-          x0: x,
-          start: start,
-          end: until,
-          h: until - start,
-        });
-      }
       let t0: number = start;
       for (;;) {
         const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
@@ -299,27 +284,29 @@ export namespace HumanPropDynamics {
           x0 = path.at(end).x;
           break;
         }
-        // The stop inside the step from knot k - 1 to knot k.
-        const a: number = knot(k - 1);
-        const begin: readonly number[] = path.at(a).x;
-        let lo: number = a;
-        let hi: number = knot(k);
-        if (step(a, begin, hi).at(hi).x[1]! < 0)
-          for (;;) {
-            const mid: number = (lo + hi) / 2;
-            if (mid <= lo || mid >= hi) break;
-            if (step(a, begin, mid).at(mid).x[1]! > 0) lo = mid;
-            else hi = mid;
-          }
-        const tail: IAutoMovieIntegrateMotionTrajectory.ITrajectory = step(
-          a,
-          begin,
-          hi,
-        );
-        pieces.push({ end: a, path }, { end: hi, path: tail });
-        x0 = [tail.at(hi).x[0]!, 0];
-        if (hi >= end) break;
-        t0 = hi;
+        // Use kinetic friction through the crossing. The held law would
+        // otherwise clamp intermediate Runge-Kutta stages inside this step.
+        const from: number = knot(k - 1);
+        const to: number = knot(k);
+        const tail: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+          AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+            f: sliding,
+            x0: path.at(from).x,
+            start: from,
+            end: to,
+            h: to - from,
+            events: [
+              {
+                g: (_t: number, x: readonly number[]): number => x[1]!,
+                direction: "falling",
+              },
+            ],
+          });
+        const stop: number = tail.end;
+        pieces.push({ end: from, path }, { end: stop, path: tail });
+        x0 = [tail.at(stop).x[0]!, 0];
+        if (stop >= end) break;
+        t0 = stop;
       }
     }
     return joined(props.start, props.end, pieces);
