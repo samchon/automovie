@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
@@ -259,8 +260,10 @@ function gripCentre(goals: readonly IGoal[]): IAutoMovieVector3 | undefined {
   if (goals.length !== 2) return undefined;
   const first: IGoal = goals[0]!;
   const second: IGoal = goals[1]!;
-  const a: IAutoMovieMotionHumanContactWindow["part"] = first.contact.window.part;
-  const b: IAutoMovieMotionHumanContactWindow["part"] = second.contact.window.part;
+  const a: IAutoMovieMotionHumanContactWindow["part"] =
+    first.contact.window.part;
+  const b: IAutoMovieMotionHumanContactWindow["part"] =
+    second.contact.window.part;
   if (
     (a !== "leftHand" || b !== "rightHand") &&
     (a !== "rightHand" || b !== "leftHand")

@@ -196,7 +196,7 @@ export async function test_motions_authoring_step(): Promise<void> {
     timeRefusal?.kind !== "parameter" ||
     timeRefusal.axis !== "time" ||
     timeRefusal.feasible?.kind !== "range" ||
-    timeRefusal.feasible.maximum === undefined
+    timeRefusal.feasible.maximum === null
   )
     throw new Error("a push 1 µN·s below the asymptotic limit needs more time");
   const latestPush: number = timeRefusal.feasible.maximum;
