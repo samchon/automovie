@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanClearancePath } from "../../compose/internal/humanClearancePath";
+import { prepareHumanClearancePath } from "../../compose/internal/prepareHumanClearancePath";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import type { stepOverPath } from "./stepOverPath";

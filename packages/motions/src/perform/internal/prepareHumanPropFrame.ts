@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
+import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
@@ -19,9 +19,9 @@ import {
   seatHumanDrivenGrip,
 } from "./prepareHumanDrivenProp";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
-import { prepareRefuseHumanMountCycle } from "./refuseHumanMountCycle";
+import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
 import { prepareSelectFixedHumanCustody } from "./selectHumanCustody";
-import { prepareSelectHumanFlight } from "./selectHumanFlight";
+import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 
 /*
  * A prop's world frame in stages, once every action is placed.

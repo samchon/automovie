@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 

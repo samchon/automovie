@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import { prepareHumanQuadraticResiduals } from "./HumanQuadraticResiduals";
-import { prepareHumanQuadraticPolish } from "./HumanQuadraticPolish";
+import { prepareHumanQuadraticResiduals } from "./prepareHumanQuadraticResiduals";
+import { prepareHumanQuadraticPolish } from "./prepareHumanQuadraticPolish";
 import type { IHumanQuadraticBandResiduals } from "./IHumanQuadraticBandResiduals";
-import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
-import { prepareHumanQuadraticSubstitute } from "./HumanQuadraticSubstitute";
-import { prepareHumanQuadraticBandInfeasible } from "./humanQuadraticBandInfeasible";
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
-import { prepareHumanQuadraticPreparationFactor } from "./humanQuadraticPreparationFactor";
+import { prepareHumanQuadraticBandFactor } from "./prepareHumanQuadraticBandFactor";
+import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
+import { prepareHumanQuadraticBandInfeasible } from "./prepareHumanQuadraticBandInfeasible";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
+import { prepareHumanQuadraticPreparationFactor } from "./prepareHumanQuadraticPreparationFactor";
 
 /*
  * Run the existing OSQP iteration on admitted, equilibrated numeric data.

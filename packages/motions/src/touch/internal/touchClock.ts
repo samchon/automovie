@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
+import { prepareHumanTouchFormPeriod } from "../../compose/internal/prepareHumanTouchFormPeriod";
 import { motionClock } from "../../compose/internal/motionClock";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";

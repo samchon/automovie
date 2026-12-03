@@ -30,9 +30,9 @@ import type { IHumanBeneathLimbKey } from "../../compose/prepared/IHumanBeneathL
 import { prepareHumanBeneathLimbTrack } from "../../compose/prepared/prepareHumanBeneathLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { humanFrameScope } from "./humanFrameScope";

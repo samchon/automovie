@@ -18,7 +18,7 @@ import {
   prepareRacketStanceTransfer,
   racketStanceTransfer,
 } from "./racketStanceTransfer";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
 /*
  * Prepare the support intervals and knee loading for ready and split-step

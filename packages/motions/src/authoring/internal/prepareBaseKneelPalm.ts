@@ -27,19 +27,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/humanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
 import { prepareHumanTrunkPoseHingeWithin } from "../../compose/internal/humanTrunkPoseHingeWithin";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHandReach } from "../../everyday/internal/handReach";
+import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
@@ -50,7 +50,7 @@ import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import type { admitBasePhaseSupport } from "./prepareBasePhasePlan";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { readHumanFrameProp } from "./readHumanFrameProp";
-import { prepareReadHumanStance } from "./readHumanStance";
+import { prepareReadHumanStance } from "./prepareReadHumanStance";
 
 const LEGS = ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const;
 const ATTITUDE: number = (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180;

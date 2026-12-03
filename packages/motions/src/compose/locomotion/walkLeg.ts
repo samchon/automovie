@@ -16,10 +16,10 @@ import {
   prepareWalkLegLeanBounded,
 } from "./prepareWalkLegLean";
 import { prepareWalkLegRise, WALK_LEG_RISE_REACHED } from "./walkLegRise";
-import { prepareWalkRockerReachBoundary } from "./walkRockerReachBoundary";
+import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 

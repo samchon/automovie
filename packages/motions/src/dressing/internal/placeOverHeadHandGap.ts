@@ -22,14 +22,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
-import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanWornItem } from "./HumanWornItem";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * Clearance of both grip shapes against the recipient's upper body.

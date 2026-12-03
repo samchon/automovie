@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { createHumanArmExcess } from "./createHumanArmExcess";

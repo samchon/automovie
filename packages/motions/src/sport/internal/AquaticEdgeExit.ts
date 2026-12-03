@@ -15,12 +15,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
+import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

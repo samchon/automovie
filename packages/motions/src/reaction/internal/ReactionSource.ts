@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
+import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolveHumanTarget";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*

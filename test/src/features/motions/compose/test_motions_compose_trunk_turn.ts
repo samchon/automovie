@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { prepareHumanTrunkPoseTwist } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTwist";
+import { prepareHumanTrunkPoseTwist } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTwist";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { TestValidator } from "@nestia/e2e";
 

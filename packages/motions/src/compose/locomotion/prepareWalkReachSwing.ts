@@ -21,7 +21,7 @@ import { prepareWalkLegBehind, prepareWalkLegAnkleRange } from "./walkLeg";
 import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
 import type { IWalkReachGround } from "./walkReach";
 import { WALK_FOOT_CLEARANCE, type IWalkFootEnd } from "./walkFoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";

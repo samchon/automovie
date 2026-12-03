@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
-import { prepareSolveHumanArmDifferentialStep } from "./solveHumanArmDifferentialStep";
-import { prepareDecodeHumanArm } from "./decodeHumanArm";
-import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
+import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import {
@@ -25,9 +25,9 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * Trace each feasible endpoint swivel component towards an admitted hold in

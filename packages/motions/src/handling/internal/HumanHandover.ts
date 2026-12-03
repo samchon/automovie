@@ -17,20 +17,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
 import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
-import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
-import { prepareHumanGraspHandTurns } from "../../compose/internal/humanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
+import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
 import { HumanPrehension } from "./HumanPrehension";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:

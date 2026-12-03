@@ -15,22 +15,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareFitClearArmPose } from "../../compose/internal/fitClearArmPose";
+import { prepareFitClearArmPose } from "../../compose/internal/prepareFitClearArmPose";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingSupport } from "../../striking/internal/StrikingSupport";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
 import { PrecisionStrokeFormsFeed } from "./PrecisionStrokeFormsFeed";
-import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
+import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { trajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
-import { prepareHoldPrecisionSwing } from "./holdPrecisionSwing";
+import { prepareHoldPrecisionSwing } from "./prepareHoldPrecisionSwing";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 

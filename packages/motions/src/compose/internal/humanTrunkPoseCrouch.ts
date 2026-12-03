@@ -1,4 +1,4 @@
-import { prepareHumanTrunkPoseCrouched } from "./humanTrunkPoseCrouched";
+import { prepareHumanTrunkPoseCrouched } from "./prepareHumanTrunkPoseCrouched";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type {
   AutoMovieHumanSide,

@@ -15,7 +15,7 @@ import {
   prepareRangeSteppingFoot,
   prepareRangeSteppingFootPitch,
 } from "../../compose/locomotion/rangeSteppingFoot";
-import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
+import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
@@ -25,7 +25,7 @@ import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 
 /*
  * A brace's posture without its arms at a second: the root, lean

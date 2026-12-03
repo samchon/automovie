@@ -44,7 +44,7 @@ import { floorArmRoom } from "./floorArmRoom";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
 import { prepareMotionClock } from "../internal/prepareMotionClock";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 import type { IHumanPlan } from "../prepared/IHumanPlan";

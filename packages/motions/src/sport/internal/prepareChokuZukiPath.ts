@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTargetGridHeight } from "../../compose/internal/humanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "../../compose/internal/prepareHumanTargetGridHeight";
 import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";

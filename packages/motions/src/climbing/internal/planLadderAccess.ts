@@ -38,9 +38,9 @@ import {
 } from "../../compose/locomotion/supportContact";
 import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
 import { getUpPoses } from "../../compose/floor/getUpPoses";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * Connect a fixed rung ladder's floor and upper surface in either direction.

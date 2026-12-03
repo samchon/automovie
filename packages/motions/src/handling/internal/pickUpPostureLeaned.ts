@@ -22,8 +22,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { pickUpPosture } from "./pickUpPosture";
-import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 
 /*
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines

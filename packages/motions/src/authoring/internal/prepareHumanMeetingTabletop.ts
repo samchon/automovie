@@ -31,19 +31,19 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareHumanArmOvershoot } from "../../posture/internal/HumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { prepareHumanJointRom } from "../../posture/internal/prepareHumanJointRom";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 
 /** Bind the authored tabletop geometry to the shared meeting clock. */

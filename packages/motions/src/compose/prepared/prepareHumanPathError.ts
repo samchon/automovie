@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import type { IHumanPathKey } from "./IHumanPathKey";
-import { prepareKeyHumanPath } from "./keyHumanPath";
+import { prepareKeyHumanPath } from "./prepareKeyHumanPath";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
 /*

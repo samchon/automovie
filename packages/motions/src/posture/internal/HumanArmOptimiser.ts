@@ -6,21 +6,21 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import type { HumanArmSeed } from "./HumanArmSeed";
-import { prepareHumanArmSiteStepFeasible } from "./HumanArmSiteStepFeasible";
+import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasible";
 import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryQuadratic } from "./HumanArmTrajectoryQuadratic";
-import { prepareHumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryQuadratic } from "./prepareHumanArmTrajectoryQuadratic";
+import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
-import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
+import { prepareHumanArmTrajectoryStep } from "./prepareHumanArmTrajectoryStep";
+import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "./HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "./prepareHumanSequentialConvexMinimise";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning

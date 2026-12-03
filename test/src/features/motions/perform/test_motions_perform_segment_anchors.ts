@@ -21,9 +21,9 @@ import { composeHumanSegment } from "../../../../../packages/motions/src/perform
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
 import { preparePosedHumanFrame } from "../../../../../packages/motions/src/perform/internal/readHumanFrame";
-import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbReference";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";

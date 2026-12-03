@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/HumanArmFrame";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/decodeHumanArm";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
 import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";

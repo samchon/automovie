@@ -15,7 +15,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareStandStance } from "../../compose/locomotion/standStance";
+import { prepareStandStance } from "../../compose/locomotion/prepareStandStance";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmClearance } from "./HumanArmClearance";
@@ -23,12 +23,12 @@ import { preparePoseBones } from "./preparePoseBones";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmRoom } from "./prepareHumanArmRoom";
 import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
-import { prepareResolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
-import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 
 /*
  * A posture whose arms, written by joint angles with no hand goal (a gait's

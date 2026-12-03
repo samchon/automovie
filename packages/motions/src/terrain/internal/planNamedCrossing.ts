@@ -21,10 +21,10 @@ import { prepareCrossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { preparePlanNamedVault } from "./planNamedVault";
 import { planJump } from "../../compose/airborne/jump";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * Cross a named obstacle or a gap between two named decks with the existing

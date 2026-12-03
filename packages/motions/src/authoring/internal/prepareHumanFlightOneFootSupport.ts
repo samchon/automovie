@@ -27,11 +27,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";

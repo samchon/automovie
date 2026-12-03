@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import type { ITrajectoryArmGoalContext } from "./ITrajectoryArmGoalContext";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 

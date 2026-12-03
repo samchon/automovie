@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGrou
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*

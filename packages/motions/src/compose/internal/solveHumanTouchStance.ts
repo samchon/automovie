@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanLeanInto } from "./solveHumanLeanInto";
-import { prepareHumanRangeDegrees } from "./humanRangeDegrees";
-import { prepareCheckHumanReach } from "./checkHumanReach";
-import { prepareMotionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
-import { prepareMotionHumanTouchStancePrimitives } from "./motionHumanTouchStancePrimitives";
+import { prepareHumanLeanInto } from "./prepareHumanLeanInto";
+import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
+import { prepareMotionHumanTouchStanceMoves } from "./prepareMotionHumanTouchStanceMoves";
+import { prepareMotionHumanTouchStancePrimitives } from "./prepareMotionHumanTouchStancePrimitives";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
 

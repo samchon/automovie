@@ -16,13 +16,13 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { BowlingSlideData } from "./BowlingSlideData";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

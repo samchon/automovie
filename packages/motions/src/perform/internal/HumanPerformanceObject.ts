@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
-import { prepareReadPreparedScalar } from "./readPreparedScalar";
+import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { findHumanProp } from "./findHumanProp";
 

@@ -25,7 +25,7 @@ import { HUMAN_BONES_THIGHS } from "../../posture/internal/HUMAN_BONES_THIGHS";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * The feet of a body going down, held where they stood. A fall that pitches or

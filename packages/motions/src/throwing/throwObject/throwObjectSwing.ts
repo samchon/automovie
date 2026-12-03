@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
+import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The swing of a ball arm.

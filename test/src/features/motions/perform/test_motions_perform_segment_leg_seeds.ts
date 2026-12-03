@@ -15,8 +15,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { prepareSolveHumanGoals } from "../../../../../packages/motions/src/perform/internal/solveHumanGoals";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/readHumanLimbSeed";
+import { prepareSolveHumanGoals } from "../../../../../packages/motions/src/perform/internal/prepareSolveHumanGoals";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**

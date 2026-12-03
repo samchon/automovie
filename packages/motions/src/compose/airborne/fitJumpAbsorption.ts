@@ -16,7 +16,7 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { jumpPath } from "./jumpPath";
 import type { jumpLanding } from "./jumpLanding";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * Fit a rotating floor landing's absorption to its planted soles.

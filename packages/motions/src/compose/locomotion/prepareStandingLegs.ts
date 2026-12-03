@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";

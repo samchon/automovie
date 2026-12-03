@@ -22,14 +22,14 @@ import type {
 
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanPlacedGirdle } from "../../compose/internal/humanPlacedGirdle";
-import { prepareHumanPlacedPitch } from "../../compose/internal/humanPlacedPitch";
-import { prepareHumanPlacedRoot } from "../../compose/internal/humanPlacedRoot";
-import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { prepareHumanPlacedPitch } from "../../compose/internal/prepareHumanPlacedPitch";
+import { prepareHumanPlacedRoot } from "../../compose/internal/prepareHumanPlacedRoot";
+import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -37,8 +37,8 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*
  * A handstand kicked up from standing, held and stepped down.

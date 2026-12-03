@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /** Rounding of a rotation and a sum, metres. */
 const ROUNDING: number = 1e-12;

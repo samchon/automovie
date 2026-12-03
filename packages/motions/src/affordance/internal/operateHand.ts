@@ -29,9 +29,9 @@ import {
   prepareHumanHandTargetFrame,
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/HumanHandTarget";
-import { prepareCheckHumanReach } from "../../compose/internal/checkHumanReach";
+import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*

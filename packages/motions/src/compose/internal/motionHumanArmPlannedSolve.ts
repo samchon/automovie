@@ -13,7 +13,7 @@ import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareCertifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
+import { prepareCertifyHumanArmTracks } from "../../posture/internal/prepareCertifyHumanArmTracks";
 import type { IHumanArmPlannedRefusal } from "./AutoMovieMotionHumanArmPlanned";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";

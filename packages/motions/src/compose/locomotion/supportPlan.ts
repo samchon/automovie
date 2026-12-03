@@ -22,13 +22,13 @@ import {
   prepareHumanArmSwing,
   prepareSwingHumanArmTrajectory,
 } from "../../posture/internal/HumanArmSwing";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "./prepareSupportInterval";
 import { prepareSupportStationInterval } from "./prepareSupportStationInterval";
 import { supportBalance } from "./supportBalance";
-import { prepareSupportHeldSocket } from "./supportHeldSocket";
-import { prepareSupportLimbSeed } from "./supportLimbSeed";
+import { prepareSupportHeldSocket } from "./prepareSupportHeldSocket";
+import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
 import { supportWindows } from "./supportWindows";
 import {
   supportTrajectoryCarried,
@@ -39,7 +39,7 @@ import {
   type SupportTrajectoryWrite,
   type ISupportTrajectoryBearings,
 } from "./supportTrajectory";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import type {
   ISupportContactPlaced,
   SupportContactPlace,

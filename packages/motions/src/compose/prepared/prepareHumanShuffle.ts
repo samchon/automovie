@@ -19,8 +19,8 @@ import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { placeRangedShuffleLeg, prepareRangedShuffleFoot, prepareRangedShuffleToes } from "./prepareRangedShuffleFoot";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
-import { prepareStepHumanShuffle } from "./stepHumanShuffle";
-import { prepareWindowHumanShuffle } from "./windowHumanShuffle";
+import { prepareStepHumanShuffle } from "./prepareStepHumanShuffle";
+import { prepareWindowHumanShuffle } from "./prepareWindowHumanShuffle";
 
 /*
  * Fighting-stance steps as tracks (`AutoMovieMotionHumanStep.shuffle`): every

@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateCertify";
+import { prepareHumanLinkCertificateCertify } from "../../../../../packages/motions/src/posture/internal/prepareHumanLinkCertificateCertify";
 import { prepareHumanLinkCertificateClearance } from "../../../../../packages/motions/src/posture/internal/humanLinkCertificateClearance";
 
 /** Rounding of a sphere pair's distance, metres. */

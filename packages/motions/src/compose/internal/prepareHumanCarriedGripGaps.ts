@@ -1,4 +1,4 @@
-import { prepareHumanCarriedStraddleGaps } from "./humanCarriedStraddleGaps";
+import { prepareHumanCarriedStraddleGaps } from "./prepareHumanCarriedStraddleGaps";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { prepareHumanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPoseRegion";
+import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
-import { prepareHumanCarriedGripGapsGap } from "./humanCarriedGripGapsPrepareGap";
+import { prepareHumanCarriedGripGapsGap } from "./prepareHumanCarriedGripGapsGap";
 
 /*
  * Prepare the fixed palm geometry once for every active hand in the key-pose

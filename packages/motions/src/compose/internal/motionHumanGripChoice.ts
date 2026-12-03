@@ -23,17 +23,17 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { type IHumanGraspFrame, prepareHumanGraspTarget } from "./HumanGrasp";
-import { prepareHumanGraspReachAround } from "./humanGraspReachAround";
-import { prepareHumanGraspHandTurns } from "./humanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
+import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
 import { prepareHumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanBendSearchStrainOf } from "./humanBendSearchStrainOf";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanBendSearchStrainOf } from "./prepareHumanBendSearchStrainOf";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { humanContactFreedom } from "./humanContactFreedom";
-import { prepareHumanGripCandidatesOf } from "./humanGripCandidatesOf";
+import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
@@ -28,7 +28,7 @@ import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { HumanSword } from "./HumanSword";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { prepareTurnedHandFrame } from "./turnedHandFrame";
+import { prepareTurnedHandFrame } from "./prepareTurnedHandFrame";
 
 /*
  * The thrust of blade work: the point driven straight onto the target, from

@@ -15,7 +15,7 @@ import type {
 
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { prepareGestureStrokeUpright } from "./gestureStrokeUpright";

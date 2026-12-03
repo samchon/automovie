@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -29,7 +29,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
-import { prepareHumanSwordParryAside } from "./HumanSwordParryAside";
+import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";

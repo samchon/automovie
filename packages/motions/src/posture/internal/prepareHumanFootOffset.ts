@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
-import { prepareHumanFootOffsetArticulated } from "./humanFootOffsetArticulated";
+import { prepareHumanFootOffsetArticulated } from "./prepareHumanFootOffsetArticulated";
 
 /*
  * Read a sole point in ankle-local metres with its actual toe articulation.

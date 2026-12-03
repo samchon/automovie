@@ -35,7 +35,7 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareExternalHumanFrame } from "./prepareHumanFrame";
 

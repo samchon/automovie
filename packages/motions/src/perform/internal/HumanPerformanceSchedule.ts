@@ -31,7 +31,7 @@ import { HumanHitTrack } from "./HumanHitTrack";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { preparePlaceHumanIntent } from "./placeHumanIntent";
+import { preparePlaceHumanIntent } from "./preparePlaceHumanIntent";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";

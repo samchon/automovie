@@ -13,7 +13,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";

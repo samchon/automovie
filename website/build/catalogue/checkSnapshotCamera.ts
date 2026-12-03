@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { prepareHumanColliderPlacement } from "../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 import { PlaygroundPerformance } from "../../src/playground/package/PlaygroundPerformance";
 import { SceneStatus } from "../../src/scenes/package/SceneStatus";
 import { SceneTake } from "../../src/scenes/SceneTake";

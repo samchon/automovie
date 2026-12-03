@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanArmChainContinued } from "../../../../../packages/motions/src/compose/internal/AutoMovieMotionHumanArmChain";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

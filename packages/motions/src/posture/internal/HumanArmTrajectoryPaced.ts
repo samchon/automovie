@@ -2,7 +2,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 

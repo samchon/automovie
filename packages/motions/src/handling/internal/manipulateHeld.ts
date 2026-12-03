@@ -29,15 +29,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 
 /*
  * Plan keyed presses by the free thumb of the hand that holds a prop.

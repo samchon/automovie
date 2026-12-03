@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { runGait } from "../../compose/locomotion/run";
 import { WALK_FACING_BACKWARD } from "../../compose/locomotion/walkFacing";
@@ -23,7 +23,7 @@ import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGait } from "../../lexicon/internal/HumanGait";
-import { prepareHumanGaitSneaking } from "../../lexicon/internal/HumanGaitSneaking";
+import { prepareHumanGaitSneaking } from "../../lexicon/internal/prepareHumanGaitSneaking";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanVariation } from "../AutoMovieMotionHumanVariation";
 import { placeStepLocomotion } from "./placeStepLocomotion";

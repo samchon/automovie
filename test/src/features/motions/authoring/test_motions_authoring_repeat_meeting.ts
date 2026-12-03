@@ -24,9 +24,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
-import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/humanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/prepareHumanReachTrajectoryArm";
 import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
-import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

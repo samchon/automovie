@@ -22,7 +22,7 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { SwimStroke } from "../../sport/internal/SwimStroke";
 import { HumanWater } from "./HumanWater";
 

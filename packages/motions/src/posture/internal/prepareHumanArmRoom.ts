@@ -13,10 +13,10 @@ import type {
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
-import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

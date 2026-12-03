@@ -14,7 +14,7 @@ import type {
 
 import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
 import type { IHumanPosturePreparationPlaced } from "../../posture/internal/IHumanPosturePreparationPlaced";
-import { prepareHumanPosturePreparationTurned } from "../../posture/internal/humanPosturePreparationTurned";
+import { prepareHumanPosturePreparationTurned } from "../../posture/internal/prepareHumanPosturePreparationTurned";
 
 /*
  * A flight's turns as plan members: the somersault signed by its way, a side

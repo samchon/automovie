@@ -19,15 +19,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CrawlChainData } from "./CrawlChainData";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*

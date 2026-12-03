@@ -11,8 +11,8 @@ import type {
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * How deep an embracing body's trunk, head and legs lie in the partner at the

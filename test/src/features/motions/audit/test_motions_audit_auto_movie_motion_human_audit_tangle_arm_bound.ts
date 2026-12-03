@@ -11,10 +11,10 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/readHumanArmObstacleBones";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 
 /**
  * The arm reading's broad phase only proves a pair clear

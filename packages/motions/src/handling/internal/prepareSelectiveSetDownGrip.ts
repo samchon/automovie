@@ -31,15 +31,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSolveHumanPinch } from "../../posture/internal/solveHumanPinch";
+import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
-import { prepareFitHumanDigits } from "../../posture/internal/fitHumanDigits";
+import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
 import { HumanPrehension } from "./HumanPrehension";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

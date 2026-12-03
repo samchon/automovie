@@ -8,7 +8,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { prepareHumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFitMerit";
+import { prepareHumanBodyFitMerit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitMerit";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -18,7 +18,7 @@ import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/sr
 import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsDirections";
 import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
-import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/prepareHumanBodyFitFit";
 
 /**
  * Hold the measured meanings of whole-body angle, centre and balance options.

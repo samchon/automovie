@@ -1,8 +1,8 @@
 import { HUMAN_PATH_PARAMETERIZATION_MAX_SD } from "./HUMAN_PATH_PARAMETERIZATION_MAX_SD";
 import type { IHumanPathParameterizationPath } from "./IHumanPathParameterizationPath";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
-import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStages";
-import { preparePresolveHumanSeidel } from "./presolveHumanSeidel";
+import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStage";
+import { preparePresolveHumanSeidel } from "./preparePresolveHumanSeidel";
 
 /*
  * Every TOPP-RA stage's rows and bounds (`Seidel::initialize`,

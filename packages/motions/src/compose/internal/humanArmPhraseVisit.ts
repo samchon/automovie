@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { prepareHumanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
-import { prepareHumanArmTargetPoint } from "./humanArmTargetPoint";
-import { prepareExtendHumanArmPhrase } from "./extendHumanArmPhrase";
+import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
+import { prepareHumanArmTargetPoint } from "./prepareHumanArmTargetPoint";
+import { prepareExtendHumanArmPhrase } from "./prepareExtendHumanArmPhrase";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 
 /*

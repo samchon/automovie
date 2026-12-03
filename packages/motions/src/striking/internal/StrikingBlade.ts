@@ -23,20 +23,20 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingAdvance } from "./StrikingAdvance";
 import { StrikingBladeTraced } from "./StrikingBladeTraced";
 import { StrikingBladeOnPath } from "./StrikingBladeOnPath";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { StrikingSupport } from "./StrikingSupport";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
+import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

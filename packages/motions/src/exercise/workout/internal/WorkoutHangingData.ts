@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import { ExerciseKey } from "../../internal/ExerciseKey";
 
 export namespace WorkoutHangingData {

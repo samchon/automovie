@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../../internal/ExerciseKey";
-import { prepareHumanFloorRestHeight } from "../../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
 
 export namespace WorkoutEquipmentData {
   /*

@@ -24,8 +24,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
 import {

@@ -8,8 +8,8 @@ import type {
 
 import { WALK_TICK } from "./WALK_TICK";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import { prepareWalkReachGround } from "./walkReachGround";
-import { prepareWalkSupportHeight } from "./walkSupportHeight";
+import { prepareWalkReachGround } from "./prepareWalkReachGround";
+import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import {
   planWalkDescent,

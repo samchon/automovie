@@ -20,7 +20,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareHumanCollidersDistance } from "../../../../../packages/motions/src/posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersDistance";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";

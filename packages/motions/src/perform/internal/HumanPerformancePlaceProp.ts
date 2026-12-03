@@ -20,7 +20,7 @@ import {
 } from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
-import { prepareHumanPerformanceRest } from "./HumanPerformanceRest";
+import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
 import { prepareHumanPropSites } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
@@ -28,7 +28,7 @@ import {
   HUMAN_PERFORMANCE_PROP_FLIGHT,
   type IHumanPerformancePropFlightReader,
 } from "./IHumanPerformancePropFlightReader";
-import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 import { findHumanProp } from "./findHumanProp";
 
 /*

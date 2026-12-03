@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanRepeat";
 import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/humanStrokeAt";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
 import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

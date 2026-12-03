@@ -23,14 +23,14 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
-import { prepareHandReach } from "../../everyday/internal/handReach";
+import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/humanMaterialContactPrepareBody";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../AutoMovieMotionHumanBalance";

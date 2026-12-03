@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -42,9 +42,9 @@ import {
   prepareHumanMaterialContact,
   readHumanMaterialContactSnapshot,
 } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { prepareMotionIntervalLinear } from "../internal/motionIntervalLinear";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareMotionIntervalLinear } from "../internal/prepareMotionIntervalLinear";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*

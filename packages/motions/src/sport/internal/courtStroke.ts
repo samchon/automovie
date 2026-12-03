@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -34,10 +34,10 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { CourtStrokeProfiles } from "./CourtStrokeProfiles";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
-import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
+import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*
  * Plan the court athlete from entry stance through support, load, strike and

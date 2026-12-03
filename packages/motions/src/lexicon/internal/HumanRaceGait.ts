@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { prepareHumanGaitStyled } from "./HumanGaitStyled";
+import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*

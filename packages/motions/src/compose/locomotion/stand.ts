@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStand, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareStand, prepareStandKeys } from "./prepareStand";
-import { prepareStandStance } from "./standStance";
+import { prepareStandStance } from "./prepareStandStance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";

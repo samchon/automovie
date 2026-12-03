@@ -12,7 +12,7 @@ import type { IHumanPathKey } from "../prepared/IHumanPathKey";
 import { prepareHumanPathKeys } from "../prepared/prepareHumanPathKeys";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
-import { prepareHumanReachTrajectoryBlend } from "./humanReachTrajectoryBlend";
+import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
 
 /*
  * The trajectory of holds as one goal over the action: each hold's read inside

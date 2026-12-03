@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSolveHumanHandDirection } from "./solveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
 import { prepareHumanHandTip } from "./HumanHandShape";
 import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
 import {
@@ -24,7 +24,7 @@ import {
   prepareHumanHandFramePoint,
 } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
-import { prepareHumanCollidersReading } from "./HumanColliders";
+import { prepareHumanCollidersReading } from "./prepareHumanCollidersReading";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
 
 /*

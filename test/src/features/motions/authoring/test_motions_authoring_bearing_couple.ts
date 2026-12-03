@@ -34,12 +34,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { prepareReadHumanStance } from "../../../../../packages/motions/src/authoring/internal/readHumanStance";
-import { prepareHumanCarriedGrip } from "../../../../../packages/motions/src/compose/internal/HumanCarriedGrip";
-import { prepareHumanCarriedCouplingPoseBones } from "../../../../../packages/motions/src/compose/internal/humanCarriedCouplingPoseBones";
-import { prepareHumanCarriedCouplingPoseStance } from "../../../../../packages/motions/src/compose/internal/humanCarriedCouplingPoseStance";
-import { prepareHumanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/humanCarriedCouplingPoseStood";
-import { prepareCarriedHoldGeometry } from "../../../../../packages/motions/src/compose/internal/resolveCarriedHoldGeometry";
+import { prepareReadHumanStance } from "../../../../../packages/motions/src/authoring/internal/prepareReadHumanStance";
+import { prepareHumanCarriedGrip } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedGrip";
+import { prepareHumanCarriedCouplingPoseBones } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseBones";
+import { prepareHumanCarriedCouplingPoseStance } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseStance";
+import { prepareHumanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseStood";
+import { prepareCarriedHoldGeometry } from "../../../../../packages/motions/src/compose/internal/prepareCarriedHoldGeometry";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanEvaluator } from "@automovie/motions";
 import { motionCoupleContext } from "../../internal/motionCoupleContext";
@@ -49,10 +49,10 @@ import { vclose } from "../../internal/vclose";
 import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 import { prepareHumanHandGoal } from "../../../../../packages/motions/src/posture/internal/HumanHandTarget";
-import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/humanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbGoalWorld";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { prepareReadPreparedWeight } from "../../../../../packages/motions/src/perform/internal/readPreparedWeight";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
+import { prepareReadPreparedWeight } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedWeight";
 
 /**
  * A piggyback: the borne sternum on the bearer's upper back, the borne arms

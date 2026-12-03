@@ -24,12 +24,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { LongToolStroke } from "./LongToolStroke";
-import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
-import { prepareToolWorkPhase } from "./toolWorkPhase";
-import { prepareHumanHeldPoint } from "../internal/humanHeldPoint";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
+import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
+import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { prepareHumanLegGoal } from "../internal/humanLegGoal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */

@@ -29,13 +29,13 @@ import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
 import { worldHumanLimbGoal } from "../../compose/prepared/worldHumanLimbGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanHandTraceElbow } from "../../posture/internal/prepareHumanHandTraceElbow";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 interface IHandTraceTrack {
   side: AutoMovieHumanSide;

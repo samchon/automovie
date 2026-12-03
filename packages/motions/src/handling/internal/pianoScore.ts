@@ -32,11 +32,11 @@ import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypi
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { PianoScoreData } from "./PianoScoreData";
-import { prepareFitPianoScoreContact } from "./fitPianoScoreContact";
+import { prepareFitPianoScoreContact } from "./prepareFitPianoScoreContact";
 import { pianoScoreEvents } from "./pianoScoreEvents";
 import { pianoScoreHand, preparePianoScoreHand } from "./pianoScoreHand";
 import { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
-import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 
 /*
  * Play named keys on a fixed upright piano from a seated base. The authored

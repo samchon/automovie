@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
 
 /**
  * The floor transition carries a standing body down through its route's floor

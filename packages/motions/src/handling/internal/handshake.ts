@@ -27,10 +27,10 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanGraspReachStanding } from "../../compose/internal/humanGraspReachStanding";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 import { handshakeMeeting } from "./handshakeMeeting";
 import { handshakeOffer } from "./handshakeOffer";

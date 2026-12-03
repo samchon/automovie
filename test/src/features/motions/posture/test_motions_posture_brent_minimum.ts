@@ -1,4 +1,4 @@
-import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

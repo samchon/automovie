@@ -3,13 +3,13 @@ import { TestValidator } from "@nestia/e2e";
 import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingLimit";
 import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingTimed";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanKnots";
-import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/readHumanKnotTimingState";
+import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanKnotTimingState";
 import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
-import { prepareHumanKnotTimingExcess } from "../../../../../packages/motions/src/posture/internal/HumanKnotTimingExcess";
+import { prepareHumanKnotTimingExcess } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTimingExcess";
 import type { IHumanKnotTimingExcessExcess } from "../../../../../packages/motions/src/posture/internal/IHumanKnotTimingExcessExcess";
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
-import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuinticSegmentState";
 
 /** The grid's chord error, metres: toppra's `maxErrThreshold`. */
 const PRECISION: number = 1e-4;

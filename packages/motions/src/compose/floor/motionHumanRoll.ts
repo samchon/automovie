@@ -14,9 +14,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { floorEntry } from "./floorEntry";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 

@@ -24,15 +24,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
-import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
@@ -41,9 +41,9 @@ import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Team ball skills. The original stationary dribble, volleyball dig and set,

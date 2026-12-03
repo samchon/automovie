@@ -12,7 +12,7 @@ import type {
 
 import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
+import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /*

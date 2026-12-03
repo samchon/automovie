@@ -9,7 +9,7 @@ import type {
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 

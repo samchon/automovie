@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

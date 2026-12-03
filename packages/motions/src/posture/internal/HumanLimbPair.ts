@@ -23,8 +23,8 @@ import type {
 
 import { HumanArmClearance } from "./HumanArmClearance";
 import type { IHumanArmBase } from "./IHumanArmBase";
-import { prepareDecodeHumanArm } from "./decodeHumanArm";
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
+import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -32,20 +32,20 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
 import { clearHumanLimbGoal } from "./humanLimbGoalClear";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
+import { prepareApplyHumanLimbFit } from "./prepareApplyHumanLimbFit";
 import {
   compareHumanLimbPair,
   prepareCompareHumanLimbPair,
 } from "./compareHumanLimbPair";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
-import { prepareReadHumanLimbSeed } from "./readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
 import { prepareAdmitHumanLimbPose } from "./HumanLimbView";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
-import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms

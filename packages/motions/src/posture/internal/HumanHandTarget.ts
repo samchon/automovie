@@ -14,13 +14,13 @@ import type {
 import { assembleHumanArmTarget } from "../../compose/internal/assembleHumanArmTarget";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { HumanHand } from "./HumanHand";
-import { prepareAssembleHumanHandTarget } from "./assembleHumanHandTarget";
+import { prepareAssembleHumanHandTarget } from "./prepareAssembleHumanHandTarget";
 import {
   preparePlaceHumanHandSurface,
   prepareHumanHandSurface,
 } from "./placeHumanHandSurface";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
-import { prepareHumanFramePoint } from "./humanFramePoint";
+import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one

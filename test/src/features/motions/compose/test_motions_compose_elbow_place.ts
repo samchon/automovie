@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanElbowPlace } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPlace";
-import { prepareHumanElbowPole } from "../../../../../packages/motions/src/compose/internal/motionHumanElbowPole";
+import { prepareHumanElbowPlace } from "../../../../../packages/motions/src/compose/internal/prepareHumanElbowPlace";
+import { prepareHumanElbowPole } from "../../../../../packages/motions/src/compose/internal/prepareHumanElbowPole";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

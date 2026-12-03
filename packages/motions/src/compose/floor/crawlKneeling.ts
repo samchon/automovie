@@ -12,7 +12,7 @@ import type {
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle

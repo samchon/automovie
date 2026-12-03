@@ -31,12 +31,12 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { easeHumanArms } from "../../everyday/internal/easeHumanArms";
-import { prepareTypeTextPresses } from "../../everyday/internal/typeTextPresses";
+import { prepareTypeTextPresses } from "../../everyday/internal/prepareTypeTextPresses";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";

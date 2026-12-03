@@ -34,22 +34,22 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/humanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
 import { humanReachTrajectoryOwn } from "../../compose/internal/humanReachTrajectoryOwn";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareClosePreparedLimb } from "../../perform/internal/closePreparedLimb";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
-import { prepareReadPreparedLimb } from "../../perform/internal/readPreparedLimb";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareClosePreparedLimb } from "../../perform/internal/prepareClosePreparedLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
+import { prepareReadPreparedLimb } from "../../perform/internal/prepareReadPreparedLimb";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 

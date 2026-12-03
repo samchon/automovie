@@ -17,9 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
 import { humanArmTrajectoryGrid } from "../internal/humanArmTrajectoryGrid";
-import { prepareHumanArmObservationSite } from "../internal/humanArmObservationSite";
+import { prepareHumanArmObservationSite } from "../internal/prepareHumanArmObservationSite";
 import { motionHumanArmBase } from "../internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";

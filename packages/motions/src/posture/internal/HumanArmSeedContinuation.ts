@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
+import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
 
 /*
  * A hold instant's inverse kinematics by continuation, for a solution whose

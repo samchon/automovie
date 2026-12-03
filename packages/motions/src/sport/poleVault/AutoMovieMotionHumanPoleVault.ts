@@ -41,14 +41,14 @@ import { planTakeoff } from "../internal/GymnasticsTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";
 import { poleVaultGrip } from "./poleVaultGrip";
 import { poleVaultLean } from "./poleVaultLean";
-import { preparePoleVaultOnLine } from "./poleVaultOnLine";
+import { preparePoleVaultOnLine } from "./preparePoleVaultOnLine";
 import { poleVaultSwinging } from "./poleVaultSwinging";
 import { poleVaultTakeoffAngle } from "./poleVaultTakeoffAngle";
 import { poleVaultTakeoffFrame } from "./poleVaultTakeoffFrame";
 import { preparePoleVaultPlant } from "./preparePoleVaultPlant";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 
 /*
  * A pole vault: out of a run, the hand that holds the pole plants its end on

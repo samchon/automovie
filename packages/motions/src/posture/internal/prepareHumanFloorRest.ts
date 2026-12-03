@@ -5,11 +5,11 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
-import { prepareLowestHumanColliders } from "./lowestHumanColliders";
+import { prepareLowestHumanColliders } from "./prepareLowestHumanColliders";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

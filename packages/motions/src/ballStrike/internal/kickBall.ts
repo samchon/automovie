@@ -29,7 +29,7 @@ import { humanLegPhraseSwing } from "../../compose/internal/humanLegPhraseSwing"
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { HumanBall } from "./HumanBall";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { planStand } from "../../compose/locomotion/stand";
@@ -37,12 +37,12 @@ import { standEntry } from "../../compose/locomotion/prepareStand";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
+import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*

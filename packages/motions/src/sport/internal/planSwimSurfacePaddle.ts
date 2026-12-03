@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 

@@ -20,14 +20,14 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../internal/motionManner";
-import { prepareMotionIntervalProgress } from "../internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock, walkClockWeary, walkClockSteps } from "./walkClock";
 import type { IWalkTempoPlan } from "./walkTempo";
-import { prepareWalkHorizontalRoot } from "./walkHorizontalRoot";
+import { prepareWalkHorizontalRoot } from "./prepareWalkHorizontalRoot";
 import {
   walkLocomoteSwingPlaces,
   walkLocomoteSwings,
@@ -36,7 +36,7 @@ import {
 } from "./walkLocomoteSwings";
 import { prepareWalkPosture, WALK_POSTURE_PELVIS } from "./walkPosture";
 import { walkStepsTempo } from "./walkStepsTempo";
-import { prepareWalkSupportHeight } from "./walkSupportHeight";
+import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { walkWindows } from "./walkWindows";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

@@ -19,7 +19,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";

@@ -19,14 +19,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmFrame } from "./HumanArmFrame";
+import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
-import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
-import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
-import { prepareReadHumanJacobian } from "./readHumanJacobian";
-import { prepareHumanJacobianTwist } from "./humanJacobianTwist";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
+import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
+import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
+import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
 
 /*
  * The analytic Jacobian of the arm planner's coordinates: for each free

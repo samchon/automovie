@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { prepareMonotoneInverse } from "./monotoneInverse";
+import { prepareMonotoneInverse } from "./prepareMonotoneInverse";
 
 /*
  * A body point's roll along a trajectory: the path length a wheel at a fixed

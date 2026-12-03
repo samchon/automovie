@@ -18,10 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareShankTilt } from "../../carrier/internal/shankTilt";
+import { prepareShankTilt } from "../../carrier/internal/prepareShankTilt";
 import { CrawlData } from "../floor/CrawlData";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import {
   prepareSupportTrajectoryFootHeading,

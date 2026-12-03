@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HeldRideArms } from "./HeldRideArms";
 import { HumanMountRider } from "./HumanMountRider";

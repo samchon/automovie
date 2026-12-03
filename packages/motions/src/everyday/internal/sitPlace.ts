@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { seated } from "./seated";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";

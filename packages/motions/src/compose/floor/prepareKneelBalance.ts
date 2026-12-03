@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceCentre } from "../internal/humanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../internal/prepareHumanBalanceCentre";
 import { prepareHumanTrajectorySolver } from "../internal/solveHumanTrajectory";
 import type { kneelKeys } from "./kneelKeys";
 import type { kneelWrite } from "./kneelWrite";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*

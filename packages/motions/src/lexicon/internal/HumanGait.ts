@@ -24,18 +24,18 @@ import {
   RUN_YIELDS,
   planRun,
 } from "../../compose/locomotion/run";
-import { planWalk } from "../../compose/locomotion/walk";
+import { planWalk } from "../../compose/locomotion/planWalk";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
-import { prepareHumanGaitLimping } from "./HumanGaitLimping";
+import { prepareHumanGaitLimping } from "./prepareHumanGaitLimping";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
-import { prepareHumanGaitMood } from "./HumanGaitMood";
+import { prepareHumanGaitMood } from "./prepareHumanGaitMood";
 import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
-import { prepareHumanGaitSneaking } from "./HumanGaitSneaking";
-import { prepareHumanGaitStyled } from "./HumanGaitStyled";
+import { prepareHumanGaitSneaking } from "./prepareHumanGaitSneaking";
+import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import {
   walkCadenceBeats,
   walkCadencePeriod,

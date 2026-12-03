@@ -45,18 +45,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
-import { prepareHumanGripPhalanges } from "../../compose/internal/humanGripPhalanges";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanGripPhalanges } from "../../compose/internal/prepareHumanGripPhalanges";
 import { prepareHumanGripClearance } from "../../compose/internal/prepareHumanGripClearance";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { HumanPrehension } from "../../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../../handling/internal/HumanPreshape";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
@@ -65,14 +65,14 @@ import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { prepareSelectiveSetDownGrip } from "../../handling/internal/prepareSelectiveSetDownGrip";
 import { putDown } from "../../handling/internal/putDown";
 import { prepareHumanWristAttachment } from "./prepareHumanWristAttachment";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { prepareHumanMaterialContactLocal } from "../../posture/internal/humanMaterialContactLocal";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
+import { prepareHumanMaterialContactLocal } from "../../posture/internal/prepareHumanMaterialContactLocal";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 
 /*
  * Plan one hand's selective set-down: pinch the retained item, lift it and

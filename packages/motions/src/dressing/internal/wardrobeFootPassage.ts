@@ -30,17 +30,17 @@ import type {
 
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { preparePickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { wardrobeHands } from "./wardrobeHands";
-import { prepareHumanTrunkPoseBend } from "../../compose/internal/humanTrunkPoseBend";
-import { prepareHumanTrunkPoseBendRoom } from "../../compose/internal/humanTrunkPoseBendRoom";
-import { prepareHumanTrunkPoseHingeRoom } from "../../compose/internal/humanTrunkPoseHingeRoom";
-import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/humanTrunkPosePelvisPitch";
-import { prepareHumanTrunkPoseTwist } from "../../compose/internal/humanTrunkPoseTwist";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanTrunkPoseBend } from "../../compose/internal/prepareHumanTrunkPoseBend";
+import { prepareHumanTrunkPoseBendRoom } from "../../compose/internal/prepareHumanTrunkPoseBendRoom";
+import { prepareHumanTrunkPoseHingeRoom } from "../../compose/internal/prepareHumanTrunkPoseHingeRoom";
+import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
+import { prepareHumanTrunkPoseTwist } from "../../compose/internal/prepareHumanTrunkPoseTwist";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { prepareWardrobeFootOutboard } from "./wardrobeFootClearance";
 
 /*

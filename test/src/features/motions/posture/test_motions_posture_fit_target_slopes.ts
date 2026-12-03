@@ -13,7 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 import { humanFitTargetSlopesRotation } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesRotation";
-import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/humanFitTargetSlopesNormal";
+import { prepareHumanFitTargetSlopesNormal } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetSlopesNormal";
 
 /** Central differences' step, radians. */
 const STEP: number = 1e-5;

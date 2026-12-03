@@ -15,7 +15,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceProp";
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
-import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/selectHumanFlight";
+import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanFlight";
 import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";

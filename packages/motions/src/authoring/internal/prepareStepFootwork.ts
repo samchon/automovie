@@ -27,7 +27,7 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareAdmitHumanLimbReach } from "../../posture/internal/admitHumanLimbGoal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

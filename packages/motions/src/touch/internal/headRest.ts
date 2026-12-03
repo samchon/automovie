@@ -28,21 +28,21 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HeadRestData } from "./HeadRestData";
 import { headRestAim } from "./headRestAim";
-import { prepareKissBody } from "./kissBody";
+import { prepareKissBody } from "./prepareKissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the

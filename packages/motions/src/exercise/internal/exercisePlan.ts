@@ -18,18 +18,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { exercise } from "./exercise";
 import { exerciseLunge } from "./exerciseLunge";
@@ -38,7 +38,7 @@ import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouc
 import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Plan an exercise.

@@ -20,7 +20,7 @@ import { HUMAN_TIMING_AMPLITUDE } from "../../compose/internal/HUMAN_TIMING_AMPL
 import { HUMAN_TIMING_INTERCEPT } from "../../compose/internal/HUMAN_TIMING_INTERCEPT";
 import { HUMAN_TIMING_SHORTEST } from "../../compose/internal/HUMAN_TIMING_SHORTEST";
 import { HUMAN_TIMING_WIDTH } from "../../compose/internal/HUMAN_TIMING_WIDTH";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 
 /*
  * Reach to grasp as two coupled components, the model of prehension since

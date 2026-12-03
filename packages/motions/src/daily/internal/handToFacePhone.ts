@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

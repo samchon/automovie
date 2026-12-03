@@ -35,9 +35,9 @@ import { wireFlightTouches } from "./wireFlightTouches";
 import { wrapReactionDegrees } from "./wrapReactionDegrees";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanTrunkPoseTilt } from "../../compose/internal/humanTrunkPoseTilt";
-import { prepareStandRoot } from "../../compose/locomotion/standRoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 

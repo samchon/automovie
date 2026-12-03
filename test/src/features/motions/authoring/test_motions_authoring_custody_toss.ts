@@ -28,7 +28,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

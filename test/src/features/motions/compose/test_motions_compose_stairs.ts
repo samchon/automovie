@@ -9,7 +9,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { crutchStairsFlight } from "../../../../../packages/motions/src/lexicon/internal/crutchStairsFlight";
-import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/climbStairsPelvis";
+import { prepareClimbStairsPelvis } from "../../../../../packages/motions/src/compose/stairs/prepareClimbStairsPelvis";
 import { climbStairsPlants } from "../../../../../packages/motions/src/compose/stairs/climbStairsPlants";
 import {
   prepareClimbStairsToes,

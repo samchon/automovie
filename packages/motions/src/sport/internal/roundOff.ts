@@ -27,7 +27,7 @@ import { cartwheel } from "./cartwheel";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { standEntry } from "../../compose/locomotion/prepareStand";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A round-off: a cartwheel that travels along the way the body faced, turns

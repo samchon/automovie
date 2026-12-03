@@ -19,13 +19,13 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryHumanElbowPathLimb } from "../../compose/internal/TrajectoryHumanElbowPathLimb";
 import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
 import { trajectoryHumanElbowPathLaid } from "../../compose/internal/trajectoryHumanElbowPathLaid";
-import { prepareTrajectoryHumanElbowPathSeed } from "../../compose/internal/trajectoryHumanElbowPathSeed";
+import { prepareTrajectoryHumanElbowPathSeed } from "../../compose/internal/prepareTrajectoryHumanElbowPathSeed";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
   trajectoryLimbSwivelKnotsRates,

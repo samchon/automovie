@@ -10,10 +10,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
-import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRest";
+import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformanceRest";
 import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactSite";
-import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/humanMaterialContactStill";
+import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/prepareHumanMaterialContactStill";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**

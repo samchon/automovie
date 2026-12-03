@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalLinear } from "../internal/motionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../internal/prepareMotionIntervalLinear";
 import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
 
 /*

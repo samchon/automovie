@@ -16,7 +16,7 @@ import type {
 
 import type { IHumanChainPrepared } from "./IHumanChainPrepared";
 import { HUMAN_CHAIN_LIMB_BONES } from "./HUMAN_CHAIN_LIMB_BONES";
-import { prepareHumanChainAxesOf } from "./humanChainAxesOf";
+import { prepareHumanChainAxesOf } from "./prepareHumanChainAxesOf";
 
 /*
  * Read a chain's links from the rig: rest placements, merged axes and

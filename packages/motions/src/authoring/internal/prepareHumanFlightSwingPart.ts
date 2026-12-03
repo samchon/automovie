@@ -30,13 +30,13 @@ import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanFlightSwing } from "./prepareHumanFlightSwing";
 
 /** Prepare a virtual pivoted rope, the attached performer and the landing. */

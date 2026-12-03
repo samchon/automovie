@@ -10,9 +10,9 @@ import type {
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
-import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
+import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 
 /*
  * Construct a diagonal support tripod before closing the remaining hand. The

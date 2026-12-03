@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareReadHumanGrips } from "./readHumanGrips";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 
 /*
  * The scene's solids a simulated window can strike, as kinematic bodies of the

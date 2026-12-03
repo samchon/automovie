@@ -9,7 +9,7 @@ import {
   prepareHumanColliderDistanceShape,
   prepareHumanPlacedColliderDistance,
 } from "./HumanColliderDistance";
-import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 type IShapes = readonly ReturnType<typeof prepareHumanColliderDistanceShape>[];

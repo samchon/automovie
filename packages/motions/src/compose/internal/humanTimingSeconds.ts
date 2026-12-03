@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanTiming, IAutoMovieMotionHumanTimingSpanSource
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTimingTransport } from "./humanTimingTransport";
-import { prepareHumanTimingAimed } from "./humanTimingAimed";
+import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 import { HUMAN_TIMING_PAUSES } from "./HUMAN_TIMING_PAUSES";
 
 /*

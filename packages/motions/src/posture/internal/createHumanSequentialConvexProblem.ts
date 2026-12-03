@@ -9,7 +9,7 @@ import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
 import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
-import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
+import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
 
 /*
  * A problem stated as functions of a vector, convexified as trajopt's sco

@@ -17,7 +17,7 @@ import {
 } from "./HumanArmTrajectoryJacobians";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareHumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
+import { prepareHumanArmTrajectoryRanges } from "./prepareHumanArmTrajectoryRanges";
 import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
@@ -28,7 +28,7 @@ import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
-import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
 import { prepareHumanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";

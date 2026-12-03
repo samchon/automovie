@@ -7,8 +7,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanPartnerClearOnto } from "../../compose/internal/humanPartnerClearOnto";
-import { prepareTouchPartnerRest } from "../../touch/internal/touchHoldRests";
+import { prepareHumanPartnerClearOnto } from "../../compose/internal/prepareHumanPartnerClearOnto";
+import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
 
 /*
  * A place-over-head plan whose arms keep clear of the partner they dress: the

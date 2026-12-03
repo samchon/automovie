@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
 import { preparePoseBones } from "./preparePoseBones";
 import { humanLimbChain } from "./humanLimbChain";
 

@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 
 /*
  * Prepare the backward socket travel that precedes seat contact. The absolute

@@ -23,16 +23,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../everyday/internal/seated";
 import { sitCarried } from "../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMount } from "./HumanMount";
 import {
   HumanMountFlight,
@@ -45,7 +45,7 @@ import {
 } from "./HumanMountOnFrame";
 import { HumanMountPlace } from "./HumanMountPlace";
 import { HumanMountPush } from "./HumanMountPush";
-import { prepareHumanMountTrack } from "./HumanMountTrack";
+import { prepareHumanMountTrack } from "./prepareHumanMountTrack";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import type { prepareCoupledMount } from "./prepareCoupledMount";
 import { prepareMountHang } from "./prepareMountHang";
@@ -54,9 +54,9 @@ import { prepareMountTransfer } from "./prepareMountTransfer";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/humanTrunkPosePelvisPitch";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 
 /*

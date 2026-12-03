@@ -24,8 +24,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
 import { preparePlaceRideReinPalm } from "./placeRideReinPalm";

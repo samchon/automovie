@@ -14,9 +14,9 @@ import type {
 import { seated } from "../../everyday/internal/seated";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareFixedSeatFootSwing } from "./fixedSeatFootSwing";
-import { prepareFixedSeatTrunk } from "./fixedSeatTrunk";
+import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";

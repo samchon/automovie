@@ -16,7 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
 import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
-import { prepareSearchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/searchHumanBendSearch";
+import { prepareSearchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/prepareSearchHumanBendSearch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

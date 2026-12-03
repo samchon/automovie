@@ -21,8 +21,8 @@ import type {
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/prepareHumanCollidersReading";
+import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import { seated } from "../../packages/motions/src/everyday/internal/seated";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";

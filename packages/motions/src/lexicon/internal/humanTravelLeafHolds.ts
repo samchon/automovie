@@ -24,8 +24,8 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { motionHumanGripChoice } from "../../compose/internal/motionHumanGripChoice";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanTrunkPoseTip } from "../../compose/internal/prepareHumanTrunkPoseTip";
 import type { IHumanGripChoiceChosen } from "../../compose/internal/IHumanGripChoiceChosen";
 
 /*

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFootSwing } from "../../../../../packages/motions/src/compose/internal/motionHumanFootSwing";
-import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
+import { prepareHumanFootSwing } from "../../../../../packages/motions/src/compose/internal/prepareHumanFootSwing";
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";

@@ -17,7 +17,7 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
+import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 
 /*
  * Shift a performer's stance between two floor marks on a blade set. A fenced

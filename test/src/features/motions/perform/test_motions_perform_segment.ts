@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/internal/HumanSegmentClock";
 import { humanMotionDrives } from "../../../../../packages/motions/src/perform/internal/humanMotionChannels";
 import { prepareHumanCarry } from "../../../../../packages/motions/src/perform/internal/prepareHumanCarry";
-import { prepareReadHumanTime } from "../../../../../packages/motions/src/perform/internal/readHumanTime";
+import { prepareReadHumanTime } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanTime";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { throwsError } from "../../internal/throwsError";

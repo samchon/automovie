@@ -4,7 +4,7 @@ import {
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanArmSurfaceLift } from "../../../../../packages/motions/src/posture/internal/HumanArmSurfaceLift";
+import { prepareHumanArmSurfaceLift } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSurfaceLift";
 import { TestValidator } from "@nestia/e2e";
 
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";

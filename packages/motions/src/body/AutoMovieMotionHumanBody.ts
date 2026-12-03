@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
-import { prepareBendFloorThumb } from "../everyday/internal/bendFloorThumb";
+import { prepareBendFloorThumb } from "../everyday/internal/prepareBendFloorThumb";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
 import { standUprightAlign } from "../compose/locomotion/standUpright";

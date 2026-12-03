@@ -24,8 +24,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";

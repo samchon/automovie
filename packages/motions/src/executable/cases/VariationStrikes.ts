@@ -29,7 +29,7 @@ import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch

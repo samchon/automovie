@@ -18,12 +18,12 @@ import type {
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
 import { prepareBendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { pickUpPosture } from "./pickUpPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";

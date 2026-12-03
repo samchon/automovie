@@ -25,7 +25,7 @@ import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { standEntry } from "../../compose/locomotion/prepareStand";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A cartwheel: the body turns once about its front-to-back axis, sideways,

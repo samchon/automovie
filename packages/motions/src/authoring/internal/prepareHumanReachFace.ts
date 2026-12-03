@@ -17,19 +17,19 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { motionClock } from "../../compose/internal/motionClock";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareHandToFaceArm } from "../../daily/internal/handToFaceArm";
+import { prepareHandToFaceArm } from "../../daily/internal/prepareHandToFaceArm";
 import { handToFaceDrinkable } from "../../daily/internal/handToFaceDrinkable";
-import { prepareHandToFaceHeldPhone } from "../../daily/internal/handToFaceHeldPhone";
+import { prepareHandToFaceHeldPhone } from "../../daily/internal/prepareHandToFaceHeldPhone";
 import { handToFacePhone } from "../../daily/internal/handToFacePhone";
-import { prepareHandToFaceRegion } from "../../daily/internal/handToFaceRegion";
+import { prepareHandToFaceRegion } from "../../daily/internal/prepareHandToFaceRegion";
 import { handToFaceRows } from "../../daily/internal/handToFaceRows";
 import { prepareHandToFaceVessel } from "../../daily/internal/handToFaceVessel";
 import { HumanHeld } from "../../handling/internal/HumanHeld";

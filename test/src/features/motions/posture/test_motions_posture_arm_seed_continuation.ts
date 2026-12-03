@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
-import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
+import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
 import { prepareHumanArmSeedContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedContinuation";
 import { prepareHumanArmTrajectoryContext } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContext";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";

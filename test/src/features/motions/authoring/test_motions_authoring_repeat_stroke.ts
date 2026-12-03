@@ -16,7 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../../../../packages/motions/src/compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
 import { humanStrokeArm } from "../../../../../packages/motions/src/compose/internal/humanStrokeArm";
 import { humanStrokeClock } from "../../../../../packages/motions/src/compose/internal/humanStrokeClock";
-import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/humanStrokeAt";
+import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanStrokeAt";
 import { humanStrokeSide } from "../../../../../packages/motions/src/compose/internal/humanStrokeSide";
 import { humanStrokeDecisive } from "../../../../../packages/motions/src/compose/internal/humanStrokeDecisive";
 import type { IHumanStrokeClock } from "../../../../../packages/motions/src/compose/internal/IHumanStrokeClock";

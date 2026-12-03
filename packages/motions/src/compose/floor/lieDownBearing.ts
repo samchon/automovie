@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 export namespace lieDownBearing {
   /*

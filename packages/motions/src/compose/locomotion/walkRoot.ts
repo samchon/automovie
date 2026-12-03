@@ -12,7 +12,7 @@ import type {
 
 import { WalkPace } from "./WalkPace";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.

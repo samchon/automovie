@@ -27,7 +27,7 @@ import type { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStroke } from "./gestureStroke";
-import { prepareHandGoals } from "./handGoals";
+import { prepareHandGoals } from "./prepareHandGoals";
 import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 

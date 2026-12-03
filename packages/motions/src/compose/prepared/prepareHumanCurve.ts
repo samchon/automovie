@@ -6,7 +6,7 @@ import {
   prepareHumanKeyReader,
   type IHumanKeyTrack,
 } from "./prepareHumanKeyReader";
-import { prepareRelateHumanRotation } from "./relateHumanRotation";
+import { prepareRelateHumanRotation } from "./prepareRelateHumanRotation";
 
 /*
  * A channel's stop, pass and velocity keys as a prepared curve's coefficients,

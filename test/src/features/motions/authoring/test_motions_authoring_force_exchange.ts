@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeEdge";
-import { prepareHumanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSite";
+import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangeSite } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeSite";
 import { humanForceExchangeSustained } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSustained";
-import { prepareHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSwing";
+import { prepareHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwing } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/compose/internal/IHumanForceExchangeSwingState";
 import { humanFixture } from "../../internal/fixtures/humanFixture";

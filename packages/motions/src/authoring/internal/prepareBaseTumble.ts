@@ -17,7 +17,7 @@ import type {
 
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanMaterialContactFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
+import { prepareHumanMaterialContactFloor } from "../../posture/internal/prepareHumanMaterialContactFloor";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 

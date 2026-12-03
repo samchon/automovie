@@ -19,7 +19,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { seated } from "../everyday/internal/seated";
 import { sitPlace } from "../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

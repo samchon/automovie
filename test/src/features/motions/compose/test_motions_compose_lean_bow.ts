@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTrunkPoseTip } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseTip";
+import { prepareHumanTrunkPoseTip } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTip";
 import { humanTrunkPoseBow } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseBow";
 import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

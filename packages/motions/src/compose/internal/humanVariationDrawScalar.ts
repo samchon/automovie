@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanVariation, IAutoMovieProficiency } from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
-import { prepareHumanVariationDrawNormals } from "./humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 
 /*

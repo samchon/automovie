@@ -27,7 +27,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
@@ -40,15 +40,15 @@ import {
   type IHumanGraspFrame,
 } from "../../compose/internal/HumanGrasp";
 import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 
 /*
  * A held tool used as the grasp it was taken up by presents it: the act that

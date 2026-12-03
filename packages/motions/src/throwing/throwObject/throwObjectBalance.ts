@@ -15,13 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The balance arm's primitive.

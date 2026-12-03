@@ -50,10 +50,10 @@ import { collapse } from "./collapse";
 import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
-import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:

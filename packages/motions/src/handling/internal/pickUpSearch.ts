@@ -18,7 +18,7 @@ import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_C
 import { humanGripCandidatesTilts } from "../../compose/internal/humanGripCandidatesTilts";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import {
@@ -26,7 +26,7 @@ import {
   prepareHumanGraspSearch,
 } from "../../compose/internal/HumanGraspSearch";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";

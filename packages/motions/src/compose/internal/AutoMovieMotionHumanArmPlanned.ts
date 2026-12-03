@@ -12,14 +12,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareEncodeHumanArm } from "../../posture/internal/encodeHumanArm";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanArmTrajectoryTrajectory } from "./humanArmTrajectoryTrajectory";
+import { prepareHumanArmTrajectoryTrajectory } from "./prepareHumanArmTrajectoryTrajectory";
 import { HUMAN_ARM_PLANNED_PEAK } from "./HUMAN_ARM_PLANNED_PEAK";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";

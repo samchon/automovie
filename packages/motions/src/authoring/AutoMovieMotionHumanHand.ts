@@ -49,11 +49,11 @@ import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTra
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { retimeHumanPart } from "../compose/prepared/retimeHumanPart";
 import { HumanTypingPassage } from "../compose/internal/HumanTypingPassage";
-import { prepareCloseHumanGrip } from "../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { prepareFitHumanDigits } from "../posture/internal/fitHumanDigits";
+import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
+import { prepareFitHumanDigits } from "../posture/internal/prepareFitHumanDigits";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { typeTextTiming } from "../compose/internal/typeTextTiming";
@@ -63,7 +63,7 @@ import { fingerSites } from "./internal/fingerSites";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
+import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { measureHumanHandVoice } from "./internal/measureHumanHandVoice";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
@@ -74,9 +74,9 @@ import { prepareHumanSeparatingZip } from "./internal/prepareHumanSeparatingZip"
 import { prepareInstrumentDigitFits } from "./internal/prepareInstrumentDigitFits";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { prepareSolveHumanHandDirection } from "../posture/internal/solveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../posture/internal/prepareSolveHumanHandDirection";
 import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
-import { humanTypingFinger } from "../posture/internal/HumanTyping";
+import { humanTypingFinger } from "../posture/internal/humanTypingFinger";
 
 type DigitAngles = NonNullable<IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone]>;
 

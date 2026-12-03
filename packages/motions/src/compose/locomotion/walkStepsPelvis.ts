@@ -20,7 +20,7 @@ import {
 } from "./walkStepFoot";
 import { walkFootStanceLanding } from "./walkFootStance";
 import { prepareWalkStrideFlying } from "./walkStride";
-import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
 import type { IRunStanceStance } from "./runStance";
 
 /*

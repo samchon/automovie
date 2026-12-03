@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareDrinkingShoulder
-} from "../../../../../packages/motions/src/compose/internal/measureDrinkingShoulder";
+} from "../../../../../packages/motions/src/compose/internal/prepareDrinkingShoulder";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";

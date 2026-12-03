@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";

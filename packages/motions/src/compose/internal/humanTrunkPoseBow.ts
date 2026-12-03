@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceShift } from "./humanBalanceShift";
+import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanTrunkPoseTip } from "./humanTrunkPoseTip";
+import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 
 /*
  * A bow: the trunk pitched by a share of a peak, and with the balance option

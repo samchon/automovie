@@ -29,10 +29,10 @@ import {
 } from "../../compose/locomotion/hangBraced";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { ladderAccessRails } from "./ladderAccessRails";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";
 

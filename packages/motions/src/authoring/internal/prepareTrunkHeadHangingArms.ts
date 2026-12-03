@@ -18,10 +18,10 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 
 /** Keep an unoccupied arm's hanging attitude as the shoulder moves. */
 export function prepareTrunkHeadHangingArms(

@@ -19,9 +19,9 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "./humanGripBones";
+import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import type { IHumanGripPressed } from "./IHumanGripPressed";
-import { prepareHumanGripPhalanges } from "./humanGripPhalanges";
+import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
 
 /*
  * Prepare a hand's clearance from an object: the least signed distance from

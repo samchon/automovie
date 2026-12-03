@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 
 /*
  * The ground plant after a dismount. At touchdown a leg acquires its own

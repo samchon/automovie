@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "./HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPostureToPlants } from "./lowerHumanPostureToPlants";
+import { prepareLowerHumanPostureToPlants } from "./prepareLowerHumanPostureToPlants";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 
 /*

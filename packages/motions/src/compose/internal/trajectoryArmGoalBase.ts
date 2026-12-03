@@ -12,7 +12,7 @@ import type {
   ITrajectoryArmGoalBaseScope,
   ITrajectoryArmGoalEndings,
 } from "./ITrajectoryArmGoalBaseScope";
-import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
+import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 
 /*

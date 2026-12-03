@@ -24,10 +24,10 @@ import type {
 
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { drawHumanVariationDisc } from "../compose/internal/humanVariationDrawUniforms";
-import { prepareResolveHumanTarget } from "../compose/internal/resolveHumanTarget";
+import { prepareResolveHumanTarget } from "../compose/internal/prepareResolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanFrameScope, prepareHumanFramePosture } from "./internal/humanFrameScope";
-import { preparePointHumanLink } from "./internal/pointHumanLink";
+import { preparePointHumanLink } from "./internal/preparePointHumanLink";
 import { readHumanFrameBar } from "./internal/readHumanFrameBar";
 import { readHumanAffordanceSpan } from "./internal/readHumanAffordanceSpan";
 import { readHumanFrameBeyond } from "./internal/readHumanFrameBeyond";
@@ -44,7 +44,7 @@ import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
 import { humanFrameForward } from "../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
-import { prepareHumanFrame as prepareFloorFrame } from "../posture/internal/humanFramePrepare";
+import { prepareHumanFrame as prepareFloorFrame } from "../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
 import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";

@@ -13,7 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/placeHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { HumanArmMotionBound } from "../../../../../packages/motions/src/posture/internal/HumanArmMotionBound";
 import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
 import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";

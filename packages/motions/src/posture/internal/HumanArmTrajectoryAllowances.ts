@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";

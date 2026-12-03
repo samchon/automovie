@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { prepareStillStairsCarry } from "./internal/stillStairsCarry";
+import { prepareStillStairsCarry } from "./internal/prepareStillStairsCarry";
 
 /*
  * A flight climbed onto a moving prop, carried footprint by footprint: the

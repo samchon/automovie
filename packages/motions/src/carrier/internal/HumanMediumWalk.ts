@@ -24,9 +24,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMediumWalkData } from "./HumanMediumWalkData";
-import { prepareShankTilt } from "./shankTilt";
-import { prepareUnloadedFoot } from "./unloadedFoot";
-import { planWalk } from "../../compose/locomotion/walk";
+import { prepareShankTilt } from "./prepareShankTilt";
+import { prepareUnloadedFoot } from "./prepareUnloadedFoot";
+import { planWalk } from "../../compose/locomotion/planWalk";
 
 /*
  * Walk through a medium or into a wind: the walk (`walk`) at the speed the

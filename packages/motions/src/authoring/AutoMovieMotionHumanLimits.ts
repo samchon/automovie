@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 

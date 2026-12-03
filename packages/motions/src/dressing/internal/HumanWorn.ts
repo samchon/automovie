@@ -14,10 +14,10 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Where a wearable sits once worn: its `wear` socket on the body region it goes

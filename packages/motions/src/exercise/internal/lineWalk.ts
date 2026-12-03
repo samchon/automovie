@@ -31,11 +31,11 @@ import type {
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
+import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
@@ -43,7 +43,7 @@ import type { ILineWalkFall } from "./ILineWalkFall";
 import { lineWalkFootprints } from "./lineWalkFootprints";
 import { lineWalkPole } from "./lineWalkPole";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
 
 /*
  * A walk along a line too narrow for a normal gait (balance beam, tightrope).

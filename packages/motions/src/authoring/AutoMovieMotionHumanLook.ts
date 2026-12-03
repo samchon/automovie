@@ -30,7 +30,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../compose/internal/prepareHumanHeadShare";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
@@ -38,11 +38,11 @@ import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareHumanGazeAim } from "../compose/internal/humanGazeAim";
-import { prepareHumanGazeDirection } from "../compose/internal/humanGazeDirection";
-import { prepareHumanGazeSaccade } from "../compose/internal/humanGazeSaccade";
-import { prepareHumanGazeTurn } from "../compose/internal/humanGazeTurn";
-import { prepareSplitHumanGaze } from "../compose/internal/splitHumanGaze";
+import { prepareHumanGazeAim } from "../compose/internal/prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "../compose/internal/prepareHumanGazeDirection";
+import { prepareHumanGazeSaccade } from "../compose/internal/prepareHumanGazeSaccade";
+import { prepareHumanGazeTurn } from "../compose/internal/prepareHumanGazeTurn";
+import { prepareSplitHumanGaze } from "../compose/internal/prepareSplitHumanGaze";
 import type { IHumanGazeShares } from "../compose/internal/IHumanGazeShares";
 import type { IHumanGazeTiming } from "../compose/internal/IHumanGazeTiming";
 import { prepareHumanArmSwing } from "../posture/internal/HumanArmSwing";
@@ -57,8 +57,8 @@ import { planGroupGlances } from "./internal/planGroupGlances";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
 import { humanChainBetween } from "../compose/internal/humanChainBetween";
-import { prepareHumanChainPlace } from "../compose/internal/humanChainPlace";
-import { prepareHumanChainWrite } from "../compose/internal/humanChainWrite";
+import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
+import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";

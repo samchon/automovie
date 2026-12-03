@@ -23,9 +23,9 @@ import type {
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { handshakeOffer } from "./handshakeOffer";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The meeting of a handshake (`motionMeeting`): one record for both

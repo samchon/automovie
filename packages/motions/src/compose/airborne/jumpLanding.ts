@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareStandRoot } from "../locomotion/standRoot";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareStandRoot } from "../locomotion/prepareStandRoot";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../locomotion/STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";

@@ -26,7 +26,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 
 /*
  * Capture cases of the dressing family, from quiet standing, the item first

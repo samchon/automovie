@@ -15,12 +15,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/posture/internal/refitHumanPosture";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /**
  * A leg goal that carries its planned seed keeps the ball of the foot on its

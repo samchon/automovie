@@ -25,27 +25,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendSearchStrainOf } from "../compose/internal/humanBendSearchStrainOf";
+import { prepareHumanBendSearchStrainOf } from "../compose/internal/prepareHumanBendSearchStrainOf";
 import { humanBendSearchStrained } from "../compose/internal/humanBendSearchStrained";
-import { prepareSearchHumanBendSearch } from "../compose/internal/searchHumanBendSearch";
+import { prepareSearchHumanBendSearch } from "../compose/internal/prepareSearchHumanBendSearch";
 import type { IHumanBendSearchCandidate } from "../compose/internal/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../compose/internal/IHumanBendSearchScore";
-import { prepareHumanBendChain } from "../compose/internal/motionHumanBendChain";
+import { prepareHumanBendChain } from "../compose/internal/prepareHumanBendChain";
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
 import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
-import { prepareHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
+import { prepareHumanBendSweep } from "../compose/internal/prepareHumanBendSweep";
 import { prepareStandPosture } from "../compose/locomotion/stand";
-import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareAlignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { preparePlaceHumanHandSurface } from "../posture/internal/placeHumanHandSurface";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
 import type { IHumanBendChain } from "../compose/internal/IHumanBendChain";
-import { prepareHumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
+import { prepareHumanColliderPlacement } from "../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
 import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
 
 /**

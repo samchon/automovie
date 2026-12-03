@@ -27,7 +27,7 @@ import type {
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 
 /*
  * A dismount's material-frame custody up to the instant it leaves support.

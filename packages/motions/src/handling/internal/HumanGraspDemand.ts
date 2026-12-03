@@ -25,7 +25,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
-import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
+import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
 
 /*
  * A grip judged by what the performer's next action on the prop will do with it

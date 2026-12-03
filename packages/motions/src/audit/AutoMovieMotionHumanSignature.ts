@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootSockets } from "../posture/internal/humanFootSockets";
-import { prepareHumanCollidersDistance } from "../posture/internal/humanCollidersDistance";
+import { prepareHumanFootSockets } from "../posture/internal/prepareHumanFootSockets";
+import { prepareHumanCollidersDistance } from "../posture/internal/prepareHumanCollidersDistance";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies

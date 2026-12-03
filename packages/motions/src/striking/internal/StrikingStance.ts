@@ -20,7 +20,7 @@ import { prepareStrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingReach } from "./StrikingReach";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The fighting stance uses separate tracks, soft knees, a leading shoulder and

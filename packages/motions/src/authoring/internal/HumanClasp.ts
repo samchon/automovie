@@ -25,11 +25,11 @@ import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanClaspCandidateFrames } from "./HumanClaspCandidateFrames";
+import { prepareHumanClaspCandidateFrames } from "./prepareHumanClaspCandidateFrames";
 import { HumanClaspClearance } from "./HumanClaspClearance";
 import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

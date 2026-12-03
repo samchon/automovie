@@ -56,11 +56,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
-import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
@@ -69,12 +69,12 @@ import {
   prepareBearPreparedToes,
 } from "./bearPreparedToes";
 import { humanMotionDrives } from "./humanMotionChannels";
-import { preparePlantPreparedPosture } from "./plantPreparedPosture";
+import { preparePlantPreparedPosture } from "./preparePlantPreparedPosture";
 import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanLaunchBeneath } from "./prepareHumanLaunchBeneath";
 import { preparePosedHumanFrame } from "./readHumanFrame";
-import { prepareReadPreparedLimbFrame } from "./readPreparedLimbFrame";
-import { prepareReadPreparedVector } from "./readPreparedVector";
+import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { readsOwnFrame } from "./readsOwnFrame";
 
 /*

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareSolveHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/solveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/prepareSolveHumanHandDirection";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 import { prepareHumanHandDirection } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandDirection";

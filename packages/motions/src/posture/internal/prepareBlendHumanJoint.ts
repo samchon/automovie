@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
-import { prepareBlendHumanJointPair } from "./blendHumanJointPair";
+import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
 
 /*
  * Prepare a joint's blend frame, then the pair of angles it is blended between.

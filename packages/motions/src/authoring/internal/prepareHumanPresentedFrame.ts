@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { humanFrameScope } from "./humanFrameScope";

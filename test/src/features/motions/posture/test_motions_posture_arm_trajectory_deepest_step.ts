@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryDeepestStep";
+import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryDeepestStep";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweep";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";

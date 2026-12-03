@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { WalkPath } from "./WalkPath";
-import { prepareWalkPaced } from "./walkPaced";
+import { prepareWalkPaced } from "./prepareWalkPaced";
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 

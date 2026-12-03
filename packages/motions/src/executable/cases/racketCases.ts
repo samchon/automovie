@@ -21,8 +21,8 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
-import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 
 // This case waits for its action's prepared entry.
 const TEMPLATE:

@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { staggerNearest } from "./staggerNearest";
-import { prepareStaggerPendulumTrajectories } from "./staggerPendulumTrajectories";
+import { prepareStaggerPendulumTrajectories } from "./prepareStaggerPendulumTrajectories";
 import type { staggerPendulumEntry } from "./staggerPendulumEntry";
 import type { staggerRecover } from "./staggerRecover";
-import { prepareStaggerTransfer } from "./staggerTransfer";
+import { prepareStaggerTransfer } from "./prepareStaggerTransfer";
 
 /*
  * A pushed body's centre of mass over the floor as Hof's inverted pendulum

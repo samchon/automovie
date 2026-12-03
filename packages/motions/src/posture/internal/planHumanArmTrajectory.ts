@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
-import { prepareReadHumanArmTrajectoryAdmission } from "./readHumanArmTrajectoryAdmission";
+import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
 import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
@@ -20,21 +20,21 @@ import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { prepareTraceHumanArmWaypoints } from "./traceHumanArmWaypoints";
+import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
 import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import {
   prepareHumanArmTrajectoryContext,
   windowHumanArmTrajectoryContext,
 } from "./HumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused

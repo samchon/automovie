@@ -19,8 +19,8 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 
 /*
  * The palms of a two-handed catch that take a sphere flat on its surface: the

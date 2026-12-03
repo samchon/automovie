@@ -26,10 +26,10 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { HUMAN_ARM_PLANNED_STEP } from "../../compose/internal/HUMAN_ARM_PLANNED_STEP";
 import { HumanMountedPaths } from "./HumanMountedPaths";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareWrittenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareWrittenHumanSeeds } from "../../posture/internal/prepareWrittenHumanSeeds";
 import { HumanMountPush } from "./HumanMountPush";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*

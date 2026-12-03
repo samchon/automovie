@@ -22,7 +22,7 @@ import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHandReach } from "./handReach";
+import { prepareHandReach } from "./prepareHandReach";
 import { palmSagitta } from "./palmSagitta";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 

@@ -13,10 +13,10 @@ import type {
 
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
-import { prepareHumanBendEnclosureAt } from "./humanBendEnclosureAt";
-import { prepareHumanBendEnclosureCircular } from "./humanBendEnclosureCircular";
-import { prepareHumanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
-import { prepareHumanBendEnclosureOuter } from "./humanBendEnclosureOuter";
+import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
+import { prepareHumanBendEnclosureCircular } from "./prepareHumanBendEnclosureCircular";
+import { prepareHumanBendEnclosureMiddle } from "./prepareHumanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "./prepareHumanBendEnclosureOuter";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";

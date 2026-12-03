@@ -6,11 +6,11 @@ import type {
   IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareIsHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareIsHumanArmAlone } from "../../posture/internal/prepareIsHumanArmAlone";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
-import { prepareHumanDrinkingArm } from "./readHumanDrinkingArm";
+import { prepareHumanDrinkingArm } from "./prepareHumanDrinkingArm";
 
 /*
  * Prepare actual arm observations for one synchronous unchanged-body search,

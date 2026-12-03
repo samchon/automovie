@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "./placeHumanArm";
-import { prepareHumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareHumanArmTrajectoryBridge } from "./prepareHumanArmTrajectoryBridge";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
-import { prepareHumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
+import { prepareHumanArmTrajectoryEffector } from "./prepareHumanArmTrajectoryEffector";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanArmTrajectoryLayScope } from "./IHumanArmTrajectoryLayScope";

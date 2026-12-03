@@ -18,9 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "../compose/internal/HUMAN_BALANCE_RANGE";
-import { prepareHumanBalanceReadingHeading } from "../compose/internal/humanBalanceReadingHeading";
+import { prepareHumanBalanceReadingHeading } from "../compose/internal/prepareHumanBalanceReadingHeading";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
-import { prepareHumanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
+import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
 import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
@@ -31,7 +31,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareMixHumanPosture } from "../posture/internal/mixHumanPosture";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
-import { prepareReadHumanStance } from "./internal/readHumanStance";
+import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";
 import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 

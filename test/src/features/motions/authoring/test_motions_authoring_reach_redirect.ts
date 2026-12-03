@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "@automovie/motions";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";

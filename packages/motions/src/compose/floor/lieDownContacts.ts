@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanMaterialContactFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
+import { prepareHumanMaterialContactFloor } from "../../posture/internal/prepareHumanMaterialContactFloor";
 
 export namespace lieDownContacts {
   /*

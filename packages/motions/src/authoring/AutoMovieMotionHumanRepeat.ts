@@ -29,7 +29,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanRangeLimit } from "../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -44,7 +44,7 @@ import {
   humanReachPathKeys,
   prepareHumanReachPath,
 } from "../compose/internal/humanReachTrajectory";
-import { prepareHumanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
 import {
   humanStrokeArm,

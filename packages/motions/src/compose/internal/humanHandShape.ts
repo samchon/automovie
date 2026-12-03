@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { prepareHumanHandFingers } from "./humanHandFingers";
+import { prepareHumanHandFingers } from "./prepareHumanHandFingers";
 
 /*
  * A hand shaped by a weight.

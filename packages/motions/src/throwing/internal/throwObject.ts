@@ -30,9 +30,9 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
@@ -48,7 +48,7 @@ import { throwObjectLever } from "../throwObject/throwObjectLever";
 import { throwObjectRelease } from "../throwObject/throwObjectRelease";
 import { throwObjectSwing } from "../throwObject/throwObjectSwing";
 import { precisionThrow } from "./precisionThrow";
-import { prepareThrowObjectCurve } from "./throwObjectCurve";
+import { prepareThrowObjectCurve } from "./prepareThrowObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";

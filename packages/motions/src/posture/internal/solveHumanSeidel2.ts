@@ -3,7 +3,7 @@ import { HUMAN_SEIDEL_REL_TOLERANCE } from "./HUMAN_SEIDEL_REL_TOLERANCE";
 import type { IHumanSeidelFeasible1 } from "./IHumanSeidelFeasible1";
 import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
 import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
-import { prepareEvaluateHumanSeidelRow } from "./evaluateHumanSeidelRow";
+import { prepareEvaluateHumanSeidelRow } from "./prepareEvaluateHumanSeidelRow";
 import { solveHumanSeidel1 } from "./solveHumanSeidel1";
 
 /*

@@ -20,7 +20,7 @@ import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand

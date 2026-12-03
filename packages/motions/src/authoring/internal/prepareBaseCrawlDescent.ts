@@ -31,8 +31,8 @@ import { prepareDryKneeSupport } from "../../compose/floor/prepareDryKneeSupport
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { admitBasePhaseSupport, prepareBasePhasePlan } from "./prepareBasePhasePlan";
 
 /** Prepare the crawl kernel's descent without preparing a gait cycle. */

@@ -13,7 +13,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { planWalk } from "../../compose/locomotion/walk";
+import { planWalk } from "../../compose/locomotion/planWalk";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*

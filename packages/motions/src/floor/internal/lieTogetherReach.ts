@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 
 /*
  * How far a lying body slides toward a partner across the support before it

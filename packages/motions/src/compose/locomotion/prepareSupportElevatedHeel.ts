@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 import {
   prepareHumanMaterialContact,
   type IHumanPreparedMaterialContactSite,

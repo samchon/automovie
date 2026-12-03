@@ -7,14 +7,14 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmFrame } from "./HumanArmFrame";
+import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import { HumanArmTrajectoryAllowances } from "./HumanArmTrajectoryAllowances";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
+import { prepareHumanArmTrajectoryWaypoint } from "./prepareHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";

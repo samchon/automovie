@@ -15,8 +15,8 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
-import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/humanFootHeelOff";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootHeelOff";
 
 /** Rounding of one quaternion rotation and a difference, metres or degrees. */
 const ROUNDING: number = 1e-9;

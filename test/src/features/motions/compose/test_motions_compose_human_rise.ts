@@ -13,9 +13,9 @@ import type {
 import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanRiseFoot } from "../../../../../packages/motions/src/compose/internal/humanRiseFoot";
-import { prepareHumanRiseLegs } from "../../../../../packages/motions/src/compose/internal/humanRiseLegs";
-import { prepareHumanRiseLift } from "../../../../../packages/motions/src/compose/internal/humanRiseLift";
+import { prepareHumanRiseFoot } from "../../../../../packages/motions/src/compose/internal/prepareHumanRiseFoot";
+import { prepareHumanRiseLegs } from "../../../../../packages/motions/src/compose/internal/prepareHumanRiseLegs";
+import { prepareHumanRiseLift } from "../../../../../packages/motions/src/compose/internal/prepareHumanRiseLift";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

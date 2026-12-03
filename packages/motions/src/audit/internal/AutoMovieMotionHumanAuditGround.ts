@@ -27,8 +27,8 @@ import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * How a displayed body meets the floor: whether any collider sinks below it,

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDropHumanPostureReach } from "./dropHumanPostureReach";
-import { prepareSolveHumanPostureReach } from "./solveHumanPostureReach";
+import { prepareDropHumanPostureReach } from "./prepareDropHumanPostureReach";
+import { prepareSolveHumanPostureReach } from "./prepareSolveHumanPostureReach";
 
 /*
  * How far a hip joint stands above the height from which its leg reaches an

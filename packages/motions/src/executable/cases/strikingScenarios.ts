@@ -14,7 +14,7 @@ import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE
 import { kick } from "../../striking/internal/kick";
 import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * The striking scenarios of the capture, authored for two bodies: subject `a`

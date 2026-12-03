@@ -23,8 +23,8 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { prepareVaryHumanVariationPlace } from "./varyHumanVariationPlace";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareVaryHumanVariationPlace } from "./prepareVaryHumanVariationPlace";
 import { motionHumanChannel } from "./motionHumanChannel";
 import { motionHumanVariation } from "./motionHumanVariation";
 import { motionManner } from "./motionManner";
@@ -32,7 +32,7 @@ import { humanBaseUnder } from "./humanBaseUnder";
 import { prepareStand } from "../locomotion/prepareStand";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { gestureAdmit } from "../../everyday/internal/gestureAdmit";
 import { gestureHands } from "../../everyday/internal/gestureHands";
@@ -42,11 +42,11 @@ import { gestureStroke } from "../../everyday/internal/gestureStroke";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
 import { namedPlace } from "../../everyday/internal/gestureStrokeUpright";
 import { prepareChinLiftTrack } from "../../everyday/internal/prepareChinLiftTrack";
-import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 import { prepareGestureTransport } from "../../everyday/internal/prepareGestureTransport";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { humanTimingTransport } from "./humanTimingTransport";
-import { prepareHumanVariationDuration } from "./humanVariationDuration";
+import { prepareHumanVariationDuration } from "./prepareHumanVariationDuration";
 import {
   prepareHumanHandDigit,
   humanHandEmblem,

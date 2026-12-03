@@ -34,13 +34,13 @@ import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { prepareSupportContactOnFloors } from "../../compose/locomotion/supportContact";
 import { planSupport, SUPPORT_SECONDS } from "../../compose/locomotion/support";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import type { ISupportTrajectoryTrajectory } from "../../compose/locomotion/supportTrajectory";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Getting into a car through its door, leg first: standing beside the door,

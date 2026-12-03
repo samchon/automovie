@@ -26,7 +26,7 @@ import type {
 
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareLayPreparedJoint } from "../../perform/internal/layPreparedJoint";
-import { prepareReadsPreparedTrack } from "../../perform/internal/readsPreparedTrack";
+import { prepareReadsPreparedTrack } from "../../perform/internal/prepareReadsPreparedTrack";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { collapse } from "./collapse";
 import { stopDropRollTimeline } from "./stopDropRollTimeline";

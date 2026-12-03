@@ -6,7 +6,7 @@ import type {
 
 import { StaggerPendulum } from "./StaggerPendulum";
 import { staggerBounds } from "./staggerBounds";
-import { prepareStaggerCapture } from "./staggerCapture";
+import { prepareStaggerCapture } from "./prepareStaggerCapture";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerRecover } from "./staggerRecover";
 

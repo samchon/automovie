@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanFreeCurveReader";
 

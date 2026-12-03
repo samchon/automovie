@@ -18,7 +18,7 @@ import type {
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*

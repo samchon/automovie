@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 import type { IHumanMersenneTwisterState } from "../../../../../packages/motions/src/posture/internal/IHumanMersenneTwisterState";
-import { prepareHumanMersenneTwisterUniformInt } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterUniformInt";
+import { prepareHumanMersenneTwisterUniformInt } from "../../../../../packages/motions/src/posture/internal/prepareHumanMersenneTwisterUniformInt";
 import { humanMersenneTwisterCreate } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterCreate";
 import { humanMersenneTwisterNext } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterNext";
 import { humanMersenneTwisterUniform01 } from "../../../../../packages/motions/src/posture/internal/humanMersenneTwisterUniform01";

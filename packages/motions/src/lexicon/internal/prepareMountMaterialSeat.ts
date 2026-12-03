@@ -24,11 +24,11 @@ import type {
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { HumanMountOnFrame } from "./HumanMountOnFrame";
 import { PrepareMountMaterialSeatData } from "./PrepareMountMaterialSeatData";
 import { prepareMountSeat } from "./prepareMountSeat";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * Prepare the seat goal of an astride mount whose two actual stirrup treads

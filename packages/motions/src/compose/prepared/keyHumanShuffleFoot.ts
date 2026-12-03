@@ -10,7 +10,7 @@ import type { IHumanPathKey } from "./IHumanPathKey";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareHumanPathKeys } from "./prepareHumanPathKeys";
-import { prepareSwingHumanShuffleFoot } from "./swingHumanShuffleFoot";
+import { prepareSwingHumanShuffleFoot } from "./prepareSwingHumanShuffleFoot";
 
 /*
  * A foot's keys through its steps: each window on a minimum-jerk curve (Flash

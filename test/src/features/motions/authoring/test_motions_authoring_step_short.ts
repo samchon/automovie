@@ -21,8 +21,8 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/readHumanFoot";
-import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/humanFootLowest";
+import { prepareReadHumanFoot } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanFoot";
+import { prepareHumanFootLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootLowest";
 
 /** The sampling step, seconds. */
 const STEP: number = 1 / 60;

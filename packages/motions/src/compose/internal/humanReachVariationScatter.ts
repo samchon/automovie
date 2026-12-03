@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
-import { prepareHumanReachVariationWidth } from "./humanReachVariationWidth";
+import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
 /*
  * A goal's endpoint scatter: the performer's aimed scatter for the move

@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegHeelRise, WALK_LEG_ROCKER } from "./walkLeg";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 

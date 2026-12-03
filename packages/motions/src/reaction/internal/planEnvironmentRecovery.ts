@@ -36,7 +36,7 @@ import { environmentRailCatch } from "./environmentRailCatch";
 import { environmentRecoveryCue } from "./environmentRecoveryCue";
 import { perturb } from "./perturb";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is

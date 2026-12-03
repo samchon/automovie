@@ -6,9 +6,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanBendChainTrunkPose } from "./humanBendChainTrunkPose";
+import { prepareHumanBendChainTrunkPose } from "./prepareHumanBendChainTrunkPose";
 
 /*
  * Prepare the trunk both arms of one posture are searched on. Returns the

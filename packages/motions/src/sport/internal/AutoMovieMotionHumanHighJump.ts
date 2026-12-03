@@ -30,7 +30,7 @@ import { GymnasticsTakeoff, planTakeoff } from "./GymnasticsTakeoff";
 import { highJumpBar } from "./highJumpBar";
 import { highJumpFlight } from "./highJumpFlight";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 
 /*

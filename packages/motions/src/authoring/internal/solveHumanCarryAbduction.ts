@@ -18,10 +18,10 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 
 /*
  * The least shoulder abduction that keeps a carrying arm's forearm clear of

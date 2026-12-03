@@ -10,7 +10,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
-import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/prepareHumanTouchStanceReaches";
 import { solveHumanTouchStance } from "../../compose/internal/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";

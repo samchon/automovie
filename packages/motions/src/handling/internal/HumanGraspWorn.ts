@@ -23,9 +23,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanWorn } from "../../dressing/internal/HumanWorn";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
-import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
+import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 
 /*
  * The key pose a grasp taken to wear a thing must also hold

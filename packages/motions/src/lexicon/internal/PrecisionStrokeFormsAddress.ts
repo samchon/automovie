@@ -15,14 +15,14 @@ import type {
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
+import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
 
 /*
  * Where a striker stands to play a row at a ball: the floor point under the

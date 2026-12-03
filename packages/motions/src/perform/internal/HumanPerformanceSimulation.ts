@@ -33,7 +33,7 @@ import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 import { planHumanSimulationBody } from "./planHumanSimulationBody";
 import { reachHumanSimulation } from "./reachHumanSimulation";
-import { prepareReadHumanSimulatedPose } from "./readHumanSimulatedPose";
+import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
 import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 
 /*

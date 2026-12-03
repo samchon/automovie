@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*

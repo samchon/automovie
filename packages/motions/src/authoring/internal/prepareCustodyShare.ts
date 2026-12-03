@@ -33,8 +33,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
-import { prepareHumanGripOnAt } from "../../compose/internal/humanGripOnAt";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanGripOnAt } from "../../compose/internal/prepareHumanGripOnAt";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
@@ -42,8 +42,8 @@ import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTr
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPropTrack } from "../../compose/prepared/prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";

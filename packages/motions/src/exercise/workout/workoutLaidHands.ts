@@ -11,13 +11,13 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { ExerciseKey } from "../internal/ExerciseKey";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Build the placed arms that lay the palms.

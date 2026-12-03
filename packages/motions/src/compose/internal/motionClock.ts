@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionEvent,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalLinear } from "./motionIntervalLinear";
+import { prepareMotionIntervalLinear } from "./prepareMotionIntervalLinear";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 

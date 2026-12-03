@@ -12,20 +12,20 @@ import type {
 import type { IHumanCustody } from "./IHumanCustody";
 import { selectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareReadHumanGrips } from "./readHumanGrips";
-import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
+import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
 import {
   continuesHumanDrive,
   seatHumanDrivenGrip,
 } from "./prepareHumanDrivenProp";
 import { refuseHumanMissing } from "./refuseHumanMissing";
-import { prepareRefuseHumanMountCycle } from "./refuseHumanMountCycle";
+import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
 
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
-import { prepareSolveHumanHoldMoved } from "./solveHumanHoldMoved";
+import { prepareSolveHumanHoldMoved } from "./prepareSolveHumanHoldMoved";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 import { findHumanProp } from "./findHumanProp";
 

@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 

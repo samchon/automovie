@@ -25,14 +25,14 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
-import { prepareHumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
+import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
 import {
   humanWeaponFireRecoil,
   prepareHumanWeaponFireRecoil,

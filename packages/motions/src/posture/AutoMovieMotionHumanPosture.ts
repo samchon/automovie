@@ -4,7 +4,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareDisplayHumanPosture } from "./internal/displayHumanPosture";
+import { prepareDisplayHumanPosture } from "./internal/prepareDisplayHumanPosture";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.

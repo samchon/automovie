@@ -18,19 +18,19 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanForceExchangeAnswer } from "../compose/internal/humanForceExchangeAnswer";
-import { prepareHumanForceExchangeDrawn } from "../compose/internal/humanForceExchangeDrawn";
-import { prepareHumanForceExchangeEdge } from "../compose/internal/humanForceExchangeEdge";
-import { prepareHumanForceExchangeEntry } from "../compose/internal/humanForceExchangeEntry";
-import { prepareHumanForceExchangePartner } from "../compose/internal/humanForceExchangePartner";
+import { prepareHumanForceExchangeAnswer } from "../compose/internal/prepareHumanForceExchangeAnswer";
+import { prepareHumanForceExchangeDrawn } from "../compose/internal/prepareHumanForceExchangeDrawn";
+import { prepareHumanForceExchangeEdge } from "../compose/internal/prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangeEntry } from "../compose/internal/prepareHumanForceExchangeEntry";
+import { prepareHumanForceExchangePartner } from "../compose/internal/prepareHumanForceExchangePartner";
 import { humanForceExchangeSustained } from "../compose/internal/humanForceExchangeSustained";
-import { prepareHumanForceExchangeThrown } from "../compose/internal/humanForceExchangeThrown";
+import { prepareHumanForceExchangeThrown } from "../compose/internal/prepareHumanForceExchangeThrown";
 import type { IHumanForceExchangeAnswer } from "../compose/internal/IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "../compose/internal/IHumanForceExchangeStance";
 import type { IHumanForceExchangeThrow } from "../compose/internal/IHumanForceExchangeThrow";
 import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { prepareKeyHumanPath } from "../compose/prepared/keyHumanPath";
+import { prepareKeyHumanPath } from "../compose/prepared/prepareKeyHumanPath";
 import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
@@ -46,7 +46,7 @@ import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { readHumanPushImpulse } from "./internal/readHumanPushImpulse";
-import { prepareReadHumanStance } from "./internal/readHumanStance";
+import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,

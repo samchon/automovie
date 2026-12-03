@@ -24,15 +24,15 @@ import type {
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { PianoPedalData } from "./PianoPedalData";
 import { pianoPedalStroke } from "./pianoPedalStroke";
 import { readPianoPedal } from "./readPianoPedal";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * Stage the right forefoot on an upright piano's damper pedal, depress and

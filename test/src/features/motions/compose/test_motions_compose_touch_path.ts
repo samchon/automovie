@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/humanTouchPathReach";
-import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/layHumanTouchPath";
+import { prepareHumanTouchPathReach } from "../../../../../packages/motions/src/compose/internal/prepareHumanTouchPathReach";
+import { prepareLayHumanTouchPath } from "../../../../../packages/motions/src/compose/internal/prepareLayHumanTouchPath";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

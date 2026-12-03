@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-import { prepareHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/readHumanBaseAfter";
+import { prepareHumanBaseAfter } from "../../../../../packages/motions/src/law/internal/prepareHumanBaseAfter";
 import { TestValidator } from "@nestia/e2e";
 
 /**

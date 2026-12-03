@@ -29,7 +29,7 @@ import type {
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { GymnasticsMat } from "../internal/GymnasticsMat";
 import { GymnasticsTakeoff } from "../internal/GymnasticsTakeoff";
@@ -45,9 +45,9 @@ import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMat
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { prepareHumanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
 
 /*
  * A vault from its release on (`poleVault.plan`): the grip's state where the

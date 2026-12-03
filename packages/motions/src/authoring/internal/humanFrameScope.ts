@@ -28,15 +28,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { preparePointHumanLink } from "./pointHumanLink";
-import { prepareReadHumanCarrier } from "./readHumanCarrier";
+import { preparePointHumanLink } from "./preparePointHumanLink";
+import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
 
 /*
  * The entities an action context sees, as the engine's frame reader takes them

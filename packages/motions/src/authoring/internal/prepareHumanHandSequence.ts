@@ -32,7 +32,7 @@ import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJoint
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareFitHumanDigits } from "../../posture/internal/fitHumanDigits";
+import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
 import { HUMAN_DIGIT_NAMES } from "../../posture/internal/HUMAN_DIGIT_NAMES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

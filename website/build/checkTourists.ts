@@ -18,7 +18,7 @@ import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import { prepareHumanColliderPlacement } from "../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 import type { IScene } from "../src/scenes/structures/IScene";

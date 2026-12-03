@@ -17,7 +17,7 @@ import type {
 
 import { lieDownBearing } from "./lieDownBearing";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*

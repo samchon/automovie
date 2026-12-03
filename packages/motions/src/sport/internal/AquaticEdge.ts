@@ -14,7 +14,7 @@ import { AquaticPosture } from "./AquaticPosture";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
 
 /*
  * The performance's named pool edge at the action's start.

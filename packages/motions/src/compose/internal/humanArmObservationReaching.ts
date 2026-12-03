@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmObservationReachingPose } from "./humanArmObservationReachingPose";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmObservationReachingPose } from "./prepareHumanArmObservationReachingPose";
 
 /*
  * Physical observations used by arm planning and target feedback: travel

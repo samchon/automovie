@@ -22,7 +22,7 @@ import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

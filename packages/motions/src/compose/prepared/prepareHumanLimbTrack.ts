@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanPreparedLimb, IAutoMovieVector3 } from "@auto
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { admitHumanLimbSpeed } from "./admitHumanLimbSpeed";
-import { prepareFitHumanLimbKey } from "./fitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";

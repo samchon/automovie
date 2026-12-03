@@ -27,7 +27,7 @@ import { environmentLiftSchedule } from "./environmentLiftSchedule";
 import { hillsideStop } from "./hillsideStop";
 import { pondTrail } from "./pondTrail";
 import { railShuttle } from "./railShuttle";
-import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /**
  * A reusable environment reaches an active production shot.

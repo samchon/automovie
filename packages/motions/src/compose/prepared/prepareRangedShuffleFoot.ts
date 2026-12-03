@@ -21,12 +21,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
-import { prepareReadPreparedLimbFrame } from "../../perform/internal/readPreparedLimbFrame";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
+import { prepareReadPreparedLimbFrame } from "../../perform/internal/prepareReadPreparedLimbFrame";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootLowest } from "../../posture/internal/humanFootLowest";
+import { prepareHumanFootLowest } from "../../posture/internal/prepareHumanFootLowest";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { WALK_REACH_FADE } from "../locomotion/walkReach";

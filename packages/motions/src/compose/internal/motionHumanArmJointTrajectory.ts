@@ -11,8 +11,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import {
   prepareHumanArmJointCarry,

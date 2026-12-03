@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
 import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
 
 /*
  * Resolve a fixed finite ski deck and its actual tangent at the entry. The

@@ -7,7 +7,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * A stance foot at a ratio of its settling, 0 at the entry and 1 flat: its

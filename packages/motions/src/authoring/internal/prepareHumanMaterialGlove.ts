@@ -30,9 +30,9 @@ import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJoint
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { prepareWritePreparedJoint } from "../../perform/internal/layPreparedJoint";
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
 import { HUMAN_HAND_OWN_BONES } from "../../posture/internal/HUMAN_HAND_OWN_BONES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

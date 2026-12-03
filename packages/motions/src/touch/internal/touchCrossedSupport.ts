@@ -24,7 +24,7 @@ import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchS
 import { motionManner } from "../../compose/internal/motionManner";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*

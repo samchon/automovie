@@ -21,13 +21,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -40,7 +40,7 @@ import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouc
 import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The

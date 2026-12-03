@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareUnloadedFoot } from "../../carrier/internal/unloadedFoot";
+import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";

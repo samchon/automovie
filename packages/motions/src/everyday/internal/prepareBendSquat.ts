@@ -19,22 +19,22 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
 import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "../../compose/internal/BEND_LOWER_KNEE";
 import { braceOnThigh } from "./braceOnThigh";
-import { prepareSeatedPairDepth } from "./seatedPairDepth";
+import { prepareSeatedPairDepth } from "./prepareSeatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds

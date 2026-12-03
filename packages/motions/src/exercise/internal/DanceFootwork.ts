@@ -20,18 +20,18 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanToesOnFloorRow } from "../../compose/internal/humanToesOnFloorRow";
+import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePelvisReachHeight } from "../../posture/internal/pelvisReachHeight";
+import { preparePelvisReachHeight } from "../../posture/internal/preparePelvisReachHeight";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
 
 /*
  * The footwork every keyed dance law shares (tap and ballet, street steps):

@@ -29,26 +29,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 
-import { prepareCheckHumanReach } from "../../compose/internal/checkHumanReach";
+import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
 import { HumanBikeGuideData } from "./HumanBikeGuideData";
 import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
 import { HumanBikeGuidePath } from "./HumanBikeGuidePath";
-import { prepareHumanBikeGuidePlace } from "./HumanBikeGuidePlace";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareHumanBikeGuidePlace } from "./prepareHumanBikeGuidePlace";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanTrunkReachLower } from "../../compose/internal/HumanTrunkReach";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanTrunkReachLower } from "../../compose/internal/prepareHumanTrunkReachLower";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the

@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFindPreparedSegment } from "./findPreparedSegment";
+import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
 
 /**
  * Read the exact world velocity of a material point on a rigid displayed pose.

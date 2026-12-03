@@ -8,17 +8,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../internal/humanRangeLimit";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHumanRangeLimit } from "../internal/prepareHumanRangeLimit";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { kneelPlace } from "./kneelPlace";
-import { prepareKneelTrailingFoot } from "./kneelTrailingFoot";
+import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * The key states of a kneel, solved from the body: standing, the kneeling leg

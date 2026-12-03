@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanMountPushPitch } from "./HumanMountPushPitch";
+import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
-import { prepareHumanMountPushTurned } from "./HumanMountPushTurned";
+import { prepareHumanMountPushTurned } from "./prepareHumanMountPushTurned";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";

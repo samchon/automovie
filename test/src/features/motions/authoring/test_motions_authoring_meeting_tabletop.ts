@@ -29,10 +29,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/motionMeeting";
+import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
 import { HumanClasp } from "../../../../../packages/motions/src/authoring/internal/HumanClasp";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/posture/internal/humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacementPlace";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";

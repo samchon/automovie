@@ -1,5 +1,5 @@
-import { prepareMotionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/motionIntervalLinear";
-import { prepareMotionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalLinear } from "../../../../../packages/motions/src/compose/internal/prepareMotionIntervalLinear";
+import { prepareMotionIntervalProgress } from "../../../../../packages/motions/src/compose/internal/prepareMotionIntervalProgress";
 import type { IMotionIntervalPrepared } from "../../../../../packages/motions/src/compose/internal/IMotionIntervalPrepared";
 import { prepareMotionClock } from "../../../../../packages/motions/src/compose/internal/prepareMotionClock";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";

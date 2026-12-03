@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*

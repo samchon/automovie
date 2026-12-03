@@ -12,11 +12,11 @@ import type {
 import { HUMAN_GAZE_EYES } from "./HUMAN_GAZE_EYES";
 import { HUMAN_GAZE_HEAD } from "./HUMAN_GAZE_HEAD";
 import { HUMAN_GAZE_TRUNK } from "./HUMAN_GAZE_TRUNK";
-import { prepareHumanGazeAim } from "./humanGazeAim";
-import { prepareHumanGazeDirection } from "./humanGazeDirection";
-import { prepareHumanGazeSaccade } from "./humanGazeSaccade";
-import { prepareHumanGazeTurn } from "./humanGazeTurn";
-import { prepareSplitHumanGaze } from "./splitHumanGaze";
+import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
+import { prepareHumanGazeSaccade } from "./prepareHumanGazeSaccade";
+import { prepareHumanGazeTurn } from "./prepareHumanGazeTurn";
+import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
 
 /*
  * A gaze modifier that receives the current posture before limb fitting.

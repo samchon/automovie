@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { floorEntry } from "./floorEntry";
 import { getUpPoses } from "./getUpPoses";

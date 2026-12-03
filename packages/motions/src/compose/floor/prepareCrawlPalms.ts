@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmTargetFromWrist } from "../internal/humanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTarget";
 

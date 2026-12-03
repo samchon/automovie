@@ -12,8 +12,8 @@ import type {
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
-import { prepareHumanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
+import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
 
 /*
  * Whether a body standing on both feet alone keeps its balance: the margin of

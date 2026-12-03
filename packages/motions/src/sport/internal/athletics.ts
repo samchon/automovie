@@ -28,15 +28,15 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { prepareHumanFootSwing } from "../../compose/internal/motionHumanFootSwing";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
+import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
 import { motionManner } from "../../compose/internal/motionManner";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { athleticsClock } from "./athleticsClock";
@@ -44,9 +44,9 @@ import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
 /*

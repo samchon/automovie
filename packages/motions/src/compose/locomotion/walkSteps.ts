@@ -48,8 +48,8 @@ import { preparePlanRunStance, type IRunStanceStance } from "./runStance";
 import { walkStepFootWindows } from "./walkStepFoot";
 import { WALK_REACH_TWIST } from "./walkReach";
 import { WALK_ROOT_LOADING } from "./walkRoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 

@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTouchStanceChoice } from "./IHumanTouchStanceChoice";
-import { prepareHumanTouchStanceReached } from "./humanTouchStanceReached";
+import { prepareHumanTouchStanceReached } from "./prepareHumanTouchStanceReached";
 
 /*
  * Choose among a law's stances, steps, strategies or grips as Algorithm 1 of

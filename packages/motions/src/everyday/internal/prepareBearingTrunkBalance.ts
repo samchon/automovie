@@ -10,7 +10,7 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 

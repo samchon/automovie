@@ -8,7 +8,7 @@ import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLim
 import type { ITrajectoryHumanElbowPathTrajectory } from "./ITrajectoryHumanElbowPathTrajectory";
 import type { ITrajectoryHumanElbowPathStretch } from "./ITrajectoryHumanElbowPathStretch";
 import { trajectoryHumanElbowPath } from "./trajectoryHumanElbowPath";
-import { prepareTrajectoryHumanElbowPathStretch } from "./trajectoryHumanElbowPathStretch";
+import { prepareTrajectoryHumanElbowPathStretch } from "./prepareTrajectoryHumanElbowPathStretch";
 
 /*
  * The stretch, the arm's side and its seed of `trajectoryHumanElbowPath`.

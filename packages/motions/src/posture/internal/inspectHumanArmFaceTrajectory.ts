@@ -6,8 +6,8 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
-import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";

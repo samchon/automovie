@@ -20,7 +20,7 @@ import {
   prepareHumanArmTrajectoryBoxCandidates,
   type HumanArmTrajectoryBox,
 } from "./HumanArmTrajectoryBoxes";
-import { prepareHumanArmTrajectoryDeepestStep } from "./HumanArmTrajectoryDeepestStep";
+import { prepareHumanArmTrajectoryDeepestStep } from "./prepareHumanArmTrajectoryDeepestStep";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import {
   prepareHumanArmTrajectoryLinks,
@@ -32,7 +32,7 @@ import { prepareHumanArmSweepBound } from "./prepareHumanArmSweepBound";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
-import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
+import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
 
 /*
  * The arm's collider probes swept between two read waypoints of its trajectory

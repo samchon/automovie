@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
 export namespace floorArmRoom {

@@ -27,9 +27,9 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { prepareHumanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
 
 /*
  * Fall from a ledge: the hips leave with the take-off's velocity and follow the

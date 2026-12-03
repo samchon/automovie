@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { prepareSupportKeyHeels } from "../../../../../packages/motions/src/compose/locomotion/supportKeyHeels";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";

@@ -37,7 +37,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { release } from "../../throwing/internal/release";
 import { HUMAN_ARCHERY_PRESENT_BOW } from "../presets/HUMAN_ARCHERY_PRESENT_BOW";
-import { prepareHumanArcheryCue } from "./HumanArcheryCue";
+import { prepareHumanArcheryCue } from "./prepareHumanArcheryCue";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 
 /*

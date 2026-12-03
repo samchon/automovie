@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

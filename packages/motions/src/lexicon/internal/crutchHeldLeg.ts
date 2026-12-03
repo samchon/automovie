@@ -26,14 +26,14 @@ import { prepareHumanArmHermite } from "../../posture/internal/prepareHumanArmHe
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import type { IHumanSequentialConvexConstraint } from "../../posture/internal/IHumanSequentialConvexConstraint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
-import { prepareCrutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
+import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
-import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
 
 /*
  * The injured leg a crutch gait holds off the floor once the hands bear

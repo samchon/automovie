@@ -1,5 +1,5 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { prepareBlendHumanJointBetween } from "./blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "./prepareBlendHumanJointBetween";
 
 /*
  * A joint's clinical angles part of the way between two readings of them,

@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
-import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
+import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
 import type { IHumanBall } from "./IHumanBall";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";

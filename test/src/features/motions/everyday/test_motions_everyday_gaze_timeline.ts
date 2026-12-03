@@ -8,11 +8,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanGazeLayer } from "../../../../../packages/motions/src/compose/internal/HumanGazeLayer";
-import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/humanGazeAim";
-import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/humanGazeDirection";
-import { prepareHumanGazeSaccade } from "../../../../../packages/motions/src/compose/internal/humanGazeSaccade";
-import { prepareHumanGazeTurn } from "../../../../../packages/motions/src/compose/internal/humanGazeTurn";
-import { prepareSplitHumanGaze } from "../../../../../packages/motions/src/compose/internal/splitHumanGaze";
+import { prepareHumanGazeAim } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeAim";
+import { prepareHumanGazeDirection } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeDirection";
+import { prepareHumanGazeSaccade } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeSaccade";
+import { prepareHumanGazeTurn } from "../../../../../packages/motions/src/compose/internal/prepareHumanGazeTurn";
+import { prepareSplitHumanGaze } from "../../../../../packages/motions/src/compose/internal/prepareSplitHumanGaze";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

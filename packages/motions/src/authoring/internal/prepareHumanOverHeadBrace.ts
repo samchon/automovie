@@ -10,8 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";

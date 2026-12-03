@@ -40,7 +40,7 @@ import {
   type ISupportContactPlaced,
   type SupportContactPlace,
 } from "./supportContact";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { SUPPORT_NO_SITES } from "./SUPPORT_NO_SITES";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 import type { ISupportInterval } from "./ISupportInterval";

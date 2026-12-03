@@ -37,13 +37,13 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanRiseLegs } from "../../compose/internal/humanRiseLegs";
+import { prepareHumanRiseLegs } from "../../compose/internal/prepareHumanRiseLegs";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -52,14 +52,14 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { EmbraceFromBehindData } from "./EmbraceFromBehindData";
 import { embraceFromBehindSolve } from "./embraceFromBehindSolve";
 import { embraceTrunkClear } from "./embraceTrunkClear";
-import { prepareKissBody } from "./kissBody";
+import { prepareKissBody } from "./prepareKissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
-import { prepareTouchPartnerRest } from "./touchHoldRests";
+import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*

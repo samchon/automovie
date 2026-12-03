@@ -21,7 +21,7 @@ import type {
 
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";

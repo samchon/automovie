@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
@@ -18,12 +18,12 @@ import {
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model

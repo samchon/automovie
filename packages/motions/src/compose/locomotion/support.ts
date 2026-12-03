@@ -20,7 +20,7 @@ import {
   prepareSupportFloor,
   type SupportFloorLaid,
 } from "./prepareSupportFloor";
-import { prepareSupportPreferredPosture } from "./supportPreferredPosture";
+import { prepareSupportPreferredPosture } from "./prepareSupportPreferredPosture";
 import { standQuietKey } from "./standQuietKey";
 import { prepareSupportAssist } from "./supportAssist";
 import { supportPlan, type ISupportPlanKey } from "./supportPlan";

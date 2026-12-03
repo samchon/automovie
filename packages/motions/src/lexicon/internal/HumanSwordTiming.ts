@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionManner } from "../../compose/internal/motionManner";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";

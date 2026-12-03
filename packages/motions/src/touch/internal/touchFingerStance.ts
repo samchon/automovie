@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 

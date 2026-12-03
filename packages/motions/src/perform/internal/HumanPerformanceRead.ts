@@ -48,7 +48,7 @@ import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
 import { prepareReadHumanFrame } from "./readHumanFrame";
-import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 import { findHumanPerson } from "./findHumanPerson";
 import { findHumanProp } from "./findHumanProp";
 

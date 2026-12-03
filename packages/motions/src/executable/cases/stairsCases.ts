@@ -17,8 +17,8 @@ import {
   prepareClimbStairsFlightFlight,
   prepareClimbStairsFlightSurface,
 } from "../../compose/stairs/climbStairsFlight";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * Capture cases of the stairs family: a four-tread flight of 170 mm risers and

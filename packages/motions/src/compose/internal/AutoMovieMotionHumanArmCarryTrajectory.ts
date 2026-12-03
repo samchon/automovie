@@ -12,11 +12,11 @@ import type {
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmChainBlend } from "./AutoMovieMotionHumanArmChain";
 import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
 import { prepareHumanArmClearing } from "../../posture/internal/prepareHumanArmClearing";
-import { prepareSolveHumanArmClearingAt } from "../../posture/internal/solveHumanArmClearingAt";
+import { prepareSolveHumanArmClearingAt } from "../../posture/internal/prepareSolveHumanArmClearingAt";
 
 /*
  * Build the arm trajectories from the exact goals and plan pose. With fixed input

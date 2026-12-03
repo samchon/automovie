@@ -20,7 +20,7 @@ import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /** Rounding of a few trigonometric readings, degrees, metres, seconds. */
 const ROUNDING: number = 1e-9;

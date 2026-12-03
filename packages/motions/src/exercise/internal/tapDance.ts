@@ -31,7 +31,7 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * Tap dance on the dance law's beat clock. Each step is a table of strikes in

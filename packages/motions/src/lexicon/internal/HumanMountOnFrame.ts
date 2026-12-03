@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { seated } from "../../everyday/internal/seated";
 import { HumanMount } from "./HumanMount";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 
 /*
  * The trajectory's reader.

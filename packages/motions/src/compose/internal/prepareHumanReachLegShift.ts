@@ -15,7 +15,7 @@ import type {
 
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanChangeKey } from "../prepared/IHumanChangeKey";
 import { prepareHumanLegChange } from "../prepared/prepareHumanLegChange";

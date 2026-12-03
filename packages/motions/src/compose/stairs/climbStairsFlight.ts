@@ -11,7 +11,7 @@ import type {
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*

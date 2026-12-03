@@ -11,7 +11,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
-import { prepareHumanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
+import { prepareHumanPosturePreparationRigid } from "../../posture/internal/prepareHumanPosturePreparationRigid";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

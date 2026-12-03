@@ -13,7 +13,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { prepareMonotoneInverse } from "./monotoneInverse";
+import { prepareMonotoneInverse } from "./prepareMonotoneInverse";
 import { vehicleRoll } from "./vehicleRoll";
 import { vehicleWheels } from "./vehicleWheels";
 import type { IVehiclePark } from "./IVehiclePark";
@@ -21,7 +21,7 @@ import type { IVehicleWindow } from "./IVehicleWindow";
 import { findVehicleCrossings } from "./findVehicleCrossings";
 import { findVehicleStretchesAbove } from "./findVehicleStretchesAbove";
 import { mergeVehicleWindows } from "./mergeVehicleWindows";
-import { prepareVehicleParkOffset } from "./readVehicleParkOffset";
+import { prepareVehicleParkOffset } from "./prepareVehicleParkOffset";
 import { wrapVehicleAngle } from "./wrapVehicleAngle";
 
 /*

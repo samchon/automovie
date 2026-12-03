@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareFindPreparedSegment } from "./findPreparedSegment";
-import { prepareReadPreparedVector } from "./readPreparedVector";
+import { prepareFindPreparedSegment } from "./prepareFindPreparedSegment";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
 /** Bind the displayed translation and its polynomial cells on film seconds. */
 export function prepareHumanGroupTranslation(

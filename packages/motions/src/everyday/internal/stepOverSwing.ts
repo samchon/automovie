@@ -19,9 +19,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -31,7 +31,7 @@ import {
   WALK_LEG_ANKLE,
   WALK_LEG_PLANTAR,
 } from "../../compose/locomotion/walkLeg";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";

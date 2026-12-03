@@ -18,7 +18,7 @@ import {
   prepareHumanLinkCertificatePair,
   prepareHumanLinkCertificateSegment,
 } from "../../posture/internal/humanLinkCertificateClearance";
-import { prepareHumanPartContacts } from "../../posture/internal/prepareHumanPartContact";
+import { prepareHumanPartContacts } from "../../posture/internal/prepareHumanPartContacts";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one

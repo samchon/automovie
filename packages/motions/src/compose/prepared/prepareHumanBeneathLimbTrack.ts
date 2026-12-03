@@ -6,7 +6,7 @@ import type {
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { prepareFitHumanBeneathKey } from "./fitHumanBeneathKey";
+import { prepareFitHumanBeneathKey } from "./prepareFitHumanBeneathKey";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /*

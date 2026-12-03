@@ -19,7 +19,7 @@ import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 
 /*
  * A stopped weapon riding the body it met: after a strike's limb has stopped on

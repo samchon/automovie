@@ -9,9 +9,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDownTargetTrack } from "./putDownTargetTrack";
-import { preparePutDownTargetSocketFrame } from "./putDownTargetSocketFrame";
-import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
-import { preparePutDownTargetRequireRigid } from "./putDownTargetRequireRigid";
+import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
+import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
+import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
 
 /*

@@ -15,7 +15,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
-import { prepareReadHumanChainTip } from "./readHumanChainTip";
+import { prepareReadHumanChainTip } from "./prepareReadHumanChainTip";
 
 /*
  * A driven chain, its joints in the driver's frame as the window opens, its

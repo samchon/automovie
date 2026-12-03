@@ -17,9 +17,9 @@ import type {
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";

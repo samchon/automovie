@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 
 /*
  * Prepare the seated palm's fixed ray against its own thigh in bone metres. The

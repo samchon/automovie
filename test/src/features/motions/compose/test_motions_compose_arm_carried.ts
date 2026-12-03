@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { linearMotionClock } from "../../internal/synthetic/linearMotionClock";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";

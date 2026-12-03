@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";

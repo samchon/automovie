@@ -25,14 +25,14 @@ import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
-import { prepareLaunchPropProjectile } from "./launchPropProjectile";
+import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
 import { placeHumanRebound } from "./placeHumanRebound";
 import { findHumanProp } from "./findHumanProp";
 import type {
   IHumanPropFlightOwnership,
   HumanPropLaunchRead,
 } from "./IHumanPerformancePropFlightReader";
-import { prepareSelectHumanFlight } from "./selectHumanFlight";
+import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 
 /*
  * Props that fly: every launch an action publishes

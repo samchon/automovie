@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanGripCandidatesOf } from "../../../../../packages/motions/src/compose/internal/humanGripCandidatesOf";
+import { prepareHumanGripCandidatesOf } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripCandidatesOf";
 import type { IHumanGripCandidatesClosed } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesClosed";
 import type { IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesFamily";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -16,9 +16,9 @@ import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
+import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 
 /*
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor

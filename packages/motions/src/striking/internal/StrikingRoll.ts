@@ -16,16 +16,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 import { StrikingStrain } from "./StrikingStrain";
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
-import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
+import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 
 /*
  * Whether the arm can hold a held tool in a pose, and the turn of the tool

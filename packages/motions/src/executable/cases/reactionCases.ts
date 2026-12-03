@@ -21,7 +21,7 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone

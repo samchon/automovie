@@ -5,12 +5,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
-import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/HumanArmFrame";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
+import { prepareHumanArmFrame } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmFrame";
 import type { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
-import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
+import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
 import { motionHumanBody } from "../motionHumanBody";
 
 /** A stationary shoulder with authored one-arm poses and wrist sites. */

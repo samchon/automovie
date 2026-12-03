@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { prepareHumanTargetGridNearest } from "../../compose/internal/humanTargetGridNearest";
-import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
+import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
+import { prepareHumanTargetGridNearest } from "../../compose/internal/prepareHumanTargetGridNearest";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlaceHumanTargetGrid";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * Checks that a captured point is at the place a law names.

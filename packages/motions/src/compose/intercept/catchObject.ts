@@ -36,8 +36,8 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { prepareHumanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -45,25 +45,25 @@ import { prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { motionClock } from "../../compose/internal/motionClock";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanContactFreedomCone } from "../../posture/internal/humanContactFreedomCone";
+import { prepareHumanContactFreedomCone } from "../../posture/internal/prepareHumanContactFreedomCone";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanGlove } from "./HumanGlove";
 import { catchObjectApproach } from "./catchObjectApproach";
-import { prepareCatchObjectFingers } from "./catchObjectFingers";
+import { prepareCatchObjectFingers } from "./prepareCatchObjectFingers";
 import { catchObjectSphereHands } from "./catchObjectSphereHands";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import type { IHumanPalmOnSpherePlace } from "../../compose/internal/IHumanPalmOnSpherePlace";
 import type { IHumanPalmOnSphereAxes } from "../../compose/internal/IHumanPalmOnSphereAxes";
 import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereAxes";
-import { prepareHumanPalmOnSpherePlace } from "../../compose/internal/humanPalmOnSpherePlace";
+import { prepareHumanPalmOnSpherePlace } from "../../compose/internal/prepareHumanPalmOnSpherePlace";
 import { humanPalmOnSphereResolutionOf } from "../../compose/internal/humanPalmOnSphereResolutionOf";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Catching an object thrown by another action: the hands meet it where its path

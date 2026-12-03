@@ -23,7 +23,7 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { humanLegPlant } from "../../compose/internal/humanLegPlant";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
@@ -34,15 +34,15 @@ import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { CurtsyData } from "./CurtsyData";
 import { curtsyCross } from "./curtsyCross";
 import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 
 /*
  * A small ceremonial curtsy. The Royal Household describes a small curtsy as a

@@ -13,11 +13,11 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanFootEdge } from "../../posture/internal/humanFootEdge";
+import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
 
 /*
  * A wheel's bearing windows (`GymnasticsWheel`) with each foot's edge declared

@@ -13,9 +13,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanDrinkingArmRead } from "../../compose/internal/prepareHumanDrinkingArmRead";
-import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { prepareHumanTouchUprightTilt } from "../../compose/internal/humanTouchUprightTilt";
-import { prepareHumanTouchUpright } from "../../compose/internal/solveHumanTouchUpright";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/prepareHumanTouchLaidBend";
+import { prepareHumanTouchUprightTilt } from "../../compose/internal/prepareHumanTouchUprightTilt";
+import { prepareHumanTouchUpright } from "../../compose/internal/prepareHumanTouchUpright";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHeldEffector } from "./HumanHeldEffector";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";

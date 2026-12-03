@@ -21,9 +21,9 @@ import {
 import { uprightHumanPropFrame } from "../../authoring/internal/uprightHumanPropFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "./findHumanProp";
-import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBaseRoot";
-import { prepareReadPreparedRotation } from "./readPreparedRotation";
-import { prepareReadPreparedVector } from "./readPreparedVector";
+import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBasePosture";
+import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
 type State = IAutoMovieMotionHumanPerformanceState.IPropState;

@@ -23,15 +23,15 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/fitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

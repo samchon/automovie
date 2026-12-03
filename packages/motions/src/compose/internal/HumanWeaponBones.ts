@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";

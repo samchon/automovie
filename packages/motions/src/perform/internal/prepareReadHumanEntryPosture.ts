@@ -12,7 +12,7 @@ import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
 import { retimeHumanTrack } from "../../compose/prepared/retimeHumanTrack";
 import { prepareWritePreparedJoint } from "./layPreparedJoint";
 import { placeHumanTrackEnd } from "./placeHumanTrackEnd";
-import { prepareReadsPreparedTrack } from "./readsPreparedTrack";
+import { prepareReadsPreparedTrack } from "./prepareReadsPreparedTrack";
 
 /*
  * Keep the full posture's goals open and apply the action's later joint writes.

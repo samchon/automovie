@@ -29,21 +29,21 @@ import type {
 
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanMountPush } from "./HumanMountPush";
 import type { prepareMountMaterialSeat } from "./prepareMountMaterialSeat";
 import { prepareMountSeat } from "./prepareMountSeat";
 import { prepareMountTread } from "./prepareMountTread";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { prepareHumanFitBalanceCentre } from "../../posture/internal/humanFitBalanceCentre";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareHumanFitBalanceCentre } from "../../posture/internal/prepareHumanFitBalanceCentre";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../posture/internal/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { humanFitVariablesResolution } from "../../posture/internal/humanFitVariablesResolution";
 import { humanFitExteriorPrepare } from "../../posture/internal/humanFitExteriorPrepare";
-import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 
 /*
  * Solve the terminal mounted key in the actual seat and tread frames. The

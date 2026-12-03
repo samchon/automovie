@@ -40,7 +40,7 @@ import {
   walkTempoStrikes,
   type IWalkTempoClock,
 } from "../../../../../packages/motions/src/compose/locomotion/walkTempo";
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

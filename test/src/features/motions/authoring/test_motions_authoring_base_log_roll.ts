@@ -18,7 +18,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 
-import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersLowest";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 

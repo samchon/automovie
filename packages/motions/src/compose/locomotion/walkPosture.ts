@@ -14,9 +14,9 @@ import type {
 
 import { prepareWalkSwingSeams } from "./prepareWalkSwingSeams";
 import { standAbduction } from "./stand";
-import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanTrunkPoseIncline } from "../internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../internal/prepareHumanTrunkPoseIncline";
 import type {
   IWalkLocomoteSwingPlaces,
   IWalkLocomoteSwingsSwing,
@@ -25,7 +25,7 @@ import type { IWalkStepFootFlight, IWalkStepFootScheduled } from "./walkStepFoot
 import type { prepareWalkLocomoteSolve } from "./walkLocomoteSolve";
 import { WALK_REACH_SIDES, type IWalkReachGround } from "./walkReach";
 import type { IWalkFootEnd } from "./walkFoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 

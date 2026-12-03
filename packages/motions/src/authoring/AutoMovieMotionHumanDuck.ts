@@ -32,7 +32,7 @@ import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
@@ -44,7 +44,7 @@ import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanCo
 import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
 import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
-import { prepareHumanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
+import { prepareHumanTrunkPoseCrouched } from "../compose/internal/prepareHumanTrunkPoseCrouched";
 
 /**
  * Lowers the head under an overhead edge (a lintel, a car's roof rail, a low

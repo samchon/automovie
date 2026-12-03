@@ -12,7 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
 import { HumanPropFlightFrame } from "../../../../../packages/motions/src/perform/internal/HumanPropFlightFrame";
-import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/selectHumanFlight";
+import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanFlight";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
 

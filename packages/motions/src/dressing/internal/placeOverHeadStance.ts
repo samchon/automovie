@@ -15,17 +15,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
-import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/prepareHumanTouchStanceReaches";
 import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where

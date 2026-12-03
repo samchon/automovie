@@ -14,18 +14,18 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import {
   type IHumanArmPlannedDecision,
   humanArmPlannedTogether,
 } from "./AutoMovieMotionHumanArmPlanned";
-import { prepareMotionIntervalProgress } from "./motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "./prepareMotionIntervalProgress";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { trajectoryArmGoalBase } from "./trajectoryArmGoalBase";
-import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
-import { prepareTrajectoryArmGoalShownRests } from "./trajectoryArmGoalShownRests";
+import { prepareTrajectoryArmGoalBaseEnded } from "./prepareTrajectoryArmGoalBaseEnded";
+import { prepareTrajectoryArmGoalShownRests } from "./prepareTrajectoryArmGoalShownRests";
 import { motionClock } from "./motionClock";
 import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
 import { prepareHumanArmTransportChoice } from "./prepareHumanArmTransportChoice";

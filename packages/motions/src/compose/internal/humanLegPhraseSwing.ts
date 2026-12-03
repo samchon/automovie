@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { placeHumanLeg } from "./placeHumanLeg";
-import { prepareMotionClockThrough } from "./motionClockThrough";
+import { prepareMotionClockThrough } from "./prepareMotionClockThrough";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
-import { prepareHumanLegPhraseBetween } from "./humanLegPhraseBetween";
+import { prepareHumanLegPhraseBetween } from "./prepareHumanLegPhraseBetween";
 
 /*
  * A swing: the foot is drawn to a chamber by `ready`, extends from

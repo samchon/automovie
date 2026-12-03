@@ -22,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanClearanceSubjectsPerformerOf } from "../../compose/internal/humanClearanceSubjectsPerformerOf";
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanFrameScope } from "./humanFrameScope";
 

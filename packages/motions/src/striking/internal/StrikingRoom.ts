@@ -20,10 +20,10 @@ import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
-import { prepareHumanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
+import { prepareHumanWeaponPosed } from "../../compose/internal/prepareHumanWeaponPosed";
+import { prepareHumanWeaponGirth } from "../../compose/internal/prepareHumanWeaponGirth";
 import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/prepareHumanCollidersReading";
 
 /*
  * The room a striker has to close on another person: how far its body may

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 import { motionClock } from "../../../../../packages/motions/src/compose/internal/motionClock";
-import { prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/humanHandFingers";
+import { prepareHumanHandFingers } from "../../../../../packages/motions/src/compose/internal/prepareHumanHandFingers";
 import { humanHandForm } from "../../../../../packages/motions/src/compose/internal/humanHandForm";
 import { humanHandShape } from "../../../../../packages/motions/src/compose/internal/humanHandShape";
 import { TestValidator } from "@nestia/e2e";

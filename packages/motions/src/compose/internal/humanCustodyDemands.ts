@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { preparePutDownRestingDemand } from "./putDownRestingDemand";
+import { preparePutDownRestingDemand } from "./preparePutDownRestingDemand";
 import { preparePutDownSocketTarget } from "./putDownTarget";
 import { putDownTargetTrack } from "./putDownTargetTrack";
 

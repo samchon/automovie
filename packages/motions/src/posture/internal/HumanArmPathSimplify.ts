@@ -2,8 +2,8 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
-import { prepareHumanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
-import { prepareHumanMersenneTwisterUniformInt } from "./humanMersenneTwisterUniformInt";
+import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTwisterUniformReal";
+import { prepareHumanMersenneTwisterUniformInt } from "./prepareHumanMersenneTwisterUniformInt";
 
 /*
  * A sampling planner's path shortened while it stays valid: the smoothing

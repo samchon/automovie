@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAud
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a

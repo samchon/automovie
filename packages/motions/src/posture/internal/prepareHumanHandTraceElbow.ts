@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanHand } from "./HumanHand";
 import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
-import { prepareFitHumanLimb } from "./fitHumanLimb";
+import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
 import { preparePoseBones } from "./preparePoseBones";
 

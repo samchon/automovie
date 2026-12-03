@@ -7,11 +7,11 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../../../../../packages/motions/src/compose/internal/HUMAN_TOES_ON_FLOOR_TOUCH";
-import { prepareHumanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/humanToesOnFloorBend";
+import { prepareHumanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/prepareHumanToesOnFloorBend";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
 
 /** Rounding of an arcsine and a smoothstep, degrees. */
 const ROUNDING: number = 1e-9;

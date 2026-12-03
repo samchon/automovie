@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
+import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 

@@ -14,7 +14,7 @@ import { mirrorHumanJoint } from "./mirrorHumanJoint";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
-import { prepareReadHumanLimbRequest } from "./readHumanLimbRequest";
+import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 import { prepareMergeHumanLimbView } from "./HumanLimbView";
 
 /*

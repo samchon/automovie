@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { prepareSolveHumanArmClearing } from "./solveHumanArmClearing";
+import { prepareSolveHumanArmClearing } from "./prepareSolveHumanArmClearing";
 import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
-import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
-import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
+import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 

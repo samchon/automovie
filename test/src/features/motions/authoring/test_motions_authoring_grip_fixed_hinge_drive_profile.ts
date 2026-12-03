@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanGrip, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { prepareReadPreparedScalar } from "../../../../../packages/motions/src/perform/internal/readPreparedScalar";
+import { prepareReadPreparedScalar } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedScalar";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

@@ -18,14 +18,14 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
-import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { exercise } from "../../exercise/internal/exercise";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
-import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
-import { prepareHumanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
 
 /*
  * A fielder's ground ball: the crouch to the ball and both hands placed, the

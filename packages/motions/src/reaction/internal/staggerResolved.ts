@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*

@@ -27,14 +27,14 @@ import type {
 
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareFitHumanLimbKey } from "../../compose/prepared/fitHumanLimbKey";
+import { prepareFitHumanLimbKey } from "../../compose/prepared/prepareFitHumanLimbKey";
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { radiansHumanCurve } from "../../compose/prepared/radiansHumanCurve";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";

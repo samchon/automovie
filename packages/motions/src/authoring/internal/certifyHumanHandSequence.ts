@@ -13,12 +13,12 @@ import type {
 
 import { HUMAN_KEY_FINEST } from "../../compose/prepared/HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "../../compose/prepared/IHumanClearance";
-import { prepareClearsHumanSpan } from "../../compose/prepared/clearsHumanSpan";
+import { prepareClearsHumanSpan } from "../../compose/prepared/prepareClearsHumanSpan";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /**

@@ -24,22 +24,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanGraspRoll } from "../../handling/internal/HumanGraspRoll";
-import { preparePickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanGraspRoll } from "../../handling/internal/prepareHumanGraspRoll";
+import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { prepareHumanArmTrajectoryContactCircle } from "../../posture/internal/HumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryContext } from "../../posture/internal/HumanArmTrajectoryContext";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { prepareDecodeHumanArm } from "../../posture/internal/decodeHumanArm";
-import { prepareEncodeHumanArm } from "../../posture/internal/encodeHumanArm";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareDecodeHumanArm } from "../../posture/internal/prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { mirrorHumanArmTrajectory } from "../../posture/internal/mirrorHumanArmTrajectory";
-import { preparePlaceHumanArm } from "../../posture/internal/placeHumanArm";
+import { preparePlaceHumanArm } from "../../posture/internal/preparePlaceHumanArm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /** Choose an actual cylinder hold on the fixed body's native elbow circle. */
 export function prepareWardrobeFootHeldArm(

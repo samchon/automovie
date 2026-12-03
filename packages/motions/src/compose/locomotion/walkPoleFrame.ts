@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../internal/motionHumanHeld";
-import { prepareResolveHumanTrunk } from "../internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 

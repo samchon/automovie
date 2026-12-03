@@ -22,17 +22,17 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { prepareClampPreparedJoint } from "../../perform/internal/clampPreparedJoint";
-import { preparePreparedLimbGeometry } from "../../perform/internal/preparedLimbGeometry";
-import { prepareReadPosedLimb } from "../../perform/internal/readPosedLimb";
-import { prepareReadPreparedRotation } from "../../perform/internal/readPreparedRotation";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareClampPreparedJoint } from "../../perform/internal/prepareClampPreparedJoint";
+import { preparePreparedLimbGeometry } from "../../perform/internal/preparePreparedLimbGeometry";
+import { prepareReadPosedLimb } from "../../perform/internal/prepareReadPosedLimb";
+import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanLegKey } from "./IHumanLegKey";
 import type { IHumanLegKeys } from "./IHumanLegKeys";
-import { prepareFrameHumanBone } from "./frameHumanBone";
+import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { settleHumanLegAngle } from "./settleHumanLegAngle";

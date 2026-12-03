@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 import type { staggerRecover } from "./staggerRecover";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";

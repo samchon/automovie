@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
@@ -31,12 +31,12 @@ import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { PrecisionStrokeKeys } from "./PrecisionStrokeKeys";
-import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
+import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { prepareTrajectoryPrecisionStroke } from "./trajectoryPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

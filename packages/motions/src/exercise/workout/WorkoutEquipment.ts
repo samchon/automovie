@@ -15,7 +15,7 @@ import { ExerciseKey } from "../internal/ExerciseKey";
 import { WorkoutFloor } from "./WorkoutFloor";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutEquipmentData } from "./internal/WorkoutEquipmentData";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 
 /*
  * The exercises of the workout law that are done on a box or a bench the author

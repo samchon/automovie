@@ -39,7 +39,7 @@ import {
   shareHumanBearingTranslation,
 } from "../../perform/internal/prepareHumanDisplaySpeed";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanFrameScope } from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";

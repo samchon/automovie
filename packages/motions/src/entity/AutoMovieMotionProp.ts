@@ -37,7 +37,7 @@ import type {
 import { bakeDeck } from "./internal/bakeDeck";
 import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
 import { hangProp } from "./internal/hangProp";
-import { prepareMonotoneInverse } from "./internal/monotoneInverse";
+import { prepareMonotoneInverse } from "./internal/prepareMonotoneInverse";
 import { prepareVegetationPose } from "./internal/prepareVegetationPose";
 import { readGoals } from "./internal/readGoals";
 import { readPocketed } from "./internal/readPocketed";

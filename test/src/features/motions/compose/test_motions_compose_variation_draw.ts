@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../../../../../packages/motions/src/compose/internal/prepareHumanVariationDrawNormals";
 import { humanVariationDrawDisc } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawDisc";
-import { prepareHumanVariationDrawCell } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawCell";
+import { prepareHumanVariationDrawCell } from "../../../../../packages/motions/src/compose/internal/prepareHumanVariationDrawCell";
 import { humanVariationDrawBasis } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawBasis";
 import { humanVariationDrawQuantity } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawQuantity";
 import { humanVariationDrawScalar } from "../../../../../packages/motions/src/compose/internal/humanVariationDrawScalar";

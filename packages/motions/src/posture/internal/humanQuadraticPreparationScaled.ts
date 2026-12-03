@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 import { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
 import { HumanQuadraticEquilibration } from "./HumanQuadraticEquilibration";
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 import type { IHumanQuadraticPreparationCore } from "./IHumanQuadraticPreparationCore";

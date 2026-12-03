@@ -3,7 +3,7 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { type resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 
 /*

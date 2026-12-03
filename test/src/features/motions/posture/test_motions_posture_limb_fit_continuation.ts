@@ -23,7 +23,7 @@ import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/int
 import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
 import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/posture/internal/HumanLimbVanishedRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 
 /** A shifted hip swivel interval still admits the mirrored free-leg targets. */
 function legs(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {

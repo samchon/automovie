@@ -16,7 +16,7 @@ import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/surfaceSwimCycle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { BUTTERFLY_V50_SPEED, butterflyPeriod } from "../../sport/internal/SwimButterfly";
 
 interface IPreparedSwimPath {

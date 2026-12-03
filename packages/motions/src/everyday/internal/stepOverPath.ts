@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { HumanObstacle } from "./HumanObstacle";
@@ -19,7 +19,7 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";

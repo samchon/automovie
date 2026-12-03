@@ -16,11 +16,11 @@ import type {
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
 import type { IHumanFollowKey } from "./IHumanFollowKey";
-import { prepareFrameHumanBone } from "./frameHumanBone";
-import { preparePlaceHumanBeneath } from "./placeHumanBeneath";
+import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
+import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareHumanFollowChain } from "./prepareHumanFollowChain";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareSwingHumanChain } from "./swingHumanChain";
+import { prepareSwingHumanChain } from "./prepareSwingHumanChain";
 
 /*
  * A chain of the body following its driver bone with damped motion, as joint

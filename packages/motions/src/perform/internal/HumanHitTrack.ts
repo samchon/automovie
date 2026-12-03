@@ -11,11 +11,11 @@ import {
 } from "@automovie/interface";
 
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
 import { findHumanPerson } from "./findHumanPerson";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 

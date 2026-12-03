@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
-import { prepareHumanGripOnAt } from "../../../../../packages/motions/src/compose/internal/humanGripOnAt";
+import { prepareHumanGripOnAt } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripOnAt";
 import type { IHumanGripOnHeld } from "../../../../../packages/motions/src/compose/internal/IHumanGripOnHeld";
 import { HumanGraspTarget } from "../../../../../packages/motions/src/compose/internal/HumanGraspTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

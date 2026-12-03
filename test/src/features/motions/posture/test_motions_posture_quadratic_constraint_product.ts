@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
-import { prepareHumanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/humanQuadraticConstraintProductRow";
+import { prepareHumanQuadraticConstraintProductRow } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuadraticConstraintProductRow";
 
 /** The sparse row layout `constraintProductRow` reads. */
 type IRows = Parameters<typeof prepareHumanQuadraticConstraintProductRow>[0];

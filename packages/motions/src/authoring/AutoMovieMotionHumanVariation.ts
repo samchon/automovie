@@ -15,13 +15,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
-import { prepareHumanVariationDrawNormals } from "../compose/internal/humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../compose/internal/prepareHumanVariationDrawNormals";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 import { prepareHumanVariationProfile } from "./internal/prepareHumanVariationProfile";
 import { HUMAN_REACTION_BANDS } from "../compose/internal/HUMAN_REACTION_BANDS";
-import { prepareHumanReactionSeconds } from "../compose/internal/humanReactionSeconds";
+import { prepareHumanReactionSeconds } from "../compose/internal/prepareHumanReactionSeconds";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured

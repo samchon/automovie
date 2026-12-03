@@ -6,7 +6,7 @@ import type {
 
 import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { prepareHumanClearanceSubjectsEntity } from "./humanClearanceSubjectsEntity";
+import { prepareHumanClearanceSubjectsEntity } from "./prepareHumanClearanceSubjectsEntity";
 import {
   type IHumanClearanceObstacleReader,
   prepareHumanClearanceSubjectsObstacles,

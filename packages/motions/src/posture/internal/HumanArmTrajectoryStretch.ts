@@ -14,14 +14,14 @@ import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
-import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import {
   prepareHumanArmTrajectoryContext,
   windowHumanArmTrajectoryContext,
 } from "./HumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 /*

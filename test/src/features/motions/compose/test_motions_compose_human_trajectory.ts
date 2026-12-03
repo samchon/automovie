@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/humanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../../../../packages/motions/src/compose/internal/prepareHumanBalanceCentre";
 import {
   prepareHumanTrajectory,
   prepareHumanTrajectorySolver,

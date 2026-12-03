@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanPathKey } from "./IHumanPathKey";
-import { prepareKeyHumanPath } from "./keyHumanPath";
+import { prepareKeyHumanPath } from "./prepareKeyHumanPath";
 import { placeHumanKeys } from "./placeHumanKeys";
 import { prepareHumanPathError } from "./prepareHumanPathError";
 

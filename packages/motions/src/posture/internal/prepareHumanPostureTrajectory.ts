@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import type { IHumanKnot } from "./IHumanKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";

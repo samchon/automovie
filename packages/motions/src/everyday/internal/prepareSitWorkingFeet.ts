@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareUnloadedFoot } from "../../carrier/internal/unloadedFoot";
+import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
@@ -24,7 +24,7 @@ import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareStandRoot } from "../../compose/locomotion/standRoot";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 

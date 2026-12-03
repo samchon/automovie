@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/humanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/compose/internal/prepareHumanReachTrajectoryArm";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";

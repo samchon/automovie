@@ -17,7 +17,7 @@ import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";
 import { environmentLiftActor } from "./environmentLiftActor";
 import { environmentLiftFixture } from "./environmentLiftFixture";
-import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 
 /**
  * The same geometry and clip frames locate the lift, both doors and the rider.

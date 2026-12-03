@@ -19,7 +19,7 @@ import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS"
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { humanMotionChannels } from "./humanMotionChannels";
-import { prepareLayPreparedPosture } from "./layPreparedPosture";
+import { prepareLayPreparedPosture } from "./prepareLayPreparedPosture";
 
 /*
  * Solve what a placed action's limb goals are closed from, once, on the action

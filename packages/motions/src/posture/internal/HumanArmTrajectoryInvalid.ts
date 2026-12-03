@@ -2,14 +2,14 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import { HumanArmShapes } from "./HumanArmShapes";
-import { preparePlaceHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 

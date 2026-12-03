@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";
 import { poleVaultSwing } from "./poleVaultSwing";
@@ -32,7 +32,7 @@ import {
   type IWalkPoleFrameGoal,
   type IWalkPoleFramePole,
 } from "../../compose/locomotion/walkPoleFrame";
-import { prepareHumanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
+import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 
 /*
  * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible

@@ -28,18 +28,18 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
 import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { humanTouchFormCurled } from "../../compose/internal/humanTouchFormCurled";
-import { prepareHumanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
+import { prepareHumanTouchFormPeriod } from "../../compose/internal/prepareHumanTouchFormPeriod";
 import { prepareHumanVariationDrawUniforms } from "../../compose/internal/humanVariationDrawUniforms";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
@@ -52,12 +52,12 @@ import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSuppo
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHandToFaceArm } from "./handToFaceArm";
+import { prepareHandToFaceArm } from "./prepareHandToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
-import { prepareHandToFaceHeldPhone } from "./handToFaceHeldPhone";
+import { prepareHandToFaceHeldPhone } from "./prepareHandToFaceHeldPhone";
 import { handToFaceMirrored } from "./handToFaceMirrored";
 import { handToFacePhone } from "./handToFacePhone";
-import { prepareHandToFaceRegion } from "./handToFaceRegion";
+import { prepareHandToFaceRegion } from "./prepareHandToFaceRegion";
 import { handToFaceRows } from "./handToFaceRows";
 import { handToFaceSheet } from "./handToFaceSheet";
 import {

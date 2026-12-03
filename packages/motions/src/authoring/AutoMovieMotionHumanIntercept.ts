@@ -31,7 +31,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareCheckHumanReach } from "../compose/internal/checkHumanReach";
+import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
@@ -55,9 +55,9 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
-import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
-import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
+import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
+import { prepareHumanLimbBeneathGoal } from "./internal/prepareHumanLimbBeneathGoal";
+import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
 import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanPairedIntercept } from "./internal/prepareHumanPairedIntercept";

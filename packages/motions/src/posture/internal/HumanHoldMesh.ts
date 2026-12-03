@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HOLD_MESH_LIMBS } from "./HUMAN_HOLD_MESH_LIMBS";
-import { humanInteractionMeshAdapt } from "./HumanInteractionMesh";
+import { humanInteractionMeshAdapt } from "./humanInteractionMeshAdapt";
 
 /** The whole cast's adaptation to the subjects of a meeting. */
 export namespace HumanHoldMesh {

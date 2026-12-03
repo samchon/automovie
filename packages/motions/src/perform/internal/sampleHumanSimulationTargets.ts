@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareAdmitHumanSimulationTargets } from "./admitHumanSimulationTargets";
+import { prepareAdmitHumanSimulationTargets } from "./prepareAdmitHumanSimulationTargets";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import { weldHumanSimulationProfile } from "./weldHumanSimulationProfile";
 

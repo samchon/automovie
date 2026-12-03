@@ -13,19 +13,19 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
+import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import {
   captureHumanArmFitInput,
   sameHumanArmFitInput,
 } from "./humanArmFitInput";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
-import { prepareTrajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
+import { prepareTrajectoryHumanElbowPathSeed } from "./prepareTrajectoryHumanElbowPathSeed";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit

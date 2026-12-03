@@ -22,10 +22,10 @@ import type {
 
 import { HUMAN_TARGET_DEFAULTS } from "../internal/HUMAN_TARGET_DEFAULTS";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareSupportKeyPreferred } from "./supportKey";
 import { prepareSupportContactOnFloors } from "./supportContact";
-import { prepareMotionMeetingPlace } from "../internal/motionMeetingPlace";
+import { prepareMotionMeetingPlace } from "../internal/prepareMotionMeetingPlace";
 import { getUpPoses } from "../floor/getUpPoses";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 import { SUPPORT_ASSIST_ROLES } from "./SUPPORT_ASSIST_ROLES";

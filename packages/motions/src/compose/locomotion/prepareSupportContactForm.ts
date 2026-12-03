@@ -16,7 +16,7 @@ import type {
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { prepareStandPosture } from "./stand";
 import type { ISupportContactForm, SupportContactForm } from "./supportContact";

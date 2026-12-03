@@ -18,8 +18,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareHumanFreeCurveFit } from "./HumanFreeCurveFit";
-import { prepareHumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
+import { prepareHumanFreeCurveFit } from "./prepareHumanFreeCurveFit";
+import { prepareHumanFreeCurveIntervals } from "./prepareHumanFreeCurveIntervals";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";

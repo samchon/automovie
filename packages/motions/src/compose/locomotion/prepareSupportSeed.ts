@@ -18,8 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 
 /*
  * Start a static support solve from its predecessor aligned onto the new keyed

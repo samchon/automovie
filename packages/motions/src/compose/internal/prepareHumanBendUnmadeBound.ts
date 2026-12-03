@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBendEnclosureAt } from "./humanBendEnclosureAt";
-import { prepareHumanBendEnclosureExcess } from "./humanBendEnclosureExcess";
-import { prepareHumanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
-import { prepareHumanBendEnclosureOuter } from "./humanBendEnclosureOuter";
+import { prepareHumanBendEnclosureAt } from "./prepareHumanBendEnclosureAt";
+import { prepareHumanBendEnclosureExcess } from "./prepareHumanBendEnclosureExcess";
+import { prepareHumanBendEnclosureMiddle } from "./prepareHumanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "./prepareHumanBendEnclosureOuter";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
 import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";

@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripOnAt } from "../../compose/internal/humanGripOnAt";
+import { prepareHumanGripOnAt } from "../../compose/internal/prepareHumanGripOnAt";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
@@ -30,7 +30,7 @@ import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTr
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
-import { prepareReadPreparedScalar } from "../../perform/internal/readPreparedScalar";
+import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSlot } from "../AutoMovieMotionHumanSlot";
 import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";

@@ -26,9 +26,9 @@ import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLin
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
-import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
-import { prepareHumanContactFreedomPoint } from "./humanContactFreedomPoint";
+import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
+import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*

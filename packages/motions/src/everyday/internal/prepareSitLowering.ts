@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { seated } from "./seated";
-import { prepareSeatedLumbarTransfer } from "./seatedLumbarTransfer";
+import { prepareSeatedLumbarTransfer } from "./prepareSeatedLumbarTransfer";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's

@@ -10,13 +10,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/clampHumanArmJoint";
-import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/encodeHumanArm";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryEvaluate";
+import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
+import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
 import type { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPlayback";
-import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/resolveHumanArmChain";
+import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryPlayback";
+import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";

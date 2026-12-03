@@ -32,7 +32,7 @@ import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { humanMotionChannels } from "./humanMotionChannels";
 import { prepareReadHumanFrame } from "./readHumanFrame";
-import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as

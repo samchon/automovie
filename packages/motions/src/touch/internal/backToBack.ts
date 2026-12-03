@@ -20,19 +20,19 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { BackToBackData } from "./BackToBackData";
 import { prepareBackToBackLoad } from "./backToBackLoad";
 import { backToBackTogether } from "./backToBackTogether";
-import { prepareKissBody } from "./kissBody";
+import { prepareKissBody } from "./prepareKissBody";
 import { touchClock } from "./touchClock";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 
 /*
  * Lean back against a seated partner's back. Each of the two reads its own and

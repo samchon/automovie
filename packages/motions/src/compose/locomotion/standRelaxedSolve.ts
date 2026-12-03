@@ -21,10 +21,10 @@ import {
   type PlaceHumanDigitColliders,
   prepareHumanDigitColliders,
 } from "../../posture/internal/readHumanDigitNearBody";
-import { prepareTestHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
+import { prepareTestHumanDigitPenetration } from "../../posture/internal/prepareTestHumanDigitPenetration";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareStandStance } from "./standStance";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareStandStance } from "./prepareStandStance";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { STAND_ELBOW } from "./STAND_ELBOW";

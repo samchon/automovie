@@ -25,7 +25,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./resolveHumanPosture";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * An arm's three bones.

@@ -23,17 +23,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanHeadTilt } from "../../compose/internal/humanHeadTilt";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
-import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -45,8 +45,8 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { prepareHumanLegPhraseBetween } from "../../compose/internal/humanLegPhraseBetween";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A standing static stretch or yoga pose held and released: the neck side bend,

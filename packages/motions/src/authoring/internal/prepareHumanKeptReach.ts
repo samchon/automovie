@@ -14,11 +14,11 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
-import { prepareHumanArmPlayedWritten } from "../../compose/internal/humanArmPlayedWritten";
-import { prepareHumanClearanceSubjectsKeeper } from "../../compose/internal/humanClearanceSubjectsKeeper";
+import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
+import { prepareHumanClearanceSubjectsKeeper } from "../../compose/internal/prepareHumanClearanceSubjectsKeeper";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";

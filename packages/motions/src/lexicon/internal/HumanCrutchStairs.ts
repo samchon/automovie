@@ -25,7 +25,7 @@ import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg, prepareCrutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
-import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
+import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import {
   prepareSupportContactPoints,

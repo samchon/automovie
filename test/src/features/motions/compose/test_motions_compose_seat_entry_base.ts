@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanBaseUnder } from "../../../../../packages/motions/src/compose/internal/humanBaseUnder";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
-import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/readHumanSupports";
+import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanSupports";
 import { nclose } from "../../internal/nclose";
 
 /**

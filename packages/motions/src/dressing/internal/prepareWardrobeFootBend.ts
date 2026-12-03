@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 
 /** Read guidance from the laid elbow keys while the trajectory fits each pose. */
 export function prepareWardrobeFootBend(

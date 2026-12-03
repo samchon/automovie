@@ -7,13 +7,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseHingeRoom } from "./humanTrunkPoseHingeRoom";
+import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
-import { prepareHumanTrunkPoseAxis } from "./humanTrunkPoseAxis";
-import { prepareHumanTrunkPoseShoulder } from "./humanTrunkPoseShoulder";
+import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
+import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
 
 /*
  * The least hinge about the hip joints' axis that brings every wrist within

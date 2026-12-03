@@ -10,14 +10,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot

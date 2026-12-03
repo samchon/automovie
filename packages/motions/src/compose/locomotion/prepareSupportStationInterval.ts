@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareDisplayHumanPosture } from "../../posture/internal/displayHumanPosture";
+import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
 import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
-import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { joinHumanSampledKnots } from "../../posture/internal/joinHumanSampledKnots";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";

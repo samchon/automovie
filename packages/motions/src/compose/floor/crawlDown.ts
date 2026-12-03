@@ -14,12 +14,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
 import { HUMAN_BALANCE_TOLERANCE } from "../internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanBalanceShift } from "../internal/humanBalanceShift";
-import { prepareHumanBalanceCentre } from "../internal/humanBalanceCentre";
+import { prepareHumanBalanceShift } from "../internal/prepareHumanBalanceShift";
+import { prepareHumanBalanceCentre } from "../internal/prepareHumanBalanceCentre";
 import { kneelKeys } from "./kneelKeys";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import type { ICrawlDownProps } from "./ICrawlDownProps";
@@ -31,7 +31,7 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 
 /*
  * Build the way down.

@@ -13,8 +13,8 @@ import type {
 
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { preparePutDownTargetSocketFrame } from "./putDownTargetSocketFrame";
-import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
+import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
+import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
 
 /*
  * The prop's fixed placing frame, or undefined for a free world placement.

@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
-import { prepareReadHumanFoot } from "../../../posture/internal/readHumanFoot";
-import { prepareHumanFootSockets } from "../../../posture/internal/humanFootSockets";
+import { prepareReadHumanFoot } from "../../../posture/internal/prepareReadHumanFoot";
+import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
 
 /*
  * The numeric checks the everyday capture cases report beside their sheets,

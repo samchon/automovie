@@ -10,7 +10,7 @@ import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajecto
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
 import { prepareFixedSeatGrounded } from "./fixedSeatFootSwing";
 import type {
   fixedSeatWorkingPostures,

@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
+import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
 import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
-import { preparePivotSurfaceFoot } from "./pivotSurfaceFoot";
+import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 

@@ -22,7 +22,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
 import { prepareHumanGraspSpan } from "../../compose/internal/HumanGrasp";
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { handshake } from "./handshake";
 
 /*

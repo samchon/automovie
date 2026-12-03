@@ -19,20 +19,20 @@ import { prepareHumanArmChainContinued } from "../../compose/internal/AutoMovieM
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { easeHumanArms } from "./easeHumanArms";
 import type { prepareRiseFeet } from "./prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import type { prepareSeatedRoot } from "./prepareSeatedRoot";
-import { prepareRiseRested } from "./riseRested";
+import { prepareRiseRested } from "./prepareRiseRested";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
 import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 
 /*
  * A rise's body at a second (`rise.plan`): the edging forward and the feet

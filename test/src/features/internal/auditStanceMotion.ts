@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { preparePoseBones } from "../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { prepareStandPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
 
 /**

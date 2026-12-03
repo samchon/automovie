@@ -14,12 +14,12 @@ import type {
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
-import { prepareMotionMeeting } from "../../compose/internal/motionMeeting";
+import { prepareMotionMeeting } from "../../compose/internal/prepareMotionMeeting";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one

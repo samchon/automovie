@@ -12,7 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanTrunkPoseSway } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseSway";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 

@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";

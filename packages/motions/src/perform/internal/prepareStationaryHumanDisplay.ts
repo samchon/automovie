@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMaterialContactPair } from "../../posture/internal/IHumanMaterialContactPair";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareReadHumanFrame } from "./readHumanFrame";
 

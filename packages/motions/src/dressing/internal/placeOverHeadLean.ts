@@ -13,7 +13,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
@@ -22,8 +22,8 @@ import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { placeOverHeadStance } from "./placeOverHeadStance";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
 import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 
 /*

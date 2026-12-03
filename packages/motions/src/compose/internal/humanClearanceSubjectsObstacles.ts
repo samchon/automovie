@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CLEARANCE_SUBJECTS_ORIGIN } from "./HUMAN_CLEARANCE_SUBJECTS_ORIGIN";
-import { prepareHumanClearanceSubjectsYawed } from "./humanClearanceSubjectsYawed";
+import { prepareHumanClearanceSubjectsYawed } from "./prepareHumanClearanceSubjectsYawed";
 
 /*
  * The scene's obstacles as convex prisms in the world at a film second: each

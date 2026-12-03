@@ -14,14 +14,14 @@ import type {
 
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
-import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
-import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
-import { prepareBendLowerFold } from "../../everyday/internal/bendLowerFold";
+import { prepareBendLowerFold } from "../../everyday/internal/prepareBendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
-import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * The body a pick up reaches from, and the reach it reads.

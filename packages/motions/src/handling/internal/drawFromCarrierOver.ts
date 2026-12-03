@@ -23,7 +23,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
 
 /*

@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
 import { readHumanFrameProp } from "./readHumanFrameProp";

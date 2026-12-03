@@ -14,15 +14,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
-import { prepareMotionIntervalLinear } from "../../compose/internal/motionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
 import { curtsyCross } from "../../everyday/internal/curtsyCross";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 

@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { kiss } from "./kiss";
-import { prepareKissPose } from "./kissPose";
+import { prepareKissPose } from "./prepareKissPose";
 
 /*
  * How a resting head is aimed at a point: the kiss's lean from the hips and

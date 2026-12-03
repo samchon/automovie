@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { prepareMotionIntervalLinear } from "../../compose/internal/motionIntervalLinear";
+import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { StrikingAdvance } from "../../striking/internal/StrikingAdvance";

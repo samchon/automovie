@@ -15,23 +15,23 @@ import type {
 import { prepareHumanArmSwingEntry } from "../../posture/internal/HumanArmSwing";
 import { HumanHandAttitude } from "../../posture/internal/HumanHandAttitude";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareHumanArmChainContinued } from "./AutoMovieMotionHumanArmChain";
-import { prepareHumanArmFollowFollower } from "./AutoMovieMotionHumanArmFollow";
+import { prepareHumanArmFollowFollower } from "./prepareHumanArmFollowFollower";
 import {
   humanArmPlannedPlanned,
   humanArmPlannedTogether,
   type IHumanArmPlannedDecision,
 } from "./AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
+import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 import { motionHumanArmCarryHung } from "./motionHumanArmCarryHung";
-import { prepareHumanArmCarrySpan } from "./motionHumanArmCarrySpan";
+import { prepareHumanArmCarrySpan } from "./prepareHumanArmCarrySpan";
 import { prepareHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
-import { prepareHumanArmCarryHungEntering } from "./humanArmCarryHungEntering";
+import { prepareHumanArmCarryHungEntering } from "./prepareHumanArmCarryHungEntering";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
-import { prepareHumanArmCarryPace } from "./humanArmCarryPace";
+import { prepareHumanArmCarryPace } from "./prepareHumanArmCarryPace";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*

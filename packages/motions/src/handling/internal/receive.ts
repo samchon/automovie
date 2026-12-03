@@ -32,9 +32,9 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { HumanHandover } from "./HumanHandover";
 import { HumanHandoverMeeting } from "./HumanHandoverMeeting";
 import { HumanHandoverUpright } from "./HumanHandoverUpright";
@@ -42,7 +42,7 @@ import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { handshake } from "./handshake";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Taking a prop a giver holds out: the receiver's half of a handover.

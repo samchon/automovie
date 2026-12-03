@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
 
-import { prepareTouchPartnerRest } from "../../touch/internal/touchHoldRests";
+import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
 
 /* The partner's placed obstacles and the region a hand can rest on. */
 export function prepareHumanReachPartnerClearance(

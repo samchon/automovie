@@ -4,7 +4,7 @@ import type { HumanQuadraticAdmission } from "./HumanQuadraticAdmission";
 import { HumanQuadraticFactorOrder } from "./HumanQuadraticFactorOrder";
 import { HumanQuadraticTranspose } from "./HumanQuadraticTranspose";
 import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
 import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
 

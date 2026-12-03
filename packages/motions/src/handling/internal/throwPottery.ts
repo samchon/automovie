@@ -25,7 +25,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
@@ -35,8 +35,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { ThrowPotteryData } from "./ThrowPotteryData";
 import { throwPotteryRise } from "./throwPotteryRise";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
 import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";

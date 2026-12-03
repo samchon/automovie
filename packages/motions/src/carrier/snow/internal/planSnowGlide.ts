@@ -25,8 +25,8 @@ import { planHumanAction } from "../../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanSurfaceGlide } from "../../internal/HumanSurfaceGlide";
-import { preparePivotSurfaceFoot } from "../../internal/pivotSurfaceFoot";
-import { prepareSwungArms } from "../../internal/swungArms";
+import { preparePivotSurfaceFoot } from "../../internal/preparePivotSurfaceFoot";
+import { prepareSwungArms } from "../../internal/prepareSwungArms";
 import { admitSnowGlide } from "./admitSnowGlide";
 
 /*

@@ -11,19 +11,19 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import {
   captureHumanArmFitInput,
   sameHumanArmFitInput,
 } from "./humanArmFitInput";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
-import { prepareTrajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
+import { prepareTrajectoryHumanElbowPathSeed } from "./prepareTrajectoryHumanElbowPathSeed";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";
 import {

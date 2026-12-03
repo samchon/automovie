@@ -32,7 +32,7 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../audit/AutoMovieMotionHumanSignature";
 import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
-import { prepareHumanTrunkRegion } from "../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../compose/internal/prepareHumanTrunkRegion";
 import { prepareFitHumanPlants } from "../posture/internal/prepareFitHumanPlants";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
@@ -40,14 +40,14 @@ import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { humanSampledKnotLimit } from "../posture/internal/humanSampledKnotLimit";
-import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../posture/internal/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
 import { humanChainBetween } from "../compose/internal/humanChainBetween";
-import { prepareHumanChainPlace } from "../compose/internal/humanChainPlace";
-import { prepareHumanChainWrite } from "../compose/internal/humanChainWrite";
+import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
+import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 import {
   type IHumanClearanceFramed,
@@ -58,7 +58,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECT
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 
-import { prepareHumanColliderPlacementPlace } from "../posture/internal/humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../posture/internal/prepareHumanColliderPlacementPlace";
 import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 

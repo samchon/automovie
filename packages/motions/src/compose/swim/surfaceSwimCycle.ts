@@ -24,12 +24,12 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { humanBaseStill } from "../internal/humanBaseStill";
-import { prepareHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/humanArmPhraseSwing";
-import { prepareHumanHeadShare } from "../internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../internal/prepareHumanHeadShare";
 import { humanJointsAdd } from "../internal/humanJointsAdd";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /* The repeated body motion of surface crawl and treading. */
 

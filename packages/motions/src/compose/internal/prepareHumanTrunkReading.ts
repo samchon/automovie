@@ -7,12 +7,12 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import type { IHumanTrunkReading } from "./IHumanTrunkReading";
 import type { IHumanTrunkReadingInput } from "./IHumanTrunkReadingInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
-import { prepareHumanTrunkSurfaceOf } from "./humanTrunkSurfaceOf";
-import { prepareHumanTrunkBones } from "./solveHumanTrunkBones";
+import { prepareHumanTrunkSurfaceOf } from "./prepareHumanTrunkSurfaceOf";
+import { prepareHumanTrunkBones } from "./prepareHumanTrunkBones";
 
 /*
  * Solve one posture's trunk once for every region and ray an operation reads:

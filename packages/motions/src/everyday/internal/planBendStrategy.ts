@@ -21,7 +21,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanHandShape } from "../../compose/internal/humanHandShape";
@@ -31,18 +31,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
-import { prepareHumanGazeAim } from "../../compose/internal/humanGazeAim";
-import { prepareAdmitBendBrace } from "./admitBendBrace";
+import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
+import { prepareHumanGazeAim } from "../../compose/internal/prepareHumanGazeAim";
+import { prepareAdmitBendBrace } from "./prepareAdmitBendBrace";
 import { bend } from "./bend";
-import { prepareBendFloorHand } from "./bendFloorHand";
+import { prepareBendFloorHand } from "./prepareBendFloorHand";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
-import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
+import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
+import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { prepareBendReleasedFingers } from "./bendReleasedFingers";
+import { prepareBendReleasedFingers } from "./prepareBendReleasedFingers";
 import { braceOnThigh } from "./braceOnThigh";
 import { prepareBendGoal } from "./prepareBendGoal";
 import { prepareBendSquat } from "./prepareBendSquat";
@@ -50,10 +50,10 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { planStand } from "../../compose/locomotion/stand";
 import { prepareStandKeys } from "../../compose/locomotion/prepareStand";
-import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,

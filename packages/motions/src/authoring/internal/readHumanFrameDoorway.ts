@@ -12,7 +12,7 @@ import {
   prepareHumanTravelDoorWay,
 } from "../../lexicon/internal/humanTravelDoorWay";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 interface IOpeningCorner {

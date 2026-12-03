@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareClampHumanArmJoint } from "./clampHumanArmJoint";
+import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 
 /*
  * The native wrist's inner reach radius. A flexion hinge with locked abduction

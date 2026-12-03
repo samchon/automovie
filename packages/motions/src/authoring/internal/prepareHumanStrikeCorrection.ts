@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
-import { prepareReadPreparedVector } from "../../perform/internal/readPreparedVector";
+import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 
 /** Add the observed submovements to a committed wrist path before playback. */
 export function prepareHumanStrikeCorrection(

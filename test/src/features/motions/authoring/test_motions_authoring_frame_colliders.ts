@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 import { humanFrameScope } from "../../../../../packages/motions/src/authoring/internal/humanFrameScope";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";

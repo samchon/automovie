@@ -29,17 +29,17 @@ import type {
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
+import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchFormTangent } from "../../compose/internal/humanTouchFormTangent";
-import { prepareLayHumanTouchPath } from "../../compose/internal/layHumanTouchPath";
+import { prepareHumanTouchFormTangent } from "../../compose/internal/prepareHumanTouchFormTangent";
+import { prepareLayHumanTouchPath } from "../../compose/internal/prepareLayHumanTouchPath";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareTouchPartnerRest } from "./touchHoldRests";
+import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
 import { touchLimb } from "./touchLimb";
 import { touchRegion } from "./touchRegion";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * How a touch reads the person it touches: as perceived on the way to them, and

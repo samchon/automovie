@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { solveHumanSeidel1 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel1";
 import { solveHumanSeidel2 } from "../../../../../packages/motions/src/posture/internal/solveHumanSeidel2";
-import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/evaluateHumanSeidelRow";
+import { prepareEvaluateHumanSeidelRow } from "../../../../../packages/motions/src/posture/internal/prepareEvaluateHumanSeidelRow";
 import type { IHumanSeidelFeasible1 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible1";
 import type { IHumanSeidelInfeasible } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelInfeasible";
 import type { IHumanSeidelFeasible2 } from "../../../../../packages/motions/src/posture/internal/IHumanSeidelFeasible2";

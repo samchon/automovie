@@ -15,13 +15,13 @@ import type {
 
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { planProneOpening } from "./planProneOpening";
 import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { planWalk } from "../../compose/locomotion/walk";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { planWalk } from "../../compose/locomotion/planWalk";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 

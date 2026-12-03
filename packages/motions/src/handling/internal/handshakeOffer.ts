@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHandshakeOfferAttempt } from "./handshakeOfferAttempt";
+import { prepareHandshakeOfferAttempt } from "./prepareHandshakeOfferAttempt";
 import { handshakeReach } from "./handshakeReach";
 
 /*

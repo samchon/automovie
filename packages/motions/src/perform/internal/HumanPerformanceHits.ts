@@ -21,12 +21,12 @@ import {
 } from "@automovie/interface";
 
 import { readHumanBlastImpulse } from "./readHumanBlastImpulse";
-import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
+import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { prepareHumanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
+import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
 /*

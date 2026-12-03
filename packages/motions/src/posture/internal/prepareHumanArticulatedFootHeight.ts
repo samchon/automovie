@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot } from "@automovie/interface";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { prepareHumanFootPlacedHeight } from "./humanFootPlacedHeight";
+import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 
 /*
  * Bind unchanged body/socket geometry once; each actual toe angle creates one

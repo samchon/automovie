@@ -26,7 +26,7 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
-import { prepareWalkPaced } from "../../compose/locomotion/walkPaced";
+import { prepareWalkPaced } from "../../compose/locomotion/prepareWalkPaced";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanTravelLeafHolds } from "./humanTravelLeafHolds";

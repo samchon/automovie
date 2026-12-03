@@ -6,7 +6,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformanceLayers } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceLayers";
-import { prepareHumanPlacedTiming } from "../../../../../packages/motions/src/perform/internal/humanPlacedTiming";
+import { prepareHumanPlacedTiming } from "../../../../../packages/motions/src/perform/internal/prepareHumanPlacedTiming";
 
 /**
  * A 4 s plan with events at a quarter, half, three quarters and end, its

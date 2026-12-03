@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { fitHumanMeetingClasp } from "../../authoring/internal/fitHumanMeetingClasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 
 /*
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,

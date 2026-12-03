@@ -14,14 +14,14 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_RANGE_LEVELS } from "./HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_MOTIONS } from "./HUMAN_RANGE_MOTIONS";
-import { prepareHumanRangeDegrees } from "./humanRangeDegrees";
-import { prepareHumanRangeLimit } from "./humanRangeLimit";
+import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
+import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { prepareHumanTargetGridHeight } from "./humanTargetGridHeight";
-import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
+import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 
 /*
  * What an authoring spec is on a body: a place in shares and in metres, an

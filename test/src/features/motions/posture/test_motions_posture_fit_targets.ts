@@ -14,10 +14,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import type { IHumanFitTargetsReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitTargetsReading";
-import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsTilt";
-import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsRows";
-import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsMisses";
-import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/humanFitTargetsResidual";
+import { prepareHumanFitTargetsTilt } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsTilt";
+import { prepareHumanFitTargetsRows } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsRows";
+import { prepareHumanFitTargetsMisses } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsMisses";
+import { prepareHumanFitTargetsResidual } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitTargetsResidual";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */
 const ROUNDING: number = 1e-12;

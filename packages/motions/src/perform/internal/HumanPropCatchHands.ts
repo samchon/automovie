@@ -18,7 +18,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { catchObjectSphereHands } from "../../compose/intercept/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their

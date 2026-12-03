@@ -7,12 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { prepareHumanDrinkingArmCarried } from "./humanDrinkingArmCarried";
+import { prepareHumanDrinkingArmCarried } from "./prepareHumanDrinkingArmCarried";
 import { humanHandForm } from "./humanHandForm";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
-import { prepareTouchGoal } from "./touchGoal";
+import { prepareTouchGoal } from "./prepareTouchGoal";
 
 /*
  * A touch: the arm and the fingers on one clock. The arm's whole touch is

@@ -11,7 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { trajectoryArmGoal } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoal";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";

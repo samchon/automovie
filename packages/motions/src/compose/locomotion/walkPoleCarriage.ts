@@ -19,8 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareResolveHumanTrunk } from "../internal/resolveHumanTrunk";
-import { prepareHumanGripFingers } from "../internal/humanGripFingers";
+import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
+import { prepareHumanGripFingers } from "../internal/prepareHumanGripFingers";
 import {
   walkPoleFrame,
   walkPoleFramePlant,

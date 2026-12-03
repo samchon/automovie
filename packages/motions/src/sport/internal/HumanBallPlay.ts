@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
-import { prepareReadHumanGrips } from "../../perform/internal/readHumanGrips";
+import { prepareReadHumanGrips } from "../../perform/internal/prepareReadHumanGrips";
 
 /*
  * Read one ball's play from a placed performance and test it against the gates

@@ -18,11 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountReach } from "./HumanMountReach";
-import { prepareHumanMountRiderFreeHands } from "./HumanMountRiderFreeHands";
+import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 import type { HumanRideHands } from "./HumanRideHands";
 import { prepareAnkleRidePedalFoot } from "./ankleRidePedalFoot";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

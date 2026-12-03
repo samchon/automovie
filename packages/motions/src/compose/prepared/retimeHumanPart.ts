@@ -18,7 +18,7 @@ import type { IHumanRetiming } from "./IHumanRetiming";
 import { admitHumanRetiming } from "./admitHumanRetiming";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 import { retimeHumanLaunch } from "./retimeHumanLaunch";
-import { prepareRetimeHumanShare } from "./retimeHumanShare";
+import { prepareRetimeHumanShare } from "./prepareRetimeHumanShare";
 import { retimeHumanSpan } from "./retimeHumanSpan";
 import { retimeHumanTrack } from "./retimeHumanTrack";
 

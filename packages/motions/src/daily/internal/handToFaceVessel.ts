@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
-import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { prepareHumanDrinkingPool } from "../../compose/internal/prepareHumanDrinkingPool";
+import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/prepareHumanTouchDrinkDrinking";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_STEP";

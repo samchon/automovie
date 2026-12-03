@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/prepareHumanSequentialConvexMinimise";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */
 const STEP_ROUNDING: number = 12 * 3 * Number.EPSILON;

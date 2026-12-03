@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareWalkReachGround } from "../../compose/locomotion/walkReachGround";
+import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import {
@@ -24,12 +24,12 @@ import {
   prepareWalkReachPelvis,
   type IWalkReachGround,
 } from "../../compose/locomotion/walkReach";
-import { prepareWalkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
+import { prepareWalkReachHeldTilt } from "../../compose/locomotion/prepareWalkReachHeldTilt";
 import {
   prepareWalkFootSwing,
   type IWalkFootEnd,
 } from "../../compose/locomotion/walkFoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareMotionCaseSocket } from "../../../../../packages/motions/src/executable/cases/internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "../../../../../packages/motions/src/executable/cases/internal/prepareMotionCaseSocket";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { vclose } from "../../internal/vclose";

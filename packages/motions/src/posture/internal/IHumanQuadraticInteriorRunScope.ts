@@ -1,5 +1,5 @@
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 
 /*
  * What an interior solve's run reads of its program: the program, its ends and

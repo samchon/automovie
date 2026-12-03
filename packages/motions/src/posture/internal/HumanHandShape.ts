@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import type { HumanSideLabel } from "./HumanSideLabel";
 

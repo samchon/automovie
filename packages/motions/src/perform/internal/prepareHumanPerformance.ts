@@ -33,7 +33,7 @@ import { HumanPropFlight } from "./HumanPropFlight";
 import { prepareHumanBearingDisplay } from "./prepareHumanDisplaySpeed";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
 import { prepareSelectFixedHumanCustody } from "./selectHumanCustody";
-import { prepareSelectHumanFlight } from "./selectHumanFlight";
+import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
 import { settleHumanSegments } from "./settleHumanSegments";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 

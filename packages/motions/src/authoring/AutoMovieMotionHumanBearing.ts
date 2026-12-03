@@ -31,7 +31,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
-import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

@@ -31,7 +31,7 @@ import {
   type HumanMountedTimeline,
   prepareHumanMountedTimeline,
 } from "./HumanMountedTimeline";
-import { prepareHumanMountedTransfer } from "./HumanMountedTransfer";
+import { prepareHumanMountedTransfer } from "./prepareHumanMountedTransfer";
 import { HumanMountedWhip } from "./HumanMountedWhip";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";

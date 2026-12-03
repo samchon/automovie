@@ -16,7 +16,7 @@ import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import { humanHandShape } from "./humanHandShape";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
 import { humanPalmOnSphereAxes } from "./humanPalmOnSphereAxes";
-import { prepareHumanPalmOnSpherePlace } from "./humanPalmOnSpherePlace";
+import { prepareHumanPalmOnSpherePlace } from "./prepareHumanPalmOnSpherePlace";
 import { prepareHumanHandGoal } from "../../posture/internal/HumanHandTarget";
 
 /*

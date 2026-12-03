@@ -27,26 +27,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanCarriedHand } from "./HumanCarriedHand";
-import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { admitPutDown } from "./admitPutDown";
 import { humanReachStance } from "./humanReachStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
 import { putDownTravel } from "./putDownTravel";
-import { preparePutDownWrist } from "./putDownWrist";
-import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
-import { preparePutDownTargetCheckContact } from "../../compose/internal/putDownTargetCheckContact";
-import { preparePutDownTargetSeated } from "../../compose/internal/putDownTargetSeated";
+import { preparePutDownWrist } from "./preparePutDownWrist";
+import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { preparePutDownTargetCheckContact } from "../../compose/internal/preparePutDownTargetCheckContact";
+import { preparePutDownTargetSeated } from "../../compose/internal/preparePutDownTargetSeated";
 import { putDownTargetTranslation } from "../../compose/internal/putDownTargetTranslation";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 

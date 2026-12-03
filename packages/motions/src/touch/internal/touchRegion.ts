@@ -17,9 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { isHumanTargetTrunk } from "../../compose/internal/HUMAN_TARGET_TRUNK";
-import { prepareTouchRegionFrame } from "../../compose/internal/touchRegionFrame";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
+import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { touchSite } from "./touchSite";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";

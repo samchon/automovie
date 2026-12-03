@@ -12,11 +12,11 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { prepareHumanArmJointCarry } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointCarry";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/humanArmJointTrajectoryCarrier";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectoryCarrier";
 import type { IHumanArmJointTrajectoryInput } from "../../../../../packages/motions/src/compose/internal/IHumanArmJointTrajectoryInput";
 import { prepareHumanArmJointTrajectory } from "../../../../../packages/motions/src/compose/internal/motionHumanArmJointTrajectory";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

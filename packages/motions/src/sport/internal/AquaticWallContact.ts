@@ -18,7 +18,7 @@ import type {
 import { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";

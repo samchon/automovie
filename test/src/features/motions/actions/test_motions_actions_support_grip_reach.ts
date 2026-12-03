@@ -8,7 +8,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
 import { prepareSupportContactPoints } from "../../../../../packages/motions/src/compose/locomotion/supportContact";

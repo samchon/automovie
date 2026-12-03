@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareReadPropGrip } from "../../../../../packages/motions/src/carrier/internal/readPropGrip";
+import { prepareReadPropGrip } from "../../../../../packages/motions/src/carrier/internal/prepareReadPropGrip";
 import { vclose } from "../../internal/vclose";
 
 /** Rounding of one quarter turn, unit vector components. */

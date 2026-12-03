@@ -19,7 +19,7 @@ import type {
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";

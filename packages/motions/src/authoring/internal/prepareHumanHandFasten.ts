@@ -41,7 +41,7 @@ import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareSolveHumanPinch } from "../../posture/internal/solveHumanPinch";
+import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";

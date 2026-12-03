@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStandFeet } from "../../../../../packages/motions/src/compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../../../../packages/motions/src/compose/locomotion/prepareStandFeet";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

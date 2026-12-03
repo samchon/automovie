@@ -23,7 +23,7 @@ import type { kneelPhaseTable } from "./kneelPhaseTable";
 import type { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
-import { prepareHumanTrunkPoseTip } from "../internal/humanTrunkPoseTip";
+import { prepareHumanTrunkPoseTip } from "../internal/prepareHumanTrunkPoseTip";
 
 /*
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the

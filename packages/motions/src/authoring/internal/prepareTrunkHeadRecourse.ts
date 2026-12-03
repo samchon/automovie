@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { prepareHumanRiseLegs } from "../../compose/internal/humanRiseLegs";
-import { prepareHumanRiseLift } from "../../compose/internal/humanRiseLift";
-import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareHumanRiseLegs } from "../../compose/internal/prepareHumanRiseLegs";
+import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 /**
  * Prepare the head goal's optional changes of height, on the feet beneath it.

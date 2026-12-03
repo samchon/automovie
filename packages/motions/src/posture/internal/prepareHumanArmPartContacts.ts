@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmSegment } from "./HumanArmSegment";
-import { prepareHumanPartContacts } from "./prepareHumanPartContact";
+import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
 
 /** Bind the arm's own-body solid constraints to the body's fixed geometry. */
 export function prepareHumanArmPartContacts(

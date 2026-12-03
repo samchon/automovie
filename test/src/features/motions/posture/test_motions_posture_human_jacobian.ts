@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanJacobian } from "../../../../../packages/motions/src/posture/internal/HumanJacobian";
-import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareHumanJacobian } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobian";
+import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 import { prepareStandPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { prepareHumanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/humanJacobianTwist";
-import { prepareHumanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/humanJacobianVelocity";
+import { prepareHumanJacobianTwist } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobianTwist";
+import { prepareHumanJacobianVelocity } from "../../../../../packages/motions/src/posture/internal/prepareHumanJacobianVelocity";
 
 /** The half step of a central difference, clinical degrees. */
 const H: number = 1e-3;

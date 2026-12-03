@@ -10,8 +10,8 @@ import type {
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
+import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/prepareHumanCollidersReading";
+import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../src/playground/structures/IPlaygroundTimeline";

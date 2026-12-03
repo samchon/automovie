@@ -3,10 +3,10 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { prepareHumanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 

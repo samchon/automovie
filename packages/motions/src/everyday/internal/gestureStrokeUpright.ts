@@ -11,13 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlaceHumanTargetGrid";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
-import { prepareSolveHumanHandDirection } from "../../posture/internal/solveHumanHandDirection";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareSolveHumanHandDirection } from "../../posture/internal/prepareSolveHumanHandDirection";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*

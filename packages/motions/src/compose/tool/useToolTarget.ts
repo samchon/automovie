@@ -6,7 +6,7 @@ import type {
 
 import type { useToolCycle } from "./useToolCycle";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
-import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
+import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/prepareHumanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineCyclic } from "../../posture/internal/humanMinimumJerkSplineCyclic";
 import type { IToolWork } from "./IToolWork";
 

@@ -22,13 +22,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
-import { prepareHumanLegArc } from "../internal/humanLegArc";
+import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
 import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
-import { prepareHangHands } from "./hangHands";
+import { prepareHangHands } from "./prepareHangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";

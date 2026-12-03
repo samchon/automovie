@@ -13,9 +13,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
-import { prepareStandClearArms } from "./standClearArms";
-import { prepareStandFeet } from "./standFeet";
-import { prepareStandRoot } from "./standRoot";
+import { prepareStandClearArms } from "./prepareStandClearArms";
+import { prepareStandFeet } from "./prepareStandFeet";
+import { prepareStandRoot } from "./prepareStandRoot";
 import { prepareStandFeetOffset, prepareWriteStandFeet } from "./writeStandFeet";
 import { STAND_SWAY } from "./STAND_SWAY";
 

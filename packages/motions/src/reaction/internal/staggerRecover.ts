@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { StaggerPendulum } from "./StaggerPendulum";
-import { prepareStaggerAdmission } from "./staggerAdmission";
+import { prepareStaggerAdmission } from "./prepareStaggerAdmission";
 import { staggerBounds } from "./staggerBounds";
-import { prepareStaggerCapture } from "./staggerCapture";
-import { prepareStaggerClose } from "./staggerClose";
+import { prepareStaggerCapture } from "./prepareStaggerCapture";
+import { prepareStaggerClose } from "./prepareStaggerClose";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerStep } from "./staggerStep";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";

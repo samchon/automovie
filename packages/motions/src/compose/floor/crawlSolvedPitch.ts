@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { crawlPitch } from "./crawlPitch";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * The trunk's pitch that puts the posed shoulders an arm at `ARM` of its length

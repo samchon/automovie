@@ -9,17 +9,17 @@ import type {
 } from "@automovie/interface";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { prepareHumanArmObservationLongest } from "./humanArmObservationLongest";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationLongest } from "./prepareHumanArmObservationLongest";
 import { prepareHumanArmPlayedGrasp } from "./humanArmPlayedGrasp";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { prepareAimHumanArms } from "./aimHumanArms";
+import { prepareAimHumanArms } from "./prepareAimHumanArms";
 import {
   type IMotionHumanArmBaseArm,
   motionHumanArmBase,
 } from "./motionHumanArmBase";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";

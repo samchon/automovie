@@ -27,7 +27,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanWeaponHeld } from "./HumanWeaponHeld";
 import { HumanWeaponPose } from "./HumanWeaponPose";
 import { HumanWeaponPresentFire } from "./HumanWeaponPresentFire";
-import { prepareHumanWeaponPresentPlacedElbows } from "./HumanWeaponPresentPlacedElbows";
+import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
 import { HumanWeaponTrack } from "./HumanWeaponTrack";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";

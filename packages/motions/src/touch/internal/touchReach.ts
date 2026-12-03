@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
-import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { touchHold } from "./touchHold";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 

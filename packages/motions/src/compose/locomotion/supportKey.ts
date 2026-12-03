@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBodyFitMerit } from "../../posture/internal/HumanBodyFitMerit";
+import { prepareHumanBodyFitMerit } from "../../posture/internal/prepareHumanBodyFitMerit";
 import { HumanFitPairs } from "../../posture/internal/HumanFitPairs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { admittedSupportPosture } from "./admittedSupportPosture";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
@@ -36,15 +36,15 @@ import {
   type SupportContactForm,
   type SupportContactPlace,
 } from "./supportContact";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
 import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
-import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
-import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
+import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
+import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HUMAN_BODY_FIT_PRICE } from "../../posture/internal/HUMAN_BODY_FIT_PRICE";
-import { prepareHumanBodyFitFit } from "../../posture/internal/HumanBodyFit";
+import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 
 /*
  * A support planner's key postures (`support`): one solved on a stance's

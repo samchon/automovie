@@ -18,11 +18,11 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareWrittenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
-import { prepareSeatedFlatHand } from "./seatedFlatHand";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
+import { prepareWrittenHumanSeeds } from "../../posture/internal/prepareWrittenHumanSeeds";
+import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Seated hand placements on the thighs and armrests. A placement invocation

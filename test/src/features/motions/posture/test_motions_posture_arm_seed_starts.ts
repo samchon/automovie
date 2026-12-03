@@ -1,4 +1,4 @@
-import { prepareHumanArmSeedStarts } from "../../../../../packages/motions/src/posture/internal/HumanArmSeedStarts";
+import { prepareHumanArmSeedStarts } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSeedStarts";
 import { TestValidator } from "@nestia/e2e";
 
 /**

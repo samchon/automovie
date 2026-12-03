@@ -30,8 +30,8 @@ import {
   prepareJumpGroundPostureTrajectory,
 } from "./jumpGroundPosture";
 import { jumpPush } from "./jumpPush";
-import { prepareJumpPushPosture } from "./jumpPushPosture";
-import { prepareJumpTouchdownRotation } from "./jumpTouchdownRotation";
+import { prepareJumpPushPosture } from "./prepareJumpPushPosture";
+import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
 import {
   prepareJumpPosture,
   type IPrepareJumpPostureConstruction,

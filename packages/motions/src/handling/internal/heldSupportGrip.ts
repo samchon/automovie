@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
 import { HumanGraspUse } from "./HumanGraspUse";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 
 /*
  * The search a held support's grip runs: grip stations along the support's

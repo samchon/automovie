@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../internal/AutoMovieMotionHumanArmPlanned";
-import { prepareBendFloorHand } from "../../everyday/internal/bendFloorHand";
+import { prepareBendFloorHand } from "../../everyday/internal/prepareBendFloorHand";
 import { braceOnThigh } from "../../everyday/internal/braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
 import { prepareMotionClock } from "../internal/prepareMotionClock";

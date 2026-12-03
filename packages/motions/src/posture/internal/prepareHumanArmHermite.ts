@@ -1,6 +1,6 @@
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
-import { prepareHumanMinimumJerkSplineQuintic } from "./humanMinimumJerkSplineQuintic";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
+import { prepareHumanMinimumJerkSplineQuintic } from "./prepareHumanMinimumJerkSplineQuintic";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
 

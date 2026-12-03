@@ -22,7 +22,7 @@ import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
 import { prepareHumanKeyReader } from "../prepared/prepareHumanKeyReader";
-import { prepareRelateHumanRotation } from "../prepared/relateHumanRotation";
+import { prepareRelateHumanRotation } from "../prepared/prepareRelateHumanRotation";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";

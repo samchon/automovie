@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";
-import { prepareHumanPropFracture } from "./HumanPropFracture";
+import { prepareHumanPropFracture } from "./prepareHumanPropFracture";
 
 /*
  * Stage a model's replacement at a recorded hit on a placed prop

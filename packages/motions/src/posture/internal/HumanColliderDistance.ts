@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 import type { IHumanColliderDistanceShapeReading } from "./IHumanColliderDistanceShapeReading";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 

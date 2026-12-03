@@ -26,10 +26,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/prepareStandFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -39,7 +39,7 @@ import { HumanMountOn } from "../../lexicon/internal/HumanMountOn";
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { mapHumanActionPlan } from "../prepared/mapHumanActionPlan";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareSeatedMaterial } from "../../everyday/internal/prepareSeatedMaterial";
 import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
 import { prepareSitBalance } from "../../everyday/internal/prepareSitBalance";
@@ -50,7 +50,7 @@ import { seatedHands } from "../../everyday/internal/seatedHands";
 import { seatedTrajectory } from "../../everyday/internal/seatedTrajectory";
 import { sitCarried } from "../../everyday/internal/sitCarried";
 import { prepareSitHandSpans, sitHandSpans } from "../../everyday/internal/sitHandSpans";
-import { prepareSitHands } from "../../everyday/internal/sitHands";
+import { prepareSitHands } from "../../everyday/internal/prepareSitHands";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";

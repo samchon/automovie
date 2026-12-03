@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareTrajectoryArmGoalBaseEnded } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoalBaseEnded";
+import { prepareTrajectoryArmGoalBaseEnded } from "../../../../../packages/motions/src/compose/internal/prepareTrajectoryArmGoalBaseEnded";
 import { TestValidator } from "@nestia/e2e";
 
 

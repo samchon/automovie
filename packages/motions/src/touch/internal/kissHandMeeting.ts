@@ -21,23 +21,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/HUMAN_REACH_LEAN_LIMIT";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
-import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { prepareHumanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
-import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/prepareHumanTouchLaidBend";
+import { prepareHumanTouchLaidLaid } from "../../compose/internal/prepareHumanTouchLaidLaid";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTouchLaidRest";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
-import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareKissBody } from "./kissBody";
-import { prepareKissPitch } from "./kissPitch";
+import { prepareKissBody } from "./prepareKissBody";
+import { prepareKissPitch } from "./prepareKissPitch";
 import { touchReach } from "./touchReach";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareMotionMeetingPlace } from "../../compose/internal/motionMeetingPlace";
+import { prepareMotionMeetingPlace } from "../../compose/internal/prepareMotionMeetingPlace";
 
 /*
  * One meeting for the two roles of a hand kiss. At the required hand attitude

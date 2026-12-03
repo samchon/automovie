@@ -40,13 +40,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
+import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
+import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
@@ -64,7 +64,7 @@ import {
   prepareHumanFrameScope,
 } from "./humanFrameScope";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { preparePointHumanLink } from "./pointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanPresentedFrame } from "./prepareHumanPresentedFrame";
 import { prepareRayHumanBehindHead } from "./prepareRayHumanBehindHead";

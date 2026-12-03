@@ -22,7 +22,7 @@ import { jumpPushRocker } from "./jumpPushRocker";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { jumpPath } from "./jumpPath";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
 import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
 import { JUMP_CARRY } from "./JUMP_CARRY";
 

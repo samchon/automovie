@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
-import { prepareHumanQuadraticInteriorRun } from "./HumanQuadraticInteriorRun";
+import { prepareHumanQuadraticInteriorRun } from "./prepareHumanQuadraticInteriorRun";
 import type { IHumanQuadraticInteriorRunFixed } from "./IHumanQuadraticInteriorRunFixed";
-import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import { humanQuadraticInteriorSessionWarm } from "./humanQuadraticInteriorSessionWarm";
-import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
+import type { IHumanQuadraticInteriorSessionSession } from "./IHumanQuadraticInteriorSessionSession";
 
 /*
  * A banded convex quadratic program (`HumanQuadraticProgram.IProblem`) solved

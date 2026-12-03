@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanFramePoint } from "./humanFramePoint";
+import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 
 /*
  * The unit vector a heading faces along the floor, world.

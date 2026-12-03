@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRig } from "../../posture/internal/humanRig";
-import { prepareContinueHumanFrame } from "./prepareHumanInertialization";
+import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*

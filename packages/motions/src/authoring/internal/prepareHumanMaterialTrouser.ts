@@ -25,8 +25,8 @@ import type {
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/layPreparedLimb";
-import { preparePlacePreparedBone } from "../../perform/internal/placePreparedBone";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
 import { prepareHumanPerformanceSoftRims } from "../../perform/internal/prepareHumanPerformanceSoftRims";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";

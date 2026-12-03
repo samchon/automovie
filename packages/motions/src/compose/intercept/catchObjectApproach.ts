@@ -15,7 +15,7 @@ import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { catchObject } from "./catchObject";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 
 /*
  * Where and when the throw is met.

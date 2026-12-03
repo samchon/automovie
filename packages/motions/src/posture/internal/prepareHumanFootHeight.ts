@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot } from "@automovie/interface";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
-import { prepareHumanFootPlacedHeight } from "./humanFootPlacedHeight";
+import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
 
 /*
  * Prepare only the world height of one fixed articulated sole socket.

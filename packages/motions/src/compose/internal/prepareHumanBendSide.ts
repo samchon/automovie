@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";
 import type { IHumanBendSideRank } from "./IHumanBendSideRank";
-import { prepareHumanBendSideAcross } from "./humanBendSideAcross";
+import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
 import { humanBendSideRanked } from "./humanBendSideRanked";
 
 /*

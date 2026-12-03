@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanMediumWalkData } from "../../carrier/internal/HumanMediumWalkData";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
-import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
 

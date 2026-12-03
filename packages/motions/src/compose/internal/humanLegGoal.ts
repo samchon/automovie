@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanLegGoalAt } from "./humanLegGoalAt";
+import { prepareHumanLegGoalAt } from "./prepareHumanLegGoalAt";
 
 /*
  * The limb goal that puts a foot on a placement.

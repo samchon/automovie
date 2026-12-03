@@ -39,9 +39,9 @@ import {
   prepareCarryHumanArmSwing,
   prepareHumanArmCarriage,
 } from "../../posture/internal/HumanArmSwing";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
-import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
-import { prepareHumanHangingGoals } from "../../posture/internal/humanHangingGoals";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { prepareHumanHangingGoals } from "../../posture/internal/prepareHumanHangingGoals";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 import { HumanMountOffSupports } from "./HumanMountOffSupports";
@@ -49,14 +49,14 @@ import { HumanMountPush } from "./HumanMountPush";
 import { HumanSwungLeg } from "./HumanSwungLeg";
 import { prepareMountHang } from "./prepareMountHang";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { prepareStandRoot } from "../../compose/locomotion/standRoot";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../compose/locomotion/WALK_LIFT";

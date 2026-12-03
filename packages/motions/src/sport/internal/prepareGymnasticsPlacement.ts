@@ -16,8 +16,8 @@ import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
-import { prepareHumanPosturePreparationBones } from "../../posture/internal/humanPosturePreparationBones";
-import { prepareHumanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
+import { prepareHumanPosturePreparationBones } from "../../posture/internal/prepareHumanPosturePreparationBones";
+import { prepareHumanPosturePreparationRigid } from "../../posture/internal/prepareHumanPosturePreparationRigid";
 
 /*
  * Prepare placement of one fixed gymnastic articulation by its centre of mass.

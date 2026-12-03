@@ -24,16 +24,16 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
-import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
+import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
-import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
+import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 
 /*
  * A grasp chosen for what the tool is taken up for, and not only for the reach:

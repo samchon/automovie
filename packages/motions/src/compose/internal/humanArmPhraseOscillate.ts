@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { prepareHumanArmMoveMove } from "./AutoMovieMotionHumanArmMove";
+import { prepareHumanArmMoveMove } from "./prepareHumanArmMoveMove";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
 import { humanArmPhraseBearing } from "./humanArmPhraseBearing";
 

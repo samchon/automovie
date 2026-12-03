@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/walkPaced";
+import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkPaced";
 import { nclose } from "../../internal/nclose";
 import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 

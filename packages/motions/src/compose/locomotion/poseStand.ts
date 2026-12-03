@@ -9,7 +9,7 @@ import type {
 
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareStandFeetOffset, prepareWriteStandFeet } from "./writeStandFeet";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * A stance's posture at a ratio of its settling, displaced by its sway and

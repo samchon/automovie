@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMixPreparedJoint } from "./mixPreparedJoint";
-import { prepareReadPreparedVector } from "./readPreparedVector";
-import { prepareReadPreparedWeight } from "./readPreparedWeight";
+import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
+import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
+import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 
 /*
  * Write a joint's angles over the posture read, or add them to it.

@@ -12,7 +12,7 @@ import type {
 import { seated } from "../../everyday/internal/seated";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMountedStirrups } from "./HumanMountedStirrups";
-import { prepareRespondHumanMounted } from "./respondHumanMounted";
+import { prepareRespondHumanMounted } from "./prepareRespondHumanMounted";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*

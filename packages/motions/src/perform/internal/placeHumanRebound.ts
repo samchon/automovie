@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCustodyRebound } from "../../compose/internal/humanCustodyRebound";
+import { prepareHumanCustodyRebound } from "../../compose/internal/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../../compose/internal/prepareHumanCustodyReboundBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";

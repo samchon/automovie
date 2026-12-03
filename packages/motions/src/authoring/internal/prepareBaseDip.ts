@@ -21,7 +21,7 @@ import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTr
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { admitBasePhaseSupport } from "./prepareBasePhasePlan";
 
 /**

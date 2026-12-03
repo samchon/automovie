@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { WALK_TICK } from "./WALK_TICK";
 import type {
   IWalkLocomoteSwingPlaces,

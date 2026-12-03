@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { planWalk } from "../../compose/locomotion/walk";
+import { planWalk } from "../../compose/locomotion/planWalk";
 import {
   humanTravelDoorWay,
   prepareHumanTravelDoorWay,

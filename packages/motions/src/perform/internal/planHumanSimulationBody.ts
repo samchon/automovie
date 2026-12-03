@@ -13,7 +13,7 @@ import type {
 
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
-import { prepareCoupleHumanSimulationGrips } from "./coupleHumanSimulationGrips";
+import { prepareCoupleHumanSimulationGrips } from "./prepareCoupleHumanSimulationGrips";
 
 /*
  * One performer of a simulated window as a body of the engine's input: its

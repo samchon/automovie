@@ -1,5 +1,5 @@
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryStep";
+import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryStep";
 import { TestValidator } from "@nestia/e2e";
 
 /**

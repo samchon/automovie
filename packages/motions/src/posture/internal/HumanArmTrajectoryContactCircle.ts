@@ -17,12 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDecodeHumanArm } from "./decodeHumanArm";
-import { prepareEncodeHumanArm } from "./encodeHumanArm";
-import { preparePlaceHumanArm } from "./placeHumanArm";
-import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
-import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
-import { prepareHumanArmTrajectoryDistal } from "./HumanArmTrajectoryDistal";
+import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
+import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
+import { prepareHumanArmTrajectoryDistal } from "./prepareHumanArmTrajectoryDistal";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
@@ -30,11 +30,11 @@ import { HUMAN_ARM_TIP_PROBE } from "./HUMAN_ARM_TIP_PROBE";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
-import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
-import { preparePlaceHumanArmGeometry } from "./placeHumanArmGeometry";
+import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
+import { preparePlaceHumanArmGeometry } from "./preparePlaceHumanArmGeometry";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
-import { prepareHumanContactFreedomPoint } from "./humanContactFreedomPoint";
+import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
 
 /*
  * Step a hand contact along a world-space site. Keeping the distal angles fixed

@@ -13,11 +13,11 @@ import type {
 } from "@automovie/interface";
 
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*
  * The arms of the cross-body shoulder stretch (`stretch`): the stretched arm

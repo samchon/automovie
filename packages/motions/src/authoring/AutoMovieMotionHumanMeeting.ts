@@ -37,7 +37,7 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { humanMeetingClaspForward } from "./internal/fitHumanMeetingClasp";
 import { HumanClasp } from "./internal/HumanClasp";
 import { prepareHumanMeetingTabletop } from "./internal/prepareHumanMeetingTabletop";
-import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
 import { prepareHumanMeetingLink } from "./internal/prepareHumanMeetingLink";
 import { prepareHumanMeetingLinkPair } from "./internal/prepareHumanMeetingLinkPair";

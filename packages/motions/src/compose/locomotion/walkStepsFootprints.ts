@@ -24,7 +24,7 @@ import {
 import type { IWalkStrideFlight } from "./walkStride";
 import { WALK_FOOT_STANCE_WALKING_SWING } from "./walkFootStance";
 import { type IWalkStepFootStep, WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";

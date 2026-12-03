@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHipJoints } from "../../../../../packages/motions/src/posture/internal/hipJoints";
-import { preparePelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/pelvisReachHeight";
+import { prepareHipJoints } from "../../../../../packages/motions/src/posture/internal/prepareHipJoints";
+import { preparePelvisReachHeight } from "../../../../../packages/motions/src/posture/internal/preparePelvisReachHeight";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { PELVIS_REACH_STRAIGHT } from "../../../../../packages/motions/src/posture/internal/PELVIS_REACH_STRAIGHT";

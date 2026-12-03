@@ -17,7 +17,7 @@ import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
-import { preparePickUpAdjustShoulder } from "./pickUpAdjustShoulder";
+import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 import type { pickUpPosture } from "./pickUpPosture";
 import { pickUpStepReach } from "./pickUpStepReach";
 import { prepareWalkReachShort } from "../../compose/locomotion/walkReachShort";

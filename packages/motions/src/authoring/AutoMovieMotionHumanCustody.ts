@@ -58,9 +58,9 @@ import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
 import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
 import { measureCustodyPush } from "../compose/internal/measureCustodyPush";
-import { prepareHumanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
+import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
 import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement";
-import { prepareHumanCustodyRebound } from "../compose/internal/humanCustodyRebound";
+import { prepareHumanCustodyRebound } from "../compose/internal/prepareHumanCustodyRebound";
 import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { prepareBallisticElevation } from "../compose/internal/prepareBallisticElevation";
@@ -100,7 +100,7 @@ import { prepareHumanWristAttachment } from "./internal/prepareHumanWristAttachm
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { humanHeldHold } from "../compose/internal/humanHeldHold";
-import { prepareHumanHeldPoint } from "../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
 import {
   handoverContact,
   prepareCustodyOffer,

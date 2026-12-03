@@ -17,10 +17,10 @@ import {
   humanGap,
   prepareHumanStandoff,
 } from "../../authoring/internal/humanGap";
-import { prepareHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareApproachAbeam } from "./approachAbeam";
-import { planWalk } from "./walk";
+import { prepareApproachAbeam } from "./prepareApproachAbeam";
+import { planWalk } from "./planWalk";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
@@ -28,7 +28,7 @@ import { walkDelayed } from "./walkDelayed";
 import { prepareWalkStation } from "./walkStation";
 import { prepareStandPosture } from "./stand";
 import { prepareWalkClearBetween } from "./walkClear";
-import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*
  * Plan chest-relative stops and optional pursuit on the common stepping path.

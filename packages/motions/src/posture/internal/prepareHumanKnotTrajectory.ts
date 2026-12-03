@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
-import { prepareReadHumanKnotTimingPosition } from "./readHumanKnotTimingPosition";
-import { prepareReadHumanKnotTimingState } from "./readHumanKnotTimingState";
+import { prepareReadHumanKnotTimingPosition } from "./prepareReadHumanKnotTimingPosition";
+import { prepareReadHumanKnotTimingState } from "./prepareReadHumanKnotTimingState";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanKnot } from "./IHumanKnot";
@@ -12,8 +12,8 @@ import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotT
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
-import { prepareHumanQuinticSegmentState } from "./humanQuinticSegmentState";
+import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentState } from "./prepareHumanQuinticSegmentState";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 

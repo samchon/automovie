@@ -31,9 +31,9 @@ import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import { composeHumanPerson } from "./composeHumanPerson";
-import { prepareHumanBoundTarget } from "./humanBoundTarget";
-import { prepareReadHumanGrips } from "./readHumanGrips";
-import { prepareReadPosedLimb } from "./readPosedLimb";
+import { prepareHumanBoundTarget } from "./prepareHumanBoundTarget";
+import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
+import { prepareReadPosedLimb } from "./prepareReadPosedLimb";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link

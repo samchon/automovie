@@ -20,14 +20,14 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
-import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { HumanSupportStepData } from "./HumanSupportStepData";
 import { HumanSupportStepPlants } from "./HumanSupportStepPlants";
-import { planWalk } from "../../compose/locomotion/walk";
+import { planWalk } from "../../compose/locomotion/planWalk";
 
 /*
  * Step from one support to another, either of which may move: from a fixed

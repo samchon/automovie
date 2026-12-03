@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
