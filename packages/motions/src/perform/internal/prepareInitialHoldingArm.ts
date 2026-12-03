@@ -16,9 +16,10 @@ import type {
 } from "@automovie/interface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
 
 /*
  * The upper arm of an arm that holds a prop from the film's start, its elbow
@@ -171,28 +172,6 @@ export function prepareInitialHoldingArm(
     abduction += ((CLEAR - read.contact.distance) / rate) * DEGREES;
   }
   return [relaxed[0], abduction, relaxed[2]];
-}
-
-/*
- * The joints of an arm that holds a prop from the film's start: its upper arm,
- * its elbow's flexion in degrees and a straight wrist.
- */
-export function poseInitialHoldingArm(
-  side: AutoMovieHumanSide,
-  upper: readonly [number, number, number],
-  elbow: number,
-): IAutoMovieMotionHumanPosture["joints"] {
-  return side === "left"
-    ? {
-        leftUpperArm: upper,
-        leftLowerArm: [elbow, 0, 0],
-        leftHand: [0, 0, 0],
-      }
-    : {
-        rightUpperArm: upper,
-        rightLowerArm: [elbow, 0, 0],
-        rightHand: [0, 0, 0],
-      };
 }
 
 /*

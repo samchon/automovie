@@ -51,8 +51,10 @@ export function prepareHumanHoldCarrier(
   const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
     HumanPerformanceRead.prepareBones(self, subject, requested);
   return (t, _own, _path, carrierBones): IAutoMovieRigidTransform => {
+    const carried: IAutoMovieResolvedBone | undefined =
+      carrierBones?.(t, subject, index)?.[index];
     const worn: IAutoMovieResolvedBone =
-      carrierBones?.(t, subject, index)?.[index] ?? shown(t)[index]!;
+      carried === undefined ? shown(t)[index]! : carried;
     return { position: worn.worldPosition, rotation: worn.worldRotation };
   };
 }

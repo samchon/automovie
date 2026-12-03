@@ -407,7 +407,11 @@ export namespace HumanPerformanceHits {
       case "leftLeg":
       case "leftHand":
         return "leftLowerLeg";
-      default:
+      case "root":
+      case "trunk":
+      case "head":
+      case "rightLeg":
+      case "rightHand":
         return "rightLowerLeg";
     }
   }

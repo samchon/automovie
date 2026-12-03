@@ -47,7 +47,7 @@ import { refuseHumanMissing } from "./refuseHumanMissing";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
-import { prepareReadHumanFrame } from "./readHumanFrame";
+import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 import { findHumanPerson } from "./findHumanPerson";
 import { findHumanProp } from "./findHumanProp";
@@ -264,8 +264,10 @@ export namespace HumanPerformanceRead {
     if (tied.refuse !== undefined)
       return { frame: tied.refuse, refuse: tied.refuse };
     return {
-      frame: (t, own, path = [], carrierBones): IAutoMovieRigidTransform =>
-        tied.apply(t, state.frame(t, own, path, carrierBones), own, path),
+      frame: (t, own, path, carrierBones): IAutoMovieRigidTransform => {
+        const visits = path ?? [];
+        return tied.apply(t, state.frame(t, own, visits, carrierBones), own, visits);
+      },
     };
   }
 
@@ -902,7 +904,7 @@ function prepareDisplayBatch(
                   return { point: unavailable("unsupportedGeometry") };
                 const site: ISiteSample | undefined = current.sites[slot];
                 const frame: IAutoMovieRigidTransform =
-                  site?.frame ?? current.frame!;
+                  site === undefined ? current.frame! : site.frame;
                 return {
                   frame,
                   point:
@@ -1246,7 +1248,7 @@ function bindDisplaySite(demand: IPropDemand, id: string): number {
   ): ISiteSample {
     const position: IAutoMovieVector3 = worldPoint(
       frame,
-      site?.frame.translation ?? declared!,
+      site === undefined ? declared! : site.frame.translation,
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       site === undefined
@@ -1575,7 +1577,17 @@ function prepareDisplayEffector(
     }
     case "seat":
       return prepareDisplaySurface(owner, body.surfaces.regions.seat);
-    default:
+    case "back":
+    case "chest":
+    case "head":
+    case "leftUpperArm":
+    case "rightUpperArm":
+    case "leftLowerArm":
+    case "rightLowerArm":
+    case "leftUpperLeg":
+    case "rightUpperLeg":
+    case "leftLowerLeg":
+    case "rightLowerLeg":
       return (): ContactPoint => unavailable("unsupportedGeometry");
   }
 }

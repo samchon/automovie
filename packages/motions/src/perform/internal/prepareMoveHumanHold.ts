@@ -1,15 +1,11 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { displaceHumanHold } from "./displaceHumanHold";
 
 /*
  * A span's offset at a film second, from the one it holds and the one it
@@ -51,22 +47,9 @@ export function prepareMoveHumanHold(
   };
 }
 
-/* The displacement comes before the grip's stored offset. */
-export function displaceHumanHold(
-  grip: IAutoMovieMotionHumanPerformanceState.IGrip,
-  kept: IAutoMovieRigidTransform,
-  t: number,
-  hand?: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  const moved: IAutoMovieRigidTransform | undefined = grip.inHand?.(t, hand, grip.hand);
-  return moved === undefined
-    ? kept
-    : AutoMovieEngineRigidTransform.prepareCompose(moved)(kept);
-}
-
 /* The eased share of a grip that sets the prop on a socket. */
 function prepareArrivalShare(w: IAutoMovieMotionHumanPerformanceState.IGrip): (t: number) => number {
-  const { start: start, end: end } = w;
+  const { start, end } = w;
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();

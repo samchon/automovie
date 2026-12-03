@@ -12,13 +12,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
 import { findHumanProp } from "./findHumanProp";
+import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
+import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
+import { prepareBeginHumanTether as prepareBegin } from "./prepareBeginHumanTether";
 
 /*
  * The lines between props (`IAutoMovieMotionHumanTether`): where a line lies at
@@ -366,46 +368,6 @@ function preparePaid(
 }
 
 /*
- * The film second a drive or a track first moves a line's articulation:
- * `-Infinity` for a track, `Infinity` where none does and for a free line.
- */
-export function beginHumanTether(
-  self: IAutoMovieMotionHumanPerformanceState,
-  { length }: IAutoMovieMotionHumanTether,
-): number {
-  if (length.kind === "free") return Infinity;
-  const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
-  return prepareBegin(self, owner, length.articulation.point)();
-}
-
-/* The first writer, with fixed prop tracks selected before a live read. */
-function prepareBegin(
-  self: IAutoMovieMotionHumanPerformanceState,
-  owner: IAutoMovieMotionHumanProp,
-  articulation: string,
-): () => number {
-  if (
-    (owner.tracks ?? []).some(
-      (track: IAutoMovieMotionHumanProp.ITrack): boolean =>
-        track.articulation === articulation,
-    )
-  )
-    return (): number => -Infinity;
-  return (): number => {
-    let first: number = Infinity;
-    for (const person of self.people)
-      for (const segment of [...person.segments, ...person.overlays])
-        for (const drive of segment.motion.drives)
-          if (
-            drive.prop === owner.subject &&
-            drive.articulation === articulation
-          )
-            first = Math.min(first, segment.offset + drive.travel.times[0]!);
-    return first;
-  };
-}
-
-/*
  * A prop's named point in the world.
  */
 function preparePoint(owner: IAutoMovieMotionHumanProp, id: string): Point {
@@ -427,45 +389,4 @@ function preparePoint(owner: IAutoMovieMotionHumanProp, id: string): Point {
       ),
     );
   };
-}
-
-/*
- * A declared prop, or a refusal.
- */
-function prop(
-  self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
-): IAutoMovieMotionHumanProp {
-  return declared(findHumanProp(self, subject), subject);
-}
-
-/*
- * The prop of a state a prop's name found, or a refusal.
- */
-function declared(
-  state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined,
-  subject: string,
-): IAutoMovieMotionHumanProp {
-  if (state === undefined)
-    throw refuse("tether", subject, `no prop is named ${subject}`);
-  return state.prop;
-}
-
-type RefuseValue = string | number;
-
-/*
- * A tether refusal.
- */
-function refuse(
-  axis: string,
-  value: RefuseValue,
-  reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix: "declare the line between existing props' points with line out",
-  });
 }

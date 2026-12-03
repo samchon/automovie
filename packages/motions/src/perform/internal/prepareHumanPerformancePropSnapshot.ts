@@ -1,38 +1,5 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
-/* A placed prop can share one material sample with its named site. */
-export const HUMAN_PERFORMANCE_PROP_MATERIAL: unique symbol = Symbol(
-  "humanPerformancePropMaterial",
-);
-
-export interface IHumanPerformancePropSnapshot
-  extends IAutoMovieMotionHumanPropReader.ISnapshot {
-  external: boolean;
-  traveled: boolean;
-  travel: Readonly<Record<string, number>> | undefined;
-}
-
-export interface IHumanPerformancePropMaterial {
-  fixed: boolean;
-  snapshot: (t: number) => IHumanPerformancePropSnapshot;
-  prepareSite: (
-    id: string,
-  ) => (
-    t: number,
-    sampled?: IHumanPerformancePropSnapshot,
-    named?: IAutoMovieAffordance,
-  ) => IAutoMovieRigidTransform;
-}
-
-export interface IHumanPerformancePropMaterialReader
-  extends IAutoMovieMotionHumanPropReader {
-  [HUMAN_PERFORMANCE_PROP_MATERIAL]?: IHumanPerformancePropMaterial;
-}
+import type { IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
 
 /*
  * Read displayed placement and material at one film second. The external

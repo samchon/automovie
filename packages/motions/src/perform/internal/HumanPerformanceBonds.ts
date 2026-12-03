@@ -173,7 +173,45 @@ function limbOf(bone: AutoMovieHumanoidBone): IBound | undefined {
     case "rightFoot":
     case "rightToes":
       return { limb: "rightLeg", end: "rightFoot", middle: "rightLowerLeg" };
-    default:
+    case "hips":
+    case "spine":
+    case "chest":
+    case "upperChest":
+    case "neck":
+    case "head":
+    case "leftEye":
+    case "rightEye":
+    case "jaw":
+    case "leftThumbMetacarpal":
+    case "leftThumbProximal":
+    case "leftThumbDistal":
+    case "leftIndexProximal":
+    case "leftIndexIntermediate":
+    case "leftIndexDistal":
+    case "leftMiddleProximal":
+    case "leftMiddleIntermediate":
+    case "leftMiddleDistal":
+    case "leftRingProximal":
+    case "leftRingIntermediate":
+    case "leftRingDistal":
+    case "leftLittleProximal":
+    case "leftLittleIntermediate":
+    case "leftLittleDistal":
+    case "rightThumbMetacarpal":
+    case "rightThumbProximal":
+    case "rightThumbDistal":
+    case "rightIndexProximal":
+    case "rightIndexIntermediate":
+    case "rightIndexDistal":
+    case "rightMiddleProximal":
+    case "rightMiddleIntermediate":
+    case "rightMiddleDistal":
+    case "rightRingProximal":
+    case "rightRingIntermediate":
+    case "rightRingDistal":
+    case "rightLittleProximal":
+    case "rightLittleIntermediate":
+    case "rightLittleDistal":
       return undefined;
   }
 }
@@ -347,15 +385,16 @@ function prepareBound(
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     HumanPerformanceRead.person(self, wearer).segments;
   return (t: number): IAutoMovieRigidTransform => {
-    const { context }: IAutoMovieMotionHumanSegment =
+    const segment: IAutoMovieMotionHumanSegment | undefined =
       segments.find(
         (s: IAutoMovieMotionHumanSegment): boolean =>
           s.entryTime <= t && t < s.end,
       ) ??
       [...segments].reverse().find(
         (s: IAutoMovieMotionHumanSegment): boolean => s.offset <= t,
-      ) ??
-      segments[0]!;
+      );
+    const context: IAutoMovieMotionHumanSegment["context"] =
+      segment === undefined ? segments[0]!.context : segment.context;
     return AutoMovieMotionHumanFrame.prepareAt(context, { target })(
       t - context.offset,
     );

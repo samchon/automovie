@@ -1,19 +1,7 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanComposed,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSegment,
-  IAutoMoviePose,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
+import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
 import type { IHumanFrame } from "./IHumanFrame";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 
 /*
  * A person at a film second: what the last action entered shows. It is the only
@@ -131,27 +119,4 @@ export namespace prepareReadHumanFrame {
     /* The placed actions. */
     segments: readonly ISegment[];
   }
-}
-
-/*
- * A posture whose joints are all written, as a pose.
- */
-export function preparePosedHumanFrame({
-  skeleton: { id },
-}: IAutoMovieMotionHumanBody): (
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMoviePose {
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => ({
-    skeleton: id,
-    root: AutoMovieEngineTransform.of(
-      posture.root,
-      humanPostureHeading(posture),
-    ),
-    joints: (Object.keys(posture.joints) as AutoMovieHumanoidBone[]).map(
-      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-        const [flexion, abduction, twist] = posture.joints[bone]!;
-        return { bone, flexion, abduction, twist };
-      },
-    ),
-  });
 }

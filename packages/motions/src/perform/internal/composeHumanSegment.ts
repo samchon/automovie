@@ -6,39 +6,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
-  AutoMovieMotionHumanChannelClaim,
-  IAutoMovieBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanComposed,
-  IAutoMovieMotionHumanLimits,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedInput,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedPosture,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieMotionHumanSegment,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieSeededChainFit,
-  IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, AutoMovieMotionHumanChannelClaim, IAutoMovieBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionFrameSample, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanLimits, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSeededChainFit, IAutoMovieSwivelNear, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 import {
   prepareExternalHumanFrame,
   prepareLiveHumanFrame,
@@ -64,18 +32,15 @@ import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHum
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import {
-  prepareBearingFootPlants,
-  prepareBearPreparedToes,
-} from "./bearPreparedToes";
-import { humanMotionDrives } from "./humanMotionChannels";
+import { prepareBearingFootPlants } from "./prepareBearingFootPlants";
+import { prepareBearPreparedToes } from "./prepareBearPreparedToes";
+import { humanMotionDrives } from "./humanMotionDrives";
 import { preparePlantPreparedPosture } from "./preparePlantPreparedPosture";
 import { prepareHumanCarry } from "./prepareHumanCarry";
 import { prepareHumanLaunchBeneath } from "./prepareHumanLaunchBeneath";
-import { preparePosedHumanFrame } from "./readHumanFrame";
-import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
+import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 import { readsOwnFrame } from "./readsOwnFrame";
+import { humanCarriedGoal } from "./humanCarriedGoal";
 
 /*
  * A placed action as its film span shows it. Its own tracks and the person's
@@ -184,51 +149,6 @@ export namespace composeHumanSegment {
     /* The placed actions. */
     segments: readonly ISegment[];
   }
-}
-
-/*
- * A placed action's own world-space limb point before fitting, for a reader
- * comparing that request with the displayed limb. Later tracks take priority
- * while their intervals hold.
- */
-export function prepareAuthoredLimbPoint(
-  { motion, offset }: Pick<composeHumanSegment.ISegment, "motion" | "offset">,
-  limb: AutoMovieHumanLimb,
-): (t: number) => IAutoMovieVector3 | undefined {
-  const tracks: IAuthoredLimbPoint[] = motion.tracks.flatMap(
-    (track: IAutoMovieMotionHumanPreparedTrack): IAuthoredLimbPoint[] =>
-      track.type === "limb" &&
-      track.limb === limb &&
-      track.input === undefined &&
-      track.on === undefined
-        ? [authoredLimbPoint(track)]
-        : [],
-  );
-  const active: (t: number) => IAuthoredLimbPoint | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(tracks.reverse());
-  return (t: number): IAutoMovieVector3 | undefined => {
-    const local: number = t - offset;
-    return active(local)?.point(local);
-  };
-}
-
-/** Keep the diagnostic's reference on the same wrist frame as playback. */
-function authoredLimbPoint(
-  track: IAutoMovieMotionHumanPreparedLimb,
-): IAuthoredLimbPoint {
-  const point: (t: number) => IAutoMovieVector3 =
-    track.pivot === undefined
-      ? prepareReadPreparedVector(track.position)
-      : prepareAuthoredPivotPoint(track);
-  return { start: track.start, end: track.end, point };
-}
-
-function prepareAuthoredPivotPoint(
-  track: IAutoMovieMotionHumanPreparedLimb,
-): (t: number) => IAutoMovieVector3 {
-  const read: ReturnType<typeof prepareReadPreparedLimbFrame> =
-    prepareReadPreparedLimbFrame(track);
-  return (t: number): IAutoMovieVector3 => read(t).position;
 }
 
 /*
@@ -571,7 +491,10 @@ function prepareDisplay(
               before,
               posture,
             );
-            if (goal !== undefined) plants[limb] = extra[limb] = goal;
+            if (goal !== undefined) {
+              extra[limb] = goal;
+              plants[limb] = goal;
+            }
           }
         // The offset pose is clamped first and the planted limbs placed last,
         // so no later step moves a plant.
@@ -1046,6 +969,7 @@ function poseInput(
 }
 
 const FRAME_ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+
 const NO_FRAMES: [] = [];
 
 /*
@@ -1324,22 +1248,6 @@ function omitted(
     if (goals[limb] !== undefined && by[limb] === undefined)
       out[limb] = goals[limb];
   return out;
-}
-
-/*
- * A carried hand's planted goal on its frame bone.
- */
-export function humanCarriedGoal(
-  carry: IAutoMovieMotionHumanSegment.ICarry,
-): IAutoMovieHumanLimbGoal {
-  return {
-    point: carry.position,
-    rotation: carry.rotation,
-    bend: carry.elbow,
-    on: carry.frame,
-    reference: carry.reference,
-    planted: true,
-  };
 }
 
 /*
@@ -1722,14 +1630,6 @@ interface ILimited {
 
   /* The body. */
   body: IAutoMovieMotionHumanBody;
-}
-
-/*
- * The point a limb track asks for over its action interval.
- */
-interface IAuthoredLimbPoint extends AutoMovieEngineKeyframeSearch.IInterval {
-  /* The point at an action second. */
-  point: (t: number) => IAutoMovieVector3;
 }
 
 /*
