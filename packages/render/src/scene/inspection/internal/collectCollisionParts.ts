@@ -24,10 +24,10 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * groups that touched as built (`AutoMovieRenderCollisionSource.assemblyContacts`).
  * Parameter layer: The placed layer and its source-owned identities.
  * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
- * optional part allowance charged per collected part; collection stops when
- * the parts run out.
+ * optional part allowance charged per collected part.
  * Returns: Parts in traversal order, posed surfaces by part, unsupported
- * reasons by part and the declared exclusions.
+ * reasons by part, whether a part was omitted at the allowance, and the
+ * declared exclusions.
  */
 export function collectCollisionParts(
   layer: collectCollisionParts.ILayer,
@@ -109,7 +109,15 @@ export function collectCollisionParts(
   let truncated: boolean = false;
   const identities: Map<THREE.Object3D, string> = new Map();
   for (const { mesh, group } of meshes) {
-    if (budget.parts !== undefined && budget.parts <= 0) {
+    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
+      AutoMovieRenderCollisionSource.cord(mesh);
+    const instances: THREE.InstancedMesh | undefined =
+      cord === undefined && AutoMovieRenderThreeKind.isInstancedMesh(mesh)
+        ? mesh
+        : undefined;
+    const exhausted: boolean = budget.parts !== undefined && budget.parts <= 0;
+    // An ordinary mesh always reports a part. A batch or cord may have none.
+    if (exhausted && cord === undefined && instances === undefined) {
       truncated = true;
       break;
     }
@@ -122,17 +130,17 @@ export function collectCollisionParts(
         object: mesh,
         frontiers,
       });
-    if (declared.has(identity))
-      throw new Error(
-        `Drawn mesh "${identity}" repeats a path its source already supplied`,
-      );
-    identities.set(mesh, identity);
-    const cord: AutoMovieRenderCollisionSource.ICord | undefined =
-      AutoMovieRenderCollisionSource.cord(mesh);
+    if (!exhausted) {
+      if (declared.has(identity))
+        throw new Error(
+          `Drawn mesh "${identity}" repeats a path its source already supplied`,
+        );
+      identities.set(mesh, identity);
+    }
     if (cord !== undefined)
-      readCollisionCord(mesh, identity, cord, budget, add);
-    else if (AutoMovieRenderThreeKind.isInstancedMesh(mesh))
-      readCollisionInstances(mesh, identity, budget, add);
+      truncated = readCollisionCord(mesh, identity, cord, budget, add);
+    else if (instances !== undefined)
+      truncated = readCollisionInstances(instances, identity, budget, add);
     else
       readCollisionMesh(
         mesh,
@@ -144,6 +152,7 @@ export function collectCollisionParts(
         budget,
         add,
       );
+    if (truncated) break;
   }
   if (budget.parts !== undefined && budget.parts < 0) truncated = true;
 
@@ -349,8 +358,7 @@ export namespace collectCollisionParts {
      */
     readonly reasons: ReadonlyMap<string, string>;
     /*
-     * Whether the part allowance ran out before every drawn object was
-     * collected.
+     * Whether the part allowance prevented collecting an eligible part.
      */
     readonly truncated: boolean;
     /*

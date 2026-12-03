@@ -27,27 +27,30 @@ import { readDisplayedBox } from "./readDisplayedBox";
  * zero-scale instance draws nothing and is skipped.
  * Parameter mesh: The drawn batch.
  * Parameter identity: Path prefix for instances without a generator record.
- * Parameter budget: Posed vertices the frame may still spend; charged when a
- * surface is read.
+ * Parameter budget: Parts and posed vertices the frame may still spend.
  * Parameter add: Receives each part, its lazy surface and any unsupported reason.
+ * Returns: Whether the part allowance prevented reading an eligible instance.
  */
 export function readCollisionInstances(
   mesh: THREE.InstancedMesh,
   identity: string,
   budget: IReadCollisionInstancesBudget,
   add: readCollisionMesh.IAdd,
-): void {
+): boolean {
   const source: AutoMovieRenderCollisionSource.IInstances | undefined =
     AutoMovieRenderCollisionSource.instances(mesh);
   const cycle: IAutoMovieRenderFormationCycle | undefined =
     mesh.userData.automovieFormationCycle;
   const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
-  const admitted: boolean = admits(mesh, cycle !== undefined);
+  let admitted: boolean | undefined;
   let localBox: THREE.Box3 | null | undefined;
   let surface: IInstanceSurface | undefined;
   const instance: THREE.Matrix4 = new THREE.Matrix4();
   for (let index: number = 0; index < mesh.count; ++index) {
-    if (budget.parts !== undefined && budget.parts <= 0) return;
+    mesh.getMatrixAt(index, instance);
+    // A zero-scale instance is a withdrawn member that rasterizes nothing.
+    if (instance.determinant() === 0) continue;
+    if (budget.parts !== undefined && budget.parts <= 0) return true;
     const slot: number = source?.slots[index] ?? index;
     const id: string =
       source === undefined
@@ -60,14 +63,11 @@ export function readCollisionInstances(
         ? {}
         : { region: source.region }),
     };
-    mesh.getMatrixAt(index, instance);
-    // A zero-scale instance is a withdrawn member that rasterizes nothing.
-    if (instance.determinant() === 0) continue;
     const placement: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
       mesh.matrixWorld,
       instance,
     );
-    if (!admitted) {
+    if (!(admitted ??= admits(mesh, cycle !== undefined))) {
       add({ ...owner, geometry: null }, undefined, "custom-appearance");
       continue;
     }
@@ -130,6 +130,7 @@ export function readCollisionInstances(
       },
     );
   }
+  return false;
 }
 
 interface IInstanceSurface {
