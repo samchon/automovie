@@ -36,6 +36,7 @@ export namespace vehicleRoll {
     readonly piece: number;
     readonly distance: number;
     readonly progress: number;
+    readonly terminal: boolean;
   }
 
   export interface IPreparedGrid {
@@ -47,7 +48,7 @@ export namespace vehicleRoll {
     sample(t: number, state?: IAutoMovieMotionTrajectory.IState): IRollSample;
   }
 
-  /* A prepared roll. */
+  /* A prepared signed displacement. */
   export interface IPrepared {
     /* The roll at a time, metres; held before the start and after the end. */
     at(t: number): number;
@@ -57,20 +58,24 @@ export namespace vehicleRoll {
 
     /* The roll's rate at a time, metres per second; 0 outside the trajectory. */
     rate(t: number): number;
+  }
 
-    /*
-     * The first time an unsigned roll reaches a length
-     * (`prepareMonotoneInverse`); meaningless for a signed roll that reverses.
-     */
+  /* An unsigned distance and its monotone event clock. */
+  export interface IPreparedDistance {
+    at(t: number): number;
+    rate(t: number): number;
     when(length: number): number;
   }
 
   export interface IPreparedRolls {
     readonly roll: IPrepared;
-    readonly covered: IPrepared;
+    readonly covered: IPreparedDistance;
   }
 
-  export type IPreparedBelt = IPreparedRolls;
+  export interface IPreparedBelts {
+    readonly covered: readonly [IPreparedDistance, IPreparedDistance];
+    rollAtSample(sample: IRollSample): readonly [number, number];
+  }
 
   /* Prepare the fixed quadrature points before deriving any wheel tracks. */
   export function prepareGrid(
@@ -122,15 +127,14 @@ export namespace vehicleRoll {
         const piece: IPiece = pieces[index]!;
         const { distance, progress } = state ?? trajectory.at(clamped);
         const half: number = (clamped - piece.start) / 2;
+        const terminal: boolean = clamped === end;
         return {
           piece: index,
           distance,
           progress,
+          terminal,
           half,
-          nodes:
-            clamped === end
-              ? piece.nodes
-              : sampleNodes(piece.start, clamped, half),
+          nodes: terminal ? piece.nodes : sampleNodes(piece.start, clamped, half),
         };
       },
     };
@@ -150,15 +154,15 @@ export namespace vehicleRoll {
     });
     return {
       roll: prepareReader(grid, factor, true, roll),
-      covered: prepareReader(grid, factor, false, covered),
+      covered: prepareDistance(grid, factor, covered),
     };
   }
 
-  /* Bind both belts' signed roll and covered distance on the fixed nodes. */
+  /* Prepare both belt displacements and their independent covered clocks. */
   export function prepareBelts(
     grid: IPreparedGrid,
     factors: (state: ISample) => IBeltFactors,
-  ): readonly [IPreparedBelt, IPreparedBelt] {
+  ): IPreparedBelts {
     const leftRoll: IIntegral = prepareIntegral();
     const leftCovered: IIntegral = prepareIntegral();
     const rightRoll: IIntegral = prepareIntegral();
@@ -174,30 +178,45 @@ export namespace vehicleRoll {
         rightCovered.last += weight * excess(state, Math.abs(right), false);
       },
     );
-    return [
-      belt("left", leftRoll, leftCovered),
-      belt("right", rightRoll, rightCovered),
-    ];
+    return {
+      covered: [
+        distance("left", leftCovered),
+        distance("right", rightCovered),
+      ],
+      rollAtSample: ({ piece, progress, terminal, nodes, half }): readonly [
+        number,
+        number,
+      ] => {
+        const leftBefore: number = progress + leftRoll.prefixes[piece]!;
+        const rightBefore: number = progress + rightRoll.prefixes[piece]!;
+        if (terminal)
+          return [leftBefore + leftRoll.last, rightBefore + rightRoll.last];
 
-    function belt(
+        // SciPy's vector quadrature evaluates all components at the same node
+        // (_quad_vec.py, e29dcb65). Keep each belt's original summation order.
+        let leftRemaining: number = 0;
+        let rightRemaining: number = 0;
+        for (const { state, weight } of nodes) {
+          const { left, right }: IBeltFactors = factors(state);
+          leftRemaining += weight * excess(state, left, true);
+          rightRemaining += weight * excess(state, right, true);
+        }
+        return [
+          leftBefore + leftRemaining * half,
+          rightBefore + rightRemaining * half,
+        ];
+      },
+    };
+
+    function distance(
       side: keyof IBeltFactors,
-      roll: IIntegral,
       covered: IIntegral,
-    ): IPreparedBelt {
-      return {
-        roll: prepareReader(
-          grid,
-          (state: ISample): number => factors(state)[side],
-          true,
-          roll,
-        ),
-        covered: prepareReader(
-          grid,
-          (state: ISample): number => Math.abs(factors(state)[side]),
-          false,
-          covered,
-        ),
-      };
+    ): IPreparedDistance {
+      return prepareDistance(
+        grid,
+        (state: ISample): number => Math.abs(factors(state)[side]),
+        covered,
+      );
     }
   }
 
@@ -277,17 +296,13 @@ export namespace vehicleRoll {
     { prefixes, last: fixedEnd }: IIntegral,
   ): IPrepared {
     const { trajectory, start, end } = grid;
-    const last: IPiece | undefined = grid.pieces.at(-1);
     function atSample(sample: IRollSample): number {
       const before: number =
         (signed ? sample.progress : sample.distance) + prefixes[sample.piece]!;
       // The clamped end reuses the last piece's exact quadrature.
-      const remaining: number =
-        last !== undefined &&
-        sample.nodes === last.nodes &&
-        sample.half === last.half
-          ? fixedEnd
-          : integrate(sample, factor, signed);
+      const remaining: number = sample.terminal
+        ? fixedEnd
+        : integrate(sample, factor, signed);
       return before + remaining;
     }
     function at(t: number): number {
@@ -301,8 +316,16 @@ export namespace vehicleRoll {
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
         return sign(state, signed) * state.speed * factor(state);
       },
-      when: prepareMonotoneInverse(at, start, end),
     };
+  }
+
+  function prepareDistance(
+    grid: IPreparedGrid,
+    factor: (state: ISample) => number,
+    integral: IIntegral,
+  ): IPreparedDistance {
+    const { at, rate }: IPrepared = prepareReader(grid, factor, false, integral);
+    return { at, rate, when: prepareMonotoneInverse(at, grid.start, grid.end) };
   }
 
   function integrate(

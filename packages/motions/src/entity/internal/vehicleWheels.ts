@@ -131,7 +131,7 @@ export namespace vehicleWheels {
       // trajectory that never reverses its phase is the spin's own.
       cycles: rolling.map(
         (each: IRolling<Link>): IAutoMovieMotionCycle => {
-          const roll: vehicleRoll.IPrepared = each.covered;
+          const roll: vehicleRoll.IPreparedDistance = each.covered;
           const circumference: number = 2 * Math.PI * each.radius;
           return AutoMovieEngineMotionCycle.prepareFromTurns({
             name: `spin:${each.spin}`,

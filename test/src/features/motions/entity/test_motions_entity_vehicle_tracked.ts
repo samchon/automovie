@@ -151,6 +151,13 @@ export function test_motions_entity_vehicle_tracked(): void {
     bend.pose(t);
     TestValidator.equals("shared belt reads at " + t, reads, expected);
   }
+  const moving: IAutoMovieMotionPose = bend.pose(partial);
+  const degrees: number = (arc.at(partial).distance * 180) / Math.PI;
+  TestValidator.predicate(
+    "partial bend applies each belt's own arc before the prefix ends",
+    nclose(moving.travels.leftSpin!, degrees) &&
+      nclose(moving.travels.rightSpin!, (-3 * degrees) / 2),
+  );
   const end: IAutoMovieMotionPose = bend.pose(bend.end);
   const leftRun: number = Math.PI / 2;
   const rightRun: number = (3 * Math.PI) / 2;
