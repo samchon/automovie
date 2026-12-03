@@ -1,10 +1,12 @@
 import {
+  AutoMovieEngineAir,
   AutoMovieEngineGravity,
   AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieBallisticSolution,
   IAutoMovieMotionPropLaunch,
   IAutoMovieProjectile,
   IAutoMovieQuaternion,
@@ -15,14 +17,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /*
  * Construct the flight state from the displayed prop origin at release. An
- * opt-in sphere flies by its centre. A time-constrained world aim is inverted
- * from the same gravity equation the engine samples.
+ * opt-in sphere flies by its centre. A world aim is resolved at the displayed
+ * release, with the stated flight time or launch speed.
  * Parameter launch: The published release request.
  * Parameter drag: The body's optional quadratic drag data.
  * Returns: Of the prop's displayed origin in world metres and its displayed
  * rotation, the admitted engine projectile with world initial position and
  * velocity.
- * For invalid sphere data or an invalid drag-free aim.
+ * For invalid sphere data, an invalid drag-free aim or an unreachable point.
  */
 export function prepareLaunchPropProjectile(
   launch: IAutoMovieMotionPropLaunch,
@@ -48,14 +50,18 @@ export function prepareLaunchPropProjectile(
       fix: "declare the ball's spherical collider and a valid release attitude and friction",
     });
   const aim: IAutoMovieMotionPropLaunch["aim"] = launch.aim;
-  if (aim !== undefined && (drag !== undefined || aim.duration <= 0))
+  if (
+    aim !== undefined &&
+    (drag !== undefined ||
+      ("duration" in aim ? aim.duration <= 0 : aim.speed <= 0))
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "aim",
       value: aim,
       reason:
-        "an aimed launch needs a drag-free prop, a world point, and a positive flight time",
-      fix: "fix the flight time and target or give an explicit release velocity",
+        "an aimed launch needs a drag-free prop and a positive flight time or launch speed",
+      fix: "supply a time or speed for a drag-free prop, or give an explicit release velocity",
     });
 
   return (
@@ -71,19 +77,7 @@ export function prepareLaunchPropProjectile(
           );
     const projectile: IAutoMovieProjectile = {
       origin: centre,
-      velocity:
-        aim === undefined
-          ? launch.velocity
-          : AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.subtract(aim.point, centre),
-                1 / aim.duration,
-              ),
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineGravity.DOWN,
-                aim.duration / 2,
-              ),
-            ),
+      velocity: releaseVelocity(aim, launch.velocity, centre),
       gravity: AutoMovieEngineGravity.DOWN,
       ...(drag === undefined ? {} : { drag }),
       attitude:
@@ -100,4 +94,41 @@ export function prepareLaunchPropProjectile(
           flight: AutoMovieEnginePhysicalProjectile.dragFlight(projectile),
         };
   };
+}
+
+/** Resolve an aimed projectile's velocity from its displayed origin. */
+function releaseVelocity(
+  aim: IAutoMovieMotionPropLaunch["aim"],
+  velocity: IAutoMovieVector3,
+  origin: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  if (aim === undefined) return velocity;
+  if ("duration" in aim)
+    return AutoMovieEngineVector3.subtract(
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(aim.point, origin),
+        1 / aim.duration,
+      ),
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineGravity.DOWN,
+        aim.duration / 2,
+      ),
+    );
+  const solution: IAutoMovieBallisticSolution | null =
+    AutoMovieEngineAir.prepareSolveBallisticLaunch(
+      origin,
+      aim.speed,
+      AutoMovieEngineGravity.DOWN,
+      aim.arc === "high" ? "high" : "direct",
+    )(aim.point);
+  if (solution === null)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "target",
+      value: aim.point,
+      reason:
+        "the prop cannot reach this point from the displayed release at the stated speed",
+      fix: "aim at a closer point or raise the release speed",
+    });
+  return solution.velocity;
 }

@@ -1,5 +1,6 @@
 import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
 import {
+  AutoMovieEngineAir,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineMath,
@@ -9,6 +10,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieBallisticSolution,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -1577,18 +1579,19 @@ export namespace AutoMovieMotionHumanCustody {
    *   `elevation` degrees above the horizontal: the speed is the closed form
    *   `v² = g·R² / (2·cos²θ·(R·tanθ − Δy))` over the horizontal distance R and
    *   the rise Δy (a basketball shot near 52°, Tran and Silverberg 2008);
+   * - `speed`: a fixed world point reached at the given release speed. The
+   *   flight binds the lower arc by default, or the high arc when selected,
+   *   from the displayed release. The prop must fly without drag;
    * - `velocity`: the release velocity itself, world metres per second;
    * - `rebound`: a push that bounces the prop once on `surface` (the floor under
    *   the release point when absent, taken as level) and brings it back to
    *   where the releasing hand holds it at `at`, the surface returning the
    *   prop's own restitution of its vertical speed.
    *
-   * The prop leaves from where the hand displays it at the release, read on the
-   * body the parts beneath carry (`AutoMovieMotionHumanAuthoring.over`), and flies under gravity (9.81 m/s² down). A ball (a
-   * portable prop whose one collider is a sphere) is aimed by its centre: a
-   * `target` or `angle` names where the ball's centre goes, as a pass to a
-   * chest or a shot through a ring states it; any other prop is aimed by its
-   * own frame's origin. The launch record's point stays the origin.
+   * The hand's pose at release comes from the parts beneath
+   * (`AutoMovieMotionHumanAuthoring.over`). Aim a portable sphere by its centre
+   * and other props by their frame origin. The launch record's point always
+   * holds the prop's frame origin.
    *
    * Result: a grip window per hand from `from` (the start when absent) that
    * ends at the release, held without claiming the hand's channel, so a grip
@@ -1603,7 +1606,10 @@ export namespace AutoMovieMotionHumanCustody {
    * instant not after the release; `reach` (axis `aim.elevation`) when no
    * release speed at that angle reaches the target (raise the angle above the
    * line to the target), and (axis `aim.at`) when the release point or the hand
-   * is not above the bouncing surface.
+   * is not above the bouncing surface. A fixed-speed launch refuses
+   * `parameter` (axis `aim.speed`) for a speed that is not positive and
+   * `reach` (axis `target`) when that speed cannot reach the point. Flight
+   * preparation refuses `parameter` (axis `aim`) with drag.
    *
    * Variation: a target or angle aim's arrival scatters within its `tolerance`
    * (metres the arrival may miss; `contact.touch` when absent): the endpoint
@@ -1611,9 +1617,9 @@ export namespace AutoMovieMotionHumanCustody {
    * tolerance (`AutoMovieMotionHumanVariation.accuracy`), drawn once per
    * occurrence as a bounded offset (`AutoMovieMotionHumanVariation.offset`, key
    * `custody.release`) and reported in the part's variations; the feasibility
-   * of an angle is judged on the nominal target. A velocity or a rebound is
-   * exact. The release point follows the arm's swing, whose coordination is the
-   * reach's.
+   * of an angle is judged on the nominal target. A speed, velocity or rebound
+   * is exact. The release point follows the arm's swing, whose coordination
+   * is the reach's.
    *
    * Source: projectile motion under uniform gravity; a frictionless bounce with
    * a coefficient of restitution.
@@ -1700,10 +1706,7 @@ export namespace AutoMovieMotionHumanCustody {
       ).at;
     const frame: IAutoMovieRigidTransform = heldFrame(release);
     const point: IAutoMovieVector3 = frame.position;
-    // A ball aimed at a target or along an angle is aimed by its centre, the
-    // point a pass, a shot or a catch states: the flight carries no spin, so
-    // the centre's parabola is the origin's moved by the same rotated offset,
-    // and the record keeps the origin.
+    // A world aim uses the sphere's centre while the record keeps its origin.
     const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
     return prepareHumanPart({
       defaults: scattered.defaults,
@@ -1739,6 +1742,7 @@ export namespace AutoMovieMotionHumanCustody {
                 : prepareBounced(context, props.prop, sphere)(frame),
           }),
           touching: props.sides,
+          ...(aim.type === "speed" ? { aim } : {}),
           ...(sphere === undefined ? {} : { sphere }),
         },
       ],
@@ -2142,8 +2146,8 @@ function frameOf(
 
 /*
  * The release velocity a launch's aim asks, from the release point read on
- * the composed posture: a parabola through a target at a flight time or at a
- * release angle, a stated velocity, or a single bounce back into the hand.
+ * the composed posture: a parabola through a target at a flight time, angle
+ * or speed, a stated velocity, or a single bounce back into the hand.
  * A rebound uses the same prepared attachment at its own return second.
  */
 function prepareReleased<Instant extends string>(
@@ -2152,6 +2156,27 @@ function prepareReleased<Instant extends string>(
   aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
   restitution: number | undefined,
 ): (release: IReleased) => IAutoMovieVector3 {
+  if (aim.type === "speed") {
+    AutoMovieMotionHumanRefusal.Bound.above("aim.speed", aim.speed, 0, "m/s");
+    return (release: IReleased): IAutoMovieVector3 => {
+      const solution: IAutoMovieBallisticSolution | null =
+        AutoMovieEngineAir.prepareSolveBallisticLaunch(
+          release.point,
+          aim.speed,
+          AutoMovieEngineGravity.DOWN,
+          aim.arc === "high" ? "high" : "direct",
+        )(aim.point);
+      if (solution === null)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "target",
+          value: aim.point,
+          reason: "the prop cannot reach this point at the stated speed",
+          fix: "aim at a closer point or raise the release speed",
+        });
+      return solution.velocity;
+    };
+  }
   if (aim.type !== "rebound") {
     const aimed: ReturnType<typeof prepareAimed> = prepareAimed(context, aim);
     return (release: IReleased): IAutoMovieVector3 =>
@@ -2300,7 +2325,8 @@ function launchAimPoint(
   sphere: IAutoMovieMotionPropLaunch.ISphere | undefined,
   kind: IAutoMovieMotionHumanCustody.IAim<string>["type"],
 ): IAutoMovieVector3 {
-  return sphere !== undefined && (kind === "target" || kind === "angle")
+  return sphere !== undefined &&
+    (kind === "target" || kind === "angle" || kind === "speed")
     ? AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),

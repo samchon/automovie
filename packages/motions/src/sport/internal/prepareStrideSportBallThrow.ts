@@ -35,7 +35,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law";
 export interface IStrideSportBallThrow {
   /** The throwing hand, already holding the ball on its own. */
   side: AutoMovieHumanSide;
-  /** A rigid portable sphere. */
+  /** A rigid portable sphere that flies without drag. */
   ball: string;
   /** How far the opposite foot advances along the entry heading, in metres. */
   stride: number;
@@ -163,7 +163,7 @@ export function prepareStrideSportBallThrow(
       prop: ball,
       sides: [side],
       time: "release",
-      aim: { type: "velocity", velocity: aim.velocity },
+      aim: { type: "speed", point: target, speed },
       followDisplayedHand: true,
     },
   );

@@ -2,6 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieProjectile } from "../physics/IAutoMovieProjectile";
+import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropLaunchAimSpeed";
 
 /**
  * A planned prop release at an action-local time in seconds, with world
@@ -21,7 +22,9 @@ export interface IAutoMovieMotionPropLaunch {
   /** World metres at launch: where the prop's own origin is. */
   point: IAutoMovieVector3;
 
-  /** World metres per second at launch, any carrier's velocity included. */
+  /**
+   * World metres per second from the planned release, including carrier velocity.
+   */
   velocity: IAutoMovieVector3;
 
   /**
@@ -43,11 +46,10 @@ export interface IAutoMovieMotionPropLaunch {
   sphere?: IAutoMovieMotionPropLaunch.ISphere;
 
   /**
-   * Aim from the displayed release to this world point over positive flight
-   * seconds, before any impact. A sphere aims its centre. Requires drag-free
-   * flight.
+   * Aim from the displayed release to a world point at a given time or speed,
+   * before any impact. A sphere aims its centre. Requires drag-free flight.
    */
-  aim?: IAutoMovieMotionPropLaunch.IAim;
+  aim?: IAutoMovieMotionPropLaunch.IAim | IAutoMovieMotionPropLaunchAimSpeed;
 
   /**
    * The launcher's hands that meet an incoming prop at this launch (a

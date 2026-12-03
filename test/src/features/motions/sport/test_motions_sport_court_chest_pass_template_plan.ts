@@ -217,6 +217,7 @@ export async function test_motions_sport_court_chest_pass_template_plan(): Promi
     TestValidator.predicate(
       "the launch carries the fixed aim and flight time to playback",
       launch.aim !== undefined &&
+        "duration" in launch.aim &&
         vclose(launch.aim.point, params.at, 1e-9) &&
         nclose(launch.aim.duration, 0.42, 1e-9),
     );

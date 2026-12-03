@@ -36,7 +36,8 @@ import { vclose } from "../../internal/vclose";
  *    each lift the opposite ankle, plant it ahead and keep it there through
  *    release, while the rear ankle holds its original placement.
  * 2. The ball remains at its material grip through the release cue, travels
- *    through the authored world point and gives the same display out of order.
+ *    through the authored world point at the stated release speed and gives
+ *    the same display out of order.
  * 3. A forward point beyond the supplied speed produces a typed aim refusal.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the displayed contacts, custody, launch, read order and range refusal.
@@ -86,8 +87,12 @@ export async function test_motions_sport_stride_ball_display(): Promise<void> {
     const [flight] = take.flights(ball.subject);
     if (flight === undefined) throw new Error(`${label} should launch the ball.`);
     TestValidator.predicate(`${label} launch seconds`, nclose(flight.launch, release, 1e-9));
-    TestValidator.predicate(`${label} launch speed`,
+    TestValidator.predicate(`${label} planned launch speed`,
       nclose(AutoMovieEngineVector3.length(flight.published.velocity), speed, 1e-9));
+    TestValidator.predicate(
+      `${label} displayed launch speed`,
+      nclose(AutoMovieEngineVector3.length(flight.projectile.velocity), speed, 1e-9),
+    );
 
     const bones: (time: number) => IAutoMovieResolvedBones = take.bones("thrower");
     const show: (time: number) => IAutoMovieRigidTransform = take.prop(ball.subject);
@@ -121,7 +126,14 @@ export async function test_motions_sport_stride_ball_display(): Promise<void> {
         vclose(gripAt(time), offset, AutoMovieEngineFilmTolerance.SITE));
 
     const launched: IAutoMovieVector3 = centre(release);
-    const along: number = AutoMovieEngineVector3.dot(flight.published.velocity, forward);
+    TestValidator.predicate(
+      `${label} flies from the displayed sphere centre`,
+      vclose(flight.projectile.origin, launched, AutoMovieEngineFilmTolerance.SITE),
+    );
+    const along: number = AutoMovieEngineVector3.dot(
+      flight.projectile.velocity,
+      forward,
+    );
     const distance: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(target, launched), forward,
     );

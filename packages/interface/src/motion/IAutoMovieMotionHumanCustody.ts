@@ -50,6 +50,7 @@ import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHando
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropLaunchAimSpeed";
 
 /**
  * Contracts of who holds a prop and where it goes
@@ -371,14 +372,19 @@ export namespace IAutoMovieMotionHumanCustody {
     | IAutoMovieMotionHumanCustodyRegripPass;
 
   /**
-   * Where a launched prop goes: a target after a flight time, a target at a
-   * release angle, a stated release velocity, or back into the releasing hand.
+   * Where a launched prop goes: a target at a time, angle or speed, a stated
+   * release velocity, or back into the releasing hand.
    *
    * @template Instant The instants the phases name.
    */
   export type IAim<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > = IAutoMovieMotionHumanCustodyAimAt | IAutoMovieMotionHumanCustodyAimAngle | IAutoMovieMotionHumanCustodyAimVelocity | IAutoMovieMotionHumanCustodyRebound<Instant>;
+  > =
+    | IAutoMovieMotionHumanCustodyAimAt
+    | IAutoMovieMotionHumanCustodyAimAngle
+    | IAutoMovieMotionPropLaunchAimSpeed
+    | IAutoMovieMotionHumanCustodyAimVelocity
+    | IAutoMovieMotionHumanCustodyRebound<Instant>;
 
   /**
    * A held prop wielded as a tool: the working point the act aims and the line
@@ -517,7 +523,7 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The instant of impact. */
     time: Instant;
 
-    /** Where the prop goes: an aim as `launch`'s, or a rebound. */
+    /** Aimed flight, a stated velocity, or a deflection off the effector. */
     aim: IStrikeAim;
   }
 
