@@ -382,6 +382,10 @@ export namespace defendGoals {
               checkGoal!(hip);
             break;
           }
+          case "slip":
+          case "roll":
+          case "sway":
+            break;
         }
         return out;
       };

@@ -153,7 +153,10 @@ function mirror(
       return "rightLowerLeg";
     case "rightLowerLeg":
       return "leftLowerLeg";
-    default:
+    case "seat":
+    case "back":
+    case "head":
+    case "chest":
       return part;
   }
 }

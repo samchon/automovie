@@ -80,7 +80,7 @@ export function prepareFormationTrajectoryFrame(
 /*
  * Companion types of `formationTrajectoryFrame`.
  */
-export namespace formationTrajectoryFrame {
+namespace formationTrajectoryFrame {
   /*
    * A frame's origin and heading at a second.
    */

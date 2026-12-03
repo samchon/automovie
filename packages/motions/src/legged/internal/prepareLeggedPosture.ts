@@ -19,15 +19,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { type IPostureFoot } from "./IPostureFoot";
+import { type IPostureFootKey } from "./IPostureFootKey";
+import { type IPostureLimbReader } from "./IPostureLimbReader";
+import { type IPosturePlacedFoot } from "./IPosturePlacedFoot";
+import { prepareLeggedPostureLimb } from "./prepareLeggedPostureLimb";
 import {
-  type IPostureFoot,
-  type IPostureFootKey,
-  type IPostureLimbReader,
-  type IPosturePlacedFoot,
-  prepareLeggedPostureLimb,
   prepareLeggedPostureLimbCurves,
-  refuseLeggedPosture,
-} from "./prepareLeggedPostureLimb";
+} from "./prepareLeggedPostureLimbCurves";
+import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
 /** Prepare each key and each held contact before returning the pose reader. */
 export function prepareLeggedPosture<
@@ -153,7 +153,7 @@ export function prepareLeggedPosture<
         paired === undefined ? ground?.normal?.(x, z) : paired.normal;
       const position: IAutoMovieVector3 = { x, y: paired?.height ?? height(x, z), z };
       let rotation: IAutoMovieQuaternion = rest.links[foot.effector.link].rotation;
-      if (normal != null) {
+      if (normal !== undefined && normal !== null) {
         const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           contact.rotation, { x: 0, y: 0, z: 1 },
         );

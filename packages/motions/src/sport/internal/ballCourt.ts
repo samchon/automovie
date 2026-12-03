@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanEffectorGoal,
@@ -21,7 +20,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
@@ -29,8 +27,10 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ballCourtClock } from "./ballCourtClock";
-import { ballCourtHand, prepareBallCourtHand } from "./ballCourtHand";
+import { ballCourtHand } from "./ballCourtHand";
+import { prepareBallCourtHand } from "./prepareBallCourtHand";
 import { ballCourtSphere } from "./ballCourtSphere";
+import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -355,17 +355,6 @@ const headingTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
 
 const DOWNWARD: IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
-
-/** The cuts available after a ball-sport phrase or a released ball. */
-export const BALL_SPORT_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: "fromRelax", blend: "smooth" },
-      { target: "ballSport", window: "fromRelax", blend: "smooth" },
-      { target: "walk", window: "fromRelax", blend: "smooth" },
-      { target: "stageCatch", window: "fromStroke", blend: "smooth" },
-    ],
-  });
 
 /*
  * The record of `IPHRASESEntryItem`'s site.

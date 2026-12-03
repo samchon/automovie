@@ -22,16 +22,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionCloth } from "../AutoMovieMotionCloth";
+import { type IClothCapsuleBounds } from "./IClothCapsuleBounds";
+import { hasClothCapsuleClearance } from "./hasClothCapsuleClearance";
 import {
-  type IClothCapsuleBounds,
-  hasClothCapsuleClearance,
   prepareClothCapsuleAxisClearance,
-  prepareClothCapsuleClearance,
-} from "./prepareClothCapsuleClearance";
-import {
-  type IClothCapsuleAttitude,
-  prepareClothCapsuleRotation,
-} from "./prepareClothCapsuleRotation";
+} from "./prepareClothCapsuleAxisClearance";
+import { prepareClothCapsuleClearance } from "./prepareClothCapsuleClearance";
+import { type IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
+import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
 import { validateClothExchangePins } from "./validateClothExchangePins";
 
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
@@ -72,7 +70,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     domain.anchors.length !== 0 ||
     domain.states.length !== 0 ||
     domain.colliders.length !== 0 ||
-    domain.contact != null
+    (domain.contact !== undefined && domain.contact !== null)
   )
     findings.push(
       "physics",

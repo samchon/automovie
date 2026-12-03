@@ -3,13 +3,15 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { staggerNearest } from "./staggerNearest";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
-import type { staggerRecover } from "./staggerRecover";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { Distance } from "./Distance";
 
 /*
  * Prepare the reader of each planted foot's ankle dorsal limit in a stagger by the share of the
@@ -89,20 +91,3 @@ interface IStaggerDorsal {
 type PlantFoot = (
   placement: IAutoMovieMotionHumanFoot.IPlacement,
 ) => IStaggerDorsalPlant;
-
-type Distance = (pressure: IAutoMovieVector3) => number;
-
-export type IStaggerDorsalFoot = IStaggerDorsalPlant | IStaggerDorsalSwing;
-
-export interface IStaggerDorsalPlant extends IAutoMovieMotionHumanWalkFoot.IScheduled {
-  swing?: never;
-  distance: Distance;
-}
-
-export interface IStaggerDorsalSwing extends IAutoMovieMotionHumanWalkFoot.IScheduled {
-  swing: NonNullable<IAutoMovieMotionHumanWalkFoot.IScheduled["swing"]>;
-  /** The share of the whole step, including its initial foot rise. */
-  ratio: number;
-  step: staggerRecover.IStep;
-  distance?: never;
-}

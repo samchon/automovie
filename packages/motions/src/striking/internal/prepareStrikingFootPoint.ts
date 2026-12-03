@@ -54,7 +54,7 @@ export function prepareStrikingFootPoint(
 /*
  * Constants of the stepping foot's pointing.
  */
-export namespace StrikingFootPoint {
+namespace StrikingFootPoint {
   /*
    * A stepping foot's toes-down pitch at mid-step, degrees (provisional).
    */

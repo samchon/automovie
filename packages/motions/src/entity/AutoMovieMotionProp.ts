@@ -976,7 +976,7 @@ export namespace AutoMovieMotionProp {
     // Each moved link's value at a second, in the order of `moved`.
     function valuesAt(t: number): number[] {
       return moved.map(({ list }: IMoved<Link>, k: number): number => {
-        const chosen: IPlanned = list[onTrack[k]!(t) - 1] ?? list[0]!;
+        const chosen: IPlanned = (list[onTrack[k]!(t) - 1] ?? list[0])!;
         return chosen.plan.at(t).value;
       });
     }
@@ -1018,9 +1018,10 @@ export namespace AutoMovieMotionProp {
       (value: number, at: number): boolean => at === 0 || value !== ends[at - 1],
     );
     for (let k: number = 0; k < breaks.length; ++k) {
+      const start: number = breaks[k]!;
       const span: { start: number; end: number } = {
-        start: breaks[k]!,
-        end: breaks[k + 1] ?? breaks[k]!,
+        start,
+        end: breaks[k + 1] ?? start,
       };
       const pieces: number = span.end > span.start ? GRID : 1;
       for (let step: number = 0; step < pieces; ++step) {

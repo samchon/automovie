@@ -23,11 +23,12 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { PlanNamedVaultData } from "./PlanNamedVaultData";
-import { prepareCrossingClearance } from "./crossingClearance";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
 import { stepVaultSupport } from "./stepVaultSupport";
@@ -256,7 +257,7 @@ function prepareBears(
 /*
  * Admission of the named step vault before any pose fitting.
  */
-export namespace planNamedVault {
+namespace planNamedVault {
   /*
    * The top's near edge and height above the entering floor.
    */

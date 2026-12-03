@@ -27,7 +27,7 @@ export function prepareBackToBackLoad(
 /*
  * What the lean's load reads of a body.
  */
-export namespace backToBackLoad {
+namespace backToBackLoad {
   /*
    * The trunk's segments above the pelvis.
    */

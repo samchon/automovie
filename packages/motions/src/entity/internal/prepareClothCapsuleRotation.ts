@@ -12,16 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionCloth } from "../AutoMovieMotionCloth";
-
-/** Capsule geometry expressed relative to the displayed root position. */
-export interface IClothCapsuleAttitude {
-  readonly rotation: IAutoMovieQuaternion;
-  /** Root displacement that keeps its pivot on the translating center of mass. */
-  readonly offset?: IAutoMovieVector3;
-  readonly a: IAutoMovieVector3;
-  readonly b: IAutoMovieVector3;
-  readonly distance: (point: IAutoMovieVector3) => number;
-}
+import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 
 /** Entry geometry in world axes with the root position as its origin. */
 interface IRotationSetup {

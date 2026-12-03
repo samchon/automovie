@@ -144,7 +144,7 @@ export function prepareStrikingGuard(
 /*
  * Where a striking guard holds its fists.
  */
-export namespace StrikingGuard {
+namespace StrikingGuard {
   /*
    * What a fist's place in the guard is read from.
    */

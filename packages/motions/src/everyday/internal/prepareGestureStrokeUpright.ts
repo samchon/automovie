@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
-  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,6 +18,8 @@ import { gestureTouch } from "./gestureTouch";
 import { prepareSolveHumanHandDirection } from "../../posture/internal/prepareSolveHumanHandDirection";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { WAVE_PLACE } from "./WAVE_PLACE";
+import { STOP_PLACE } from "./STOP_PLACE";
 
 /*
  * A hand's goal for an upright body, in its heading frame
@@ -262,43 +263,6 @@ export function prepareGestureStrokeUpright(
   }
   };
 }
-
-/*
- * The named place of a gesture whose stroke varies by the repeat's own offset
- * (`gestureStroke.IInput.vary`): the wave's and the stop palm's, each one place
- * for the whole stroke.
- * Parameter kind: The gesture.
- * Returns: The place the stroke's variation is read on; none for a kind whose
- * stroke does not vary.
- */
-export function namedPlace(
-  kind: IAutoMovieMotionHumanGestureStroke.Kind,
-): IAutoMovieMotionHumanTargetGrid.Place | undefined {
-  return kind === "wave"
-    ? WAVE_PLACE
-    : kind === "stopPalm"
-      ? STOP_PLACE
-      : undefined;
-}
-
-/*
- * The wave's place: the open palm beside the head, at eye height, outside the
- * shoulder and near.
- */
-const WAVE_PLACE: IAutoMovieMotionHumanTargetGridGrid = {
-  height: "eye",
-  lateral: "outside",
-  distance: "near",
-};
-
-/*
- * The stop palm's place: at shoulder height, inside the shoulder and far.
- */
-const STOP_PLACE: IAutoMovieMotionHumanTargetGridGrid = {
-  height: "shoulder",
-  lateral: "inside",
-  distance: "far",
-};
 
 /*
  * A direction in the performer's own frame: out, up and forward.

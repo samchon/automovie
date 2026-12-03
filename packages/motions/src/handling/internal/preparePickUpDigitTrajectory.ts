@@ -197,14 +197,17 @@ export function preparePickUpDigitTrajectory(
         switch (r) {
           case 1:
           case 6:
-            wantsThumb = wantsThumbGap = true;
+            wantsThumbGap = true;
+            wantsThumb = true;
             break;
           case 2:
           case 7:
-            wantsIndex = wantsIndexGap = true;
+            wantsIndexGap = true;
+            wantsIndex = true;
             break;
           case 3:
-            wantsThumb = wantsIndex = true;
+            wantsIndex = true;
+            wantsThumb = true;
             break;
           case 4:
             wantsThumb = true;
