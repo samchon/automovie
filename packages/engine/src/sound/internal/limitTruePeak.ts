@@ -68,19 +68,21 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
  */
 const TAPS: number = AUTOMOVIE_TRUE_PEAK_PHASES[0]!.length;
 
-/* Include the meter's interpolants at the twelve zero-padded leading frames. */
-export function completeMasterTruePeak(pcm: Float32Array, peak: number): number {
-  const edge: Float64Array = new Float64Array(TAPS);
-  let largest: number = peak;
-  for (let frame: number = -TAPS / 2; frame < 0; ++frame) {
-    const first: number = frame - (TAPS / 2 - 1);
-    largest = Math.max(
-      largest,
-      paddedWindowPeak(pcm, first, 0, edge),
-      paddedWindowPeak(pcm, first, 1, edge),
-    );
+export namespace limitTruePeak {
+  /** Include the meter's interpolants for the twelve leading padded frames. */
+  export function completeMeasurement(pcm: Float32Array, peak: number): number {
+    const edge: Float64Array = new Float64Array(TAPS);
+    let largest: number = peak;
+    for (let frame: number = -TAPS / 2; frame < 0; ++frame) {
+      const first: number = frame - (TAPS / 2 - 1);
+      largest = Math.max(
+        largest,
+        paddedWindowPeak(pcm, first, 0, edge),
+        paddedWindowPeak(pcm, first, 1, edge),
+      );
+    }
+    return largest;
   }
-  return largest;
 }
 
 /*

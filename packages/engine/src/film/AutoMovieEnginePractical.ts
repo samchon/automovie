@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { compilePracticalLightClip } from "./internal/compilePracticalLightClip";
-import { preparePracticalPropMotion } from "./internal/preparePracticalPropWorld";
+import { preparePracticalPropMotion } from "./internal/preparePracticalPropMotion";
 
 /** Compile practical lights and sample practical surface materials. */
 export namespace AutoMovieEnginePractical {

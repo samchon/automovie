@@ -10,17 +10,11 @@ import type {
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
-/** The motion of one staged prop shared by its bound emitters. */
-export interface IPracticalPropMotion {
-  readonly moving: boolean;
-  readonly prepareWorld: () => (time: number) => IAutoMovieTransform;
-}
-
 /** Select the prop's clips, binding their world sampler on first use. */
 export function preparePracticalPropMotion(
   prop: IAutoMovieCompilePracticalLightMotion["prop"],
   objectMotions: IAutoMovieCompilePracticalLightMotion["objectMotions"],
-): IPracticalPropMotion {
+): preparePracticalPropMotion.IMotion {
   const clips: IAutoMovieClip[] = (objectMotions ?? []).filter(
     (clip: IAutoMovieClip): boolean =>
       clip.tracks.some(
@@ -35,6 +29,14 @@ export function preparePracticalPropMotion(
     moving: clips.length !== 0,
     prepareWorld: () => (world ??= preparePracticalPropWorld(prop, clips)),
   };
+}
+
+export namespace preparePracticalPropMotion {
+  /** The motion of one staged prop shared by its bound emitters. */
+  export interface IMotion {
+    readonly moving: boolean;
+    readonly prepareWorld: () => (time: number) => IAutoMovieTransform;
+  }
 }
 
 /*

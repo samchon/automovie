@@ -15,10 +15,7 @@ import type {
 import { appendLightMotionsArtifact } from "../../validation/internal/appendLightMotionsArtifact";
 import { AutoMovieEngineFlame } from "../AutoMovieEngineFlame";
 import { compilePracticalLightClip } from "./compilePracticalLightClip";
-import {
-  preparePracticalPropMotion,
-  type IPracticalPropMotion,
-} from "./preparePracticalPropWorld";
+import { preparePracticalPropMotion } from "./preparePracticalPropMotion";
 
 /*
  * Resolve practical bindings against the staged scene and models and bake them
@@ -60,15 +57,19 @@ export function compilePerformShotPracticalLights(
   );
   const clips: IAutoMovieClip[] = [...(lightMotions ?? [])];
   const sources: Map<number, string> = new Map();
-  const propMotions: Map<IAutoMovieSceneNode, IPracticalPropMotion> = new Map();
+  const propMotions: Map<
+    IAutoMovieSceneNode,
+    preparePracticalPropMotion.IMotion
+  > = new Map();
 
-  function motionOf(prop: IAutoMovieSceneNode): IPracticalPropMotion {
-    const existing: IPracticalPropMotion | undefined = propMotions.get(prop);
+  function motionOf(
+    prop: IAutoMovieSceneNode,
+  ): preparePracticalPropMotion.IMotion {
+    const existing: preparePracticalPropMotion.IMotion | undefined =
+      propMotions.get(prop);
     if (existing !== undefined) return existing;
-    const prepared: IPracticalPropMotion = preparePracticalPropMotion(
-      prop,
-      objectMotions,
-    );
+    const prepared: preparePracticalPropMotion.IMotion =
+      preparePracticalPropMotion(prop, objectMotions);
     propMotions.set(prop, prepared);
     return prepared;
   }

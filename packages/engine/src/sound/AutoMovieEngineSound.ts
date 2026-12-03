@@ -69,7 +69,7 @@ import { resolveProductionSoundEventCues } from "./internal/resolveProductionSou
 import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { prepareSampleSoundSubject } from "./internal/prepareSampleSoundSubject";
-import { completeMasterTruePeak, limitTruePeak } from "./internal/limitTruePeak";
+import { limitTruePeak } from "./internal/limitTruePeak";
 import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./internal/analyzeProductionSound";
 import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
@@ -812,7 +812,9 @@ export namespace AutoMovieEngineSound {
         if (Math.abs(miss) <= 0.01 || attempt === 4) {
           measured = {
             integratedLufs,
-            truePeakDbtp: peakDecibels(completeMasterTruePeak(pcm, limited.peak)),
+            truePeakDbtp: peakDecibels(
+              limitTruePeak.completeMeasurement(pcm, limited.peak),
+            ),
           };
           break;
         }

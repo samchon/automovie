@@ -28,7 +28,8 @@ import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
 import type { INdcPoint } from "./internal/INdcPoint";
 import { WHOLE_DELIVERY_CROP } from "./internal/WHOLE_DELIVERY_CROP";
 import { localSegmentMeetsPerspectiveFrustum } from "./internal/localSegmentMeetsPerspectiveFrustum";
-import { prepareCameraLocal, projectFrustumBox } from "./internal/projectFrustumBox";
+import { prepareCameraLocal } from "./internal/prepareCameraLocal";
+import { projectFrustumBox } from "./internal/projectFrustumBox";
 
 /** Project points and volumes through a perspective camera and its delivery crop. */
 export namespace AutoMovieEngineProjection {

@@ -36,7 +36,7 @@ import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMea
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
 import type { IInterval } from "./internal/IInterval";
 import { actorMovementOf } from "./internal/actorMovementOf";
-import { modelRestExtent } from "./internal/modelRestPartsExtent";
+import { modelRestExtent } from "./internal/modelRestExtent";
 import { prepareBakedTransform } from "./internal/prepareBakedTransform";
 import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
 import { skeletonRestFrames } from "./internal/skeletonRestFrames";

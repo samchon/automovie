@@ -13,12 +13,12 @@ import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import { EMITTER_FORWARD } from "./EMITTER_FORWARD";
 import { SPOT_FORWARD } from "./SPOT_FORWARD";
 import { practicalTrack } from "./practicalTrack";
-import type { IPracticalPropMotion } from "./preparePracticalPropWorld";
+import type { preparePracticalPropMotion } from "./preparePracticalPropMotion";
 
 /** Bake one emitter against the prop's admitted world motion. */
 export function compilePracticalLightClip(
   input: Omit<IAutoMovieCompilePracticalLightMotion, "prop" | "objectMotions">,
-  prepareMotion: () => IPracticalPropMotion,
+  prepareMotion: () => preparePracticalPropMotion.IMotion,
 ): IAutoMovieClip {
   const { id, duration, light, emitter, on }: typeof input = input;
   if (light.type !== "point" && light.type !== "spot")
@@ -35,7 +35,7 @@ export function compilePracticalLightClip(
       "practical light interval must satisfy 0 <= start < end <= duration",
     );
 
-  const motion: IPracticalPropMotion = prepareMotion();
+  const motion: preparePracticalPropMotion.IMotion = prepareMotion();
   if (motion.moving && !input.sampleTimes?.length)
     throw new Error(
       "practical light sample times are required for a moving prop",

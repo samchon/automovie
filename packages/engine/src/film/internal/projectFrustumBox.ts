@@ -1,15 +1,14 @@
 import type {
   IAutoMovieDeliveryCropNdc,
   IAutoMovieIntersectsPerspectiveFrustumBox,
-  IAutoMovieResolvedCamera,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { BOX_EDGES } from "./BOX_EDGES";
 import { frustumCorners } from "./frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspectiveFrustum";
+import { prepareCameraLocal } from "./prepareCameraLocal";
 import { segmentMeetsBox } from "./segmentMeetsBox";
 
 /*
@@ -46,16 +45,4 @@ export function projectFrustumBox(
     if (segmentMeetsBox(lens[from]!, lens[to]!, props.min, props.max))
       return true;
   return false;
-}
-
-/* Bring world positions into one resolved camera's frame. */
-export function prepareCameraLocal(
-  camera: IAutoMovieResolvedCamera,
-): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse = AutoMovieEngineQuaternion.inverse(camera.rotation);
-  return (point): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point, camera.position),
-    );
 }
