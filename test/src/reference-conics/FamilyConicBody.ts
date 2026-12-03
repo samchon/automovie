@@ -19,6 +19,7 @@ import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewChain as Q,
+  AutoMovieEngineViewLoft,
 } from "@automovie/engine";
 import {
   AutoMovieHumanConicLoft,
@@ -1926,6 +1927,17 @@ export namespace FamilyConicBody {
       const L = AutoMovieHumanF1Landmarks;
       const head = AutoMovieHumanF1Placement.frame("head");
       const ear = AutoMovieHumanF1Placement.frame("ear");
+      const auricle = AutoMovieHumanF1.BODY.ear;
+      const { chain } = AutoMovieEngineViewLoft.create(
+        AutoMovieHumanConicLoft.source(auricle),
+      );
+      if (chain === null) throw new Error("The auricle's root ring did not loft.");
+      const rootStation = auricle.knots[0]!;
+      const columns = 128;
+      // The production auricle leaves the head at its first ring.
+      const outline: R.V[] = Array.from({ length: columns }, (_, i): R.V =>
+        AutoMovieEngineLoftPoint.point(chain, rootStation, (2 * Math.PI * i) / columns),
+      );
       const built: FamilyConicHeadParts.IPart[] = FamilyConicHeadParts.build(
         { nasion: L.nasion, alarBase: L.alarBase, subnasale: L.subnasale, stomion: L.stomion, cheilion: L.cheilion, sublabiale: L.sublabiale, cervical: L.cervical, globe: L.globe, endocanthion: L.endocanthion, exocanthion: L.exocanthion },
         head.axes as [R.V, R.V, R.V],
@@ -1933,9 +1945,7 @@ export namespace FamilyConicBody {
         [-13.4, 1415.5, 0],
         {
           frame: { origin: ear.origin as R.V, axes: ear.axes as [R.V, R.V, R.V] },
-          outline: [...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k: number): string => "helix." + k), ...[0, 1, 2, 3, 4].map((k: number): string => "plate." + k)].map(
-            (name: string): R.V => AutoMovieHumanF1Placement.point(name) as R.V,
-          ),
+          outline,
         },
       );
       return built.map(
