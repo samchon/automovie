@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -652,8 +653,8 @@ export namespace AutoMovieMotionHumanFoot {
     const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
       context.body,
     );
-    const sockets: ReturnType<typeof prepareHumanFootSockets> =
-      prepareHumanFootSockets(context.body, props.side);
+    const sockets: ReturnType<typeof prepareDisplayedSockets> =
+      prepareDisplayedSockets(context.body, props.side);
     return (
       posture?: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanFoot.ISocket[] => {
@@ -662,6 +663,23 @@ export namespace AutoMovieMotionHumanFoot {
       const bones: IAutoMovieResolvedBones = posed(pose);
       return sockets(bones);
     };
+  }
+
+  /**
+   * Bind the heel, ball and toe sockets to their displayed bones.
+   *
+   * The reading preserves that order and places each socket on its own
+   * bone, including a toe socket on a separate toe joint.
+   *
+   * @param body The performer whose sole sockets will be placed.
+   * @param side The foot to read.
+   * @returns The reader from displayed bones to sole sockets in world metres.
+   */
+  export function prepareDisplayedSockets(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanFoot.ISocket[] {
+    return prepareHumanFootSockets(body, side);
   }
 
   /**

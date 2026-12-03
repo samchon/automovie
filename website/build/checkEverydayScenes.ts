@@ -7,11 +7,13 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanFoot,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/prepareHumanCollidersReading";
-import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../src/playground/structures/IPlaygroundTimeline";
@@ -166,15 +168,22 @@ function checkRecovery(
     performance.segments("dee");
   const stagger: IAutoMovieMotionHumanSegment = named(dee, "stagger");
   const rise: IAutoMovieMotionHumanSegment = named(dee, "getUp");
+  const feet = (["left", "right"] as const).map((side) => ({
+    side,
+    read: AutoMovieMotionHumanFoot.prepareDisplayedSockets(
+      stagger.context.body,
+      side,
+    ),
+  }));
   for (const [seconds, beat] of [
     [cue(stagger, "caught"), "caught"],
     [rise.end, "risen"],
   ] as const) {
     const bones: IAutoMovieResolvedBones =
       performance.bones("dee")(seconds);
-    for (const side of ["left", "right"] as const)
+    for (const { side, read } of feet)
       assert(
-        prepareHumanFootSockets(stagger.context.body, side)(bones).some(
+        read(bones).some(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
             Math.abs(socket.point.y) <= HUMAN_FOOT_BEARING,
         ),
@@ -198,7 +207,7 @@ function checkHipHold(
   assert(named(eve, "wipe").entryTime > relax, label + " wipes after the touch");
   const surface = body.surfaces.regions.hipRight;
   const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-  const colliders = prepareHumanCollidersReading(body);
+  const colliders = AutoMovieMotionHumanPosture.prepareColliderDistance(body);
   const posed = performance.bones("eve");
   for (
     let frame: number = Math.ceil(ready * SCENE_FPS);
@@ -213,7 +222,7 @@ function checkHipHold(
     const hand = AutoMovieEngineBoneIndex.rightHand;
     const selected: IAutoMovieResolvedBones = Object.assign([], { [hand]: bones[hand] });
     const point = locate(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
-    const distance: number = colliders(selected).segment(point, point).distance;
+    const distance: number = colliders(selected)(point, point).distance;
     assert(
       distance <= 0 && distance >= -PRESS,
       `${label}: palm-to-hip distance ${distance} m`,
