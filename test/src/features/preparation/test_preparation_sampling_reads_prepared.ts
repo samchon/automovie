@@ -11,6 +11,7 @@ import { parsePackageSource } from "../internal/parsePackageSource";
 import { readPackageSources } from "../internal/readPackageSources";
 import { sourceEntityChain } from "../internal/sourceEntityChain";
 import { sourceImports } from "../internal/sourceImports";
+import { stripSourceExpression } from "../internal/stripSourceExpression";
 
 /*
  * A function whose name opens with one of these words prepares: it solves,
@@ -22,30 +23,24 @@ const PREPARING: RegExp = /^(?:solve|fit|search|plan|prepare)(?![a-z0-9])/;
 const TIMES: ReadonlySet<string> = new Set(["t", "time", "seconds", "at", "now"]);
 
 /**
- * A prepared motion's sampling only reads what was prepared: no function
- * nested in another and taking the sample time first calls a solve, fit,
- * search, plan or prepare function, and no closure fills a lazy `let x: T |
- * undefined` of its enclosing function on a first read. Every package's
- * sources are read, public and internal, with no baseline or exception.
+ * A prepared motion's sampling only reads what was prepared. The check scans
+ * every package for preparing calls in timed reads and lazy caches in
+ * returned closures.
  *
  * A sampled function is a nested function whose first parameter is named `t`,
- * `time`, `seconds`, `at` or `now` and typed `number`. A call counts when its
- * callee is an imported binding or a property chain on one, and the called
- * name (the chain's last name, or the imported name of a bare binding) opens
- * with `solve`, `fit`, `search`, `plan` or `prepare`; calls in functions nested
- * inside a sampled function count too. A lazy `let` is one declared in a
- * function, typed as a union with `undefined`, and assigned inside a closure
- * that function returns: one in a returned expression, or one declared under a
- * name a returned expression reads.
+ * `time`, `seconds`, `at` or `now` and typed `number`. An inline callback to a
+ * synchronous array iteration inherits the enclosing phase. A preparing call
+ * uses an imported name or member beginning with `solve`, `fit`, `search`,
+ * `plan` or `prepare`. An assignment to a captured `let` whose type admits
+ * `undefined` counts when the closure can escape through a returned value.
+ * Calls with unknown execution timing and opaque return values remain
+ * candidates.
  *
  * Scenarios:
  *
- * 1. A hand-written source reports exactly its two preparing calls at sample
- *    time and its two lazy caches, one filled by a returned arrow and one by a
- *    returned function, and neither the solve its preparation runs, a `solved`
- *    read, a top-level function of time, a `let` its own function assigns nor
- *    one an event handler assigns, so the check cannot pass by reading
- *    nothing.
+ * 1. A hand-written source reports preparing calls in returned and opaque
+ *    readers and writes to their captured caches. It accepts synchronous key
+ *    preparation, read-local data and assignments to shadowed bindings.
  * 2. No package source calls a preparing function at sample time or fills a
  *    lazy cache from a closure.
  */
@@ -79,6 +74,35 @@ export async function test_preparation_sampling_reads_prepared(): Promise<void> 
       "  }",
       "  return read;",
       "}",
+      "export function prepare(times: readonly number[]): { keys: readonly number[]; at: (t: number) => number } {",
+      "  let previous: number | undefined;",
+      "  const keys = times.slice().map((time: number) => {",
+      "    previous = arm(time);",
+      "    return previous;",
+      "  });",
+      "  let shadowed: number | undefined;",
+      "  let readCache: number | undefined;",
+      "  const read = (t: number): number => {",
+      "    let shadowed: number | undefined;",
+      "    shadowed ??= t;",
+      "    readCache ??= t;",
+      "    return keys[t]! + shadowed + readCache + times.map((time: number) => arm(time))[0]!;",
+      "  };",
+      "  const alias = read;",
+      "  return { keys, at: alias };",
+      "}",
+      "export function mapped(times: readonly number[]): readonly (() => number)[] {",
+      "  let bound: number | undefined;",
+      "  return times.map((time: number) => (): number => (bound ??= time));",
+      "}",
+      "declare const deferred: { map(read: (time: number) => number): () => number };",
+      "export function opaque(): () => number {",
+      "  let retained: number | undefined;",
+      "  return deferred.map((time: number): number => (retained ??= arm(time)));",
+      "}",
+      "export function local(arm: (t: number) => number): (t: number) => number {",
+      "  return (t: number): number => arm(t);",
+      "}",
     ].join("\n"),
   );
   TestValidator.equals(
@@ -89,12 +113,17 @@ export async function test_preparation_sampling_reads_prepared(): Promise<void> 
       "11 calls `AutoMovieMotionHumanReach.solve` at sample time",
       "11 calls `arm` (`solveArm`) at sample time",
       "18 lazy `held` is assigned in a closure",
+      "32 lazy `readCache` is assigned in a closure",
+      "37 calls `arm` (`solveArm`) at sample time",
+      "43 lazy `bound` is assigned in a closure",
+      "48 lazy `retained` is assigned in a closure",
+      "49 calls `arm` (`solveArm`) at sample time",
     ],
   );
 
   // 2. The packages.
   expectNoPackageViolations(
-    "A sampled function calls a preparing function or fills a lazy cache",
+    "Sampling candidates for preparing calls or captured cache writes",
     samplingViolations(await readPackageSources()),
   );
 }
@@ -102,7 +131,7 @@ export async function test_preparation_sampling_reads_prepared(): Promise<void> 
 function samplingViolations(
   files: IPackageSourceFile[],
 ): IPackageSourceViolation[] {
-  const violations: IPackageSourceViolation[] = [];
+  const candidates: IPackageSourceViolation[] = [];
   for (const file of files) {
     const imports: Map<string, ISourceImportBinding> = sourceImports(
       file.source,
@@ -110,95 +139,192 @@ function samplingViolations(
     for (const call of file.calls) {
       const detail: string | undefined = preparingCall(call, imports);
       if (detail !== undefined && sampled(call))
-        violations.push({ file, node: call, detail });
+        candidates.push({ file, node: call, detail });
     }
     for (const list of file.lets) {
-      const owner: ts.Node | undefined = enclosingFunction(list);
-      if (owner === undefined) continue;
+      if (enclosingFunction(list) === undefined) continue;
       for (const declaration of list.declarations)
-        if (
-          ts.isIdentifier(declaration.name) &&
-          admitsUndefined(declaration) &&
-          filled(owner, declaration.name.text)
-        )
-          violations.push({
+        if (ts.isIdentifier(declaration.name) && admitsUndefined(declaration))
+          candidates.push({
             file,
             node: declaration,
             detail: `lazy \`${declaration.name.text}\` is assigned in a closure`,
           });
     }
   }
-  return violations;
+  const checker: ts.TypeChecker = localBindings(candidates);
+  const escapes: Map<ts.FunctionLikeDeclaration, Set<ts.Node>> = new Map();
+  return candidates.filter(({ node }: IPackageSourceViolation): boolean => {
+    if (ts.isCallExpression(node))
+      return sampled(node, checker) && readsImport(node.expression, checker);
+    if (!ts.isVariableDeclaration(node) || !ts.isIdentifier(node.name))
+      return false;
+    const owner: ts.FunctionLikeDeclaration = enclosingFunction(node)!;
+    let returned: Set<ts.Node> | undefined = escapes.get(owner);
+    if (returned === undefined) {
+      returned = returnedClosures(owner, checker);
+      escapes.set(owner, returned);
+    }
+    return filled(owner, node.name, returned, checker);
+  });
+}
+
+/* Bind the indexed syntax trees and the standard array API in memory. */
+function localBindings(candidates: IPackageSourceViolation[]): ts.TypeChecker {
+  const sources: Map<string, ts.SourceFile> = new Map();
+  for (const candidate of candidates) {
+    const source: ts.SourceFile = candidate.file.source;
+    sources.set(source.fileName, source);
+  }
+  const options: ts.CompilerOptions = {
+    noResolve: true,
+    lib: ["lib.es2019.d.ts"],
+    types: [],
+  };
+  const host: ts.CompilerHost = ts.createCompilerHost(options);
+  const getSourceFile: ts.CompilerHost["getSourceFile"] = host.getSourceFile;
+  host.getSourceFile = (fileName, ...args) =>
+    sources.get(fileName) ?? getSourceFile(fileName, ...args);
+  host.resolveModuleNameLiterals = (names) =>
+    names.map(() => ({ resolvedModule: undefined }));
+  return ts.createProgram([...sources.keys()], options, host).getTypeChecker();
 }
 
 /* The nearest function enclosing a node, if any. */
-function enclosingFunction(node: ts.Node): ts.Node | undefined {
+function enclosingFunction(
+  node: ts.Node,
+): ts.FunctionLikeDeclaration | undefined {
   for (let at: ts.Node = node.parent; at !== undefined; at = at.parent)
     if (isSourceFunction(at)) return at;
   return undefined;
 }
 
 /* Whether a node runs inside a sampled function: nested and taking the time. */
-function sampled(node: ts.Node): boolean {
+function sampled(node: ts.Node, checker?: ts.TypeChecker): boolean {
   for (
-    let at: ts.Node | undefined = enclosingFunction(node);
+    let at: ts.FunctionLikeDeclaration | undefined = enclosingFunction(node);
     at !== undefined;
     at = enclosingFunction(at)
   )
     if (
-      samplesTime(at as ts.SignatureDeclarationBase) &&
-      enclosingFunction(at) !== undefined
+      samplesTime(at) &&
+      enclosingFunction(at) !== undefined &&
+      (checker === undefined ||
+        !ts.isCallExpression(at.parent) ||
+        at.parent.arguments[0] !== at ||
+        arrayIteration(at.parent, checker) === undefined)
     )
       return true;
   return false;
 }
 
-/*
- * Whether a closure that a function returns assigns that function's variable
- * of this name.
- */
-function filled(owner: ts.Node, name: string): boolean {
-  let found: boolean = false;
-  function visit(node: ts.Node, closure: ts.Node | undefined): void {
-    if (found) return;
+/* Resolve the import owner through its value use, including shadowed names. */
+function readsImport(
+  expression: ts.Expression,
+  checker: ts.TypeChecker,
+): boolean {
+  const value: ts.Expression = stripSourceExpression(expression);
+  if (ts.isPropertyAccessExpression(value))
+    return readsImport(value.expression, checker);
+  const binding: ts.Symbol | undefined = checker.getSymbolAtLocation(value);
+  return binding === undefined || (binding.flags & ts.SymbolFlags.Alias) !== 0;
+}
+
+/* Whether a returned closure assigns that function's own variable. */
+function filled(
+  owner: ts.FunctionLikeDeclaration,
+  name: ts.Identifier,
+  returned: Set<ts.Node>,
+  checker: ts.TypeChecker,
+): boolean {
+  if (returned.size === 0 || owner.body === undefined) return false;
+  const binding: ts.Symbol | undefined = checker.getSymbolAtLocation(name);
+  function visit(node: ts.Node, escaped: boolean): boolean {
     if (
-      closure !== undefined &&
+      escaped &&
       ts.isBinaryExpression(node) &&
       ts.isIdentifier(node.left) &&
-      node.left.text === name &&
+      node.left.text === name.text &&
       isAssignment(node.operatorToken.kind) &&
-      returns(owner, closure)
-    ) {
-      found = true;
-      return;
-    }
-    const inner: ts.Node | undefined =
-      closure ?? (isSourceFunction(node) ? node : undefined);
-    ts.forEachChild(node, (child: ts.Node): void => visit(child, inner));
+      checker.getSymbolAtLocation(node.left) === binding
+    )
+      return true;
+    const inside: boolean = escaped || returned.has(node);
+    return (
+      ts.forEachChild(node, (child: ts.Node): boolean => visit(child, inside)) ??
+      false
+    );
   }
-  const body: ts.Node | undefined = (owner as ts.FunctionLikeDeclaration).body;
-  if (body !== undefined) visit(body, undefined);
-  return found;
+  return visit(owner.body, false);
 }
 
 /*
- * Whether a function returns a closure declared directly in it: the closure
- * lies in a returned expression (an arrow's expression body included), or is
- * declared under a name a returned expression reads, as a function or as
- * (part of) a variable's initializer. A closure that only handles an event or
- * runs before the function returns fills no lazy cache of a prepared motion.
+ * Closures retained by return values. Traverse value initializers by binding
+ * and stop at each retained function. A mapped result can retain a callback's
+ * return value without retaining the callback itself.
  */
-function returns(owner: ts.Node, closure: ts.Node): boolean {
-  const returned: Set<string> = new Set();
-  let enclosing: ts.Node = closure;
-  while (enclosing.parent !== owner) {
-    enclosing = enclosing.parent;
-    if (ts.isReturnStatement(enclosing)) return true;
+function returnedClosures(
+  owner: ts.FunctionLikeDeclaration,
+  checker: ts.TypeChecker,
+): Set<ts.Node> {
+  const returned: Set<ts.Node> = new Set();
+  const visited: Set<ts.Node> = new Set();
+  const invoked: Set<ts.Node> = new Set();
+  function read(node: ts.Node, call: boolean = false): void {
+    const seen: Set<ts.Node> = call ? invoked : visited;
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (isSourceFunction(node)) {
+      if (call) scanBody(node);
+      else returned.add(node);
+    } else if (ts.isIdentifier(node)) {
+      const declaration: ts.Declaration | undefined =
+        checker.getSymbolAtLocation(node)?.valueDeclaration;
+      if (declaration !== undefined) read(declaration, call);
+    } else if (ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node)) {
+      if (node.initializer !== undefined) read(node.initializer, call);
+    } else if (ts.isShorthandPropertyAssignment(node)) {
+      const declaration: ts.Declaration | undefined =
+        checker.getShorthandAssignmentValueSymbol(node)?.valueDeclaration;
+      if (declaration !== undefined) read(declaration, call);
+    } else if (ts.isConditionalExpression(node)) {
+      read(node.whenTrue, call);
+      read(node.whenFalse, call);
+    } else if (ts.isPropertyAccessExpression(node)) {
+      const declaration: ts.Declaration | undefined =
+        checker.getSymbolAtLocation(node.name)?.valueDeclaration;
+      if (
+        declaration !== undefined &&
+        (isSourceFunction(declaration) ||
+          ts.isPropertyAssignment(declaration) ||
+          ts.isShorthandPropertyAssignment(declaration))
+      )
+        read(declaration, call);
+      else read(node.expression);
+    } else if (ts.isElementAccessExpression(node)) read(node.expression);
+    else if (ts.isCallExpression(node)) readCall(node);
+    else ts.forEachChild(node, (child: ts.Node): void => read(child, call));
   }
-  if (ts.isArrowFunction(owner) && owner.body === enclosing) return true;
-  function read(node: ts.Node): void {
-    if (ts.isIdentifier(node)) returned.add(node.text);
-    ts.forEachChild(node, read);
+  function readCall(call: ts.CallExpression): void {
+    const iteration = arrayIteration(call, checker);
+    if (iteration === "forEach") return;
+    if (
+      iteration !== undefined &&
+      ts.isPropertyAccessExpression(call.expression)
+    ) {
+      read(call.expression.expression);
+      const callback: ts.Expression | undefined = call.arguments[0];
+      if (callback !== undefined) read(callback, true);
+      for (const argument of call.arguments.slice(1)) read(argument);
+    } else {
+      read(call.expression, true);
+      for (const argument of call.arguments) read(argument);
+    }
+  }
+  function scanBody(fn: ts.FunctionLikeDeclaration): void {
+    if (fn.body === undefined) return;
+    if (ts.isBlock(fn.body)) ts.forEachChild(fn.body, scan);
+    else read(fn.body);
   }
   function scan(node: ts.Node): void {
     if (isSourceFunction(node)) return;
@@ -206,22 +332,24 @@ function returns(owner: ts.Node, closure: ts.Node): boolean {
       read(node.expression);
     ts.forEachChild(node, scan);
   }
-  const body: ts.Node | undefined = (owner as ts.FunctionLikeDeclaration).body;
-  if (body !== undefined) ts.forEachChild(body, scan);
-  if (
-    ts.isFunctionDeclaration(closure) &&
-    closure.name !== undefined &&
-    returned.has(closure.name.text)
-  )
-    return true;
-  for (let node: ts.Node = closure; node !== owner; node = node.parent)
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      returned.has(node.name.text)
-    )
-      return true;
-  return false;
+  scanBody(owner);
+  return returned;
+}
+
+/* Inline callbacks to typed arrays run as part of the containing call. */
+function arrayIteration(
+  call: ts.CallExpression,
+  checker: ts.TypeChecker,
+): "map" | "flatMap" | "forEach" | undefined {
+  const access: ts.Expression = call.expression;
+  if (!ts.isPropertyAccessExpression(access)) return undefined;
+  const name: string = access.name.text;
+  if (name !== "map" && name !== "flatMap" && name !== "forEach")
+    return undefined;
+  const receiver: ts.Type = checker.getTypeAtLocation(access.expression);
+  return checker.isArrayType(receiver) || checker.isTupleType(receiver)
+    ? name
+    : undefined;
 }
 
 function samplesTime(node: ts.SignatureDeclarationBase): boolean {
