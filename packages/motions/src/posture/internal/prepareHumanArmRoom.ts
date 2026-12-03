@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -10,14 +11,15 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import {
+  AutoMovieMotionHumanAuditTangle,
+} from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -183,7 +185,7 @@ function record(
  * Whether writing an arm back (`HumanArmClearance.posed`) leaves every record
  * of its three joints with the values it holds.
  */
-export function prepareMatchesHumanArmRoom(
+function prepareMatchesHumanArmRoom(
   side: AutoMovieHumanSide,
 ): (
   pose: IAutoMoviePose,

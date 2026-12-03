@@ -165,7 +165,11 @@ export namespace HumanHand {
       case "littleTip":
       case "littlePad":
         return true;
-      default:
+      case "palm":
+      case "grip":
+      case "fist":
+      case "handBack":
+      case "wrist":
         return false;
     }
   }
@@ -199,7 +203,11 @@ export namespace HumanHand {
         case "littleTip":
         case "littlePad":
           return left ? "leftLittleDistal" : "rightLittleDistal";
-        default:
+        case "palm":
+        case "grip":
+        case "fist":
+        case "handBack":
+        case "wrist":
           return left ? "leftHand" : "rightHand";
       }
     };

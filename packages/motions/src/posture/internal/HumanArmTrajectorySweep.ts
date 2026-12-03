@@ -293,7 +293,7 @@ export namespace HumanArmTrajectorySweep {
             const point: IAutoMovieVector3 = points[i]!(arm, probe);
             includeHumanArmTrajectoryBall(
               box,
-              carry?.[i]!(point).point ?? point,
+              carry === undefined ? point : carry[i]!(point).point,
               from.probes[probe]![1],
             );
           }
