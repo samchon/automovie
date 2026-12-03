@@ -22,12 +22,12 @@ export namespace AutoMovieHumanF1NailsData {
   });
   }
 
-  export function toe(digit: string, segment: string, aspect: number, radius: number | null, thickness: number, wrap: number): IAutoMovieHumanF1Nails.IRow {
+  export function toe(digit: string, segment: string, width: number, aspect: number, radius: number | null, thickness: number, wrap: number): IAutoMovieHumanF1Nails.IRow {
     return ({
     digit,
     segment,
     hand: false,
-    proportions: { width: 0.65, aspect, radius, thickness, fold: PLATE, lunula: 1, wrap },
+    proportions: { width, aspect, radius, thickness, fold: PLATE, lunula: 1, wrap },
   });
   }
 }

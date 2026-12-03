@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineEnvelope,
   AutoMovieEngineLoftViewFullSource,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineConstructionPortCurve,
@@ -6,13 +7,17 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
+  IAutoMovieHumanConicLoft,
   IAutoMovieHumanF1,
   IAutoMovieLoftRelief,
   IAutoMovieLoftViewFullSource,
+  IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+
+const smoother = AutoMovieEngineEnvelope.prepareSmoother();
 
 /**
  * How the breast's projection
@@ -169,6 +174,253 @@ export namespace AutoMovieHumanF1BreastProjection {
     );
   }
 
+  /** The source changes that keep the mammary attachment on the chest wall. */
+  export interface IAttachmentPlan {
+    /** Advance at the receiving rail along the unchanged mound course, mm. */
+    advance: number;
+    /** Bilateral wall controls on the current host chart. */
+    wall: IAutoMovieLoftRelief[];
+  }
+
+  /** Read the actual chord changes and distribute them across the two owners. */
+  export function attachment(
+    original: IAttachment,
+    current: IAttachment,
+    underbust: number,
+  ): IAttachmentPlan {
+    const count: number = current.loop.shape?.length ?? 0;
+    const empty: IAttachmentPlan = { advance: 0, wall: [] };
+    if (count === 0 || original.loop.shape?.length !== count) return empty;
+    const prior: AutoMovieVector3Tuple[] | null = chords(original, count);
+    const next: AutoMovieVector3Tuple[] | null = chords(current, count);
+    if (prior === null || next === null) return empty;
+    const frame = current.breast.axis.at(current.breast.stations[0]!);
+    const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.cross(frame.v, frame.u));
+    const reach: number[] = next.map((chord): number => AutoMovieHumanSegmentFrame.dot(chord, axis));
+    const delta: number[] = next.map((chord, k): number =>
+      AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(chord, prior[k]!), axis),
+    );
+    const low: number = Math.min(...delta);
+    const high: number = Math.max(...delta);
+    const baseline: number = Math.max(
+      ...prior.map((chord): number => Math.hypot(...chord)),
+    );
+    // Reversed axial chords bury the mound. Very long forward chords leave a
+    // lip whose load also needs to be shared by the two existing owners.
+    const severity: number = Math.max(-Math.min(...reach), high - 2 * baseline);
+    const share: number = baseline > 0 ? smoother(severity / baseline) : 0;
+    const span: number =
+      current.breast.stations.at(-1)! - current.breast.stations[0]! - current.rail;
+    const advance: number = share * Math.max(-(high + low) / 2, -span / 2);
+    const residual: number[] = delta.map((value): number =>
+      share === 0 ? Math.max(0, value) : value + advance,
+    );
+    if (residual.every((value: number): boolean => value === 0))
+      return { advance, wall: [] };
+
+    const { loop } = current;
+    const height: (phase: number) => number = AutoMovieEngineNaturalSpline.periodic(residual);
+    const margin: number = MARGIN + 0.4 * share;
+    const fade: (s: number, t: number) => number = window(loop, margin);
+    const s0: number = loop.centre.station * 1000;
+    const ds: number = loop.semi.stationMetres * 1000;
+    const dt: number = loop.sense * loop.semi.phaseRadians;
+    const relief: IAutoMovieLoftRelief = net(
+      "trunk.mammary.wall",
+      loop,
+      (s: number, t: number): number => {
+        const x: number = (s - s0) / ds;
+        const y: number = (t - loop.centre.phase) / dt;
+        const radius: number = Math.hypot(x, y);
+        const phase: number = Math.atan2(y, x);
+        // Fade inside the discarded footprint and toward the lower fold.
+        const inner: number = smoother((radius - 0.25) / 0.4);
+        const upper: number = smoother((Math.cos(phase) + 0.48) / 0.65);
+        const shift: number = height(phase);
+        const lower: number = shift < 0 ? 0.8 * share : 0;
+        const fold: number = lower + (1 - lower) * upper;
+        const floor: number = share === 0 ? 1 : smoother((s - underbust) / 19);
+        return fade(s, t) * inner * fold * shift * floor;
+      },
+      margin,
+      share === 0 ? -Infinity : underbust,
+    );
+    relief.axis = axis;
+    return { advance, wall: [relief, mirror(relief, relief.name + ".twin")] };
+  }
+
+  /** Carry the native mound, including its sampled and reflected sources. */
+  export function place(
+    family: IAutoMovieHumanConicLoft.IFamily,
+    rail: number,
+    advance: number,
+  ): IAutoMovieHumanConicLoft.IFamily {
+    if (advance === 0) return family;
+    const native: IAutoMovieHumanConicLoft.INative | undefined = family.native;
+    if (native === undefined)
+      throw new Error("mammary attachment requires the native mound source");
+    return {
+      ...family,
+      native: {
+        axis: native.axis,
+        source: (owner) =>
+          carry(native.source({ ...owner, native }), rail, advance),
+        part: (owner, stations) =>
+          carry(native.part({ ...owner, native }, stations), rail, advance),
+        mirror: (owner, name) =>
+          place(native.mirror({ ...owner, native }, name), rail, advance),
+      },
+    };
+  }
+
+  function carry(
+    part: IAutoMovieViewPart,
+    rail: number,
+    advance: number,
+  ): IAutoMovieViewPart {
+    if (advance > 0) return advanceStations(part, advance);
+
+    const first: number = part.stations[0]!;
+    const root: number = first + rail;
+    const hold: number = root + 0.72 * (part.stations.at(-1)! - root);
+    const pitch: number = 2;
+    const spans: number = Math.ceil((hold - first) / pitch) + 4;
+    const rows: number = spans + 3;
+    const start: number = hold - spans * pitch;
+    const frame = part.axis.at(root);
+    const axis: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.unit(AutoMovieHumanSegmentFrame.cross(frame.v, frame.u));
+    const gain: number = advance * (pitch / (hold - root)) ** 3;
+    // Two opposite periodic cubic windows add to one around the section.
+    // The station controls reproduce the cubic carry and its two vanishing jets.
+    const angular: readonly number[] = [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0];
+    const heights: number[] = Array.from({ length: rows }, (_, k): number[] => {
+      const i: number = spans - k + 1;
+      const value: number = k < 3 || k >= rows - 3 ? 0 : gain * (i ** 3 - i);
+      return angular.map((weight): number => value * weight);
+    }).flat();
+    const reliefs: IAutoMovieLoftRelief[] = [0, Math.PI].map(
+      (phase, k): IAutoMovieLoftRelief => ({
+        name: `${part.name}.proximal.${k}`,
+        stations: { start, end: hold },
+        phases: { start: phase, end: phase },
+        axis,
+        rows,
+        columns: angular.length,
+        heights,
+      }),
+    );
+    return { ...part, reliefs: [...(part.reliefs ?? []), ...reliefs] };
+  }
+
+  // Translate material addresses on the unchanged course. In particular, a
+  // pole parameter must advance with its scalar knots and declared pole.
+  function advanceStations(
+    part: IAutoMovieViewPart,
+    advance: number,
+  ): IAutoMovieViewPart {
+    function outline(
+      line: IAutoMovieViewPart.IOutline,
+    ): IAutoMovieViewPart.IOutline {
+      const p = line.parameter;
+      const parameter = p === undefined
+        ? undefined
+        : p.type === "root"
+          ? { ...p, pole: p.pole + advance }
+          : { ...p, bottom: p.bottom + advance, top: p.top + advance };
+      return {
+        ...line,
+        parameter,
+        knots: line.knots.map((knot) => ({
+          ...knot,
+          station: knot.station + advance,
+        })),
+      };
+    }
+    function pair(view: IAutoMovieViewPart.IPair): IAutoMovieViewPart.IPair {
+      return { positive: outline(view.positive), negative: outline(view.negative) };
+    }
+    function quarters<T, U>(
+      values: IAutoMovieViewPart.IQuarters<T>,
+      map: (value: T) => U,
+    ): IAutoMovieViewPart.IQuarters<U> {
+      return [map(values[0]), map(values[1]), map(values[2]), map(values[3])];
+    }
+    function split(piece: IAutoMovieViewPart.ISplit): IAutoMovieViewPart.ISplit {
+      return {
+        u: outline(piece.u),
+        v: outline(piece.v),
+        angle: outline(piece.angle),
+        shoulder: outline(piece.shoulder),
+      };
+    }
+    const owner = part.fullness;
+    if (owner.kind !== "top")
+      throw new Error("mammary attachment requires the native conic outlines");
+    return {
+      ...part,
+      stations: part.stations.map((station) => station + advance),
+      front: pair(part.front),
+      side: pair(part.side),
+      fullness: {
+        ...owner,
+        shoulders: quarters(owner.shoulders, outline),
+        touch: owner.touch && quarters(owner.touch, outline),
+        splits: owner.splits && quarters(owner.splits, split),
+        pieces:
+          owner.pieces && quarters(owner.pieces, (pieces) => pieces.map(split)),
+      },
+      reliefs: part.reliefs?.map((relief) => ({
+        ...relief,
+        stations: {
+          start: relief.stations.start + advance,
+          end: relief.stations.end + advance,
+        },
+      })),
+    };
+  }
+
+  /** Read the same angular correspondence as the mammary port. */
+  function chords(
+    attachment: IAttachment,
+    count: number,
+  ): AutoMovieVector3Tuple[] | null {
+    const { trunk, breast, loop, rail } = attachment;
+    const chest: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(trunk);
+    const mound: IAutoMovieLoftViewFullSource.IReader = AutoMovieEngineLoftViewFullSource.create(breast);
+    const station: number = mound.domain[0] + rail;
+    const ring: (phase: number) => AutoMovieVector3Tuple = mound.pointAt(station);
+    const skin: AutoMovieVector3Tuple[] = AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses.map(
+      ([s, t]): AutoMovieVector3Tuple => chest.point(s, t),
+    );
+    const surface: IAutoMovieSolidSurface = {
+      name: breast.name,
+      orientation: 1,
+      point: (s: number, t: number): AutoMovieVector3Tuple =>
+        s === station ? ring(t) : mound.point(s, t),
+      jet: mound.jet,
+    };
+    const phases = AutoMovieEngineConstructionPortCurve.correspondence(
+      { surface, station, into: 1 },
+      skin,
+      "angle",
+    );
+    return phases.success
+      ? skin.map((p, k): AutoMovieVector3Tuple => AutoMovieHumanSegmentFrame.sub(ring(phases.value[k]!), p))
+      : null;
+  }
+
+  /** The measured chest and mound sources at one mammary port. */
+  export interface IAttachment {
+    /** Actual conic source of the chest. */
+    trunk: IAutoMovieViewPart;
+    /** Actual conic source of the left mound. */
+    breast: IAutoMovieViewPart;
+    /** Host loop in the trunk's station and phase chart. */
+    loop: IAutoMovieConstructionPortLoop;
+    /** Distance from the breast's first station to its rail, millimetres. */
+    rail: number;
+  }
+
   /**
    * The world shift the breast's own scale takes, so the root law's move at its
    * anchor does not carry the trunk's relief a second time.
@@ -200,6 +452,7 @@ export namespace AutoMovieHumanF1BreastProjection {
    */
   function window(
     loop: IAutoMovieConstructionPortLoop,
+    margin: number = MARGIN,
   ): (s: number, t: number) => number {
     const s0: number = loop.centre.station * 1000;
     const t0: number = loop.centre.phase;
@@ -212,9 +465,8 @@ export namespace AutoMovieHumanF1BreastProjection {
       const y: number = (t - t0) / at;
       const rho: number = Math.hypot(x, y) / share(Math.atan2(y, x));
       if (rho <= 1) return 1;
-      if (rho >= 1 + MARGIN) return 0;
-      const u: number = (rho - 1) / MARGIN;
-      return 1 - u * u * u * (10 + u * (-15 + 6 * u));
+      if (rho >= 1 + margin) return 0;
+      return 1 - smoother((rho - 1) / margin);
     };
   }
 
@@ -226,14 +478,16 @@ export namespace AutoMovieHumanF1BreastProjection {
     name: string,
     loop: IAutoMovieConstructionPortLoop,
     field: (s: number, t: number) => number,
+    margin: number = MARGIN,
+    floor: number = -Infinity,
   ): IAutoMovieLoftRelief {
-    const most: number = Math.max(...(loop.shape ?? [1])) * (1 + MARGIN);
+    const most: number = Math.max(...(loop.shape ?? [1])) * (1 + margin);
     const s0: number = loop.centre.station * 1000;
     const t0: number = loop.centre.phase;
     const ds: number = loop.semi.stationMetres * 1000 * most;
     const dt: number = loop.semi.phaseRadians * most;
     const stations: IAutoMovieLoftRelief.IRange = {
-      start: s0 - ds - 3 * NET_MM,
+      start: Math.max(floor, s0 - ds - 3 * NET_MM),
       end: s0 + ds + 3 * NET_MM,
     };
     const phases: IAutoMovieLoftRelief.IRange = {

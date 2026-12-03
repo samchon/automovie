@@ -35,10 +35,11 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  *    tagged premise failure, both before any surface is evaluated.
  * 6. Chord and station widths are tagged successes in millimetres, and a host
  *    station width is the first refused premise.
+ * 7. A declared contact port preserves this admitted merge exactly.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies common-surface seam placement, arclength spacing, declared rail chords and a wider-beam control.
- * @evidence contracts/development/testing.md#behavioral-verification Realizes the intersecting post and beam with the arc parameter and reads their traced seam and both rails.
- * @evidence contracts/development/testing.md#independent-expectations The analytic cylinder equations independently place the seam on both surfaces. Its successive chords approximate uniform arclength within the stated relative bound. Each authored rail is 6 mm from the curve.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the cylinder geometry, chords and optional contact-port path.
+ * @evidence contracts/development/testing.md#behavioral-verification Exercises the public realization of the same analytic construction with and without contact-port clearance.
+ * @evidence contracts/development/testing.md#independent-expectations The radii, prescribed chords and unchanged mesh distinguish a merge from a replacement of an already admitted joint.
  */
 export function test_engine_geometry_construction_join_arc(): void {
   const unused: IAutoMovieSolidSurface = {
@@ -177,6 +178,16 @@ export function test_engine_geometry_construction_join_arc(): void {
       { chord: 1e-4 },
     );
   TestValidator.equals("diagnostics", real.diagnostics.length, 0);
+  if (tree.type !== "join") throw new Error("Expected the fixture's merge");
+  const contactPort: IAutoMovieConstructionRealization.IRealization =
+    AutoMovieEngineConstruction.realize(
+      { name: "made", root: { ...tree, contactPort: 0.004 } },
+      { chord: 1e-4 },
+    );
+  TestValidator.equals("contact port diagnostics", contactPort.diagnostics, []);
+  TestValidator.equals("admitted merge retained", contactPort.joins.length, 1);
+  TestValidator.equals("same index", contactPort.mesh.indices, real.mesh.indices);
+  TestValidator.equals("same positions", contactPort.mesh.positions, real.mesh.positions);
   const joined: IAutoMovieConstructionRealization.IJoin | undefined =
     real.joins.find(
       (j: IAutoMovieConstructionRealization.IJoin): boolean =>

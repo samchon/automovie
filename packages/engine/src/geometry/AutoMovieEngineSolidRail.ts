@@ -70,6 +70,7 @@ export namespace AutoMovieEngineSolidRail {
    *   (`IAutoMovieSolidRail.IToward`); absent, from the two surfaces' normals
    *   and `keep`.
    * @param lean The share of its lean a leaning rail keeps; absent, all of it.
+   * @param projectLeanAtRail Evaluate the leaning direction in the solved rail's chart.
    * @returns Rails, or null on the checked direction, solve or atlas-transition
    *   failures.
    */
@@ -83,6 +84,7 @@ export namespace AutoMovieEngineSolidRail {
     mode: IAutoMovieSolidRail.Mode = "station",
     toward?: IAutoMovieSolidRail.IToward,
     lean: number = 1,
+    projectLeanAtRail: boolean = false,
   ): IAutoMovieSolidRail.IRail | null {
     return explain(
       part,
@@ -94,6 +96,7 @@ export namespace AutoMovieEngineSolidRail {
       mode,
       toward,
       lean,
+      projectLeanAtRail,
     ).rail;
   }
 
@@ -112,6 +115,7 @@ export namespace AutoMovieEngineSolidRail {
    * @param toward The rails' sides from a declared loop; absent, from the
    *   normals and `keep`.
    * @param lean The share of its lean a leaning rail keeps; absent, all of it.
+   * @param projectLeanAtRail Evaluate the leaning direction in the solved rail's chart.
    * @returns The explanation; `rail` is what `at` returns.
    */
   export function explain(
@@ -124,6 +128,7 @@ export namespace AutoMovieEngineSolidRail {
     mode: IAutoMovieSolidRail.Mode = "station",
     toward?: IAutoMovieSolidRail.IToward,
     lean: number = 1,
+    projectLeanAtRail: boolean = false,
   ): IAutoMovieSolidRail.IExplanation {
     const width: IAutoMovieSolidRailPartWidth =
       typeof partWidth === "number"
@@ -336,6 +341,19 @@ export namespace AutoMovieEngineSolidRail {
     );
     if (partJet === null) return refuse("the part has no jet at its rail");
     if (hostJet === null) return refuse("the host face has no jet at its rail");
+    if (mode === "lean" && projectLeanAtRail) {
+      // The lean is chosen on the contact chart. Carry the same direction in
+      // world space to the rail, as the host's normal-section solve does.
+      const world: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.combine([
+        [partAcross[0], a.u],
+        [partAcross[1], a.v],
+      ]);
+      const atRail: [number, number] | null =
+        AutoMovieEngineSolidRailSolve.project(partJet, world);
+      if (atRail === null)
+        return refuse("the outward direction does not project onto the part rail");
+      partAcross = atRail;
+    }
     return {
       rail: {
         curve,

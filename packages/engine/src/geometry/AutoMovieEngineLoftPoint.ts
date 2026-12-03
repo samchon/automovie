@@ -4,10 +4,12 @@ import type {
   IAutoMovieLoftPhaseReading,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionPhase,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftCapRead } from "./AutoMovieEngineLoftCapRead";
 import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
+import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftReliefCompose } from "./AutoMovieEngineLoftReliefCompose";
 import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
@@ -32,8 +34,13 @@ export namespace AutoMovieEngineLoftPoint {
     chain: IAutoMovieLoftChain,
     s: number,
   ): (t: number) => [number, number, number] {
-    return chain.basis === "spline" &&
-      !AutoMovieEngineLoftSection.present(chain)
+    if (chain.solid !== undefined) {
+      AutoMovieEngineLoftChain.bracket(chain, s);
+      const surface: IAutoMovieSolidSurface = chain.solid.surface;
+      return (t: number): [number, number, number] =>
+        surface.point?.(s, t) ?? surface.jet(s, t).p;
+    }
+    return chain.basis === "spline" && !AutoMovieEngineLoftSection.present(chain)
       ? lazy(chain, s)
       : whole(chain, s);
   }
@@ -59,6 +66,14 @@ export namespace AutoMovieEngineLoftPoint {
     chain: IAutoMovieLoftChain,
     s: number,
   ): IAutoMovieLoftChain.IPhaseSamplerResult {
+    if (chain.solid !== undefined) {
+      AutoMovieEngineLoftChain.bracket(chain, s);
+      const surface: IAutoMovieSolidSurface = chain.solid.surface;
+      return (t: number): IAutoMovieLoftPhaseReading => {
+        const j: IAutoMovieSolidSurface.IJet = surface.jet(s, t);
+        return { p: j.p, t: j.v };
+      };
+    }
     const cap: ((phi: number) => IAutoMovieLoftPhaseReading) | null =
       AutoMovieEngineLoftCapRead.phase(chain, s);
     if (cap !== null) return cap;

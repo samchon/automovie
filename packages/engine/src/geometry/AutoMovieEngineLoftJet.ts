@@ -5,6 +5,7 @@ import type {
   IAutoMovieLoftCoefficientSource,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieSolidSurface,
   IAutoMovieStationHermite,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
@@ -51,13 +52,14 @@ export namespace AutoMovieEngineLoftJet {
    */
   export function carries(chain: IAutoMovieLoftChain): boolean {
     return (
-      AutoMovieEngineLoftSection.regular(chain) &&
-      chain.layers.every(
-        (l: IAutoMovieLoftChain.ILayer): boolean =>
-          l.frame !== undefined &&
-          l.frameSlopes !== undefined &&
-          l.frameCurvatures !== undefined,
-      )
+      chain.solid !== undefined ||
+      (AutoMovieEngineLoftSection.regular(chain) &&
+        chain.layers.every(
+          (l: IAutoMovieLoftChain.ILayer): boolean =>
+            l.frame !== undefined &&
+            l.frameSlopes !== undefined &&
+            l.frameCurvatures !== undefined,
+        ))
     );
   }
 
@@ -73,6 +75,11 @@ export namespace AutoMovieEngineLoftJet {
     s: number,
     t: number,
   ): IAutoMovieLoftSurfaceJet {
+    if (chain.solid !== undefined) {
+      AutoMovieEngineLoftChain.bracket(chain, s);
+      const j: IAutoMovieSolidSurface.IJet = chain.solid.surface.jet(s, t);
+      return { p: j.p, s: j.u, t: j.v, ss: j.uu, st: j.uv, tt: j.vv };
+    }
     // The station's part (its section coefficients and plane with their two
     // station derivatives) is the same for every phase of one jet.
     const station: IStation = stationOf(chain, s);

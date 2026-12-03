@@ -27,11 +27,12 @@ import { TestValidator } from "@nestia/e2e";
  *    by the whole angle.
  * 5. A share of nothing leaves the rail square, and half a share leans less than
  *    the whole one.
+ * 6. Projected lean carries the kept direction in world space on a nonlinear
+ *    chart of the same plane, where the rail's chart basis has changed.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the two planes and what each angle isolates.
  * @evidence contracts/development/testing.md#behavioral-verification Reads the rail the public solver returns.
- * @evidence contracts/development/testing.md#independent-expectations Plane geometry gives the square direction, the station line and the chord.
- * @evidence contracts/development/testing.md#distinguishing-cases The square and the station rails at the same angles separate the leaning one from both.
+ * @evidence contracts/development/testing.md#independent-expectations Plane geometry gives the square direction, the station line and the chord. In the shifted chart the two basis vectors combine as (1, -s/5) to give +Z. The square and the station rails at the same angles separate the leaning one from both.
  */
 export function test_engine_geometry_solid_rail_lean(): void {
   const CHORD: number = 2;
@@ -135,4 +136,49 @@ export function test_engine_geometry_solid_rail_lean(): void {
       half > 0.5 && half < leant,
     );
   }
+
+  const shifted: IAutoMovieSolidSurface = {
+    name: "shifted part",
+    orientation: 1,
+    domain: [-10, 10],
+    jet: (s, t) => ({
+      p: [t + s * s / 10, 0, s],
+      u: [s / 5, 0, 1],
+      v: [1, 0, 0],
+      uu: [0.2, 0, 0],
+      uv: zero,
+      vv: zero,
+    }),
+  };
+  const rail = AutoMovieEngineSolidRail.at(
+    shifted,
+    host,
+    {
+      t: 0,
+      s: 0,
+      phi: 0,
+      y: 0,
+      theta: 0,
+      face: 0,
+      point: zero,
+      tangent: [1, 0, 0],
+      second: zero,
+      rate: [0, 1, 1, 0],
+      rate2: [0, 0, 0, 0],
+      angle: Math.PI / 2,
+    },
+    "outside",
+    CHORD,
+    CHORD,
+    "lean",
+    undefined,
+    1,
+    true,
+  );
+  if (rail === null) throw new Error("no rail on the shifted chart");
+  TestValidator.predicate(
+    "kept direction stays parallel to +Z at the rail",
+    Math.abs(rail.partAcross[0] - 1) < 1e-9 &&
+      Math.abs(rail.partAcross[1] + CHORD / 5) < 1e-9,
+  );
 }

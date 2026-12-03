@@ -15,6 +15,14 @@ How each statement was obtained:
 
 Runs named below, all under `packages/human/.shots/nails`: `survey` is `2026-11-17T12-28-41.521Z` (every digit's distal segment cut in its own frame, reference and generated family), `probe` is the `-realize` run named in the premise table (every digit alone with its nail, realized by the engine).
 
+## In the figure
+
+The figure carries the nails as [Wiring: the package for the round](#wiring-the-package-for-the-round) decides: each digit is lofted with its bed (`AutoMovieHumanF1Nails.bedded`) and nothing is joined. The plate's merge was tried on the tree once more and traced on two of the ten digits; the relief realizes on all twenty with no diagnostic and no self-crossing on the hand or the foot. `AutoMovieHumanF1Nails.attach` is gone.
+
+`FamilyConicNail.ts --figure` draws the forty views and counts the vertices `owns` claims; the two sides agree on every digit.
+
+The middle and the fourth toe came out 12 mm long where the law asks 5: the frame's fit steps its origin sideways while its axis turns, and the steps added up to 7 to 8 mm along the axis, from which the fold's distance is counted. The origin is now the joint's foot on the fitted line, and every plate's length is the law's less its free edge. The lesser toes then came out as slits: the 5.68 mm taken for the plate's length is the nail bed's, without the lunula and the free edge. The toes' rows now hold MakeHuman's own toenail proportions, read on its `toenails` vertex group.
+
 ## Today
 
 **Generated (code, frame).** Each digit is one conic family fitted to the convex hull of the reference's sections (a tape wall) and closed in a cap from its last knot. No relief, line or part stands for a nail: `finger.index.dorsal.generated` of `survey` is a bare dome, and so are the other nine. The hull runs over the nail, so on the dorsal side of a distal segment the wall is the plate's own surface, bridged over the folds.
@@ -51,12 +59,13 @@ The segment frames of `AutoMovieHumanF1Frames` point their dorsal axis at the na
 | Width over length from the proximal fold's groove to the fingertip, women | 0.91 for every finger | The same table |
 | Radius of the plate at its crown | Women: thumb 9.6, index 7.4, middle 7.3, ring 6.8, little 5.2 mm; 0.59 to 0.75 of the width over both sexes | The same table; Murdan S, Int J Cosmet Sci 2011;33(6):509-513 gives 5.3 to 10.4 mm for women (preprint table read) |
 | Plate thickness, fingers I to V | 0.48, 0.47, 0.47, 0.45, 0.42 mm | Bellinato F et al., Arch Dermatol Res 2023;315(3):593-600, ultrasound; extracted text |
+| Left hallux plate thickness, women | 0.60 mm (SD 0.13 mm). The right hallux mean is 0.57 mm | López Ripado et al., Clin Anat 2024;37(3):366-374, longitudinal ultrasound of healthy halluces in 38 women. [Figure 2 and Table 3](https://doi.org/10.1002/ca.24145) |
 | Second toe | Distal matrix width 8.80 mm, nail bed length 5.68 mm | Palomo-Lopez P et al., Diagnostics 2020;10(3):147, 50 cadaver toes; extracted text |
 | Hallux nail width, women | 13.9 mm at its root | Jung DJ et al., Arch Plast Surg 2015;42(2):207-213; extracted text |
 | Plate hidden under the proximal fold | 3.9 mm (thumb), 4.1 mm (index) | Michelucci A et al., Diagnostics 2023;13(16):2716, patients; extracted text |
 | Angle between the plate and the proximal fold's skin | 171.4 degrees, SD 5.5 | Cited from Sinniah and Omar after Bentley 1976; a secondary citation, the paper not obtained |
 
-Not found: a longitudinal radius of the plate, the depth of the proximal or the lateral folds on healthy digits, a toenail's width against the toe's skin breadth, the lengths of toenails 1 and 3 to 5, toenail thickness from a primary source. Each of these enters the law as a declared estimate.
+Not found: a longitudinal radius of the plate, the depth of the proximal or the lateral folds on healthy digits, a toenail's width against the toe's skin breadth, the lengths of toenails 1 and 3 to 5, plate thickness for toes 2 to 5 from a primary source. Each of these enters the law as a declared estimate.
 
 ## Binding or attachment
 
@@ -108,7 +117,8 @@ One function, `AutoMovieHumanNail.create` (`packages/human/src/generation/AutoMo
 | `lunula` | 1 | Estimate: the reference's fold arc reads 0.86 of the width on the index finger |
 | `width`, toes | 0.65 | Estimate: no source relates a toenail's width to the toe's skin breadth |
 | `aspect`, big toe | 1.1 | Estimate |
-| `thickness`, big toe 1.38 mm, toes 2 to 5 0.46 mm | | A secondary citation for the big toe; an estimate for the others |
+| `thickness`, big toe | 0.60 mm | Left hallux mean from longitudinal ultrasound of healthy women, applied to the reflected pair |
+| `thickness`, toes 2 to 5 | 0.46 mm | Estimate from the mean fingernail thickness pending measurements by toe |
 | Hidden root | Two ramps, 1.84 mm | Geometry: room for the fold's blend and the bed's ramp. The published 3.9 to 4.1 mm of hidden plate is not modelled: a straight root that long showed through a twisted toe's skin before the plate was given its twist, and nothing visible depends on it |
 | Blend chord | 0.23 mm at most, a quarter of the ramp's half width | Geometry: the fold's rounding inside the ramp |
 

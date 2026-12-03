@@ -234,11 +234,14 @@ export namespace AutoMovieHumanBodySurfaceSolids {
       // Retained positive cap sections share the actual public Point0 owner.
       // Only the exact collapsed tips are left to the endpoint fan; event
       // boundaries do not restore an end that assembly already cut away.
-      let stations: number[] = AutoMovieEngineLoftStations.bisect(
-        chain,
-        grid?.stations[0] ?? bottomTip ?? first,
-        grid?.stations[1] ?? topTip ?? last,
-        context.tolerance,
+      let stations: number[] = (
+        chain.solid?.stations ??
+        AutoMovieEngineLoftStations.bisect(
+          chain,
+          grid?.stations[0] ?? bottomTip ?? first,
+          grid?.stations[1] ?? topTip ?? last,
+          context.tolerance,
+        )
       ).filter(
         (station: number): boolean =>
           station !== bottomTip && station !== topTip,

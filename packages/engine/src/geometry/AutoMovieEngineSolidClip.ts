@@ -229,6 +229,7 @@ export namespace AutoMovieEngineSolidClip {
    * @param blend The blend face's index.
    * @param kind The rail's kind on a single face
    *   (`IAutoMovieSolidBlendChain.IBlend.host.kind`).
+   * @param exact Correspondence for a rail on one owning face.
    * @returns Null, or why a face could not be trimmed.
    */
   export function trim(
@@ -236,6 +237,7 @@ export namespace AutoMovieEngineSolidClip {
     rail: IAutoMovieSolidClip.IRailPoint[],
     blend: number,
     kind: IAutoMovieSolidCycle.ICycle["kind"],
+    exact?: IAutoMovieSolidCycle.IExact,
   ): IAutoMovieResult<undefined> {
     const n: number = rail.length;
     function along(
@@ -263,6 +265,7 @@ export namespace AutoMovieEngineSolidClip {
     ) {
       body.faces[first]!.cycles.push({
         kind,
+        ...(exact === undefined ? {} : { exact }),
         vertices: rail.map(
           (r: IAutoMovieSolidClip.IRailPoint): number => r.vertex,
         ),

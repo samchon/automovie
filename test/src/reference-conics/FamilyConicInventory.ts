@@ -20,8 +20,8 @@ import nodePath from "node:path";
 
 /**
  * The inventory of what f1 is stored as, by control group (issue #3151, step 1; #3172 and #3173, their first halves): one row per stored
- * group of numbers, never per number, each with its meaning in the layout, its unit, its frame, the segment it lies on, its stations, its
- * count and its anatomical role in plain words. It reads the stored figure only; no reference data, no fit, no law.
+ * group of numbers, each with its generating owner, meaning in the layout, unit, frame, segment, stations, count and anatomical role.
+ * It reads the stored figure and construction constants without loading reference observations.
  *
  * - A wall field is split by the segment each of its knots lies on (`AutoMovieHumanF1Placement.runs`: the bone that ends a straight run of
  *   the family's path; the trunk's one run is split where the path passes the thorax's and the head's origins). A field's meaning comes
@@ -48,6 +48,7 @@ namespace FamilyConicInventory {
     group: string;
     family: string;
     field: string;
+    owner: string;
     unit: string;
     frame: string;
     segment: string;
@@ -64,6 +65,7 @@ namespace FamilyConicInventory {
    */
   const NETS: Record<string, { kind: "volume" | "feature"; feature: string; carries: string }> = {
     "trunk.low": { kind: "volume", feature: "natal cleft; perineal notch between the thighs", carries: "the hips, abdomen and lower back inside the tape; 60 to 80 mm at 808 to 848 mm high between the thigh roots front and back (run 1), 22 to 35 mm up to 928 mm on the back median" },
+    "trunk.fork": { kind: "feature", feature: "anterior crotch saddle", carries: "the anterior midline of the lower trunk at the point where the two thigh bands leave it" },
     "trunk.crotch": { kind: "feature", feature: "inguinal fold", carries: "the groin's fold, -0.28 to 0.53 mm" },
     "trunk.crotch.twin": { kind: "feature", feature: "inguinal fold (other side)", carries: "the twin of trunk.crotch" },
     "trunk.chest.back": { kind: "volume", feature: "thoracic spinal furrow; scapulae's medial borders", carries: "the upper back, -6.5 to 16.7 mm" },
@@ -94,6 +96,9 @@ namespace FamilyConicInventory {
     "leg.hollow.1": { kind: "feature", feature: "popliteal fossa; patella's borders", carries: "the knee, -1.1 to 2.6 mm" },
     "leg.hollow.2": { kind: "feature", feature: "Achilles tendon's hollows; malleoli's surround", carries: "the heel and ankle, -5.6 to 15.4 mm (the wall stands up to 11 mm off round the heel)" },
     "leg.sole": { kind: "feature", feature: "sole's arch", carries: "the sole, -1.0 to 1.7 mm" },
+    "auricle.radius": { kind: "volume", feature: "auricle ring outlines", carries: "radial departures from the four conics as the rings pass from the sulcus over the rim into the concha" },
+    "auricle.height": { kind: "volume", feature: "auricle folds and recesses", carries: "axial heights around the rings at the outer rim, the inner folds and the concha" },
+    "auricle.pole": { kind: "feature", feature: "concha floor", carries: "the axial heights near the closing pole at the floor of the concha" },
     "nose.floor": { kind: "feature", feature: "nostril sill", carries: "the nose's floor, -1.6 to 3.4 mm" },
     "nose.under": { kind: "feature", feature: "columella's base", carries: "under the tip, -0.2 to 0.4 mm" },
     "nose.side": { kind: "feature", feature: "alar crease; supra-alar crease", carries: "the nose's sides, -1.3 to 1.7 mm" },
@@ -129,6 +134,27 @@ namespace FamilyConicInventory {
     breast: "breast",
     axilla: "armpit's cutter (the axillary slit)",
     nostril: "nostril (cutter)",
+  };
+
+  const FAMILY_OWNERS: Readonly<Partial<Record<string, string>>> = {
+    trunk: "AutoMovieHumanF1Trunk",
+    arm: "AutoMovieHumanF1Arm",
+    hand: "AutoMovieHumanF1Hand",
+    leg: "AutoMovieHumanF1Leg",
+    auricle: "AutoMovieHumanF1Auricle",
+    nose: "AutoMovieHumanF1Nose",
+    breast: "AutoMovieHumanF1Breast",
+    nostril: "AutoMovieHumanF1Nostril",
+    "finger.thumb": "AutoMovieHumanF1FingerThumb",
+    "finger.index": "AutoMovieHumanF1FingerIndex",
+    "finger.middle": "AutoMovieHumanF1FingerMiddle",
+    "finger.ring": "AutoMovieHumanF1FingerRing",
+    "finger.pinky": "AutoMovieHumanF1FingerPinky",
+    "toe.big": "AutoMovieHumanF1ToeBig",
+    "toe.index": "AutoMovieHumanF1ToeIndex",
+    "toe.middle": "AutoMovieHumanF1ToeMiddle",
+    "toe.ring": "AutoMovieHumanF1ToeRing",
+    "toe.little": "AutoMovieHumanF1ToeLittle",
   };
 
   function dot(a: readonly number[], b: readonly number[]): number {
@@ -218,6 +244,8 @@ namespace FamilyConicInventory {
 
     // Walls, by field and segment.
     for (const { family, role, mirrored } of members) {
+      const owner: string | undefined = FAMILY_OWNERS[family.name];
+      if (owner === undefined) throw new Error(`No inventory owner for ${family.name}`);
       const segment: (s: number) => string = segmentOf(family);
       const fields = fieldsOf(family.layout);
       const median: boolean = !mirrored;
@@ -230,16 +258,16 @@ namespace FamilyConicInventory {
         for (const [name, at] of bySegment) {
           const stations: number[] = at.map((i: number): number => family.knots[i]!);
           const middle: number = stations[Math.floor(stations.length / 2)]!;
-          rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, field: `${field.what} (anchor ${f < fields.length && field.role !== "shoulder" ? field.anchor : "-"})`, unit: field.unit, frame: family.name + " path chart", segment: name, stations: `${stations[0]} .. ${stations.at(-1)}`, count: at.length, role: field.role, anatomy: anatomy(family, field, middle, median) });
+          rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, owner, field: `${field.what} (anchor ${f < fields.length && field.role !== "shoulder" ? field.anchor : "-"})`, unit: field.unit, frame: family.name + " path chart", segment: name, stations: `${stations[0]} .. ${stations.at(-1)}`, count: at.length, role: field.role, anatomy: anatomy(family, field, middle, median) });
         }
       });
       // The path and its knots: stations, turn halves, closed ends, roll.
       const tips: IAutoMovieHumanConicLoft.ITip[] = [];
       for (const tip of family.tips ?? []) if (tip !== null) tips.push(tip);
-      rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, field: "knot stations", unit: "mm", frame: "path arclength", segment: [...bySegment.keys()].join(", "), stations: `${family.knots[0]} .. ${family.knots.at(-1)}`, count: family.knots.length, role: "path", anatomy: (PART[family.name] ?? family.name) + ": where the section's fields are pinned along the path" });
-      if (family.halves.length > 0) rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, field: "turn halves", unit: "mm", frame: "path arclength", segment: AutoMovieHumanF1Placement.runs(family.name).join(", "), stations: "-", count: family.halves.length, role: "path", anatomy: (PART[family.name] ?? family.name) + ": how long the path takes to turn at each joint" });
-      if (tips.length > 0) rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, field: "closed ends (from, tip, centre)", unit: "mm", frame: "path arclength and chart", segment: [...bySegment.keys()].at(-1)!, stations: tips.map((t: IAutoMovieHumanConicLoft.ITip): string => `${t.from} .. ${t.tip}`).join("; "), count: tips.reduce((sum: number, t: IAutoMovieHumanConicLoft.ITip): number => sum + 2 + (t.centre === undefined ? 0 : 2), 0), role: "path", anatomy: (PART[family.name] ?? family.name) + ": where its end closes and the cap's centre" });
-      if (family.roll !== undefined) rows.push({ group: "wall", family: family.name, field: "roll of the chart (knots and angles)", unit: "mm, rad", frame: "path arclength", segment: [...bySegment.keys()].join(", "), stations: `${family.roll.knots[0]} .. ${family.roll.knots.at(-1)}`, count: family.roll.knots.length + family.roll.values.length, role: "path", anatomy: (PART[family.name] ?? family.name) + ": how the sheet turns in its planes along its length" });
+      rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, owner, field: "knot stations", unit: "mm", frame: "path arclength", segment: [...bySegment.keys()].join(", "), stations: `${family.knots[0]} .. ${family.knots.at(-1)}`, count: family.knots.length, role: "path", anatomy: (PART[family.name] ?? family.name) + ": where the section's fields are pinned along the path" });
+      if (family.halves.length > 0) rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, owner, field: "turn halves", unit: "mm", frame: "path arclength", segment: AutoMovieHumanF1Placement.runs(family.name).join(", "), stations: "-", count: family.halves.length, role: "path", anatomy: (PART[family.name] ?? family.name) + ": how long the path takes to turn at each joint" });
+      if (tips.length > 0) rows.push({ group: role === "family" ? "wall" : "cutter", family: family.name, owner, field: "closed ends (from, tip, centre)", unit: "mm", frame: "path arclength and chart", segment: [...bySegment.keys()].at(-1)!, stations: tips.map((t: IAutoMovieHumanConicLoft.ITip): string => `${t.from} .. ${t.tip}`).join("; "), count: tips.reduce((sum: number, t: IAutoMovieHumanConicLoft.ITip): number => sum + 2 + (t.centre === undefined ? 0 : 2), 0), role: "path", anatomy: (PART[family.name] ?? family.name) + ": where its end closes and the cap's centre" });
+      if (family.roll !== undefined) rows.push({ group: "wall", family: family.name, owner, field: "roll of the chart (knots and angles)", unit: "mm, rad", frame: "path arclength", segment: [...bySegment.keys()].join(", "), stations: `${family.roll.knots[0]} .. ${family.roll.knots.at(-1)}`, count: family.roll.knots.length + family.roll.values.length, role: "path", anatomy: (PART[family.name] ?? family.name) + ": how the sheet turns in its planes along its length" });
 
       // Nets.
       for (const relief of family.reliefs ?? []) {
@@ -248,6 +276,7 @@ namespace FamilyConicInventory {
         rows.push({
           group: "net",
           family: family.name,
+          owner,
           field: relief.name + (known === undefined ? "" : " [" + known.kind + ": " + known.feature + "]"),
           unit: "mm",
           frame: `${relief.rows} x ${relief.columns} over stations, phases ${[relief.phases.start, relief.phases.end].map((x: number): string => x.toFixed(2)).join(" .. ")} rad`,
@@ -267,19 +296,19 @@ namespace FamilyConicInventory {
       const centres: string[] = points.filter(([, p]): boolean => p.local.every((x: number): boolean => x === 0)).map(([n]): string => n);
       const paths: string[] = points.filter(([n]): boolean => /\.\d+$/.test(n) || n.startsWith("axis") || n.startsWith("arm")).map(([n]): string => n);
       const landmarks: string[] = points.map(([n]): string => n).filter((n: string): boolean => !centres.includes(n) && !paths.includes(n));
-      rows.push({ group: "placing", family: "-", field: "chain: origin in parent and reference rotation", unit: "mm, rotation", frame: joint.parent ?? "figure", segment: joint.name, stations: "-", count: 12, role: "placing", anatomy: `skeleton: the ${joint.name}'s joint centre from its parent (segment length and offset) and its rest rotation` });
-      if (centres.length > 0) rows.push({ group: "placing", family: "-", field: "joint centres: " + centres.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * centres.length, role: "placing", anatomy: "skeleton: joint centres at the segment's origin (zero by definition)" });
-      if (landmarks.length > 0) rows.push({ group: "placing", family: "-", field: "landmarks: " + landmarks.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * landmarks.length, role: "placing", anatomy: "landmarks and part anchors in the segment's frame" });
-      if (paths.length > 0) rows.push({ group: "placing", family: "-", field: "path centres: " + paths.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * paths.length, role: "placing", anatomy: "the paths the families are lofted along" });
-      if (directions.length > 0) rows.push({ group: "placing", family: "-", field: "directions: " + directions.map(([n]): string => n).join(", "), unit: "unit vector", frame: joint.name, segment: joint.name, stations: "-", count: 3 * directions.length, role: "placing", anatomy: "chart ups of the families and casts of the nets" });
+      rows.push({ group: "placing", family: "-", owner: "AutoMovieHumanF1Placing.CHAIN", field: "chain: origin in parent and reference rotation", unit: "mm, rotation", frame: joint.parent ?? "figure", segment: joint.name, stations: "-", count: 12, role: "placing", anatomy: `skeleton: the ${joint.name}'s joint centre from its parent (segment length and offset) and its rest rotation` });
+      if (centres.length > 0) rows.push({ group: "placing", family: "-", owner: "AutoMovieHumanF1Placing.POINTS", field: "joint centres: " + centres.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * centres.length, role: "placing", anatomy: "skeleton: joint centres at the segment's origin (zero by definition)" });
+      if (landmarks.length > 0) rows.push({ group: "placing", family: "-", owner: "AutoMovieHumanF1Placing.POINTS", field: "landmarks: " + landmarks.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * landmarks.length, role: "placing", anatomy: "landmarks and part anchors in the segment's frame" });
+      if (paths.length > 0) rows.push({ group: "placing", family: "-", owner: "AutoMovieHumanF1Placing.POINTS", field: "path centres: " + paths.join(", "), unit: "mm", frame: joint.name, segment: joint.name, stations: "-", count: 3 * paths.length, role: "placing", anatomy: "the paths the families are lofted along" });
+      if (directions.length > 0) rows.push({ group: "placing", family: "-", owner: "AutoMovieHumanF1Placing.DIRECTIONS", field: "directions: " + directions.map(([n]): string => n).join(", "), unit: "unit vector", frame: joint.name, segment: joint.name, stations: "-", count: 3 * directions.length, role: "placing", anatomy: "chart ups of the families and casts of the nets" });
     }
 
     // Constants, by block, from the count tool's record.
     if (countDir !== undefined) {
       const count = JSON.parse(await fs.readFile(nodePath.join(countDir, "count.json"), "utf8")) as { constants?: { name: string; class: string; note: string; numbers: number; file: string; line: number }[]; inline?: Record<string, number> };
-      for (const c of count.constants ?? []) if (c.class === "shape") rows.push({ group: "constant", family: "-", field: c.name, unit: "-", frame: c.file.split("/").at(-1) + ":" + c.line, segment: "-", stations: "-", count: c.numbers, role: "constant", anatomy: c.note });
+      for (const c of count.constants ?? []) if (c.class === "shape") rows.push({ group: "constant", family: "-", owner: `${c.file}:${c.line}`, field: c.name, unit: "-", frame: "-", segment: "-", stations: "-", count: c.numbers, role: "constant", anatomy: c.note });
       // The blend widths `construction` writes inline (`value:`), the only inline literals the count classes as shape.
-      if ((count.inline?.["value"] ?? 0) > 0) rows.push({ group: "constant", family: "-", field: "inline blend widths (value:)", unit: "mm", frame: "AutoMovieHumanF1.ts construction()", segment: "-", stations: "-", count: count.inline!["value"]!, role: "constant", anatomy: "fill and blend widths at joins" });
+      if ((count.inline?.["value"] ?? 0) > 0) rows.push({ group: "constant", family: "-", owner: "AutoMovieHumanF1.constructionFrom", field: "inline blend widths (value:)", unit: "mm", frame: "join chord", segment: "-", stations: "-", count: count.inline!["value"]!, role: "constant", anatomy: "fill and blend widths at joins" });
     }
 
     // Totals.
@@ -295,8 +324,8 @@ namespace FamilyConicInventory {
       "TOTALS BY GROUP: " + Object.entries(byGroup).map(([g, n]): string => g + " " + n).join(", ") + "; all " + total((): boolean => true),
       "TOTALS BY ROLE:  " + Object.entries(byRole).map(([r, n]): string => r + " " + n).join(", "),
       "",
-      ["group", "family", "field", "unit", "frame", "segment", "stations", "count", "role", "anatomy"].join(" | "),
-      ...rows.map((r: IRow): string => [r.group, r.family, r.field, r.unit, r.frame, r.segment, r.stations, r.count, r.role, r.anatomy].join(" | ")),
+      ["group", "family", "field", "owner", "unit", "frame", "segment", "stations", "count", "role", "anatomy"].join(" | "),
+      ...rows.map((r: IRow): string => [r.group, r.family, r.field, r.owner, r.unit, r.frame, r.segment, r.stations, r.count, r.role, r.anatomy].join(" | ")),
       "",
       "CURVATURE-MAP FACTS BY FAMILY (what a law must keep; digits and toes: their tips' domes and their joints' creases)",
       ...members.map(({ family }): string => `${family.name}: features: ${FACTS[family.name]?.features ?? "its joints' creases; its tip's dome"} | concave runs: ${FACTS[family.name]?.concave ?? "the flexion creases"}`),

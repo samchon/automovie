@@ -441,6 +441,29 @@ export namespace AutoMovieEngineConstructionPortBand {
     [1, 3],
   ];
 
+  /**
+   * Extend a kept surface across a chart edge with the port's reflected
+   * two-jet. The share advances away from the edge into the blend.
+   */
+  export function extendKeptSide(
+    surface: IAutoMovieSolidSurface,
+    edge: ICurve2,
+    direction: ICurve2,
+    share: number,
+  ): IJet2 {
+    const [f, f1, f2] = sigma(share);
+    const j: IJet2 = side(surface, edge, direction, f, REFLECTED);
+    return {
+      p: j.p,
+      s: scale(j.s, f1),
+      v: j.v,
+      ss: AutoMovieEngineSolidVector.combine([[f1 * f1, j.ss], [f2, j.s]]),
+      sv: scale(j.sv, f1),
+      vv: j.vv,
+    };
+  }
+
+
   /*
    * A side's surface read from its seam curve `x(c)` along `m(c)`: `sum kappa
    * F(x(c) + lambda t m(c))` over the nodes, with its 2-jet in `(t, c)` by the

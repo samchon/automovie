@@ -151,16 +151,18 @@ export namespace FamilyConicCaptureContext {
     if (real.mesh === null)
       throw new Error("Native figure has no mesh: " + diagnostics.join("; "));
     const mesh: IMesh = real.mesh;
+    const eyes: IAutoMovieHumanF1.IPiece[] = F1.eyePieces(assembly, real.joins);
     const generationMs: number =
       source.assemblyMs + performance.now() - started;
     const afterMesh: NodeJS.MemoryUsage = process.memoryUsage();
     const meshTopology: IContext["meshTopology"] = FamilyConicMeshTopology(mesh);
     const catalogStarted: number = performance.now();
-    const cutters: string[] = F1.CUTTERS.flatMap(
-      (item: (typeof F1.CUTTERS)[number]): string[] => [
-        item.family.name,
-        ...(item.mirrored ? [item.family.name + ".mirror"] : []),
-      ],
+    const cutters: string[] = Array.from(declared.sources.keys()).filter(
+      (name: string): boolean =>
+        name.startsWith("eye.pocket") ||
+        F1.CUTTERS.some(({ family, mirrored }) =>
+          name === family.name || (mirrored && name === family.name + ".mirror"),
+        ),
     );
     const catalog: Catalog.IResult = Catalog.create(
       declared,
@@ -200,8 +202,9 @@ export namespace FamilyConicCaptureContext {
           indices: Array.from(mesh.indices),
           diagnostics,
         },
+        ...eyes,
       ],
-      diagnostics,
+      diagnostics: diagnostics.concat(eyes.flatMap((piece) => piece.diagnostics)),
       catalog,
       reference,
       referenceMeshes,

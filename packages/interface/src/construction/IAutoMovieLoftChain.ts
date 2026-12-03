@@ -7,6 +7,7 @@ import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnect";
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
+import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /**
  * Principal sections, chart conventions and explicit generating sources for a
@@ -91,6 +92,16 @@ export interface IAutoMovieLoftChain {
    * when its contributing layer data change.
    */
   sectionSpans?: IAutoMovieLoftSectionConnect.ISpan[];
+
+  /**
+   * An exact realized blend retained for solid reconstruction. Its surface
+   * owns the rectangular chart and its stations are the realized sampling
+   * grid. Both are runtime source data and live as long as the chain.
+   */
+  solid?: {
+    surface: IAutoMovieSolidSurface;
+    stations: number[];
+  };
 
   /**
    * Height fields composed over the base chain in their respective station and

@@ -52,7 +52,6 @@ export namespace AutoMovieHumanF1NativeRoots {
       family,
       maps,
       generated,
-      skinPoint,
       rootMove,
       targets,
       measured,
@@ -119,7 +118,7 @@ export namespace AutoMovieHumanF1NativeRoots {
      * The original root's calibration, read once per side from the original sources.
      */
     function calibrationOf(
-      name: "arm" | "breast" | "nose",
+      name: "breast" | "nose",
       side: 1 | -1,
     ): IAutoMovieHumanF1NativeRoot.ICalibration {
       const key: string =
@@ -141,11 +140,7 @@ export namespace AutoMovieHumanF1NativeRoots {
             "original root needs its explicit column controls: " + key,
           );
         const distances: readonly number[] =
-          name === "arm"
-            ? AutoMovieHumanF1RootRails.forArm(side)
-            : name === "nose"
-              ? AutoMovieHumanF1RootRails.nose
-              : [AutoMovieHumanF1NativeCalibration.RAIL.breast];
+          name === "nose" ? AutoMovieHumanF1RootRails.nose : [AutoMovieHumanF1NativeCalibration.RAIL.breast];
         calibration = AutoMovieHumanF1NativeRootLaw.calibrate({
           name: key,
           parent: originals.get(original.body.trunk.name)!,
@@ -211,7 +206,7 @@ export namespace AutoMovieHumanF1NativeRoots {
       return { station: ends[1]! + half + half / 10, window: half / 10 };
     }
     function prepareRoot(
-      name: "arm" | "breast" | "nose",
+      name: "breast" | "nose",
       side: 1 | -1,
     ): IAutoMovieHumanF1NativeRoot.IPrepared {
       const key: string =
@@ -249,17 +244,18 @@ export namespace AutoMovieHumanF1NativeRoots {
         const originalMinimum: number = first + originalRange[0],
           originalMaximum: number = first + originalRange[1];
         const prepared: IAutoMovieHumanF1NativeRoot.IPrepared | undefined =
-          name === "leg" ? undefined : prepareRoot(name, 1);
+          name === "breast" || name === "nose" ? prepareRoot(name, 1) : undefined;
         const priorAxis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(prior);
 
-        // The bone-placed path in material stations, and whether a segment length moved the arm's runs. Unmoved, the arm's skin root
-        // is the original path carried by the root law, as before; moved, it is the person's own path carried the same way, so
-        // root and bone keep one set of section planes through the handoff below.
+        // The arm's course follows the skeleton through the shoulder and shaft.
+        // Its calipers change around that course. Translating the course with
+        // the chest wall moved the arm root up to 20.5 mm in a tissue-only case
+        // and let its medial surface reenter the trunk below the shoulder.
         //
-        // The leg's root is the pelvis's: its first ring stands 104 mm down its path, on the trunk's end, so the stretch up to the
-        // handoff's middle is held (`AutoMovieHumanMaterialPath.IHold`) and its skin root stays the original path on its skin
-        // datum. Carried by the thigh's ratio from the hip centre instead, a thigh 0.9 times as long lifted that ring 10.4 mm into
-        // the trunk's end and the split's band folded along the rail (a level light line across each thigh, round of 19:00).
+        // The leg's first ring stands 104 mm along its course at the trunk's
+        // split. The leg's root follows the pelvis and holds its length through
+        // the rail. Stretching from the hip centre with a 0.9 thigh ratio
+        // lifted the ring 10.4 mm into the trunk and folded the split band.
         const legRelease: number =
           originalMaximum +
           Math.sqrt(rootField(name).depth * rootField(name).breadth) / 2;
@@ -275,36 +271,10 @@ export namespace AutoMovieHumanF1NativeRoots {
               ? armHold(prior)
               : undefined,
         );
-        const moved: boolean =
-          name === "arm" && !AutoMovieHumanF1NativePath.unchanged(prior, placed);
-        // The bone's path already carries the chain's move of the root's first centre (a trunk length moves the thorax and
-        // its children), and the root law adds the wall's own move at its anchor (`AutoMovieHumanF1NativeRootLaw.prepare`).
-        // The chain's move is taken out of the bone's path before the law carries it, so the root follows the wall once:
-        // carried twice, a tenth longer trunk lifted the arm's root 97 mm for the wall's 51 and the root's level solve refused it.
-        const chainMove: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
-          placed.centres[0]! as AutoMovieVector3Tuple,
-          prior.centres[0]! as AutoMovieVector3Tuple,
-        );
         const skin: IAutoMovieViewAxis.IAxis =
-          prepared !== undefined
-            ? moved
-              ? prepared.cutterAxis(
-                  chainMove.every((x: number): boolean => x === 0)
-                    ? boneAxis
-                    : AutoMovieHumanF1NativeCalibration.translated(boneAxis, AutoMovieHumanSegmentFrame.scale(chainMove, -1)),
-                )
-              : prepared.axis
-            : AutoMovieHumanF1NativeCalibration.translated(
-                priorAxis,
-                // f1's skin datum moved with the pelvis: the leg's root is the pelvis's.
-                AutoMovieHumanSegmentFrame.add(
-                  AutoMovieHumanSegmentFrame.sub(
-                    skinPoint(priorAxis.at(0).origin),
-                    priorAxis.at(0).origin,
-                  ),
-                  rootMove,
-                ),
-              );
+          name === "arm" || name === "breast"
+            ? boneAxis
+            : (prepared?.axis ?? AutoMovieHumanF1NativeCalibration.translated(priorAxis, rootMove));
 
         // The part's own scale past its root, as a station function with its jet (the native source applies it
         // to the source function, not at knots): the limb's site profile, or the root ratio for a rigid part.
@@ -362,12 +332,7 @@ export namespace AutoMovieHumanF1NativeRoots {
           maximumRail: number = originalMaximum;
         // Tape candidates request these same native source controls, not a port.
         // Their original material junction/range is independent of the parent cut solve.
-        // The arm has no port: its loft crosses the trunk's where they meet (`AutoMovieHumanRootMerge`).
-        if (
-          prepared !== undefined &&
-          request.scope === "all" &&
-          name !== "arm"
-        ) {
+        if (prepared !== undefined && request.scope === "all") {
           const primary: IAutoMovieHumanF1NativeRoot.IRootSpec =
             prepared.resolve(rootTargets.get(prior.name)!);
           rootPorts.set(prior.name, primary);
@@ -604,11 +569,6 @@ interface IContext {
     keyof IAutoMovieHumanF1.IAssembly["body"],
     IAutoMovieHumanConicLoft.IFamily
   >;
-  /*
-   * Existing qualified skin field used only by the retained leg/split owner.
-   */
-  skinPoint: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
-
   /**
    * How far the person's pelvis stands from f1's, mm: the leg's skin root moves
    * with it.

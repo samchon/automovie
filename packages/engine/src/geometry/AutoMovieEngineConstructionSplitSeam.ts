@@ -34,10 +34,14 @@ export namespace AutoMovieEngineConstructionSplitSeam {
    * @param input.knots The interior knots `[along, depth]`, mm.
    * @param input.heading A direction the plane holds in place of the end normal
    *   (`IAutoMovieConstructionSplit.IProfile.heading`), or absent.
+   * @param matchCurvature Match each end's normal curvature to the host in the
+   *   seam's direction. Each correction ends through second order at the
+   *   next profile knot.
    * @returns The seam, or the refusal.
    */
   export function create(
     input: IAutoMovieConstructionSplitSeam.ICreateInput,
+    matchCurvature: boolean = false,
   ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam> {
     const first: IAutoMovieSolidSurface.IJet = input.host.jet(
       input.station,
@@ -169,7 +173,51 @@ export namespace AutoMovieEngineConstructionSplitSeam {
       for (let i: number = 0; i < n; ++i) D[i + 1]![c] = x[i]!;
     }
 
-    // One span's cubic Hermite on s in [0, h_i]: value and derivative.
+    function acceleration(i: number, x: number, c: 0 | 1): number {
+      const H: number = h[i]!;
+      return (
+        ((12 * x - 6) * points[i]![c]) / (H * H) +
+        ((6 * x - 4) * D[i]![c]) / H +
+        ((-12 * x + 6) * points[i + 1]![c]) / (H * H) +
+        ((6 * x - 2) * D[i + 1]![c]) / H
+      );
+    }
+    const begin: [number, number] | null = matchCurvature
+      ? endpointCorrection(first, start, e1, e2, [
+          acceleration(0, 0, 0),
+          acceleration(0, 0, 1),
+        ])
+      : [0, 0];
+    const end: [number, number] | null = matchCurvature
+      ? endpointCorrection(second, finish, e1, e2, [
+          acceleration(K - 2, 1, 0),
+          acceleration(K - 2, 1, 1),
+        ])
+      : [0, 0];
+    if (begin === null || end === null)
+      return { success: false, reason: "the seam plane cannot carry the host's normal curvature at a fork" };
+
+    function correction(
+      i: number,
+      x: number,
+      c: 0 | 1,
+    ): [number, number, number] {
+      if (!matchCurvature || (i !== 0 && i !== K - 2)) return [0, 0, 0];
+      const H: number = h[i]!;
+      const [a, b]: [number, number] = [
+        i === 0 ? begin![c] : 0,
+        i === K - 2 ? end![c] : 0,
+      ];
+      const [p, p1, p2]: [number, number, number] = endpointBasis(x);
+      const [q, q1, q2]: [number, number, number] = endpointBasis(1 - x);
+      return [
+        H * H * (a * p + b * q),
+        H * (a * p1 - b * q1),
+        a * p2 + b * q2,
+      ];
+    }
+
+    // One corrected span on s in [0, h_i]: value and derivative.
     function span(i: number, s: number): ICreateSpanResult {
       const H: number = h[i]!;
       const x: number = s / H;
@@ -185,18 +233,23 @@ export namespace AutoMovieEngineConstructionSplitSeam {
         -6 * x ** 2 + 6 * x,
         3 * x ** 2 - 2 * x,
       ];
-      function out(c: 0 | 1): [number, number] {
+      const out: (c: 0 | 1) => [number, number] = (
+        c: 0 | 1,
+      ): [number, number] => {
+        const [p, d]: [number, number, number] = correction(i, x, c);
         return [
           h00! * points[i]![c] +
             h10! * H * D[i]![c] +
             h01! * points[i + 1]![c] +
-            h11! * H * D[i + 1]![c],
+            h11! * H * D[i + 1]![c] +
+            p,
           (g00! * points[i]![c]) / H +
             g10! * D[i]![c] +
             (g01! * points[i + 1]![c]) / H +
-            g11! * D[i + 1]![c],
+            g11! * D[i + 1]![c] +
+            d,
         ];
-      }
+      };
       const [px, dx]: [number, number] = out(0);
       const [py, dy]: [number, number] = out(1);
       return { p: [px, py], d: [dx, dy] };
@@ -249,13 +302,10 @@ export namespace AutoMovieEngineConstructionSplitSeam {
         // The curvature vector: the span's second derivative less its part along the tangent, over the squared speed.
         const H: number = h[i]!;
         const x: number = (lo + hi) / 2 / H;
-        const dd: [number, number] = [0, 1].map(
-          (c: number): number =>
-            ((12 * x - 6) * points[i]![c as 0 | 1]) / (H * H) +
-            ((6 * x - 4) * D[i]![c as 0 | 1]) / H +
-            ((-12 * x + 6) * points[i + 1]![c as 0 | 1]) / (H * H) +
-            ((6 * x - 2) * D[i + 1]![c as 0 | 1]) / H,
-        ) as [number, number];
+        const dd: [number, number] = [
+          acceleration(i, x, 0) + correction(i, x, 0)[2],
+          acceleration(i, x, 1) + correction(i, x, 1)[2],
+        ];
         const speed: number = at.d[0] * at.d[0] + at.d[1] * at.d[1];
         const turn: number =
           speed > 0 ? (dd[0] * at.d[0] + dd[1] * at.d[1]) / speed : 0;
@@ -337,3 +387,52 @@ export namespace AutoMovieEngineConstructionSplitSeam {
   }
 }
 
+const { add, cross, dot, scale, unit } = AutoMovieEngineSolidVector;
+
+/** A unit second derivative at the near end and zero through order two at the far end. */
+function endpointBasis(t: number): [number, number, number] {
+  const r: number = 1 - t;
+  return [
+    (t * t * r ** 3) / 2,
+    t * r * r * (1 - 2.5 * t),
+    r * (1 - 8 * t + 10 * t * t),
+  ];
+}
+
+/**
+ * The least displacement in the seam plane that makes its endpoint
+ * acceleration have the host's normal component along the common tangent.
+ */
+function endpointCorrection(
+  host: IAutoMovieSolidSurface.IJet,
+  tangent: readonly [number, number],
+  e1: AutoMovieVector3Tuple,
+  e2: AutoMovieVector3Tuple,
+  acceleration: readonly [number, number],
+): [number, number] | null {
+  const normal: AutoMovieVector3Tuple | null = unit(cross(host.u, host.v));
+  if (normal === null) return null;
+  const along: AutoMovieVector3Tuple = add(
+    scale(e1, tangent[0]),
+    scale(e2, tangent[1]),
+  );
+  const mixed: number = dot(host.u, host.v);
+  const chart: [number, number] | null = AutoMovieEngineSolidVector.solve2(
+    dot(host.u, host.u),
+    mixed,
+    mixed,
+    dot(host.v, host.v),
+    [dot(host.u, along), dot(host.v, along)],
+  );
+  const p: number = dot(normal, e1);
+  const q: number = dot(normal, e2);
+  const square: number = p * p + q * q;
+  if (chart === null || square <= 1e-12) return null;
+  const [u, v]: [number, number] = chart;
+  const wanted: number =
+    u * u * dot(normal, host.uu) +
+    2 * u * v * dot(normal, host.uv) +
+    v * v * dot(normal, host.vv);
+  const gain: number = (wanted - p * acceleration[0] - q * acceleration[1]) / square;
+  return [p * gain, q * gain];
+}

@@ -70,6 +70,33 @@ export namespace AutoMovieEngineConstructionAdmission {
             throw new Error(
               `realizeAutoMovieConstruction: ${name}'s fair ${node.fair} m is not positive`,
             );
+          if (node.interiorGuide !== undefined) {
+            const { direction, chordShare } = node.interiorGuide;
+            const length: number = Math.hypot(...direction);
+            if (
+              node.kind !== "merge" ||
+              node.parameter.type !== "arc" ||
+              !Number.isFinite(length) ||
+              length <= 0 ||
+              !Number.isFinite(chordShare) ||
+              chordShare <= 0
+            )
+              throw new Error(
+                `realizeAutoMovieConstruction: ${name}'s interior guide requires an arclength merge, a finite nonzero direction and a positive finite chord share`,
+              );
+          }
+
+          if (
+            node.contactPort !== undefined &&
+            (node.kind !== "merge" ||
+              node.parameter.type !== "arc" ||
+              node.loop !== undefined ||
+              !(node.contactPort > 0) ||
+              !Number.isFinite(node.contactPort))
+          )
+            throw new Error(
+              `realizeAutoMovieConstruction: ${name}'s contact port requires a traced arclength merge and a positive finite clearance`,
+            );
 
           // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).
           const loop: typeof node.loop = node.loop;
@@ -149,7 +176,22 @@ export namespace AutoMovieEngineConstructionAdmission {
                 `${what} plane (point [${plane.point.join(", ")}] m, normal [${plane.normal.join(", ")}]) has no nonzero normal`,
               );
           }
-          if (node.hostCut !== undefined) flat(node.hostCut.plane, "host cut");
+          const hostCut = node.hostCut;
+          if (hostCut !== undefined && "plane" in hostCut) {
+            if (hostCut.frame !== "tree" && hostCut.frame !== "host")
+              refuse(
+                `host cut frame ${String(hostCut.frame)} is neither tree nor host`,
+              );
+            if (![...hostCut.plane.point, ...hostCut.plane.normal].every(Number.isFinite))
+              refuse("host cut plane has a nonfinite coordinate");
+            flat(hostCut.plane, "host cut");
+          } else if (
+            hostCut !== undefined &&
+            (!Number.isFinite(hostCut.originPhase) ||
+              !Number.isFinite(hostCut.riseMetres) || hostCut.riseMetres <= 0)
+          ) {
+            refuse("host arch needs a finite phase and a positive finite rise");
+          }
           if (node.compose !== undefined) {
             flat(node.compose.plane, "compose");
             if (node.compose.round !== undefined && node.compose.round <= 0)

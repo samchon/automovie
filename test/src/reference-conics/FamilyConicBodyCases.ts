@@ -98,6 +98,7 @@ export namespace FamilyConicBodyCases {
       return { id: "bust-girth-" + text(ratio), kind: "bust", site: "bust", ratio, holds: "the under-bust girth, the chest wall, the bust point's breadth and both heights", basis: "1 " + (sign < 0 ? "-" : "+") + " 1.645 CV of ANSUR II women's chest circumference at the bust point" };
     }),
     ...[0.8, 1.2].map((ratio: number): ICase => ({ id: "tissue-" + ratio, kind: "tissue", site: null, ratio, holds: "every joint centre, every bony breadth and every centre line", basis: "the native round's own tissue cases" })),
+    ...(["least", "greatest"] as const).map((weight): ICase => ({ id: "tissue-" + weight, kind: "tissue", site: null, ratio: weight === "least" ? 0.897 : 1.134, holds: "every joint centre, every bony breadth and every centre line", basis: "MakeHuman's young woman at the least and the greatest weight over the average; the ratio is the thigh's girth" })),
     ...LENGTHS.flatMap((field: string): ICase[] =>
       [0.9, 1.1].map((ratio: number): ICase => ({ id: "length-" + field + "-" + ratio, kind: "length", site: null, ratio, holds: "every caliper and girth; the soles on the floor", basis: "the native round's own length cases" })),
     ),

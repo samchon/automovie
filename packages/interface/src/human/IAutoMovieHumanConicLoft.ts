@@ -66,6 +66,9 @@ export namespace IAutoMovieHumanConicLoft {
     /** Knot values by section field then knot. */
     values: number[][];
 
+    /** Match the two conic curvatures at an anchor through a local span. */
+    curvatureMatch?: ICurvatureMatch;
+
     /** Reliefs composed onto the wall; absent means none. */
     reliefs?: IAutoMovieLoftRelief[];
 
@@ -105,6 +108,15 @@ export namespace IAutoMovieHumanConicLoft {
      * showed as level stripes.
      */
     turn?: number;
+  }
+
+  /** A section anchor and its station interval for matching adjacent curvatures. */
+  export interface ICurvatureMatch {
+    /** Index of the shared anchor in the section layout. */
+    anchor: number;
+
+    /** Millimetres of station for rise, full match, release and end, increasing. */
+    stations: readonly [number, number, number, number];
   }
 
   /**

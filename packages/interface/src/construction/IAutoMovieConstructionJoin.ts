@@ -1,3 +1,4 @@
+import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { AutoMovieConstructionContinuity } from "./AutoMovieConstructionContinuity";
 import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
@@ -137,6 +138,20 @@ export interface IAutoMovieConstructionJoin {
   clamp?: boolean;
 
   /**
+   * Clearance in metres for a port derived from a refused arclength merge.
+   * This applies to a part attached by its first end when a single-face
+   * contact turns back in the part's phase. The port must enclose the traced
+   * contact on both original charts and pass the ordinary port checks.
+   */
+  contactPort?: number;
+
+  /**
+   * A directional floor for the centre of an arclength merge's blend. The blend
+   * moves only between its rails and keeps their complete boundary jets.
+   */
+  interiorGuide?: IAutoMovieConstructionJoin.IInteriorGuide;
+
+  /**
    * The width, metres, of the band about the blend over which the drawn skin is
    * faired: every vertex whose path along the mesh from the nearest of the
    * blend's own vertices is shorter than it, the blend's included, moves to the
@@ -146,4 +161,18 @@ export interface IAutoMovieConstructionJoin {
    * web. Positive and finite; absent, the blend stays as drawn.
    */
   fair?: number;
+}
+
+export namespace IAutoMovieConstructionJoin {
+  /** An interior floor measured along a direction in the tree frame. */
+  export interface IInteriorGuide {
+    /** Direction from the lowest part of the contact into the desired recess. */
+    direction: AutoMovieVector3Tuple;
+
+    /**
+     * Raise the target above the lowest contact by this share of the local rail
+     * chord.
+     */
+    chordShare: number;
+  }
 }
