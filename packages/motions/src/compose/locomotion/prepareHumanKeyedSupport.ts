@@ -116,6 +116,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(body.massModel);
   const feet: ReturnType<typeof prepareReadHumanFoot> = prepareReadHumanFoot(body);
   const hull: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+  const gripOrigin: IAutoMovieVector3 | undefined =
+    props.balance === "free" ? openingGripCentre(contacts) : undefined;
   let key: number = 0;
   let stated: IPreferred | undefined;
   const posed: readonly IKey[] = times.map((time: number): IKey => {
@@ -142,7 +144,23 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           fix: "omit the coefficient or use a stationary horizontal support",
         });
     const seed: IAutoMovieMotionHumanPosture = stated === undefined ? preferred : postureAt(preferred, stated.posture, body.measure.stature);
-    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({ posture: seed, targets });
+    const grip: IAutoMovieVector3 | undefined =
+      gripOrigin === undefined ? undefined : gripCentre(goals);
+    const start: IAutoMovieMotionHumanPosture =
+      gripOrigin === undefined || grip === undefined
+        ? seed
+        : {
+            ...seed,
+            root: AutoMovieEngineVector3.add(
+              seed.root,
+              AutoMovieEngineVector3.subtract(grip, gripOrigin),
+            ),
+          };
+    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
+      posture: seed,
+      start,
+      targets,
+    });
     let failed: number = -1;
     let violation: number = 1;
     for (const [i, residual] of result.residuals.entries()) {
@@ -210,6 +228,48 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     events,
     ...(props.ends === undefined ? {} : { ends: { kind: props.ends } }),
   });
+}
+
+/** Use the opening grip pair as the root-placement reference for a transfer. */
+function openingGripCentre(
+  contacts: readonly IHumanKeyedSupportContact[],
+): IAutoMovieVector3 | undefined {
+  if (
+    !contacts.some(
+      (contact: IHumanKeyedSupportContact): boolean => contact.start > 0,
+    ) ||
+    !contacts.every(
+      (contact: IHumanKeyedSupportContact): boolean =>
+        contact.fixed && contact.window.kind === "grip",
+    )
+  )
+    return undefined;
+  return gripCentre(
+    contacts
+      .filter((contact: IHumanKeyedSupportContact): boolean => contact.start === 0)
+      .map((contact: IHumanKeyedSupportContact): IGoal => ({
+        contact,
+        frame: contact.at(0),
+      })),
+  );
+}
+
+/** Balance the starting placement between one target for each hand. */
+function gripCentre(goals: readonly IGoal[]): IAutoMovieVector3 | undefined {
+  if (goals.length !== 2) return undefined;
+  const first: IGoal = goals[0]!;
+  const second: IGoal = goals[1]!;
+  const a: IAutoMovieMotionHumanContactWindow["part"] = first.contact.window.part;
+  const b: IAutoMovieMotionHumanContactWindow["part"] = second.contact.window.part;
+  if (
+    (a !== "leftHand" || b !== "rightHand") &&
+    (a !== "rightHand" || b !== "leftHand")
+  )
+    return undefined;
+  return AutoMovieEngineVector3.mean([
+    first.frame.position,
+    second.frame.position,
+  ]);
 }
 
 /** A static support between two key poses moves through one cleared swing key. */
