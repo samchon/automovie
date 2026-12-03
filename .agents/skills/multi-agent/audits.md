@@ -35,6 +35,11 @@ Apply the [roster rules](supervisor.md#roster) to the current work before report
 
 - Give the revision, findings, fixes, roster changes and check status.
 - Give the active subagent count and each subagent's current assignment.
+- Report product development and production groups separately when both are
+  active. A director, customer proxy or production reviewer counts toward
+  the production group even when it shares the same runtime capacity.
+- Report queued assignments separately from running assignments. Confirm both
+  the native roster and delegated runtimes when the work uses both.
 - Read the clock time and its offset from the system clock as you report it.
 - If the audit ran late, give the scheduled time with its offset and the reason.
 
