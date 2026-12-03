@@ -471,9 +471,9 @@ export namespace HumanSeating {
       return {
         end: duration,
         events: [
-          { name: "commit", ratio: contact / duration },
-          { name: "seatContact", ratio: contact / duration },
-          { name: "seated", ratio: descent / duration },
+          { name: "commit", time: contact },
+          { name: "seatContact", time: contact },
+          { name: "seated", time: descent },
         ],
         contacts,
         contact: "seatContact",

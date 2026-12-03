@@ -65,7 +65,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     events: clock.events().map(
       (event: Event): Event => ({
         ...event,
-        ratio: (prefix + duration * event.ratio) / total,
+        time: prefix + event.time,
       }),
     ),
   };

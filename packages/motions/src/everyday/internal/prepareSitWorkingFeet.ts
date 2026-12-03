@@ -334,13 +334,10 @@ export namespace prepareSitWorkingFeet {
       ...lowering,
       end: duration,
       events: [
-        ...prefix.events.map((event) => ({
-          ...event,
-          ratio: (event.ratio * prefixEnd) / duration,
-        })),
+        ...prefix.events,
         ...lowering.events.map((event) => ({
           ...event,
-          ratio: ratio(event.ratio),
+          time: prefixEnd + event.time,
         })),
       ],
       contacts: [
