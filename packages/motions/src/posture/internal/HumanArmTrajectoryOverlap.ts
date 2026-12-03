@@ -28,6 +28,7 @@ import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
 import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
 import { prepareHumanArmTrajectoryLinks } from "./HumanArmTrajectoryLinks";
+import type { IHumanArmPartContact } from "./prepareHumanArmPartContacts";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
@@ -121,16 +122,16 @@ export namespace HumanArmTrajectoryOverlap {
    */
   export interface IEmbedded {
     /*
-     * The corner's index in the frame's body corners; for an external solid,
+     * The corner's index in the frame's body corners; for a solid,
      * the frame's corner count plus the solid's index in the frame's shapes.
      */
     corner: number;
     /*
-     * The point the arm's shape keeps clear of, world metres: the corner, or
-     * the external solid's witness of the two solids' convex distance, its
-     * point deepest in the arm's shape or nearest it.
+     * The corner the arm is moving clear of, or a solid pair's world witness.
      */
     point: IAutoMovieVector3;
+    /** Direction in which moving the arm's witness increases solid separation. */
+    direction?: IAutoMovieVector3;
     /*
      * The arm's shape, placed.
      */
@@ -415,10 +416,10 @@ export namespace HumanArmTrajectoryOverlap {
   }
 
   /*
-   * Each body or external part's deepest corner inside each of the arm's own
-   * collider shapes at a waypoint, the reverse of the forward pair reading. The
-   * tangle audit reads every pair both ways and takes the deeper; only own-body
-   * parts sharing a joint are excluded.
+   * Each body or external part's deepest corner inside the arm's colliders at
+   * a waypoint, and the signed solid contact where the audit reads it. An
+   * own-body face can pass through an arm between its probes, so both probe
+   * directions and the signed solid excess retain the same audit reference.
    *
    * An own-body part is read against an arm shape first as one link pair
    * (`HumanAuditModel.certify`), with boxes separating disjoint pairs before
@@ -433,7 +434,7 @@ export namespace HumanArmTrajectoryOverlap {
    * past a slack); every pair in reach is read when absent.
    * Returns: The preparation by the waypoint, whose reader gives the pairs by
    * body part and arm shape at the arm placed there. Its `excess` receives
-   * every bound the reading settles a corner or an external solid by
+   * every bound the reading settles a corner or a solid by
    * (`IHumanArmExcess`).
    */
   export function prepareEmbedded(
@@ -449,6 +450,8 @@ export namespace HumanArmTrajectoryOverlap {
   ) => IEmbedded[] {
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
       c.setups[a]!.body.tangle;
+    const bodyContactAt: ReturnType<typeof prepareBodyContacts> =
+      prepareBodyContacts(c, a);
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
     const solidAt: (k: number) => (index: number) => boolean = prepareExact(
@@ -537,6 +540,7 @@ export namespace HumanArmTrajectoryOverlap {
         (_: unknown, row: number): number => row,
       );
       const fixed: IReverseFrame = prepareReverseFrame(frame);
+      const bodyContacts: BodyContacts = bodyContactAt(k);
       const exterior: readonly (HumanArmTrajectoryBox | undefined)[] =
         frame.shapes.map((s, i) =>
           certifies && exact(i) ? humanArmTrajectoryShapeBox(s) : undefined,
@@ -586,6 +590,7 @@ export namespace HumanArmTrajectoryOverlap {
         function shapeBounds(j: number): HumanArmTrajectoryBox {
           return (boundsAt[j] ??= humanArmTrajectoryShapeBox(mine[j]!));
         }
+        bodyContacts(mine, shapeBounds, out, excess);
         const boxes: ((point: IAutoMovieVector3) => number)[] = mine.map(
           (shape) => prepareHumanArmShapeBoxDistance(shape),
         );
@@ -849,8 +854,8 @@ export namespace HumanArmTrajectoryOverlap {
    * Whether a shape in the arm's way is read exactly as a solid at a
    * waypoint (`IShape.external`, `embedded`): a segment no human body carries
    * that the hand does not rest on there, whose contact the arm's surface
-   * probes read (`HumanArmTrajectoryPairs.deepest`); every other shape is read
-   * by those probes alone.
+   * probes read (`HumanArmTrajectoryPairs.deepest`). Own-body pairs also keep
+   * the probes, along with the part-level reference in `prepareBodyContacts`.
    * Parameter c: The context.
    * Parameter a: The arm.
    * Returns: The preparation by the waypoint, whose reader tells, by a shape's
@@ -872,6 +877,150 @@ export namespace HumanArmTrajectoryOverlap {
       return (index: number): boolean => solid[index]!;
     };
   }
+}
+
+/** Prepare the audit's solid constraint in addition to both probe directions. */
+function prepareBodyContacts(
+  context: HumanArmTrajectoryModel.IContext,
+  arm: number,
+): (waypoint: number) => BodyContacts {
+  type Shape = IAutoMovieMotionHumanArmGeometry.IShape;
+  const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+    context.frames[arm]!;
+  const parts: readonly (readonly IHumanArmPartContact[])[] =
+    context.partContacts?.[arm] ?? [];
+  if (parts.length === 0) return () => () => {};
+  return (k: number): BodyContacts => {
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[k]!;
+    const fixedParts: (IFixedBodyPart | undefined)[] = [];
+    frame.shapes.forEach((shape: Shape, index: number): void => {
+      if ((parts[shape.part]?.length ?? 0) === 0) return;
+      const part: IFixedBodyPart = (fixedParts[shape.part] ??= {
+        shape,
+        index,
+        box: emptyHumanArmTrajectoryBox(),
+        shapeBoxes: [],
+      });
+      const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(shape);
+      part.shapeBoxes.push(box);
+      includeBodyBox(part.box, box);
+    });
+    const movingParts: (number[] | undefined)[] = [];
+    let next: number = 0;
+    for (const { part, shapes } of frame.colliders) {
+      const indices: number[] = (movingParts[part] ??= []);
+      for (const _ of shapes) indices.push(next++);
+    }
+    const pairs: readonly IBodyContactAt[] = fixedParts.flatMap((fixed, part) => {
+      if (fixed === undefined) return [];
+      return parts[part]!.flatMap((pair) => {
+        const moving: readonly number[] | undefined = movingParts[pair.part];
+        if (moving === undefined || moving.length === 0) return [];
+        const resting: boolean =
+          context.lying(arm, k, partOf(pair.owner), fixed.shape.bone) ||
+          (pair.owner === "lower" && frame.resting.includes(part));
+        return [{
+          fixed,
+          moving,
+          pair,
+          bucket: readHumanArmExcessBucket(arm, pair.owner),
+          allowance: pair.reference + (resting ? 0 : HUMAN_ARM_TRAJECTORY_DEPTH),
+        }];
+      });
+    });
+    return (mine, shapeBounds, out, excess): void => {
+      const boxes: (IMovingBodyPart | undefined)[] = [];
+      for (const { fixed, moving, pair, bucket, allowance } of pairs) {
+        const index: number = moving[0]!;
+        const shape: Shape = mine[index]!;
+        let placed: IMovingBodyPart | undefined = boxes[index];
+        if (placed === undefined) {
+          const shapeBoxes: readonly HumanArmTrajectoryBox[] = moving.map(shapeBounds);
+          const box: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();
+          for (const bound of shapeBoxes) includeBodyBox(box, bound);
+          placed = { box, shapeBoxes };
+          boxes[index] = placed;
+        }
+        const gap: number = humanArmTrajectoryBoxGap(fixed.box, placed.box);
+        // Disjoint part boxes already bound the signed clearance. For the
+        // pairs left, the solver uses the same least contact as the audit.
+        if (gap > 0) {
+          note(excess, bucket, -1000 * (gap + allowance));
+          continue;
+        }
+        const contact: IAutoMoviePhysicalShapePairContact | undefined =
+          pair.fixedFirst
+            ? pair.read(
+                fixed.shape.pose,
+                shape.pose,
+                fixed.shapeBoxes,
+                placed.shapeBoxes,
+                0,
+              )
+            : pair.read(
+                shape.pose,
+                fixed.shape.pose,
+                placed.shapeBoxes,
+                fixed.shapeBoxes,
+                0,
+              );
+        if (contact === undefined) {
+          note(excess, bucket, -1000 * allowance);
+          continue;
+        }
+        const short: number = -1000 * (contact.distance + allowance);
+        noteExact(excess, bucket, short, contact.distance);
+        out.push({
+          corner: frame.body.length + fixed.index,
+          point: pair.fixedFirst ? contact.pointB : contact.pointA,
+          direction: pair.fixedFirst
+            ? contact.normal
+            : AutoMovieEngineVector3.scale(contact.normal, -1),
+          shape,
+          index,
+          owner: pair.owner,
+          bone: fixed.shape.bone,
+          short,
+          rested: false,
+        });
+      }
+    };
+  };
+}
+
+function includeBodyBox(
+  into: HumanArmTrajectoryBox,
+  box: HumanArmTrajectoryBox,
+): void {
+  includeHumanArmTrajectoryBall(into, box.min, 0);
+  includeHumanArmTrajectoryBall(into, box.max, 0);
+}
+
+type BodyContacts = (
+  mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[],
+  shapeBounds: (index: number) => HumanArmTrajectoryBox,
+  out: HumanArmTrajectoryOverlap.IEmbedded[],
+  excess: IHumanArmExcess | undefined,
+) => void;
+
+interface IFixedBodyPart {
+  shape: IAutoMovieMotionHumanArmGeometry.IShape;
+  index: number;
+  box: HumanArmTrajectoryBox;
+  shapeBoxes: HumanArmTrajectoryBox[];
+}
+
+interface IMovingBodyPart {
+  box: HumanArmTrajectoryBox;
+  shapeBoxes: readonly HumanArmTrajectoryBox[];
+}
+
+interface IBodyContactAt {
+  fixed: IFixedBodyPart;
+  moving: readonly number[];
+  pair: IHumanArmPartContact;
+  bucket: number;
+  allowance: number;
 }
 
 /*

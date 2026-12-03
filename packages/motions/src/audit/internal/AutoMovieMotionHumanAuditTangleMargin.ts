@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,7 +8,6 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,6 +18,7 @@ import {
   prepareHumanLinkCertificatePair,
   prepareHumanLinkCertificateSegment,
 } from "../../posture/internal/humanLinkCertificateClearance";
+import { prepareHumanPartContacts } from "../../posture/internal/prepareHumanPartContact";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one
@@ -99,6 +97,8 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
         prepareMotionHumanAuditDepths(part.shapes),
     );
+    const solids: ReturnType<typeof prepareHumanPartContacts> =
+      prepareHumanPartContacts(m);
     const links: (
       | ReturnType<typeof prepareHumanLinkCertificateSegment>
       | undefined
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           ),
           forward: prepareOwn(m, i, j),
           backward: prepareOwn(m, j, i),
-          exact: prepareExact(m, i, j),
+          exact: prepareExact(m, i, j, solids),
           clearance: prepareHumanLinkCertificatePair(
             (links[i] ??= prepareHumanLinkCertificateSegment(a)),
             (links[j] ??= prepareHumanLinkCertificateSegment(b)),
@@ -534,25 +534,20 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     m: IAutoMovieMotionHumanAuditTangleModel.IModel,
     i: number,
     j: number,
+    prepare: ReturnType<typeof prepareHumanPartContacts> =
+      prepareHumanPartContacts(m),
   ): (
     a: IAutoMovieMotionHumanColliders.IPlaced,
     b: IAutoMovieMotionHumanColliders.IPlaced,
   ) => IOwnResult {
-    const signed: SignedDistance = prepareSignedDistance(m.rest[i]!, m.rest[j]!);
-    const depth: number = Math.max(
-      0,
-      -signed(m.rest[i]!.pose, m.rest[j]!.pose),
-      -signed(m.stance[i]!.pose, m.stance[j]!.pose),
-    );
-    const reference: number =
-      depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth;
+    const { read, reference } = prepare(i, j);
     if (reference === Infinity)
       return (): IOwnResult => ({ excess: -Infinity, base: Infinity });
     return (
       a: IAutoMovieMotionHumanColliders.IPlaced,
       b: IAutoMovieMotionHumanColliders.IPlaced,
     ): IOwnResult => {
-      const distance: number = signed(a.pose, b.pose);
+      const distance: number = read(a.pose, b.pose)?.distance ?? Infinity;
       return { excess: -distance - reference, base: distance + reference };
     };
   }
@@ -715,47 +710,6 @@ type Depths = ReturnType<typeof prepareMotionHumanAuditDepths>;
 
 /* A link certificate read at two placed segments. */
 type Clearance = ReturnType<typeof prepareHumanLinkCertificatePair>;
-
-/*
- * The least signed distance between two placed segments' shapes, metres:
- * positive apart, the negated depth of the deepest wire inside the other when
- * they overlap (`AutoMovieEnginePhysics.shapePairContact`).
- */
-function prepareSignedDistance(
-  a: IAutoMovieMotionHumanColliders.IPlaced,
-  b: IAutoMovieMotionHumanColliders.IPlaced,
-): SignedDistance {
-  const contacts: ReturnType<
-    typeof AutoMovieEnginePhysics.prepareShapePairContact
-  >[] = a.shapes.flatMap(
-    (
-      sa: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-    ): ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>[] =>
-      b.shapes.map(
-        (
-          sb: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-        ): ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact> =>
-          AutoMovieEnginePhysics.prepareShapePairContact(sa, sb),
-      ),
-  );
-  return (
-    poseA: IAutoMovieRigidTransform,
-    poseB: IAutoMovieRigidTransform,
-  ): number => {
-    let least: number = Infinity;
-    for (const contact of contacts)
-      least = Math.min(least, contact(poseA, poseB).distance);
-    return least;
-  };
-}
-
-/*
- * The reader of two segments' least signed distance at their poses.
- */
-type SignedDistance = (
-  poseA: IAutoMovieRigidTransform,
-  poseB: IAutoMovieRigidTransform,
-) => number;
 
 /*
  * The record of `IAcrossResult`'s site.

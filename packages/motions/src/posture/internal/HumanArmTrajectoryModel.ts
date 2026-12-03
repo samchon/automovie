@@ -14,6 +14,7 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "./HumanArmTrajectoryInvalid";
 import type { HumanArmPart } from "./HumanArmPart";
+import type { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
@@ -265,6 +266,8 @@ export namespace HumanArmTrajectoryModel {
      * Each arm's setup.
      */
     setups: IAutoMovieMotionHumanArmGeometry.ISetup[];
+    /** The body part constraints by arm and fixed part, absent in probe-only fixtures. */
+    partContacts?: ReturnType<typeof prepareHumanArmPartContacts>;
     /*
      * Each arm's frame at each waypoint.
      */

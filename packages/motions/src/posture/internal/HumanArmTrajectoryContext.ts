@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmFrame } from "./HumanArmFrame";
+import { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
@@ -71,6 +72,8 @@ export function prepareHumanArmTrajectoryContext(
     width += f.length;
   }
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
+  const partContacts: ReturnType<typeof prepareHumanArmPartContacts> =
+    prepareHumanArmPartContacts(model, sides);
   return (
     problem: IHumanArmTrajectoryContextProblem,
     previous?: HumanArmTrajectoryModel.IContext,
@@ -231,6 +234,7 @@ export function prepareHumanArmTrajectoryContext(
       // stretch.
       ...(preceding?.beyond === undefined ? {} : { beyond: preceding.beyond }),
       setups,
+      partContacts,
       frames,
       sites,
       rest,

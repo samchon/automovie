@@ -463,13 +463,14 @@ export namespace HumanArmTrajectoryConvex {
                 ...v,
               });
           }
-          // The body's corners in the arm's own colliders: only the arm moves,
-          // so the corner's distance falls by the shape's motion along its
-          // outward normal there.
+          // Only the arm moves. Use its signed contact's direction at the
+          // moving witness, or the opposite of its outward normal for a
+          // fixed corner read against the arm's shape.
           for (const pair of at.pairs[a]?.[k]?.embedded ?? []) {
             if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
             const p: IAutoMovieVector3 = pair.point;
             const g: IAutoMovieVector3 =
+              pair.direction ??
               AutoMovieEnginePhysics.preparePhysicalShapeNormal(
                 pair.shape.shape,
               )(pair.shape.pose)(
@@ -483,7 +484,7 @@ export namespace HumanArmTrajectoryConvex {
               k,
               carried(pair.owner, p),
               g,
-              -1,
+              pair.direction === undefined ? -1 : 1,
             );
             rows.push({
               key: `i|${a}|${k}|${pair.corner}|${pair.index}`,
