@@ -18,7 +18,7 @@ import { prepareHumanLegGoalAt } from "./prepareHumanLegGoalAt";
  * knee's rest place, the foot's placement and whether the foot bears on the
  * floor.
  */
-export function prepareHumanLegGoal(
+export function prepareLiveHumanLegGoal(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (
