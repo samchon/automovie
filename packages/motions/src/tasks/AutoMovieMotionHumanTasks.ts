@@ -26,6 +26,7 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrace,
 } from "../authoring";
+import { AutoMovieMotionHumanRefusal } from "../law";
 
 /**
  * Work, craft and first-aid action templates.
@@ -33,6 +34,69 @@ import {
  * Pass each function as the template to `AutoMovieMotionHumanChain.play`.
  */
 export namespace AutoMovieMotionHumanTasks {
+  /**
+   * Bring a held infant into the elbow crook and rock it there.
+   *
+   * The support hand reaches the infant at `held`. The entry base stays
+   * in place and the carrying grip persists at the `relax` cut.
+   *
+   * @param context The held prop, free support hand and cradle clock.
+   * @returns The prepared cradle, decisive at `held`.
+   * @throws {AutoMovieMotionHumanRefusal} For an unheld prop, occupied support
+   *   hand, missing nape or crook site, or invalid timing or sway.
+   * @see AutoMovieMotionHumanCustody.cradle
+   */
+  export function holdInfant(
+    context: IAutoMovieMotionHumanActionContext<IHoldInfant>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { prop, hand, approachSeconds, holdSeconds, sway }: IHoldInfant =
+      context.params;
+    const crook: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
+      prop,
+      side: hand,
+      axis: "prop",
+    });
+    AutoMovieMotionHumanEntry.free(context, {
+      side: crook === "left" ? "right" : "left",
+      axis: "hand",
+    });
+    AutoMovieMotionHumanRefusal.Bound.above(
+      "approachSeconds",
+      approachSeconds,
+      0,
+      "s",
+    );
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "approach" | "held" | "relax" | "end"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: approachSeconds, fixed: true, event: false },
+        { name: "held", length: holdSeconds, fixed: true, event: false },
+        { name: "relax", length: 0, fixed: true },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanCustody.cradle(context, {
+          phases,
+          time: "held",
+          prop,
+          crook,
+          sway,
+        }),
+      ],
+      decisive: "held",
+      family: "holdInfant",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [
+          { target: "any", window: { start: "relax", end: 1 }, keep: ["grip"] },
+        ],
+      }),
+    });
+  }
+
   /**
    * Paint a continuous stroke with a brush already held and aligned.
    *
@@ -609,6 +673,20 @@ export namespace AutoMovieMotionHumanTasks {
         }),
       ],
     });
+  }
+
+  /** An infant cradled in its carrying arm. */
+  export interface IHoldInfant {
+    /** The infant prop already held at entry. */
+    prop: string;
+    /** The carrying hand, inferred from entry custody when absent. */
+    hand?: AutoMovieHumanSide;
+    /** Positive seconds from entry to the cradle. */
+    approachSeconds: number;
+    /** Seconds in the cradle before the end cut. */
+    holdSeconds: number;
+    /** Rocking during the hold, absent for a still hold. */
+    sway?: IAutoMovieMotionHumanCustody.ISway;
   }
 
   /** A brush and its paced, surface-relative stroke. */
