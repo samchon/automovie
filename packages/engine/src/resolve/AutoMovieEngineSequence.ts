@@ -1,20 +1,18 @@
 import {
-  IAutoMovieClip,
   IAutoMovieChannel,
-  IAutoMovieTrack,
+  IAutoMovieClip,
+  type IAutoMovieClipShapeFault,
   IAutoMovieQuaternion,
-} from "@automovie/interface";
-import type {
-  IAutoMovieSampledChannel,
-  IAutoMovieClipShapeFault,
+  type IAutoMovieSampledChannel,
+  IAutoMovieTrack,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { prepareNormalizeClipTime } from "../math/internal/normalizeClipTime";
+import { normalizeClipTime } from "../math/internal/normalizeClipTime";
 import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
-import { prepareSlerpChannelValues } from "./internal/slerpChannelValues";
-import { prepareLerpChannelValues } from "./internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "./internal/prepareSlerpChannelValues";
+import { lerpChannelValues } from "./internal/lerpChannelValues";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { clipDurationFault } from "../validation/internal/clipDurationFault";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
@@ -160,7 +158,7 @@ export namespace AutoMovieEngineSequence {
     return {
       keys,
       tracks,
-      normalize: prepareNormalizeClipTime(clip.duration, clip.loop),
+      normalize: normalizeClipTime.prepareNormalizeClipTime(clip.duration, clip.loop),
     };
   }
 
@@ -226,7 +224,7 @@ export namespace AutoMovieEngineSequence {
           ? prepareCubicHermite(values, rotation, lo, hi, span, width, stride)
           : rotation
             ? prepareSlerpChannelValues(left, right)
-            : prepareLerpChannelValues(left, right);
+            : lerpChannelValues.prepareLerpChannelValues(left, right);
       return (t: number): number[] => interpolate((t - start) / span);
     });
     const last: number = times.length - 1;

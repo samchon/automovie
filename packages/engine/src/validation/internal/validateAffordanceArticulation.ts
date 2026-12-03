@@ -1,5 +1,7 @@
-import { IAutoMovieAffordance } from "@automovie/interface";
-import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
+import {
+  IAutoMovieAffordance,
+  type IAutoMovieViolationAppendSink,
+} from "@automovie/interface";
 import { AutoMovieEngineAffordanceArticulation } from "../AutoMovieEngineAffordanceArticulation";
 import { admitFollows } from "./admitFollows";
 

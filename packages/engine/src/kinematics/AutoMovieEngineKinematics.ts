@@ -105,7 +105,7 @@ import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoid
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { SWING_TWIST_EDGE } from "../rom/internal/SWING_TWIST_EDGE";
 import { axisFrameConversion } from "../rom/internal/axisFrameConversion";
-import { prepareClampJointRomValues } from "../rom/internal/clampJointRomValues";
+import { prepareClampJointRomValues } from "../rom/internal/prepareClampJointRomValues";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import { AutoMovieEngineDefaultJointAxes } from "./AutoMovieEngineDefaultJointAxes";
@@ -127,29 +127,20 @@ import { AutoMovieHumanoidNeutralBounds } from "./internal/AutoMovieHumanoidNeut
 import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
 import type { IHingedArmScored } from "./internal/IHingedArmScored";
 import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
-import { prepareBoxRefusedArcs } from "./internal/boxRefusedArcs";
-import {
-  descendDigitTasks,
-  prepareDescendDigitTasks,
-} from "./internal/descendDigitTasks";
-import {
-  hingedSwivelAhead,
-  prepareHingedSwivelAhead,
-} from "./internal/hingedSwivelAhead";
+import { prepareBoxRefusedArcs } from "./internal/prepareBoxRefusedArcs";
+import { descendDigitTasks } from "./internal/descendDigitTasks";
+import { hingedSwivelAhead } from "./internal/hingedSwivelAhead";
 import { hingedSwivelBounded } from "./internal/hingedSwivelBounded";
-import {
-  prepareHingedSwivelNear,
-  type IHingedSwivelNearProps,
-} from "./internal/hingedSwivelNear";
+import { prepareHingedSwivelNear } from "./internal/prepareHingedSwivelNear";
 import { hingedSwivelPole } from "./internal/hingedSwivelPole";
 import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
-import * as jointAxes from "./internal/jointAxes";
-import { prepareRefineHingedSwivel } from "./internal/refineHingedSwivel";
-import { prepareResolvePoseBone } from "./internal/resolvePoseBone";
-import { prepareSphericalBoxMiss } from "./internal/sphericalBoxMiss";
-import { prepareSwingTwistExcludedSwivels } from "./internal/swingTwistExcludedSwivels";
-import { prepareSwingTwistRefusedArcs } from "./internal/swingTwistRefusedArcs";
+import { jointAxes } from "./internal/jointAxes";
+import { prepareRefineHingedSwivel } from "./internal/prepareRefineHingedSwivel";
+import { prepareResolvePoseBone } from "./internal/prepareResolvePoseBone";
+import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";
+import { prepareSwingTwistExcludedSwivels } from "./internal/prepareSwingTwistExcludedSwivels";
+import { prepareSwingTwistRefusedArcs } from "./internal/prepareSwingTwistRefusedArcs";
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieEngineKinematics {
@@ -944,8 +935,8 @@ export namespace AutoMovieEngineKinematics {
     props: Omit<IAutoMovieFitDigitDescent.IProps, "start">,
   ): (start: readonly number[]) => number[] {
     const { read, project, step, tolerance, jacobian } = props;
-    const descend: ReturnType<typeof prepareDescendDigitTasks> =
-      prepareDescendDigitTasks(n, project, step);
+    const descend: ReturnType<typeof descendDigitTasks.prepareDescendDigitTasks> =
+      descendDigitTasks.prepareDescendDigitTasks(n, project, step);
     return (start: readonly number[]): number[] =>
       descend({
         start,
@@ -1164,8 +1155,8 @@ export namespace AutoMovieEngineKinematics {
       (v: IDigitVariable): number =>
         v.range === null ? 0 : (v.range.min + v.range.max) / 2,
     );
-    const descendFrom: ReturnType<typeof prepareDescendDigitTasks> =
-      prepareDescendDigitTasks(
+    const descendFrom: ReturnType<typeof descendDigitTasks.prepareDescendDigitTasks> =
+      descendDigitTasks.prepareDescendDigitTasks(
         variables.length,
         project,
         AutoMovieEngineRomTolerance,
@@ -4055,7 +4046,7 @@ export namespace AutoMovieEngineKinematics {
     fixed: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationFixed,
   ): IHingedArmSolve {
     const better: (a: IHingedArmScored, b: IHingedArmScored) => boolean =
-      prepareHingedSwivelAhead(fixed.tie);
+      hingedSwivelAhead.prepareHingedSwivelAhead(fixed.tie);
 
     // The sweep, with or without the steps `excluded` refuses
     // (`hingedSwivelSwept`). With a certified bound, branch and bound gives the
@@ -4113,7 +4104,7 @@ export namespace AutoMovieEngineKinematics {
         ...(fixed.direct === true ? { direct: true } : {}),
       });
     const continueNear: (
-      props: IHingedSwivelNearProps<IHingedArmScored>,
+      props: prepareHingedSwivelNear.IHingedSwivelNearProps<IHingedArmScored>,
     ) => IHingedArmScored = prepareHingedSwivelNear<IHingedArmScored>(better);
     return <Branch = undefined>(
       props: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsHingedArmArticulationProps<Branch>,

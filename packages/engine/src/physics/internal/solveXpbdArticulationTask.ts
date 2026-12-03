@@ -8,7 +8,7 @@ import {
   readXpbdArticulationContactResponse,
 } from "./readXpbdArticulationContactResponse";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
-import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascade";
+import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascadeImplementation";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 

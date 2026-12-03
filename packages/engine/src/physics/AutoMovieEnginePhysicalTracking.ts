@@ -1,12 +1,17 @@
-import {
-  type IAutoMovieContactReceipt,
-  type IAutoMoviePhysicalJointAxis,
-  type IAutoMoviePhysicalSimulationInput,
-  type IAutoMoviePhysicalTracking,
-  type IAutoMoviePhysicalTrackingWithdrawn,
-  type IAutoMoviePhysicsCache,
-  type IAutoMovieQuaternion,
-  type IAutoMovieVector3,
+import type {
+  IAutoMovieContactReceipt,
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalJointAxis,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePhysicalTracking,
+  IAutoMoviePhysicalTrackingWithdrawn,
+  IAutoMoviePhysicsCache,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
@@ -17,18 +22,10 @@ import {
 } from "./IAutoMovieEnginePhysicalBinding";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
-import type { IAutoMoviePhysicalFrame } from "@automovie/interface";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import {
-  physicalReleasedTarget,
-  preparePhysicalContactRelease,
-} from "./internal/preparePhysicalContactRelease";
+import { preparePhysicalContactRelease } from "./internal/preparePhysicalContactRelease";
 
-import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
-import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
-import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,
@@ -293,7 +290,7 @@ export namespace AutoMovieEnginePhysicalTracking {
                 );
           }));
       return {
-        target: released ? physicalReleasedTarget(target) : target,
+        target: released ? preparePhysicalContactRelease.physicalReleasedTarget(target) : target,
         released,
       };
     };

@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { physicalInertiaFactor } from "../../physics/internal/physicalInertiaFactor";
-import { prepareAirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
+import { AirborneMomentumDefect } from "./airborne/AirborneMomentumDefect";
 import { constantAirborneFactor } from "./airborne/constantAirborneFactor";
 import { MotionTrajectoryRotation } from "./trajectory/MotionTrajectoryRotation";
 import { AutoMovieEngineMotionTrajectory } from "../AutoMovieEngineMotionTrajectory";
@@ -89,7 +89,7 @@ export function solveAirborneInvariant(
       t: number,
       orientation: IAutoMovieQuaternion,
       angularVelocity: IAutoMovieVector3,
-    ) => number = prepareAirborneMomentumDefect(
+    ) => number = AirborneMomentumDefect.prepareAirborneMomentumDefect(
       props.history,
       props.momentum,
       props.momentumTolerance,

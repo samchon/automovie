@@ -1,12 +1,10 @@
 import {
   IAutoMovieGait,
+  type IAutoMovieModel,
   IAutoMovieModelPart,
+  type IAutoMovieModelPartPoints,
+  type IAutoMovieResolvedBone,
   IAutoMovieVector3,
-} from "@automovie/interface";
-import type {
-  IAutoMovieModel,
-  IAutoMovieModelPartPoints,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";

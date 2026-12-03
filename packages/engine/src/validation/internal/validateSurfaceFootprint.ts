@@ -1,7 +1,8 @@
-import { IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
-import type {
-  IAutoMovieFootprintRing,
-  IAutoMovieViolationCollector,
+import {
+  type IAutoMovieFootprintRing,
+  IAutoMovieSurface,
+  IAutoMovieVector3,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEnginePlanarGeometry";
 import { ringsTouch } from "./ringsTouch";

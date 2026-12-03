@@ -1,34 +1,29 @@
 import {
   IAutoMovieHit,
   IAutoMovieMotionInterval,
+  type IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShape,
+  type IAutoMoviePhysicalShapeNearest,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
   IAutoMovieProjectileDragInterval,
   IAutoMovieProjectileFirstContact,
+  type IAutoMovieProjectileFirstContactCertifiedShapePose,
+  type IAutoMovieProjectileFirstContactContinuousPose,
+  type IAutoMovieProjectileFirstContactShapePose,
   IAutoMovieProjectileFlight,
   IAutoMovieProjectileState,
+  type IAutoMovieResolveContactEvents,
+  type IAutoMovieRigidTransform,
   IAutoMovieSphere,
   IAutoMovieVector3,
-  type IAutoMovieMotionPreparationSuccess,
-} from "@automovie/interface";
-import type {
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMovieProjectileFirstContactCertifiedShapePose,
-  IAutoMovieProjectileFirstContactContinuousPose,
-  IAutoMovieProjectileFirstContactShapePose,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngineCompositionContact";
 import { AutoMovieEngineMotionBound } from "../geometry/AutoMovieEngineMotionBound";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import {
-  MotionKeyFraction as Fraction,
-  type IMotionKeyFraction,
-} from "../math/internal/motionKeyFraction";
+import { MotionKeyFraction as Fraction } from "../math/internal/MotionKeyFraction";
 import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
@@ -37,17 +32,14 @@ import { PROJECTILE_DRAG_INTEGRATION } from "./internal/PROJECTILE_DRAG_INTEGRAT
 import { ProjectileContinueImplementation } from "./internal/ProjectileContinueImplementation";
 import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
-import {
-  prepareProjectileRoundContact,
-  type IProjectileContactRound,
-} from "./internal/prepareProjectileRoundContact";
-import { prepareProjectilePlaneDeparture } from "./internal/projectilePlaneDeparture";
-import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDeparture";
+import { prepareProjectileRoundContact } from "./internal/prepareProjectileRoundContact";
+import { prepareProjectilePlaneDeparture } from "./internal/prepareProjectilePlaneDeparture";
+import { prepareProjectileShapeDeparture } from "./internal/prepareProjectileShapeDeparture";
 
 const PROJECTILE_FIXED_ROUND: unique symbol = Symbol("fixed projectile round");
 
 interface IFixedRoundCollider {
-  readonly geometry: IProjectileContactRound;
+  readonly geometry: prepareProjectileRoundContact.IProjectileContactRound;
   readonly distance: IAutoMovieProjectileFirstContact.ICollider["distance"];
   readonly nearest: IAutoMovieProjectileFirstContact.ICollider["nearest"];
 }
@@ -147,9 +139,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     if (start === end && !includeEnd) return { success: true, value: null };
 
-    const begin: IMotionKeyFraction = Fraction.from(start);
-    const close: IMotionKeyFraction = Fraction.from(end);
-    const radius: IMotionKeyFraction = Fraction.from(flight.radius);
+    const begin: Fraction.IMotionKeyFraction = Fraction.from(start);
+    const close: Fraction.IMotionKeyFraction = Fraction.from(end);
+    const radius: Fraction.IMotionKeyFraction = Fraction.from(flight.radius);
     const trajectory: IPlaneTrajectory = {
       origin: planeVector(flight.origin),
       velocity: planeVector(flight.velocity),
@@ -174,7 +166,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       const initial: bigint = valueAt(gap, begin).numerator;
       let crossing: IPlaneCrossing | undefined;
       if (slot === departing && initial <= 0n) {
-        const slope: IMotionKeyFraction = Fraction.add(
+        const slope: Fraction.IMotionKeyFraction = Fraction.add(
           gap.linear,
           Fraction.scale(Fraction.multiply(gap.quadratic, begin), 2n),
         );
@@ -247,7 +239,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     }
     const time: number = first.bracket.end;
-    const gap: IMotionKeyFraction = valueAt(first.gap, Fraction.from(time));
+    const gap: Fraction.IMotionKeyFraction = valueAt(first.gap, Fraction.from(time));
     if (gap.numerator > 0n || (time === end && !includeEnd))
       return refusePlaneContact(
         "resolution",
@@ -257,7 +249,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     const before: AutoMovieEngineMotionBallistic.IFlightLegState =
       flight.at(time);
-    const height: IMotionKeyFraction = first.gap.height(before.position);
+    const height: Fraction.IMotionKeyFraction = first.gap.height(before.position);
     if (Fraction.compare(height, radius) > 0)
       return refusePlaneContact(
         "resolution",
@@ -1222,7 +1214,7 @@ interface IPlaneCollider {
 
 interface IRoundCollider {
   readonly collider: IAutoMovieProjectileFirstContact.ICollider;
-  readonly round: IProjectileContactRound;
+  readonly round: prepareProjectileRoundContact.IProjectileContactRound;
 }
 
 function firstFixedRoundContact(
@@ -1324,17 +1316,17 @@ function finiteProjectileVector(vector: IAutoMovieVector3): boolean {
 
 /** Signed distance polynomial to the plane, offset by the sphere radius. */
 interface IPlaneGap {
-  readonly quadratic: IMotionKeyFraction;
-  readonly linear: IMotionKeyFraction;
-  readonly constant: IMotionKeyFraction;
-  height(point: Readonly<IAutoMovieVector3>): IMotionKeyFraction;
+  readonly quadratic: Fraction.IMotionKeyFraction;
+  readonly linear: Fraction.IMotionKeyFraction;
+  readonly constant: Fraction.IMotionKeyFraction;
+  height(point: Readonly<IAutoMovieVector3>): Fraction.IMotionKeyFraction;
 }
 
 /** Exact coordinates of a point or a vector for a plane projection. */
 interface IPlaneVector {
-  readonly x: IMotionKeyFraction;
-  readonly y: IMotionKeyFraction;
-  readonly z: IMotionKeyFraction;
+  readonly x: Fraction.IMotionKeyFraction;
+  readonly y: Fraction.IMotionKeyFraction;
+  readonly z: Fraction.IMotionKeyFraction;
 }
 
 interface IPlaneTrajectory {
@@ -1368,10 +1360,10 @@ function refusePlaneContact(
 function planeGap(
   flight: IPlaneTrajectory,
   plane: IAutoMovieProjectileFirstContact.IPlane,
-  radius: IMotionKeyFraction,
+  radius: Fraction.IMotionKeyFraction,
 ): IPlaneGap {
   const { x, y, z }: IPlaneVector = planeVector(plane.normal);
-  function project(v: IPlaneVector): IMotionKeyFraction {
+  function project(v: IPlaneVector): Fraction.IMotionKeyFraction {
     return Fraction.add(
       Fraction.add(Fraction.multiply(x, v.x), Fraction.multiply(y, v.y)),
       Fraction.multiply(z, v.z),
@@ -1379,7 +1371,7 @@ function planeGap(
   }
   // Jolt 7f019b73, CastSphereVsTriangles.cpp, tests signed height against
   // radius and intersects the linear cast. Gravity adds the quadratic term.
-  const surface: IMotionKeyFraction = project(planeVector(plane.point));
+  const surface: Fraction.IMotionKeyFraction = project(planeVector(plane.point));
   return {
     quadratic: Fraction.scale(project(flight.gravity), 1n, 2n),
     linear: project(flight.velocity),
@@ -1387,7 +1379,7 @@ function planeGap(
       Fraction.subtract(project(flight.origin), surface),
       radius,
     ),
-    height: (point: Readonly<IAutoMovieVector3>): IMotionKeyFraction =>
+    height: (point: Readonly<IAutoMovieVector3>): Fraction.IMotionKeyFraction =>
       Fraction.subtract(project(planeVector(point)), surface),
   };
 }
@@ -1400,7 +1392,7 @@ function planeVector(v: Readonly<IAutoMovieVector3>): IPlaneVector {
   };
 }
 
-function valueAt(gap: IPlaneGap, time: IMotionKeyFraction): IMotionKeyFraction {
+function valueAt(gap: IPlaneGap, time: Fraction.IMotionKeyFraction): Fraction.IMotionKeyFraction {
   return Fraction.add(
     Fraction.multiply(
       Fraction.add(Fraction.multiply(gap.quadratic, time), gap.linear),
@@ -1420,10 +1412,10 @@ function samePlaneGap(a: IPlaneGap, b: IPlaneGap): boolean {
 
 /** A rational root can be rounded directly in both directions. */
 function rationalPlaneRoot(
-  root: IMotionKeyFraction,
+  root: Fraction.IMotionKeyFraction,
   type: "entry" | "tangent",
-  begin: IMotionKeyFraction,
-  close: IMotionKeyFraction,
+  begin: Fraction.IMotionKeyFraction,
+  close: Fraction.IMotionKeyFraction,
   includeEnd: boolean,
 ): IPlaneCrossing | undefined {
   const right: number = Fraction.compare(root, close);
@@ -1442,8 +1434,8 @@ function rationalPlaneRoot(
 /** Select the descending root or an isolated tangent from positive clearance. */
 function enteringPlaneRoot(
   gap: IPlaneGap,
-  begin: IMotionKeyFraction,
-  close: IMotionKeyFraction,
+  begin: Fraction.IMotionKeyFraction,
+  close: Fraction.IMotionKeyFraction,
   start: number,
   end: number,
   includeEnd: boolean,
@@ -1459,7 +1451,7 @@ function enteringPlaneRoot(
           close,
           includeEnd,
         );
-  const discriminant: IMotionKeyFraction = Fraction.subtract(
+  const discriminant: Fraction.IMotionKeyFraction = Fraction.subtract(
     Fraction.multiply(b, b),
     Fraction.scale(Fraction.multiply(a, c), 4n),
   );
@@ -1476,9 +1468,9 @@ function enteringPlaneRoot(
   // The descending root obeys 2at + b = -sqrt(discriminant). Comparing
   // on the negative branch by squared magnitude keeps window tests exact.
   const sign: number = a.numerator > 0n ? 1 : -1;
-  const twice: IMotionKeyFraction = Fraction.scale(a, 2n);
-  function compare(time: IMotionKeyFraction): number {
-    const reduced: IMotionKeyFraction = Fraction.add(
+  const twice: Fraction.IMotionKeyFraction = Fraction.scale(a, 2n);
+  function compare(time: Fraction.IMotionKeyFraction): number {
+    const reduced: Fraction.IMotionKeyFraction = Fraction.add(
       Fraction.multiply(twice, time),
       b,
     );
@@ -1494,7 +1486,7 @@ function enteringPlaneRoot(
 
   // Press et al., Numerical Recipes §5.6, chooses q without subtracting
   // near-equal terms. Use the estimate only to seed the exact comparison.
-  const scale: IMotionKeyFraction = Fraction.maximum(
+  const scale: Fraction.IMotionKeyFraction = Fraction.maximum(
     Fraction.absolute(a),
     Fraction.maximum(Fraction.absolute(b), Fraction.absolute(c)),
   );
@@ -1519,7 +1511,7 @@ function enteringPlaneRoot(
 
 /** Enclose a root between adjacent nonnegative binary64 seconds. */
 function bracketPlaneRoot(
-  compare: (t: IMotionKeyFraction) => number,
+  compare: (t: Fraction.IMotionKeyFraction) => number,
   estimate: number,
   start: number,
   end: number,

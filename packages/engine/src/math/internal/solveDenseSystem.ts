@@ -1,4 +1,4 @@
-import { prepareBackSubstituteDense } from "./backSubstituteDense";
+import { prepareBackSubstituteDense } from "./prepareBackSubstituteDense";
 import { eliminateDenseRows } from "./eliminateDenseRows";
 import { largestDenseEntry } from "./largestDenseEntry";
 

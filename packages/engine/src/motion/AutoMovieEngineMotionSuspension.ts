@@ -7,10 +7,7 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import {
-  type dampedOscillator,
-  prepareDampedOscillator,
-} from "./internal/secondary/dampedOscillator";
+import { dampedOscillator } from "./internal/secondary/dampedOscillator";
 
 /**
  * Read a sprung body's offset in its chassis frame.
@@ -254,7 +251,7 @@ function prepareAdvance(
     state: dampedOscillator.IState,
     alpha: IAutoMovieVector3,
     beta: IAutoMovieVector3,
-  ) => IAdvance = prepareDampedOscillator(omega, damping);
+  ) => IAdvance = dampedOscillator.prepareDampedOscillator(omega, damping);
   return (state: dampedOscillator.IState, line: ILine): IAdvance =>
     prepareResponse(
       state,

@@ -14,70 +14,157 @@ import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
-/*
- * The articulated response of the trees a pass's contacts touch to positional
- * impulses (Kokkevis 2004, "Practical physics for articulated characters", Game
- * Developers Conference; Featherstone 2008, section 7.5): a contact's
- * correction on a jointed body moves its whole tree along the joints' free
- * axes, as the joints' impulses carry it, instead of moving the one body off
- * its joints. Each touched tree is built and factored once per position pass at
- * `h = 0` (an instant's impulse: no motor damps it). A correction that would
- * carry a free axis's coordinate onto or past one of its bounds
- * (`reachesXpbdJointBound`) holds that axis as prescribed motion
- * (`IAxis.locked`, Featherstone 2008, section 7.3) and its tree is factored
- * again before the correction is solved again
- * (`AutoMovieEngineXpbdWorld.IPointResponse.limit`), so a contact never carries a joint
- * past its limit; an axis once held stays held for the pass. The move is taken
- * in joint space: the root by its change and every other body placed from its
- * parent by the joint transform at the moved coordinates (`place`).
- * Returns: The responder for one position pass over the current forest and its
- * contacts; only the trees they touch are prepared.
- */
-export function prepareRespondXpbdArticulation(): (
-  kept: AutoMovieEngineXpbdArticulation.IForest,
-  contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-) => AutoMovieEngineXpbdWorld.IArticulationResponder {
-  // An instant's impulse: no motor damps it.
-  const factor: Factor = solveXpbdArticulationResponse.prepareFactor(0);
-  return (kept, contacts) => {
-    // Each tree a contact touches, prepared once for the pass, and the touched
-    // tree of each body, by its handle.
-    const touched: ITouched[] = [];
-    const owners: (number | undefined)[] = [];
-    for (const contact of contacts)
-      for (const body of [contact.a.body, contact.b.body]) {
-        const top: AutoMovieEngineXpbdArticulation.INode | undefined =
-          kept.rootsByHandle[body.handle];
-        if (top === undefined || !body.dynamic) continue;
-        if (owners[top.body.handle] !== undefined) continue;
-        const prepared: IPrepared | null = build(top, factor);
-        owners[top.body.handle] = touched.length;
-        for (const { body: member } of prepared?.tree.states ?? [])
-          owners[member.handle] = touched.length;
-        touched.push({ prepared });
-      }
-    return {
-      has: (body): boolean =>
-        body.dynamic &&
-        owners[body.handle] !== undefined &&
-        touched[owners[body.handle]!]!.prepared !== null,
-      respond: prepareRespond(factor, touched, owners),
+export namespace respondXpbdArticulation {
+  /*
+   * The articulated response of the trees a pass's contacts touch to positional
+   * impulses (Kokkevis 2004, "Practical physics for articulated characters", Game
+   * Developers Conference; Featherstone 2008, section 7.5): a contact's
+   * correction on a jointed body moves its whole tree along the joints' free
+   * axes, as the joints' impulses carry it, instead of moving the one body off
+   * its joints. Each touched tree is built and factored once per position pass at
+   * `h = 0` (an instant's impulse: no motor damps it). A correction that would
+   * carry a free axis's coordinate onto or past one of its bounds
+   * (`reachesXpbdJointBound`) holds that axis as prescribed motion
+   * (`IAxis.locked`, Featherstone 2008, section 7.3) and its tree is factored
+   * again before the correction is solved again
+   * (`AutoMovieEngineXpbdWorld.IPointResponse.limit`), so a contact never carries a joint
+   * past its limit; an axis once held stays held for the pass. The move is taken
+   * in joint space: the root by its change and every other body placed from its
+   * parent by the joint transform at the moved coordinates (`place`).
+   * Returns: The responder for one position pass over the current forest and its
+   * contacts; only the trees they touch are prepared.
+   */
+  export function prepareRespondXpbdArticulation(): (
+    kept: AutoMovieEngineXpbdArticulation.IForest,
+    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+  ) => AutoMovieEngineXpbdWorld.IArticulationResponder {
+    // An instant's impulse: no motor damps it.
+    const factor: Factor = solveXpbdArticulationResponse.prepareFactor(0);
+    return (kept, contacts) => {
+      // Each tree a contact touches, prepared once for the pass, and the touched
+      // tree of each body, by its handle.
+      const touched: ITouched[] = [];
+      const owners: (number | undefined)[] = [];
+      for (const contact of contacts)
+        for (const body of [contact.a.body, contact.b.body]) {
+          const top: AutoMovieEngineXpbdArticulation.INode | undefined =
+            kept.rootsByHandle[body.handle];
+          if (top === undefined || !body.dynamic) continue;
+          if (owners[top.body.handle] !== undefined) continue;
+          const prepared: IPrepared | null = build(top, factor);
+          owners[top.body.handle] = touched.length;
+          for (const { body: member } of prepared?.tree.states ?? [])
+            owners[member.handle] = touched.length;
+          touched.push({ prepared });
+        }
+      return {
+        has: (body): boolean =>
+          body.dynamic &&
+          owners[body.handle] !== undefined &&
+          touched[owners[body.handle]!]!.prepared !== null,
+        respond: prepareRespond(factor, touched, owners),
+      };
     };
-  };
+  }
+
+  /*
+   * A joint's placing of its child from its parent's present pose.
+   */
+  export type XpbdJointPlace = (
+    before: respondXpbdArticulation.IXpbdJointRelation,
+    changes: readonly number[],
+  ) => void;
+
+  /*
+   * A joint's relation before a move: its relative rotation and anchor gap.
+   */
+  export interface IXpbdJointRelation {
+    /*
+     * The child's anchor frame relative to the parent's, normalised.
+     */
+    relative: IAutoMovieQuaternion;
+
+    /*
+     * The child's anchor less the parent's, world, metres.
+     */
+    gap: IAutoMovieVector3;
+  }
+
+  /*
+   * Place a joint's child from its parent's present pose by the joint's model at
+   * its new position variables (Featherstone 2008, chapter 4, the joint transform
+   * `X_J(q)`): a chart's free angles moved by their changes and the rest of the
+   * relative rotation kept, `compose(q + dq) compose(q)^-1 r`, or, for a joint
+   * without a chart, the relative rotation turned by the changes about its
+   * frame's axes; the anchor gap is kept as it was.
+   */
+  export function prepareXpbdJointPlace(
+    joint: AutoMovieEngineXpbdJoint,
+  ): respondXpbdArticulation.XpbdJointPlace {
+    const child: AutoMovieEngineXpbdBody = joint.child;
+    const { chart } = joint;
+    const pf: IAutoMovieRigidTransform = joint.parentFrame();
+    const cf: IAutoMovieRigidTransform = joint.childFrame();
+    const fromChildFrame: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(cf.rotation);
+    return (before, changes) => {
+      if (!child.dynamic) return;
+      let relative: IAutoMovieQuaternion;
+      if (chart !== undefined) {
+        const angles: number[] = chart.nearest(before.relative);
+        const moved: number[] = [...angles];
+        joint.axes.forEach((axis, k: number): void => {
+          moved[axis.turn!]! += changes[k]!;
+        });
+        relative = AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(
+            chart.compose(moved),
+            AutoMovieEngineQuaternion.inverse(
+              chart.compose(angles),
+            ),
+          ),
+          before.relative,
+        );
+      } else {
+        const directions: IAutoMovieVector3[] = joint.directions(before.relative);
+        let turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+        changes.forEach((change: number, k: number): void => {
+          turn = AutoMovieEngineVector3.addScaled(turn, directions[k]!, change);
+        });
+        relative = AutoMovieEngineQuaternion.multiply(
+          AutoMovieEnginePhysicalRotationVector.exp(turn),
+          before.relative,
+        );
+      }
+
+      // The child's pose from its parent's through the joint's two frames.
+      child.orientation = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.multiply(
+              joint.parent.orientation,
+              pf.rotation,
+            ),
+            relative,
+          ),
+          fromChildFrame,
+        ),
+      );
+      child.center = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(anchor(joint.parent, pf.position), before.gap),
+        AutoMovieEngineQuaternion.rotateVector(
+          child.orientation,
+          AutoMovieEngineVector3.subtract(cf.position, child.centerOfMass),
+        ),
+      );
+    };
+  }
 }
 
 /*
  * A tree's factor for an instant's impulse.
  */
 type Factor = ReturnType<typeof solveXpbdArticulationResponse.prepareFactor>;
-
-/*
- * A joint's placing of its child from its parent's present pose.
- */
-export type XpbdJointPlace = (
-  before: IXpbdJointRelation,
-  changes: readonly number[],
-) => void;
 
 /*
  * A tree a contact touches, by its preparation: null once it cannot be
@@ -123,21 +210,6 @@ interface IMove {
    * Each edge's free-axis rate changes.
    */
   rates: number[][];
-}
-
-/*
- * A joint's relation before a move: its relative rotation and anchor gap.
- */
-export interface IXpbdJointRelation {
-  /*
-   * The child's anchor frame relative to the parent's, normalised.
-   */
-  relative: IAutoMovieQuaternion;
-
-  /*
-   * The child's anchor less the parent's, world, metres.
-   */
-  gap: IAutoMovieVector3;
 }
 
 /*
@@ -304,7 +376,7 @@ function prepareAdvance(
       if (move === undefined) continue;
       const tree: IPrepared = touched[at]!.prepared!;
       // The joints' present relations, read before any body moves.
-      const before: IXpbdJointRelation[] = tree.tree.edges.map((edge) => relate(edge.joint));
+      const before: respondXpbdArticulation.IXpbdJointRelation[] = tree.tree.edges.map((edge) => relate(edge.joint));
       const c: number[] = move.change[0]!;
       const top: AutoMovieEngineXpbdBody = tree.tree.states[0]!.body;
       AutoMovieEngineXpbdMath.displace(
@@ -338,7 +410,7 @@ function prepareAdvance(
 /*
  * A joint's relation at the present poses.
  */
-function relate(joint: AutoMovieEngineXpbdJoint): IXpbdJointRelation {
+function relate(joint: AutoMovieEngineXpbdJoint): respondXpbdArticulation.IXpbdJointRelation {
   return {
     relative: joint.relation(),
     gap: AutoMovieEngineVector3.subtract(
@@ -362,76 +434,6 @@ function anchor(
       AutoMovieEngineVector3.subtract(position, body.centerOfMass),
     ),
   );
-}
-
-/*
- * Place a joint's child from its parent's present pose by the joint's model at
- * its new position variables (Featherstone 2008, chapter 4, the joint transform
- * `X_J(q)`): a chart's free angles moved by their changes and the rest of the
- * relative rotation kept, `compose(q + dq) compose(q)^-1 r`, or, for a joint
- * without a chart, the relative rotation turned by the changes about its
- * frame's axes; the anchor gap is kept as it was.
- */
-export function prepareXpbdJointPlace(
-  joint: AutoMovieEngineXpbdJoint,
-): XpbdJointPlace {
-  const child: AutoMovieEngineXpbdBody = joint.child;
-  const { chart } = joint;
-  const pf: IAutoMovieRigidTransform = joint.parentFrame();
-  const cf: IAutoMovieRigidTransform = joint.childFrame();
-  const fromChildFrame: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(cf.rotation);
-  return (before, changes) => {
-    if (!child.dynamic) return;
-    let relative: IAutoMovieQuaternion;
-    if (chart !== undefined) {
-      const angles: number[] = chart.nearest(before.relative);
-      const moved: number[] = [...angles];
-      joint.axes.forEach((axis, k: number): void => {
-        moved[axis.turn!]! += changes[k]!;
-      });
-      relative = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          chart.compose(moved),
-          AutoMovieEngineQuaternion.inverse(
-            chart.compose(angles),
-          ),
-        ),
-        before.relative,
-      );
-    } else {
-      const directions: IAutoMovieVector3[] = joint.directions(before.relative);
-      let turn: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      changes.forEach((change: number, k: number): void => {
-        turn = AutoMovieEngineVector3.addScaled(turn, directions[k]!, change);
-      });
-      relative = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEnginePhysicalRotationVector.exp(turn),
-        before.relative,
-      );
-    }
-
-    // The child's pose from its parent's through the joint's two frames.
-    child.orientation = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
-            joint.parent.orientation,
-            pf.rotation,
-          ),
-          relative,
-        ),
-        fromChildFrame,
-      ),
-    );
-    child.center = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(anchor(joint.parent, pf.position), before.gap),
-      AutoMovieEngineQuaternion.rotateVector(
-        child.orientation,
-        AutoMovieEngineVector3.subtract(cf.position, child.centerOfMass),
-      ),
-    );
-  };
 }
 
 /*

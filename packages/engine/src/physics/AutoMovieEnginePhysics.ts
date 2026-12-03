@@ -1,5 +1,9 @@
 import {
   type AutoMovieHumanoidBone,
+  type AutoMovieImpactKind,
+  type IAutoMovieAngleRange,
+  type IAutoMovieBone,
+  type IAutoMovieClosestSegmentPoints,
   type IAutoMovieCollisionResponse,
   type IAutoMovieCombinePhysicalMassProperties,
   type IAutoMovieCompileImpactEffects,
@@ -9,14 +13,20 @@ import {
   type IAutoMovieDerivePhysicalActuators,
   type IAutoMovieDerivePhysicalProfile,
   type IAutoMovieDistributePhysicalSupportWrench,
+  type IAutoMovieEffectRecipe,
   type IAutoMovieFootfallPattern,
   type IAutoMovieImpact,
   type IAutoMovieImpactBodyState,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointConstraint,
+  type IAutoMovieJointPose,
   type IAutoMovieLinearizePhysicalTargetRows,
   type IAutoMovieMeasurePhysicalJointLimits,
   type IAutoMovieMeasurePhysicalMotionConstraint,
   IAutoMovieModel,
   type IAutoMovieMotionGeometry,
+  type IAutoMoviePerformanceMode,
+  type IAutoMoviePhysicalBalanceReference,
   type IAutoMoviePhysicalContactBinding,
   type IAutoMoviePhysicalContactBindingRows,
   type IAutoMoviePhysicalContactSupportRows,
@@ -29,6 +39,7 @@ import {
   type IAutoMoviePhysicalJointAxis,
   type IAutoMoviePhysicalJointEffort,
   type IAutoMoviePhysicalJointMotorCommand,
+  type IAutoMoviePhysicalMaterial,
   type IAutoMoviePhysicalPointBound,
   type IAutoMoviePhysicalProfile,
   type IAutoMoviePhysicalRecoveryState,
@@ -36,12 +47,15 @@ import {
   type IAutoMoviePhysicalSegmentState,
   type IAutoMoviePhysicalShape,
   type IAutoMoviePhysicalShapeBounds,
+  type IAutoMoviePhysicalShapeCapsule,
   type IAutoMoviePhysicalShapeHull,
   type IAutoMoviePhysicalShapeNearest,
   type IAutoMoviePhysicalShapePairContact,
+  type IAutoMoviePhysicalShapeSphere,
   type IAutoMoviePhysicalShapeSurfaceAnchor,
   type IAutoMoviePhysicalSimulationInput,
   type IAutoMoviePhysicalSupportRootDrop,
+  type IAutoMoviePhysicalTargetInterval,
   type IAutoMoviePlanPhysicalContactTargets,
   type IAutoMoviePlanPhysicalFloorSupportTargets,
   type IAutoMoviePlanPhysicalRootSupportTargets,
@@ -52,6 +66,7 @@ import {
   type IAutoMoviePrimitiveShape,
   type IAutoMoviePrincipalTensorFrame,
   type IAutoMovieProjectPhysicalSupportReach,
+  type IAutoMovieQuadraticRow,
   type IAutoMovieQuaternion,
   type IAutoMovieRecoilPush,
   type IAutoMovieRecordPhysicalContact,
@@ -61,13 +76,18 @@ import {
   type IAutoMovieSamplePhysicalRecoveryGoal,
   type IAutoMovieSamplePhysicalRecoverySupport,
   type IAutoMovieSamplePhysicalTarget,
+  type IAutoMovieSingularDecomposition,
   type IAutoMovieSkeleton,
   type IAutoMovieSolvePhysicalArticulationTargets,
   type IAutoMovieSolvePhysicalChainTarget,
   type IAutoMovieSolvePhysicalCompliantContacts,
   type IAutoMovieSolvePhysicalTargetStep,
+  type IAutoMovieSolveQuadraticProgram,
   type IAutoMovieStepPlanner,
   type IAutoMovieSuggestCollisionResponse,
+  type IAutoMovieSwingTwistRange,
+  type IAutoMovieTrackPhysicalBalanceTargets,
+  IAutoMovieTransform,
   IAutoMovieVector3,
   type IAutoMovieWarmPhysicalSupportTargets,
 } from "@automovie/interface";
@@ -89,124 +109,88 @@ import {
 } from "./IAutoMovieEnginePhysicalBinding";
 import type { IPhysicalContactTargetSeed } from "./internal/IPhysicalContactTargetSeed";
 import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
-import {
-  tagPhysicalMotionAnchor,
-  type TaggedPhysicalMotionAnchor,
-} from "./internal/measurePhysicalMotionConstraint";
+import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
 import { physicalShapeFaceContactImplementation } from "./internal/physicalShapeFaceContactImplementation";
 import { physicalShapeGjkImplementation } from "./internal/physicalShapeGjkImplementation";
 import { physicalShapeNormalImplementation } from "./internal/physicalShapeNormalImplementation";
 import { physicalShapePairDistanceImplementation } from "./internal/physicalShapePairDistanceImplementation";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
-import { preparePlaceShapeSupport } from "./internal/placeShapeSupport";
-import type { prepareReadPhysicalScene } from "./internal/readPhysicalScene";
-import type {
-  IPhysicalContactTrackingBody,
-  prepareTrackPhysicalCoupledTargets,
-} from "./internal/trackPhysicalCoupledTargets";
-import { preparePhysicalTargetVelocity } from "./internal/preparePhysicalTargetSampler";
-import {
-  preparePhysicalGeometryContact,
-  preparePhysicalGeometryMinimumY,
-  preparePhysicalGeometryShape,
-} from "./internal/preparePhysicalGeometryQueries";
-import { prepareReadShapeSupport } from "./internal/readShapeSupport";
-import { prepareSolveHullSegment } from "./internal/solveHullSegment";
-import {
-  tagPhysicalPointReference,
-  type TaggedPhysicalPointReference,
-} from "./internal/tagPhysicalPointReference";
-import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePlaceShapeSupport } from "./internal/preparePlaceShapeSupport";
+import type { prepareReadPhysicalScene } from "./internal/prepareReadPhysicalScene";
+import type { prepareTrackPhysicalCoupledTargets } from "./internal/prepareTrackPhysicalCoupledTargets";
+import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
+import { preparePhysicalGeometryQueries } from "./internal/preparePhysicalGeometryQueries";
+import { prepareReadShapeSupport } from "./internal/prepareReadShapeSupport";
+import { solveHullSegment } from "./internal/solveHullSegment";
+import { tagPhysicalPointReference } from "./internal/tagPhysicalPointReference";
+import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
 
-import { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEnginePhysicalInertiaTensor } from "./AutoMovieEnginePhysicalInertiaTensor";
 
-import type { IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
-import type { IAutoMoviePhysicalShapeCapsule } from "@automovie/interface";
 
-import {
-  physicalShapeFrame,
-  preparePhysicalShapeFrame,
-} from "./internal/physicalShapeFrame";
+import { physicalShapeFrame } from "./internal/physicalShapeFrame";
 
-import type { IAutoMovieClosestSegmentPoints } from "@automovie/interface";
 
 import { segmentBoxBound } from "./internal/segmentBoxBound";
 import { physicalShapePenetration } from "./internal/physicalShapePenetration";
 
-import type { IAutoMoviePhysicalMaterial } from "@automovie/interface";
-import type { IAutoMovieBone } from "@automovie/interface";
 
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
-import { prepareFitPhysicalCoupledTargetGroup } from "./internal/fitPhysicalCoupledTargetGroup";
+import { prepareFitPhysicalCoupledTargetGroup } from "./internal/prepareFitPhysicalCoupledTargetGroup";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "./AutoMovieEnginePhysicalCoupledTargetError";
 
-import type { IAutoMovieJointAxes } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
 
-import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 
-import type { IAutoMovieSwingTwistRange } from "@automovie/interface";
-import type { IAutoMovieAngleRange } from "@automovie/interface";
 
-import { prepareSolvePhysicalTargetForest } from "./internal/solvePhysicalTargetForest";
-import { prepareSeedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
+import { prepareSolvePhysicalTargetForest } from "./internal/prepareSolvePhysicalTargetForest";
+import { prepareSeedPhysicalChainTarget } from "./internal/prepareSeedPhysicalChainTarget";
 import { AutoMovieEngineMatrix3 } from "../math/AutoMovieEngineMatrix3";
 
-import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalSingularBudget } from "./AutoMovieEnginePhysicalSingularBudget";
 import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
 import { preparePhysicalContactBindingAdmission } from "./internal/preparePhysicalContactBindingAdmission";
 import { physicalSupportIdentity as supportIdentity } from "./internal/physicalSupportIdentity";
 
-import type { IAutoMoviePerformanceMode } from "@automovie/interface";
-import type { IAutoMovieEffectRecipe } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 
-import type { IAutoMovieQuadraticRow } from "@automovie/interface";
-import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
 
 import { preparePhysicalContactBindingRows } from "./internal/preparePhysicalContactBindingRows";
 import type { IPhysicalContactPoseReference } from "./internal/IPhysicalContactPoseReference";
 import { AutoMovieEnginePhysicalRecoverySupportGoals } from "./AutoMovieEnginePhysicalRecoverySupportGoals";
 import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalContactTargetRows";
-import { preparePhysicalContactTargetBones } from "./internal/physicalContactTargetBones";
-import { prepareInitialPhysicalContactTargets } from "./internal/initialPhysicalContactTargets";
+import { preparePhysicalContactTargetBones } from "./internal/preparePhysicalContactTargetBones";
+import { prepareInitialPhysicalContactTargets } from "./internal/prepareInitialPhysicalContactTargets";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 import { preparePhysicalFloorChainFit } from "./internal/preparePhysicalFloorChainFit";
 import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 
-import type { AutoMovieImpactKind } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { contactReceiptFault } from "./internal/contactReceiptFault";
 import { AutoMovieEngineStepPlanner } from "./AutoMovieEngineStepPlanner";
 
-import type { IAutoMovieJointPose } from "@automovie/interface";
-import type { IAutoMovieTrackPhysicalBalanceTargets } from "@automovie/interface";
-import type { IAutoMoviePhysicalBalanceReference } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysicalSupportFit } from "./AutoMovieEnginePhysicalSupportFit";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 
-import type { IAutoMoviePhysicalTargetInterval } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
 import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
@@ -1362,8 +1346,8 @@ export namespace AutoMovieEnginePhysics {
         ? { ...source, hull: physicalShapeHull(source) }
         : source;
     const core: IAutoMoviePhysicalShape = cored(shape);
-    const frame: ReturnType<typeof preparePhysicalShapeFrame> =
-      preparePhysicalShapeFrame(shape);
+    const frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
+      physicalShapeFrame.preparePhysicalShapeFrame(shape);
     return {
       frame,
       wires: physicalShapePairDistanceWires(shape),
@@ -3070,7 +3054,7 @@ export namespace AutoMovieEnginePhysics {
   export function preparePhysicalHullFacesSegment(
     hull: IAutoMoviePhysicalHullFaces.IHull,
   ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
-    return prepareSolveHullSegment(hull);
+    return solveHullSegment.prepareSolveHullSegment(hull);
   }
 
   /**
@@ -3403,7 +3387,7 @@ export namespace AutoMovieEnginePhysics {
     previous: IAutoMoviePhysicalFrame | undefined,
   ) => IBindPhysicalKinematicFrameResult {
     const floor: number = input.floor - input.contactTolerance!;
-    const velocityBetween = preparePhysicalTargetVelocity(input.rate);
+    const velocityBetween = preparePhysicalTargetSampler.preparePhysicalTargetVelocity(input.rate);
     const prepared: readonly IBindPhysicalKinematicFrameBody[] =
       input.bodies.map((body): IBindPhysicalKinematicFrameBody => ({
         body,
@@ -3448,10 +3432,10 @@ export namespace AutoMovieEnginePhysics {
               return [{
                 source: a,
                 target: b,
-                contact: preparePhysicalGeometryContact(
+                contact: preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
                   geometry,
-                  preparePhysicalGeometryShape(geometry, a),
-                  preparePhysicalGeometryShape(geometry, b),
+                  preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, a),
+                  preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, b),
                 ),
               }];
             },
@@ -3653,7 +3637,7 @@ export namespace AutoMovieEnginePhysics {
   interface IBindPhysicalKinematicFrameContact {
     source: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
     target: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
-    contact: ReturnType<typeof preparePhysicalGeometryContact>;
+    contact: ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryContact>;
   }
 
   /** One admitted coupled group's fit of one frame. */
@@ -3675,7 +3659,7 @@ export namespace AutoMovieEnginePhysics {
   export function prepareCreatePhysicalKinematicFrame(
     input: IAutoMoviePhysicalSimulationInput.IInput,
   ): (step: number) => IAutoMoviePhysicalFrame {
-    const velocityBetween = preparePhysicalTargetVelocity(input.rate);
+    const velocityBetween = preparePhysicalTargetSampler.preparePhysicalTargetVelocity(input.rate);
     return (step: number): IAutoMoviePhysicalFrame => {
     /*
      * Authored state remains first-class and uses finite differences only for
@@ -4364,7 +4348,7 @@ export namespace AutoMovieEnginePhysics {
       states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
     ) => IAutoMovieVector3 {
       const { bone } = anchor;
-      const source: TaggedPhysicalMotionAnchor =
+      const source: tagPhysicalMotionAnchor.TaggedPhysicalMotionAnchor =
         tagPhysicalMotionAnchor(anchor);
       function carrier(
         states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
@@ -4537,7 +4521,8 @@ export namespace AutoMovieEnginePhysics {
     const result: IAutoMovieVector3[] = [];
     const rotations: (IAutoMovieQuaternion | undefined)[] = [];
     function rotation(index: number): IAutoMovieQuaternion {
-      return rotations[index] ??= segments[index]!.rotation();
+      rotations[index] ??= segments[index]!.rotation();
+      return rotations[index]!;
     }
     for (const [place, { index, link, parentFrame, childFrame }] of joints.entries()) {
       const child: AutoMovieEngineXpbdBody = segments[link.child]!;
@@ -6372,7 +6357,7 @@ export namespace AutoMovieEnginePhysics {
             (
               shape: IAutoMoviePhysicalShape,
             ): IAutoMovieLinearizePhysicalTargetRows.IRows => {
-              const lowest = preparePhysicalGeometryMinimumY(input.geometry, {
+              const lowest = preparePhysicalGeometryQueries.preparePhysicalGeometryMinimumY(input.geometry, {
                 body: input.body,
                 bone: segment.bone,
                 shape,
@@ -8784,10 +8769,10 @@ export namespace AutoMovieEnginePhysics {
       preparePhysicalShapeContactFeatureAtBand(a.shape),
       preparePhysicalShapeContactFeatureAtBand(b.shape),
     );
-    const readContact = preparePhysicalGeometryContact(
+    const readContact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
       geometry,
-      preparePhysicalGeometryShape(geometry, a),
-      preparePhysicalGeometryShape(geometry, b),
+      preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, a),
+      preparePhysicalGeometryQueries.preparePhysicalGeometryShape(geometry, b),
     );
     return (
       acceptedA: IAutoMovieRigidTransform,
@@ -9269,7 +9254,7 @@ export namespace AutoMovieEnginePhysics {
       ? profiles[body]
       : undefined;
     for (const bound of bounds) {
-      const point: TaggedPhysicalPointReference = tagPhysicalPointReference(
+      const point: tagPhysicalPointReference.TaggedPhysicalPointReference = tagPhysicalPointReference(
         bound.reference,
       );
       const reference: IAutoMoviePhysicalProfile | undefined = Object.hasOwn(
@@ -9434,7 +9419,7 @@ export namespace AutoMovieEnginePhysics {
      * external reference. The shape direction is converted from world to bone-local
      * coordinates.
      */
-    const source: TaggedPhysicalPointReference = tagPhysicalPointReference(
+    const source: tagPhysicalPointReference.TaggedPhysicalPointReference = tagPhysicalPointReference(
       bound.reference,
     );
     const own: boolean = source.body === body;
@@ -10522,7 +10507,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function prepareTrackPhysicalContactTargets(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    prepared: IPhysicalContactTrackingBody,
+    prepared: prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody,
     bound: IAutoMovieEnginePhysicalBinding,
     readScene: ReturnType<typeof prepareReadPhysicalScene>,
     trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,
@@ -11499,8 +11484,8 @@ function cored(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
  */
 function prepareRoundContact(
   shape: IAutoMoviePhysicalShapeSphere | IAutoMoviePhysicalShapeCapsule,
-  frame: ReturnType<typeof preparePhysicalShapeFrame> =
-    preparePhysicalShapeFrame(shape),
+  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
+    physicalShapeFrame.preparePhysicalShapeFrame(shape),
 ): IRoundContact {
   return {
     kind: shape.kind,
@@ -11600,7 +11585,7 @@ function prepareAxis(
  * One shape of a pair, with its wires and the readers of the other.
  */
 interface IShapeContact {
-  frame: ReturnType<typeof preparePhysicalShapeFrame>;
+  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires;
   bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
   nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>;
@@ -11614,7 +11599,7 @@ interface IRoundContact {
   kind: "sphere" | "capsule";
   radius: number;
   axis: ReturnType<typeof prepareAxis>;
-  frame: ReturnType<typeof preparePhysicalShapeFrame>;
+  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
 }
 
 interface ICompliantShape {

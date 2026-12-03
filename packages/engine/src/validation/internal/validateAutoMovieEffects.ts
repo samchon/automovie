@@ -1,8 +1,8 @@
-import type { IAutoMovieShotContract } from "@automovie/interface";
 import {
   IAutoMovieCompiledEffect,
   IAutoMovieCompiledShotSource,
   IAutoMovieDiagnostic,
+  type IAutoMovieShotContract,
   IAutoMovieShotEffectCue,
   IAutoMovieShotEventContract,
 } from "@automovie/interface";

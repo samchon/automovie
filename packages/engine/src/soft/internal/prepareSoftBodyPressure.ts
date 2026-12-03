@@ -1,9 +1,6 @@
 import type { IAutoMovieSoftPressure } from "@automovie/interface";
 
-import {
-  prepareSoftBodyClosedSurface,
-  softBodyClosedVolumeTimesSix,
-} from "./softBodyClosedVolume";
+import { softBodyClosedVolume } from "./softBodyClosedVolume";
 
 /**
  * Prepare the closed surface and step factor for pressure impulses.
@@ -22,8 +19,8 @@ export function prepareSoftBodyPressure(
   inverseMass: Float64Array<ArrayBufferLike>,
   velocity: Float64Array<ArrayBufferLike>,
 ) => void {
-  const surface: ReturnType<typeof prepareSoftBodyClosedSurface> =
-    prepareSoftBodyClosedSurface(columns, rows, closure);
+  const surface: ReturnType<typeof softBodyClosedVolume.prepareSoftBodyClosedSurface> =
+    softBodyClosedVolume.prepareSoftBodyClosedSurface(columns, rows, closure);
   const ambientSixth: number = ambient / 6;
   const coordinateCount: number = 3 * surface.particles;
   const inverseColumns: number = 1 / columns;
@@ -39,7 +36,7 @@ export function prepareSoftBodyPressure(
       inverseMass: Float64Array<ArrayBufferLike>,
       velocity: Float64Array<ArrayBufferLike>,
     ): void => {
-      const sixVolume: number = softBodyClosedVolumeTimesSix(
+      const sixVolume: number = softBodyClosedVolume.softBodyClosedVolumeTimesSix(
         surface,
         position,
         coordinates,

@@ -1,20 +1,18 @@
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBody,
-  IAutoMovieCapsuleProxy,
-  IAutoMovieValidation,
   IAutoMovieBone,
-} from "@automovie/interface";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieMeshTopologyValidationProps,
-  IAutoMovieValidateSelfIntersection,
-  IAutoMovieViolationAppendRangeSink,
-  IAutoMovieViolationAppendSink,
-  IAutoMovieViolationCollector,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieCapsuleProxyPair,
-  IAutoMovieVector3,
+  IAutoMovieCapsuleProxy,
+  type IAutoMovieCapsuleProxyPair,
+  type IAutoMovieMesh,
+  type IAutoMovieMeshTopologyValidationProps,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieValidateSelfIntersection,
+  IAutoMovieValidation,
+  type IAutoMovieVector3,
+  type IAutoMovieViolationAppendRangeSink,
+  type IAutoMovieViolationAppendSink,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
@@ -24,7 +22,7 @@ import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDi
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
-import { prepareValidationPose } from "./internal/resolveMap";
+import { prepareValidationPose } from "./internal/prepareValidationPose";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
 import { validateBufferLength } from "./internal/validateBufferLength";
 import { validateMeshSkin } from "./internal/validateMeshSkin";

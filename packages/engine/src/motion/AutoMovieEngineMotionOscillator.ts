@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDampedOscillator } from "./internal/secondary/dampedOscillator";
+import { dampedOscillator } from "./internal/secondary/dampedOscillator";
 
 /** Free damped response and compressive support about a loaded rest state. */
 export namespace AutoMovieEngineMotionOscillator {
@@ -20,7 +20,7 @@ export namespace AutoMovieEngineMotionOscillator {
   ): (t: number) => IAutoMovieMotionOscillator.IState {
     const w: number = omega(props);
     const { state, damping } = props;
-    return prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
+    return dampedOscillator.prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
   }
 
   /** The normal component of an arriving mass over a spring-damper support. */

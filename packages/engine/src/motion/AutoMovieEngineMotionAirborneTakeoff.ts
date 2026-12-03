@@ -9,14 +9,11 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
-import { prepareAirborneQuadratureAggregate } from "./internal/AirborneQuadratureAggregate";
+import { prepareAirborneQuadratureAggregate } from "./internal/prepareAirborneQuadratureAggregate";
 import type { AirborneQuadratureAggregateTypes } from "./internal/AirborneQuadratureAggregateTypes";
-import { prepareAirborneTakeoffAngles } from "./internal/airborne/AirborneTakeoffAngles";
+import { prepareAirborneTakeoffAngles } from "./internal/airborne/prepareAirborneTakeoffAngles";
 import { AirborneTakeoffLinear } from "./internal/airborne/AirborneTakeoffLinear";
-import {
-  type AirborneTakeoffTrial,
-  prepareAirborneTakeoffTrial,
-} from "./internal/airborne/AirborneTakeoffTrial";
+import { AirborneTakeoffTrial } from "./internal/airborne/AirborneTakeoffTrial";
 
 /** Public take-off solving operations for Engine Motion. */
 export namespace AutoMovieEngineMotionAirborneTakeoff {
@@ -366,7 +363,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
      */
     type IPoint = AirborneTakeoffTrial.IPoint;
     const operation: AirborneTakeoffTrial.IOperation =
-      prepareAirborneTakeoffTrial(props, axes, frame);
+      AirborneTakeoffTrial.prepareAirborneTakeoffTrial(props, axes, frame);
     function norm(r: readonly number[]): number {
       return Math.hypot(...r);
     }

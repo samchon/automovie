@@ -6,10 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import {
-  type IMotionTrajectoryIntervalResult,
-  prepareMotionTrajectoryInterval,
-} from "./MotionTrajectoryInterval";
+import { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 import { MotionTrajectoryPolynomial } from "./MotionTrajectoryPolynomial";
 import { MotionTrajectoryQuaternion } from "./MotionTrajectoryQuaternion";
 
@@ -144,7 +141,7 @@ export namespace MotionTrajectoryRead {
     final: IAutoMovieIntegrateMotionTrajectory.IState,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const times: number[] = [...steps.map((s: IDenseStep): number => s.time), end];
-    const locate: (t: number) => IMotionTrajectoryIntervalResult | undefined =
+    const locate: (t: number) => prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult | undefined =
       prepareMotionTrajectoryInterval(start, end, steps);
     const quaternion: ReturnType<typeof MotionTrajectoryQuaternion.prepareDense> =
       MotionTrajectoryQuaternion.prepareDense(steps, final.q);
@@ -173,8 +170,8 @@ export namespace MotionTrajectoryRead {
         copyQuaternion(quaternion(locate(t))),
       at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState => {
         if (t >= end) return { x: final.x.slice(), q: copyQuaternion(final.q) };
-        const located: IMotionTrajectoryIntervalResult = locate(t)!;
-        const { index, u }: IMotionTrajectoryIntervalResult = located;
+        const located: prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult = locate(t)!;
+        const { index, u }: prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult = located;
         const { x, increments }: IDenseReader = readers[index]!;
         return {
           x: x.map((v: number, c: number): number => v + increments[c]!(u)),

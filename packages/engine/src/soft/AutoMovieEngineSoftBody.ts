@@ -50,10 +50,10 @@ import { AutoMovieEngineWind } from "../physics/AutoMovieEngineWind";
 import { prepareSoftBodyAerodynamics } from "./internal/prepareSoftBodyAerodynamics";
 import { prepareSoftBodyPressure } from "./internal/prepareSoftBodyPressure";
 import { prepareSoftClothSelfContact } from "./internal/prepareSoftClothSelfContact";
-import { prepareSoftBodyClosedVolume } from "./internal/softBodyClosedVolume";
+import { softBodyClosedVolume } from "./internal/softBodyClosedVolume";
 import { AutoMovieEngineSoftBodyNeighbours } from "./AutoMovieEngineSoftBodyNeighbours";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { prepareSoftBodyDihedralGradient } from "./internal/softBodyDihedralGradient";
+import { prepareSoftBodyDihedralGradient } from "./internal/prepareSoftBodyDihedralGradient";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineSoftMaxParticles } from "./AutoMovieEngineSoftMaxParticles";
 import { AutoMovieEngineSoftMaxIterations } from "./AutoMovieEngineSoftMaxIterations";
@@ -63,15 +63,15 @@ import { validateSoftSkin } from "./internal/validateSoftSkin";
 import { validateSoftBounded } from "./internal/validateSoftBounded";
 import { AutoMovieEngineSoftMaxColliders } from "./AutoMovieEngineSoftMaxColliders";
 import { softBodyDihedralBends } from "./internal/softBodyDihedralBends";
-import { prepareSoftBodyDihedralAngle } from "./internal/softBodyDihedralAngle";
-import { prepareSoftBodySkinOffsets } from "./internal/softBodySkinOffsets";
-import { prepareSoftBodyTethers } from "./internal/softBodyTethers";
-import { prepareSoftBodySkinTargets } from "./internal/softBodySkinTargets";
-import { prepareSolveSoftBodyDihedralSweep } from "./internal/solveSoftBodyDihedralSweep";
+import { prepareSoftBodyDihedralAngle } from "./internal/prepareSoftBodyDihedralAngle";
+import { prepareSoftBodySkinOffsets } from "./internal/prepareSoftBodySkinOffsets";
+import { prepareSoftBodyTethers } from "./internal/prepareSoftBodyTethers";
+import { prepareSoftBodySkinTargets } from "./internal/prepareSoftBodySkinTargets";
+import { prepareSolveSoftBodyDihedralSweep } from "./internal/prepareSolveSoftBodyDihedralSweep";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../kinematics/AutoMovieEngineBoneNames";
-import { prepareProjectSoftBodyTethers } from "./internal/projectSoftBodyTethers";
-import { prepareProjectSoftBodySkin } from "./internal/projectSoftBodySkin";
+import { prepareProjectSoftBodyTethers } from "./internal/prepareProjectSoftBodyTethers";
+import { prepareProjectSoftBodySkin } from "./internal/prepareProjectSoftBodySkin";
 
 /*
  * The loads of a solve with no multipliers to read them from.
@@ -401,7 +401,7 @@ export namespace AutoMovieEngineSoftBody {
   export function prepareSoftBodyVolume(
     domain: IAutoMovieSoftBodyDomain,
   ): (position: ArrayLike<number>) => number {
-    return prepareSoftBodyClosedVolume(
+    return softBodyClosedVolume.prepareSoftBodyClosedVolume(
       domain.lattice.columns,
       domain.lattice.rows,
       domain.pressure?.closure ?? "tube",

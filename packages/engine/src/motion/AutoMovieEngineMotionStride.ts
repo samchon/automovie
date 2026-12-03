@@ -260,7 +260,9 @@ function prepareFoot(
         ): IAutoMovieMotionStride.IStance => ({
           ...stance,
           position: { ...stance.position },
-          ...(stance.normal == null ? {} : { normal: { ...stance.normal } }),
+          ...(stance.normal === null || stance.normal === undefined
+            ? {}
+            : { normal: { ...stance.normal } }),
         }),
       ),
       sample: (t: number): IAutoMovieMotionStride.IFoot =>

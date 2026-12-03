@@ -1,15 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /*
- * One cubic of a path in its share `u` from 0 to 1, per axis, ascending powers.
- */
-export interface IPathCubic {
-  x: readonly number[];
-  y: readonly number[];
-  z: readonly number[];
-}
-
-/*
  * The centripetal Catmull-Rom segment from `b` to `c`, whose neighbours are `a`
  * and `d`: Barry and Goldman's nonuniform knots at the square root of each
  * chord, which neither loop nor cusp within a segment (Yuksel, Schaefer and
@@ -23,7 +14,7 @@ export function catmullRomSegment(
   b: IAutoMovieVector3,
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
-): IPathCubic {
+): catmullRomSegment.IPathCubic {
   const before: number = knot(a, b);
   const own: number = knot(b, c);
   const after: number = knot(c, d);
@@ -34,18 +25,29 @@ export function catmullRomSegment(
   };
 }
 
-/*
- * The straight segment from `b` to `c`.
- */
-export function straightSegment(
-  b: IAutoMovieVector3,
-  c: IAutoMovieVector3,
-): IPathCubic {
-  return {
-    x: [b.x, c.x - b.x, 0, 0],
-    y: [b.y, c.y - b.y, 0, 0],
-    z: [b.z, c.z - b.z, 0, 0],
-  };
+export namespace catmullRomSegment {
+  /*
+   * One cubic of a path in its share `u` from 0 to 1, per axis, ascending powers.
+   */
+  export interface IPathCubic {
+    x: readonly number[];
+    y: readonly number[];
+    z: readonly number[];
+  }
+
+  /*
+   * The straight segment from `b` to `c`.
+   */
+  export function straightSegment(
+    b: IAutoMovieVector3,
+    c: IAutoMovieVector3,
+  ): catmullRomSegment.IPathCubic {
+    return {
+      x: [b.x, c.x - b.x, 0, 0],
+      y: [b.y, c.y - b.y, 0, 0],
+      z: [b.z, c.z - b.z, 0, 0],
+    };
+  }
 }
 
 /*

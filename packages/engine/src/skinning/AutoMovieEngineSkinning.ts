@@ -1,16 +1,14 @@
 import {
-  IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
-  IAutoMovieVector3,
+  type IAutoMoviePose,
   IAutoMovieQuaternion,
-} from "@automovie/interface";
-import type {
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";

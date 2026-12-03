@@ -12,8 +12,8 @@ import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGj
 import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
 import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { preparePhysicalShapeFrame } from "./physicalShapeFrame";
-import { prepareReadShapeSupport } from "./readShapeSupport";
+import { physicalShapeFrame } from "./physicalShapeFrame";
+import { prepareReadShapeSupport } from "./prepareReadShapeSupport";
 
 /*
  * Internal typed runtime implementations shared by the query entry modules.
@@ -66,8 +66,8 @@ function preparePhysicalShapeFaceContact(
     (sides) => prepareRoundPrism(sides, axis, project),
   );
   return (shape) => {
-    const frameAt: ReturnType<typeof preparePhysicalShapeFrame> =
-      preparePhysicalShapeFrame(shape);
+    const frameAt: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
+      physicalShapeFrame.preparePhysicalShapeFrame(shape);
     const supportAt: ReturnType<typeof prepareSupport> = prepareSupport(shape);
     const loops: readonly (readonly IAutoMovieVector3[])[] | undefined =
       shape.kind === "box"

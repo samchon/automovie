@@ -1,10 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
-import {
-  prepareClosestSegment,
-  solveClosestSegmentParameters,
-} from "./solveClosestSegmentParameters";
+import { solveClosestSegmentParameters } from "./solveClosestSegmentParameters";
 
 /**
  * Sum the squared witness differences without constructing witness points or
@@ -17,8 +14,8 @@ export function closestSegmentDistanceSquared(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): number {
-  const first = prepareClosestSegment(a, b);
-  const second = prepareClosestSegment(c, d);
+  const first = solveClosestSegmentParameters.prepareClosestSegment(a, b);
+  const second = solveClosestSegmentParameters.prepareClosestSegment(c, d);
   const along: IClosestSegmentParameters | null =
     solveClosestSegmentParameters(first, second);
   if (along === null) return 0;

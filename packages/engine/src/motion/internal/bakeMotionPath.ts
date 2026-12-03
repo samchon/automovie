@@ -9,55 +9,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../../math/internal/shortestArcBetween";
-import type { IPathCubic } from "./catmullRomSegment";
-
-/*
- * A path's segments cut into leaves by arc length.
- */
-export interface IPathBake {
-  cubics: readonly IPreparedCubic[];
-  length: number;
-  leaves: readonly IPathLeaf[];
-}
-
-/*
- * One leaf: a range of one segment measured by distance.
- */
-export interface IPathLeaf {
-  /* The segment it lies in. */
-  segment: number;
-
-  /* The distance it begins at. */
-  from: number;
-
-  /* The segment's `u` at its two ends. */
-  low: number;
-  high: number;
-
-  /* The segment's `u` at a distance past its start. */
-  ratio: (distance: number) => number;
-
-  /* Its unit tangent and untwisted frame at its start. */
-  tangent: IAutoMovieVector3;
-  frame: IAutoMovieQuaternion;
-}
-
-/*
- * The readers of one cubic by its `u`.
- */
-export interface IPreparedCubic {
-  point: (u: number) => IAutoMovieVector3;
-  first: (u: number) => IAutoMovieVector3;
-  second: (u: number) => IAutoMovieVector3;
-  tangent: (u: number) => IAutoMovieVector3;
-  speed: (u: number) => number;
-
-  /* The arc length between two places, by the eight-point rule. */
-  length: (a: number, b: number) => number;
-
-  /* Whether the cubic is straight and evenly run. */
-  straight: boolean;
-}
+import type { catmullRomSegment } from "./catmullRomSegment";
 
 /*
  * Cut the segments into leaves on which a cubic in distance gives the share
@@ -69,26 +21,26 @@ export interface IPreparedCubic {
  * Parameter up: A direction off the first tangent.
  */
 export function bakeMotionPath(
-  segments: readonly IPathCubic[],
+  segments: readonly catmullRomSegment.IPathCubic[],
   up: IAutoMovieVector3,
-): IPathBake {
-  const cubics: readonly IPreparedCubic[] = segments.map(prepareCubic);
+): bakeMotionPath.IPathBake {
+  const cubics: readonly bakeMotionPath.IPreparedCubic[] = segments.map(bakeMotionPath.prepareCubic);
   const ranges: IRange[] = cubics.flatMap(
-    (cubic: IPreparedCubic, segment: number): IRange[] =>
+    (cubic: bakeMotionPath.IPreparedCubic, segment: number): IRange[] =>
       divide(cubic, segment, 0, 1),
   );
   const starts: number[] = [0];
   ranges.forEach((range: IRange, i: number): void => {
     starts.push(starts[i]! + range.length);
   });
-  const leaves: IPathLeaf[] = [];
+  const leaves: bakeMotionPath.IPathLeaf[] = [];
   let frame: IAutoMovieQuaternion = IDENTITY;
   let heading: IAutoMovieVector3 | null = null;
   for (const [i, range] of ranges.entries()) {
-    const cubic: IPreparedCubic = cubics[range.segment]!;
+    const cubic: bakeMotionPath.IPreparedCubic = cubics[range.segment]!;
     const start: IAutoMovieVector3 = cubic.tangent(range.low);
     const held: IAutoMovieQuaternion =
-      heading === null ? facing(start, up) : carry(frame, heading, start);
+      heading === null ? bakeMotionPath.facing(start, up) : bakeMotionPath.carry(frame, heading, start);
     leaves.push({
       segment: range.segment,
       from: starts[i]!,
@@ -105,59 +57,142 @@ export function bakeMotionPath(
       frame: held,
     });
     heading = cubic.tangent(range.high);
-    frame = carry(held, start, heading);
+    frame = bakeMotionPath.carry(held, start, heading);
   }
   return { cubics, length: starts[ranges.length]!, leaves };
 }
 
-/*
- * The readers of a cubic: its value, its first and second derivative, its unit
- * tangent, its speed and the arc length between two places.
- */
-export function prepareCubic(cubic: IPathCubic): IPreparedCubic {
-  const x: IPreparedAxis = prepareAxis(cubic.x);
-  const y: IPreparedAxis = prepareAxis(cubic.y);
-  const z: IPreparedAxis = prepareAxis(cubic.z);
-  const first = (u: number): IAutoMovieVector3 => ({
-    x: x.first(u),
-    y: y.first(u),
-    z: z.first(u),
-  });
-  const speed = (u: number): number =>
-    Math.hypot(x.first(u), y.first(u), z.first(u));
-  return {
-    point: (u: number): IAutoMovieVector3 => ({
-      x: x.value(u),
-      y: y.value(u),
-      z: z.value(u),
-    }),
-    first,
-    second: (u: number): IAutoMovieVector3 => ({
-      x: x.second(u),
-      y: y.second(u),
-      z: z.second(u),
-    }),
-    tangent: (u: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.normalize(first(u)),
-    speed,
-    length: (a: number, b: number): number => {
-      const half: number = (b - a) / 2;
-      const middle: number = (a + b) / 2;
-      let sum: number = 0;
-      for (let k: number = 0; k < gaussLegendre8.NODES.length; ++k)
-        sum +=
-          gaussLegendre8.WEIGHTS[k]! *
-          speed(middle + half * gaussLegendre8.NODES[k]!);
-      return sum * half;
-    },
-    straight:
-      cubic.x[2] === 0 &&
-      cubic.x[3] === 0 &&
-      cubic.y[2] === 0 &&
-      cubic.y[3] === 0 &&
-      cubic.z[2] === 0 &&
-      cubic.z[3] === 0,
-  };
+export namespace bakeMotionPath {
+  /*
+   * A path's segments cut into leaves by arc length.
+   */
+  export interface IPathBake {
+    cubics: readonly bakeMotionPath.IPreparedCubic[];
+    length: number;
+    leaves: readonly bakeMotionPath.IPathLeaf[];
+  }
+
+  /*
+   * One leaf: a range of one segment measured by distance.
+   */
+  export interface IPathLeaf {
+    /* The segment it lies in. */
+    segment: number;
+
+    /* The distance it begins at. */
+    from: number;
+
+    /* The segment's `u` at its two ends. */
+    low: number;
+    high: number;
+
+    /* The segment's `u` at a distance past its start. */
+    ratio: (distance: number) => number;
+
+    /* Its unit tangent and untwisted frame at its start. */
+    tangent: IAutoMovieVector3;
+    frame: IAutoMovieQuaternion;
+  }
+
+  /*
+   * The readers of one cubic by its `u`.
+   */
+  export interface IPreparedCubic {
+    point: (u: number) => IAutoMovieVector3;
+    first: (u: number) => IAutoMovieVector3;
+    second: (u: number) => IAutoMovieVector3;
+    tangent: (u: number) => IAutoMovieVector3;
+    speed: (u: number) => number;
+
+    /* The arc length between two places, by the eight-point rule. */
+    length: (a: number, b: number) => number;
+
+    /* Whether the cubic is straight and evenly run. */
+    straight: boolean;
+  }
+
+  /*
+   * The readers of a cubic: its value, its first and second derivative, its unit
+   * tangent, its speed and the arc length between two places.
+   */
+  export function prepareCubic(cubic: catmullRomSegment.IPathCubic): bakeMotionPath.IPreparedCubic {
+    const x: IPreparedAxis = prepareAxis(cubic.x);
+    const y: IPreparedAxis = prepareAxis(cubic.y);
+    const z: IPreparedAxis = prepareAxis(cubic.z);
+    const first = (u: number): IAutoMovieVector3 => ({
+      x: x.first(u),
+      y: y.first(u),
+      z: z.first(u),
+    });
+    const speed = (u: number): number =>
+      Math.hypot(x.first(u), y.first(u), z.first(u));
+    return {
+      point: (u: number): IAutoMovieVector3 => ({
+        x: x.value(u),
+        y: y.value(u),
+        z: z.value(u),
+      }),
+      first,
+      second: (u: number): IAutoMovieVector3 => ({
+        x: x.second(u),
+        y: y.second(u),
+        z: z.second(u),
+      }),
+      tangent: (u: number): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.normalize(first(u)),
+      speed,
+      length: (a: number, b: number): number => {
+        const half: number = (b - a) / 2;
+        const middle: number = (a + b) / 2;
+        let sum: number = 0;
+        for (let k: number = 0; k < gaussLegendre8.NODES.length; ++k)
+          sum +=
+            gaussLegendre8.WEIGHTS[k]! *
+            speed(middle + half * gaussLegendre8.NODES[k]!);
+        return sum * half;
+      },
+      straight:
+        cubic.x[2] === 0 &&
+        cubic.x[3] === 0 &&
+        cubic.y[2] === 0 &&
+        cubic.y[3] === 0 &&
+        cubic.z[2] === 0 &&
+        cubic.z[3] === 0,
+    };
+  }
+
+  /*
+   * The frame turned by the least rotation between two tangents.
+   */
+  export function carry(
+    frame: IAutoMovieQuaternion,
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IAutoMovieQuaternion {
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        shortestArcBetween(from, to),
+        frame,
+      ),
+    );
+  }
+
+  /*
+   * The frame whose +Z is a unit tangent and whose +Y leans toward `up`.
+   */
+  export function facing(
+    tangent: IAutoMovieVector3,
+    up: IAutoMovieVector3,
+  ): IAutoMovieQuaternion {
+    const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.cross(up, tangent),
+    );
+    return AutoMovieEngineMath.quaternionFromBasis(
+      right,
+      AutoMovieEngineVector3.cross(tangent, right),
+      tangent,
+    );
+  }
 }
 
 
@@ -183,39 +218,6 @@ function prepareLeafShare(
   };
 }
 
-/*
- * The frame turned by the least rotation between two tangents.
- */
-export function carry(
-  frame: IAutoMovieQuaternion,
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      shortestArcBetween(from, to),
-      frame,
-    ),
-  );
-}
-
-/*
- * The frame whose +Z is a unit tangent and whose +Y leans toward `up`.
- */
-export function facing(
-  tangent: IAutoMovieVector3,
-  up: IAutoMovieVector3,
-): IAutoMovieQuaternion {
-  const right: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(up, tangent),
-  );
-  return AutoMovieEngineMath.quaternionFromBasis(
-    right,
-    AutoMovieEngineVector3.cross(tangent, right),
-    tangent,
-  );
-}
-
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 interface IRange {
@@ -231,7 +233,7 @@ interface IRange {
  * error of fourth order has fallen well below it between them too.
  */
 function divide(
-  cubic: IPreparedCubic,
+  cubic: bakeMotionPath.IPreparedCubic,
   segment: number,
   low: number,
   high: number,
@@ -256,7 +258,7 @@ function divide(
  * Whether a range's quadrature and cubic are within the refinement.
  */
 function within(
-  cubic: IPreparedCubic,
+  cubic: bakeMotionPath.IPreparedCubic,
   low: number,
   high: number,
   length: number,

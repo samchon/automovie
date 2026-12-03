@@ -7,10 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  MotionKeyFraction,
-  type IMotionKeyFraction,
-} from "../math/internal/motionKeyFraction";
+import { MotionKeyFraction } from "../math/internal/MotionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareMotionTravel } from "./internal/prepareMotionTravel";
 import { prepareSphereImpact } from "./internal/prepareSphereImpact";
@@ -175,7 +172,7 @@ export namespace AutoMovieEngineMotionBound {
   ): number | undefined {
     if (root < 0 || root === Infinity || rates.length !== levers.length)
       return undefined;
-    let speed: IMotionKeyFraction = MotionKeyFraction.from(root);
+    let speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(root);
     for (const [i, rate] of rates.entries()) {
       const lever: number = levers[i]!;
       if (rate < 0 || lever < 0 || rate === Infinity || lever === Infinity)

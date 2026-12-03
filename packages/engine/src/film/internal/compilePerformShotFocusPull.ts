@@ -17,7 +17,7 @@ import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
 import { animatedBaseAt } from "./animatedBaseAt";
-import { readPerformShotCentroid } from "./resolvedPerformShotPoint";
+import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
 
 /*
  * Admit and resolve one frame action's two focus marks in world metres. The
@@ -192,7 +192,7 @@ function prepareSampledPoint(
   return (t: number): IAutoMovieVector3 | null => {
     const sampled: (IAutoMovieSampledChannel | undefined)[] = objects.sample(t);
     if (target.kind === "node") return positions[0]!(sampled)(t);
-    return readPerformShotCentroid(
+    return resolvedPerformShotPoint.readPerformShotCentroid(
       positions.length + formations.length,
       (index: number): IAutoMovieVector3 | null =>
         index < positions.length

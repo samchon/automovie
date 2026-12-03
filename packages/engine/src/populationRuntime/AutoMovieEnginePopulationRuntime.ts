@@ -1,51 +1,49 @@
 import {
+  type AutoMovieFormationCapability,
   IAutoMovieCompiledFormation,
+  type IAutoMovieCompiledFormationHero,
+  type IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledInstancePrototype,
-  IAutoMovieFormationSlot,
-  IAutoMovieInstanceSlot,
-  IAutoMovieModel,
-  IAutoMovieVector3,
-  IAutoMovieFormationBounds,
+  type IAutoMovieCompiledInstanceSet,
+  type IAutoMovieCompiledPopulationRepresentation,
+  type IAutoMovieCreateCompiledSlotSummary,
+  type IAutoMovieCreateSourceOracle,
   IAutoMovieExplicitInstanceTransform,
+  IAutoMovieFormationBounds,
   IAutoMovieFormationDesign,
-} from "@automovie/interface";
-import type {
-  IAutoMovieCompiledInstanceSet,
-  IAutoMovieCompiledPopulationRepresentation,
-  IAutoMovieCreateCompiledSlotSummary,
-  IAutoMovieCreateSourceOracle,
-  IAutoMovieInstancePrototypeChoices,
-  IAutoMovieInstanceSetPlacement,
-  IAutoMovieMaterializeCompiledFormation,
-  IAutoMovieMaterializeCompiledFormationInventory,
-  IAutoMovieMaterializeCompiledInstanceSet,
-  IAutoMovieMaterializeCompiledInstanceSetInventory,
-  IAutoMoviePlacementSummary,
-  IAutoMovieSelectInstancePrototype,
-  IAutoMovieSourceOracle,
-  IAutoMovieSummarizeCompiledSlotChunks,
-  IAutoMovieCompiledFormationHero,
-  IAutoMovieQuaternion,
-  IAutoMovieInstanceSetLayout,
-  IAutoMovieWorldRoute,
-  IAutoMovieInstanceSetDesign,
-  IAutoMovieCompiledFormationLod,
-  IAutoMovieModelLod,
-  IAutoMovieInstanceVariation,
-  IAutoMovieWorldSurface,
-  IAutoMovieFormationGrounding,
-  IAutoMovieFormationLayout,
-  AutoMovieFormationCapability,
+  type IAutoMovieFormationGrounding,
+  type IAutoMovieFormationLayout,
+  IAutoMovieFormationSlot,
+  type IAutoMovieInstancePrototypeChoices,
+  type IAutoMovieInstanceSetDesign,
+  type IAutoMovieInstanceSetLayout,
+  type IAutoMovieInstanceSetPlacement,
+  IAutoMovieInstanceSlot,
+  type IAutoMovieInstanceVariation,
+  type IAutoMovieMaterializeCompiledFormation,
+  type IAutoMovieMaterializeCompiledFormationInventory,
+  type IAutoMovieMaterializeCompiledInstanceSet,
+  type IAutoMovieMaterializeCompiledInstanceSetInventory,
+  IAutoMovieModel,
+  type IAutoMovieModelLod,
+  type IAutoMoviePlacementSummary,
+  type IAutoMovieQuaternion,
+  type IAutoMovieSelectInstancePrototype,
+  type IAutoMovieSourceOracle,
+  type IAutoMovieSummarizeCompiledSlotChunks,
+  IAutoMovieVector3,
+  type IAutoMovieWorldRoute,
+  type IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
 import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
-import { prepareReadGroundHeight } from "../space/world/internal/readGroundHeight";
+import { prepareReadGroundHeight } from "../space/world/internal/prepareReadGroundHeight";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
@@ -209,7 +207,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     );
     const ground =
       instanceSet.layout.kind === "scatter" && instanceSet.layout.ground !== undefined
-        ? prepareSurfaceGround({ height: instanceSet.layout.ground })
+        ? readSurfaceGround.prepareSurfaceGround({ height: instanceSet.layout.ground })
         : undefined;
     const prototype = prepareSelectInstancePrototype(instanceSet);
     const point = prepareLocalInstancePoint(instanceSet);

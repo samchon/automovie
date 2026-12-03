@@ -30,7 +30,7 @@ import { AutoMovieEngineLocomoteGroundEpsilon } from "./AutoMovieEngineLocomoteG
 import { MotionTrajectoryRead } from "./internal/trajectory/MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./internal/trajectory/MotionTrajectoryRotation";
 import { MotionTrajectoryStepper } from "./internal/trajectory/MotionTrajectoryStepper";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/motionTrajectoryIntegrationStep";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/MOTION_TRAJECTORY_INTEGRATION_STEP";
 
 /** Public operations for Auto Movie Engine Motion Trajectory. */
 export namespace AutoMovieEngineMotionTrajectory {

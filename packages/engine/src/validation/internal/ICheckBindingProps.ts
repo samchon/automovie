@@ -2,8 +2,8 @@ import {
   IAutoMovieMaterial,
   IAutoMovieModelPart,
   IAutoMovieTextureReference,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
 import type { ISurfaceSpan } from "./ISurfaceSpan";
 
 export interface ICheckBindingProps {

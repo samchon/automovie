@@ -5,7 +5,7 @@ import {
   type IAutoMovieReadGeometryGround,
 } from "@automovie/interface";
 
-import { prepareGeometryGround } from "./readGeometryGround";
+import { prepareGeometryGround } from "./prepareGeometryGround";
 
 /*
  * Answer terrain height, surface id and walkability under a world XZ point in

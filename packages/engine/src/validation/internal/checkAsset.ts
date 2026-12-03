@@ -1,8 +1,8 @@
 import {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
+  type IAutoMovieTextureImageFacts,
 } from "@automovie/interface";
-import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineMaxTextureEdge } from "../AutoMovieEngineMaxTextureEdge";
 import type { ICheckAssetProps } from "./ICheckAssetProps";

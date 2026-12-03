@@ -5,12 +5,12 @@ import {
   IAutoMovieCompiledInstanceSet,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  type IAutoMovieModelPartPoints,
   IAutoMovieSubjectArtifact,
   IAutoMovieSubjectBox,
   IAutoMovieSubjectDescription,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieModelPartPoints } from "@automovie/interface";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { subjectMaterials } from "./internal/subjectMaterials";
 import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";

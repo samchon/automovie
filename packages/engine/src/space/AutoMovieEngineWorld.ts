@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { prepareReadGroundHeight } from "./world/internal/readGroundHeight";
+import { prepareReadGroundHeight } from "./world/internal/prepareReadGroundHeight";
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { prepareSurfaceContainsPoint } from "./world/internal/surfaceContainsPoint";
+import { prepareSurfaceContainsPoint } from "./world/internal/prepareSurfaceContainsPoint";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
-import { prepareSurfaceGround } from "./internal/readSurfaceGround";
+import { readSurfaceGround } from "./internal/readSurfaceGround";
 import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePlanarGeometry";
 
 /*
@@ -489,7 +489,7 @@ export namespace AutoMovieEngineWorld {
     surface: IAutoMovieWorldSurface,
   ): (point: IAutoMovieGroundQueryPoint) => number {
     const height: (x: number, z: number) => number =
-      prepareSurfaceGround(surface);
+      readSurfaceGround.prepareSurfaceGround(surface);
     return (point: IAutoMovieGroundQueryPoint): number =>
       height(point.x, point.z);
   }

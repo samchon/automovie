@@ -1,43 +1,43 @@
-import type {
-  AutoMovieClinicalAxis,
-  IAutoMovieBone,
-  IAutoMovieChainBone,
-  IAutoMovieContactMask,
-  IAutoMovieFitChainToTargetProps,
-  IAutoMovieFootLeg,
-  IAutoMovieFootPlant,
-  IAutoMovieJointAxes,
-  IAutoMovieJointPose,
-  IAutoMovieJointRotationDomain,
-  IAutoMovieJointRotationFrame,
-  IAutoMovieKeyframe,
-  IAutoMovieMotion,
-  IAutoMovieMotionSample,
-  IAutoMoviePinStanceTargets,
-  IAutoMoviePlantChain,
-  IAutoMoviePlantStanceFeet,
-  IAutoMoviePlantedFeet,
-  IAutoMoviePose,
-  IAutoMoviePrepareChainConstants,
-  IAutoMoviePrepareChainRigConstants,
-  IAutoMoviePrepareJointRotationProjection,
-  IAutoMoviePreparedChainPlant,
-  IAutoMovieQuaternion,
-  IAutoMovieRekeyPlantedFeet,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolvedJointAngles,
-  IAutoMovieRestFrame,
-  IAutoMovieSkeleton,
-  IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieSolvePreparedChainPlantProps,
-  IAutoMovieSolvedChainPlant,
-  IAutoMovieTimedGround,
-  IAutoMovieTwoBoneArticulation,
+import {
+  type AutoMovieClinicalAxis,
+  AutoMovieHumanoidBone,
+  type IAutoMovieBone,
+  type IAutoMovieChainBone,
+  type IAutoMovieContactMask,
+  type IAutoMovieFitChainToTargetProps,
+  type IAutoMovieFootLeg,
+  type IAutoMovieFootPlant,
+  type IAutoMovieJointAxes,
+  type IAutoMovieJointPose,
+  type IAutoMovieJointRotationDomain,
+  type IAutoMovieJointRotationFrame,
+  type IAutoMovieKeyframe,
+  type IAutoMovieMotion,
+  type IAutoMovieMotionSample,
+  type IAutoMoviePinStanceTargets,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePlantStanceFeet,
+  type IAutoMoviePlantedFeet,
+  type IAutoMoviePose,
+  type IAutoMoviePrepareChainConstants,
+  type IAutoMoviePrepareChainRigConstants,
+  type IAutoMoviePrepareJointRotationProjection,
+  type IAutoMoviePreparedChainPlant,
+  type IAutoMovieQuaternion,
+  type IAutoMovieRekeyPlantedFeet,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieResolvedBones,
+  type IAutoMovieResolvedJointAngles,
+  type IAutoMovieRestFrame,
+  type IAutoMovieSkeleton,
+  type IAutoMovieSkeletonPoseResolution,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieSolvePreparedChainPlantProps,
+  type IAutoMovieSolvedChainPlant,
+  type IAutoMovieTimedGround,
+  type IAutoMovieTwoBoneArticulation,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieHumanoidBone } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
@@ -58,10 +58,10 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { STATIC_SUPPORT_HEIGHT_EPSILON } from "./constants/STATIC_SUPPORT_HEIGHT_EPSILON";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareBoneMap } from "./internal/resolveBoneMap";
+import { prepareBoneMap } from "./internal/prepareBoneMap";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
 import { sampleStanceTimes } from "./internal/sampleStanceTimes";
-import { prepareSolveChainFit } from "./internal/solveChainFit";
+import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {
@@ -774,16 +774,10 @@ export namespace AutoMovieEngineMotionPlanting {
     const lower: IChainRigJoint = prepareJoint(chain.lower);
     const effector: IChainRigJoint = prepareJoint(chain.effector);
     function boundJoint(bone: AutoMovieHumanoidBone): IChainRigJoint | undefined {
-      switch (bone) {
-        case chain.upper:
-          return upper;
-        case chain.lower:
-          return lower;
-        case chain.effector:
-          return effector;
-        default:
-          return undefined;
-      }
+      if (bone === chain.upper) return upper;
+      if (bone === chain.lower) return lower;
+      if (bone === chain.effector) return effector;
+      return undefined;
     }
     function jointOf(bone: AutoMovieHumanoidBone): IChainRigJoint {
       return boundJoint(bone) ?? prepareJoint(bone);

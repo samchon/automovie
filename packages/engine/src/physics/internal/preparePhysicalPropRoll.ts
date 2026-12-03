@@ -14,10 +14,7 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 import { refuseKernel } from "../../motion/internal/refuseKernel";
 import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../AutoMovieEnginePhysicalProp";
-import {
-  physicalPropRollStop,
-  preparePhysicalPropRollPhase,
-} from "./preparePhysicalPropRollPhase";
+import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 
 const ZERO: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 0 };
 
@@ -122,7 +119,7 @@ export function preparePhysicalPropRoll(
   const carry: number =
     gyration <= 1 ? gyration / (1 + gyration) : 1 / (1 + 1 / gyration);
   const slipBrake: number = grip / carry;
-  const lock: number = physicalPropRollStop(slip, pull, slipBrake);
+  const lock: number = preparePhysicalPropRollPhase.physicalPropRollStop(slip, pull, slipBrake);
   const rolling: number = lock <= horizon ? start + lock : Infinity;
   const skidDuration: number = Math.min(lock, horizon);
   const skid: ((t: number) => IAutoMovieMotionFrameSample) | null =
@@ -176,7 +173,7 @@ export function preparePhysicalPropRoll(
       angularVelocity: rollingSpin(joined),
     };
     const downhill: IAutoMovieVector3 = Vector.scale(pull, 1 / (1 + gyration));
-    const stop: number = physicalPropRollStop(joined, downhill, resistance);
+    const stop: number = preparePhysicalPropRollPhase.physicalPropRollStop(joined, downhill, resistance);
     const readTo: number = horizon - lock;
     const travel: number = Math.min(readTo, stop);
     const moving: (t: number) => IAutoMovieMotionFrameSample =

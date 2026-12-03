@@ -1,9 +1,9 @@
-import type {
-  AutoMovieTextureMediaType,
-  IAutoMovieTextureClosureInput,
-  IAutoMovieViolationCollector,
+import {
+  type AutoMovieTextureMediaType,
+  IAutoMovieAssetProvenance,
+  type IAutoMovieTextureClosureInput,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { IAutoMovieAssetProvenance } from "@automovie/interface";
 import type { IAssetConsumer } from "./IAssetConsumer";
 
 export interface ICheckAssetProps {

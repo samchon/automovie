@@ -27,22 +27,6 @@ export function multiplyQuaternionInto(
 }
 
 /*
- * A raw Hamilton product read without an output record.
- */
-export type IQuaternionProductReader = <Result, Context>(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-  visit: (
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    context: Context,
-  ) => Result,
-  context: Context,
-) => Result;
-
-/*
  * Fixed support metadata for actual OnBasis private inner/outer products.
  */
 export namespace multiplyQuaternionInto {
@@ -76,7 +60,7 @@ export namespace multiplyQuaternionInto {
    */
   export function prepareCardinalLeft(
     axis: IAutoMovieVector3,
-  ): IQuaternionProductReader {
+  ): multiplyQuaternionInto.IQuaternionProductReader {
     const index: number | undefined = cardinal(axis);
     if (index === undefined) return read;
     if (index === 0)
@@ -212,6 +196,22 @@ export namespace multiplyQuaternionInto {
       target.w = rw;
     };
   }
+
+  /*
+   * A raw Hamilton product read without an output record.
+   */
+  export type IQuaternionProductReader = <Result, Context>(
+    a: IAutoMovieQuaternion,
+    b: IAutoMovieQuaternion,
+    visit: (
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      context: Context,
+    ) => Result,
+    context: Context,
+  ) => Result;
 }
 
 /*

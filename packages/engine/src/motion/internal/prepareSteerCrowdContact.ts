@@ -14,12 +14,6 @@ interface ISteerCrowdContactAcceleration {
   z: number;
 }
 
-/** The effective desired speed and the optional overlap response. */
-export interface ISteerCrowdContactLaw {
-  speed: number;
-  acceleration?: SteerCrowdContactAcceleration;
-}
-
 /**
  * Prepare mass-normalized compression and sliding response for planar discs.
  *
@@ -31,7 +25,7 @@ export function prepareSteerCrowdContact({
   body,
   friction,
   speed,
-}: IAutoMovieSteerCrowd.IPanic): ISteerCrowdContactLaw {
+}: IAutoMovieSteerCrowd.IPanic): prepareSteerCrowdContact.ISteerCrowdContactLaw {
   if (body < 0 || friction < 0 || speed <= 0)
     throw new Error(
       "steerAutoMovieCrowd: contact requires nonnegative body and friction coefficients and positive speed",
@@ -53,4 +47,12 @@ export function prepareSteerCrowdContact({
       return { x: normal * nx + slide * tx, z: normal * nz + slide * tz };
     },
   };
+}
+
+export namespace prepareSteerCrowdContact {
+  /** The effective desired speed and the optional overlap response. */
+  export interface ISteerCrowdContactLaw {
+    speed: number;
+    acceleration?: SteerCrowdContactAcceleration;
+  }
 }

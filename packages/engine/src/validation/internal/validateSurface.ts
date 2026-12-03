@@ -1,5 +1,7 @@
-import { IAutoMovieSurface } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieSurface,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { validateSurfaceFootprint } from "./validateSurfaceFootprint";
 import { validateSurfaceGround } from "./validateSurfaceGround";

@@ -14,11 +14,8 @@ import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTrans
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  prepareMotionFrameSurfaceNearest,
-  prepareMotionFrameSurfaceOffset,
-} from "./internal/motionFrameSurfacePatch";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/motionTrajectoryIntegrationStep";
+import { motionFrameSurfacePatch } from "./internal/motionFrameSurfacePatch";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/MOTION_TRAJECTORY_INTEGRATION_STEP";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:
@@ -166,7 +163,7 @@ export namespace AutoMovieEngineMotionFrame {
         });
       return (t, input) => {
         const sample = fixed.rate?.(t, input);
-        return sample != null
+        return sample !== undefined && sample !== null
           ? copySample(sample)
           : difference(
               copyTransform(fixed.at(t - step, input)),
@@ -562,10 +559,10 @@ function compileFrame<Input>(
             const placement = value.placement;
             let at: IReadFrame<Input>;
             if (placement.type === "offset") {
-              const offset = prepareMotionFrameSurfaceOffset(placement);
+              const offset = motionFrameSurfacePatch.prepareMotionFrameSurfaceOffset(placement);
               at = (t, input) => offset(base.at(t, input));
             } else {
-              const nearest = prepareMotionFrameSurfaceNearest(
+              const nearest = motionFrameSurfacePatch.prepareMotionFrameSurfaceNearest(
                 placement.radius,
               );
               at = (t, input) =>
@@ -727,7 +724,10 @@ function compileFrame<Input>(
         },
       };
     }
-    default: {
+    case "root":
+    case "link":
+    case "segment":
+    case "site": {
       const { entity = actor, ...target } = shape;
       let at: IReadFrame<Input>;
       let read: () => AutoMovieEngineMotionFrame.IReader<Input>;

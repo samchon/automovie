@@ -1,21 +1,19 @@
 import {
   IAutoMovieBody,
+  type IAutoMovieBodyCollisionResult,
   IAutoMovieCapsuleProxy,
-  IAutoMovieVector3,
+  type IAutoMovieClosestSegmentPoints,
+  type IAutoMovieCollisionResponse,
+  type IAutoMovieContactReceipt,
+  type IAutoMovieDetectBodyCollision,
   IAutoMovieInteractionEvent,
-} from "@automovie/interface";
-import type {
-  IAutoMovieSceneCollision,
-  IAutoMovieBodyCollisionResult,
-  IAutoMovieDetectBodyCollision,
-  IAutoMoviePlacedContact,
-  IAutoMoviePlacedContinuity,
-  IAutoMovieSweptCapsuleCollision,
-  IAutoMovieViolationCollector,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieClosestSegmentPoints,
-  IAutoMovieCollisionResponse,
-  IAutoMovieContactReceipt,
+  type IAutoMoviePlacedContact,
+  type IAutoMoviePlacedContinuity,
+  type IAutoMovieSceneCollision,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieSweptCapsuleCollision,
+  IAutoMovieVector3,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
@@ -49,7 +47,7 @@ import { measureWitness } from "./internal/measureWitness";
 import { pairKey } from "./internal/pairKey";
 import { prepareGroups } from "./internal/prepareGroups";
 import { regionsOf } from "./internal/regionsOf";
-import { prepareValidationPose } from "./internal/resolveMap";
+import { prepareValidationPose } from "./internal/prepareValidationPose";
 import { sample } from "./internal/sample";
 import { squaredBoxGap } from "./internal/squaredBoxGap";
 import { suggestResponse } from "./internal/suggestResponse";

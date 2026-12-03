@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieLookAt,
-  IAutoMovieViolationAppendRangeSink,
-} from "@automovie/interface";
 import {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
+  type IAutoMovieLookAt,
   IAutoMovieSkeleton,
+  type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";

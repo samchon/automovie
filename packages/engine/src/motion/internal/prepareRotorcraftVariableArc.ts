@@ -13,7 +13,7 @@ import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../AutoMovie
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
 import { refuseKernel } from "./refuseKernel";
-import { prepareRotorcraftArcAttitude } from "./rotorcraftArcAttitude";
+import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
 
 /** A rotor's inverse moment allocation row and its norm. */
 interface IAllocationRow {

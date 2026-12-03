@@ -20,10 +20,7 @@ import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal"
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { firstContactImpact } from "./internal/firstContactImpact";
 import { prepareContinuousContact } from "./internal/prepareContinuousContact";
-import {
-  type IContactWeaponReader,
-  prepareSampleContactWeapon,
-} from "./internal/sampleContactWeapon";
+import { prepareSampleContactWeapon } from "./internal/prepareSampleContactWeapon";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {
@@ -691,7 +688,7 @@ export namespace AutoMovieEngineCompositionContact {
     place: number;
     group: number;
     start: number;
-    sample: IContactWeaponReader | undefined;
+    sample: prepareSampleContactWeapon.IContactWeaponReader | undefined;
     scan: firstContactImpact.IScanReader;
   }
 

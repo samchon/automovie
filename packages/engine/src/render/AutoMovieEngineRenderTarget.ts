@@ -1,22 +1,20 @@
-import type {
-  IAutoMovieCompareRenderTarget,
-  IAutoMovieEvaluateRenderBudget,
-  IAutoMovieRenderReport,
-  IAutoMovieSealRenderTarget,
-  IAutoMovieRenderTargetDrift,
-} from "@automovie/interface";
 import {
+  AutoMovieRenderMetric,
+  type IAutoMovieCompareRenderTarget,
+  type IAutoMovieEvaluateRenderBudget,
+  IAutoMovieRenderAnalysisGap,
+  IAutoMovieRenderBudget,
+  IAutoMovieRenderContributor,
+  IAutoMovieRenderFinding,
+  IAutoMovieRenderInventory,
+  type IAutoMovieRenderReport,
   IAutoMovieRenderTarget,
   IAutoMovieRenderTargetAsset,
-  IAutoMovieRenderInventory,
-  IAutoMovieRenderBudget,
-  IAutoMovieSemanticMask,
-  AutoMovieRenderMetric,
-  IAutoMovieRenderAnalysisGap,
-  IAutoMovieRenderFinding,
-  IAutoMovieRenderContributor,
+  type IAutoMovieRenderTargetDrift,
   IAutoMovieRenderTargetRenderer,
   IAutoMovieRenderTargetSettings,
+  type IAutoMovieSealRenderTarget,
+  IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
 import { AutoMovieEnginePicture } from "./AutoMovieEnginePicture";

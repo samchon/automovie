@@ -39,7 +39,7 @@ import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareCarriedClockShare } from "./internal/carriedClockShare";
+import { prepareCarriedClockShare } from "./internal/prepareCarriedClockShare";
 import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
@@ -720,8 +720,8 @@ export namespace AutoMovieEngineMotionSampling {
   ): (ratio: number) => number {
     switch (curve) {
       case "linear":
-      // needs control points (see prepareCubicBezierEasing)
       case "cubicBezier":
+        // The control points are evaluated by prepareCubicBezierEasing.
         return clampRatio;
       case "easeIn":
         return (ratio: number): number => {

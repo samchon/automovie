@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalHullEdges } from "./internal/physicalHullEdges";
 import { physicalHullFlat } from "./internal/physicalHullFlat";
-import { preparePhysicalHullLoop } from "./internal/physicalHullLoop";
+import { preparePhysicalHullLoop } from "./internal/preparePhysicalHullLoop";
 import { physicalHullPlanes } from "./internal/physicalHullPlanes";
 import { physicalHullTriangles } from "./internal/physicalHullTriangles";
 

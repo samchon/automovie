@@ -63,7 +63,8 @@ export function prepareFootholdAtPoint(
     const direction: IAutoMovieVector3 | null | undefined =
       support === undefined ? ground.normal?.(x, z) : support.normal;
     if (
-      direction == null ||
+      direction === null ||
+      direction === undefined ||
       !Number.isFinite(direction.x) ||
       !Number.isFinite(direction.y) ||
       !Number.isFinite(direction.z) ||

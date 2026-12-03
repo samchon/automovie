@@ -12,7 +12,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { physicalShapeBoundsImplementation } from "./internal/physicalShapeBoundsImplementation";
-import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /** The swing reference's rates near lift-off. */

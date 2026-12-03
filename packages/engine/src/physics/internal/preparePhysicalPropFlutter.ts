@@ -16,10 +16,7 @@ import { refuseKernel } from "../../motion/internal/refuseKernel";
 import { AutoMovieEngineGravity } from "../AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../AutoMovieEnginePhysicalProp";
 import { AIR_DENSITY } from "./AIR_DENSITY";
-import {
-  type IPhysicalPropFlutterAcceleration,
-  preparePhysicalPropFlutterRate,
-} from "./physicalPropFlutterRate";
+import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";
 
 const X: Readonly<IAutoMovieVector3> = { x: 1, y: 0, z: 0 };
 const UP: Readonly<IAutoMovieVector3> = { x: 0, y: 1, z: 0 };
@@ -126,7 +123,7 @@ export function preparePhysicalPropFlutter(
       f: (t: number, x: readonly number[]): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const weather: IAutoMovieVector3 =
           wind?.(position(t, x[0]!, x[1]!), start + t) ?? ZERO;
-        const rate: IPhysicalPropFlutterAcceleration = acceleration(
+        const rate: preparePhysicalPropFlutterRate.IPhysicalPropFlutterAcceleration = acceleration(
           x[2]! - Vector.dot(weather, forward),
           x[3]! - weather.y,
           x[4]!,

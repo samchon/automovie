@@ -8,11 +8,7 @@ import type {
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareMotionKeyClock } from "./internal/prepareMotionKeyClock";
 import { prepareMotionKeyRotation } from "./internal/prepareMotionKeyRotation";
-import {
-  prepareMotionKeyScalar,
-  prepareMotionKeyVector,
-  type IMotionKeySourcePaths,
-} from "./internal/prepareMotionKeySegments";
+import { prepareMotionKeySegments } from "./internal/prepareMotionKeySegments";
 
 /**
  * Prepare monotone scalar and vector key curves and spherical rotation curves.
@@ -254,7 +250,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       true,
     );
     if (!clock.success) return clock;
-    const compiled = prepareMotionKeyScalar(
+    const compiled = prepareMotionKeySegments.prepareMotionKeyScalar(
       clock.value,
       {
         type: "scalar",
@@ -282,7 +278,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
       true,
     );
     if (!clock.success) return clock;
-    const compiled = prepareMotionKeyVector(
+    const compiled = prepareMotionKeySegments.prepareMotionKeyVector(
       clock.value,
       {
         type: "vector",
@@ -335,7 +331,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
     return `keys[${k}].time`;
   }
 
-  const paths: IMotionKeySourcePaths = {
+  const paths: prepareMotionKeySegments.IMotionKeySourcePaths = {
     value: (k: number): string => `keys[${k}].value`,
     interpolation: (k: number): string => `keys[${k}]`,
   };

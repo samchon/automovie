@@ -105,11 +105,7 @@ import {
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import {
-  closestPreparedSegmentPoints,
-  type IPreparedClosestSegment,
-  prepareClosestSegment,
-} from "../math/internal/solveClosestSegmentParameters";
+import { solveClosestSegmentParameters } from "../math/internal/solveClosestSegmentParameters";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { clipPlanarPolygonEdge } from "./internal/clipPlanarPolygonEdge";
 import { representableVector } from "./internal/representableVector";
@@ -127,7 +123,7 @@ import { measureMeshGap } from "./internal/measureMeshGap";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
 import { AutoMovieEnginePrimitiveRadialSegments } from "./AutoMovieEnginePrimitiveRadialSegments";
 import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveSphereRings";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
@@ -806,21 +802,21 @@ export namespace AutoMovieEngineGeometry {
     const bPairs: [number, number][] = vertexPairs(b.length);
     // A supplied spend callback may change what is read next. In that case
     // read both spans after charging each pair, as the unprepared query did.
-    const resident: IPreparedClosestSegment[] | undefined =
+    const resident: solveClosestSegmentParameters.IPreparedClosestSegment[] | undefined =
       spend === undefined && sufficient === Infinity && aPairs.length > 1
-        ? bPairs.map(([r, s]) => prepareClosestSegment(b[r]!, b[s]!))
+        ? bPairs.map(([r, s]) => solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!))
         : undefined;
     for (const [p, q] of aPairs) {
-      const first: IPreparedClosestSegment | undefined =
+      const first: solveClosestSegmentParameters.IPreparedClosestSegment | undefined =
         spend === undefined && bPairs.length > 1
-          ? prepareClosestSegment(a[p]!, a[q]!)
+          ? solveClosestSegmentParameters.prepareClosestSegment(a[p]!, a[q]!)
           : undefined;
       for (let j: number = 0; j < bPairs.length; ++j) {
         const [r, s] = bPairs[j]!;
         spend?.();
-        const hit: IAutoMovieClosestSegmentPoints = closestPreparedSegmentPoints(
-          first ?? prepareClosestSegment(a[p]!, a[q]!),
-          resident?.[j] ?? prepareClosestSegment(b[r]!, b[s]!),
+        const hit: IAutoMovieClosestSegmentPoints = solveClosestSegmentParameters.closestPreparedSegmentPoints(
+          first ?? solveClosestSegmentParameters.prepareClosestSegment(a[p]!, a[q]!),
+          resident?.[j] ?? solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!),
         );
         if (offer(AutoMovieEngineVector3.subtract(hit.pointA, hit.pointB)))
           return best;
@@ -3527,7 +3523,7 @@ export namespace AutoMovieEngineGeometry {
 
     // 3. Each triangle's edges within reach.
     const segments = edges.map(({ a, b }) => ({
-      segment: prepareClosestSegment(a, b),
+      segment: solveClosestSegmentParameters.prepareClosestSegment(a, b),
       end: b,
     }));
     const triangles: number[][] = corners.map(
@@ -9144,12 +9140,12 @@ function integrate(
  */
 function prepareSegmentTriangleDistance(
   triangle: IAutoMovieVector3[],
-): (segment: IPreparedClosestSegment, end: IAutoMovieVector3) => number {
+): (segment: solveClosestSegmentParameters.IPreparedClosestSegment, end: IAutoMovieVector3) => number {
   const [p, q, r]: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
     triangle as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  const edgePQ = prepareClosestSegment(p, q);
-  const edgeQR = prepareClosestSegment(q, r);
-  const edgeRP = prepareClosestSegment(r, p);
+  const edgePQ = solveClosestSegmentParameters.prepareClosestSegment(p, q);
+  const edgeQR = solveClosestSegmentParameters.prepareClosestSegment(q, r);
+  const edgeRP = solveClosestSegmentParameters.prepareClosestSegment(r, p);
   const pq: IAutoMovieVector3 = edgePQ.span;
   const qr: IAutoMovieVector3 = edgeQR.span;
   const rp: IAutoMovieVector3 = edgeRP.span;
@@ -9193,7 +9189,7 @@ function prepareSegmentTriangleDistance(
     }
     return Math.min(distancePQ(x), distanceQR(x), distanceRP(x));
   }
-  return (segment: IPreparedClosestSegment, b: IAutoMovieVector3): number => {
+  return (segment: solveClosestSegmentParameters.IPreparedClosestSegment, b: IAutoMovieVector3): number => {
     const a: IAutoMovieVector3 = segment.start;
     const da: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(a, p),
@@ -9217,9 +9213,9 @@ function prepareSegmentTriangleDistance(
     return Math.min(
       pointDistance(a),
       pointDistance(b),
-      closestPreparedSegmentPoints(segment, edgePQ).distance,
-      closestPreparedSegmentPoints(segment, edgeQR).distance,
-      closestPreparedSegmentPoints(segment, edgeRP).distance,
+      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgePQ).distance,
+      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgeQR).distance,
+      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgeRP).distance,
     );
   };
 }
@@ -11287,7 +11283,7 @@ function tessellatePolygons(
 ): IAutoMovieTessellation {
   const positions: number[] = [];
   const indices: number[] = [];
-  const ground: (x: number, z: number) => number = prepareSurfaceGround(surface);
+  const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(surface);
   const vertexByPlan: Map<string, number> = new Map();
   function vertexOf(point: IAutoMovieVector3): number {
     const key: string = `${point.x}/${point.z}`;

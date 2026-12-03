@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import { prepareSurfaceGround } from "../../../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../../../space/internal/readSurfaceGround";
 import type { IStageGround } from "../IStageGround";
 import { AutoMovieEngineSpace } from "../../../space/AutoMovieEngineSpace";
 
@@ -39,7 +39,7 @@ export function prepareStageSupport(
           contains: AutoMovieEngineSpace.prepareFootprintContains(
             entry.footprint,
           ),
-          ground: prepareSurfaceGround(entry.surface),
+          ground: readSurfaceGround.prepareSurfaceGround(entry.surface),
         };
       }
   return staged.supports.map(({ node, windows }): IStageGround => {

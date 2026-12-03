@@ -1,8 +1,8 @@
-import type {
-  AutoMovieSectionPlaneState,
-  IAutoMovieClassifySectionPlaneBox,
+import {
+  type AutoMovieSectionPlaneState,
+  type IAutoMovieClassifySectionPlaneBox,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
 import { AXES } from "./AXES";
 

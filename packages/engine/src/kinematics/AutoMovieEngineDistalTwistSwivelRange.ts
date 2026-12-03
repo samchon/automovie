@@ -8,7 +8,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
-import { prepareSphericalBoxMiss } from "./internal/sphericalBoxMiss";
+import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";
 
 /**
  * The swivels at which the mid segment of a chain that twists distally (a

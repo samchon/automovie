@@ -16,11 +16,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
-import {
-  preparePhysicalGeometryContact,
-  preparePhysicalGeometryProjection,
-  preparePhysicalGeometryShape,
-} from "./preparePhysicalGeometryQueries";
+import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
@@ -62,14 +58,14 @@ export function preparePhysicalContactBindingRows(
         bone: binding.target.bone,
         shape: receiverShape,
       };
-      const sourceGeometry = preparePhysicalGeometryShape(
+      const sourceGeometry = preparePhysicalGeometryQueries.preparePhysicalGeometryShape(
         input.geometry,
         sourceCollider,
       );
-      const query = preparePhysicalGeometryContact(
+      const query = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(
         input.geometry,
         sourceGeometry,
-        preparePhysicalGeometryShape(input.geometry, receiverCollider),
+        preparePhysicalGeometryQueries.preparePhysicalGeometryShape(input.geometry, receiverCollider),
       );
       const bones: string[] = [
         ...(sourcePose.key === undefined ? [] : [sourcePose.key]),
@@ -142,7 +138,7 @@ export function preparePhysicalContactBindingRows(
         AutoMovieEngineQuaternion.inverse(pose.rotation),
         anchor.normal,
       );
-      const project = preparePhysicalGeometryProjection(
+      const project = preparePhysicalGeometryQueries.preparePhysicalGeometryProjection(
         input.geometry,
         sourceGeometry,
       );

@@ -1,10 +1,10 @@
-import type {
-  IAutoMovieColor,
-  IAutoMovieProceduralSurface,
-  IAutoMovieValidateMaterialProcedural,
-  IAutoMovieViolationAppendSurfaceItemsSink,
+import {
+  type IAutoMovieColor,
+  IAutoMovieMaterial,
+  type IAutoMovieProceduralSurface,
+  type IAutoMovieValidateMaterialProcedural,
+  type IAutoMovieViolationAppendSurfaceItemsSink,
 } from "@automovie/interface";
-import { IAutoMovieMaterial } from "@automovie/interface";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 import { DIRECTIONAL } from "./DIRECTIONAL";
 import { validatePiece } from "./validatePiece";

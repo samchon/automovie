@@ -16,11 +16,11 @@ import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
-import { prepareAdmitPreparedAngles } from "./admitPreparedAngles";
-import { prepareAdmitPreparedJoint } from "./admitPreparedJoint";
+import { prepareAdmitPreparedAngles } from "./prepareAdmitPreparedAngles";
+import { prepareAdmitPreparedJoint } from "./prepareAdmitPreparedJoint";
 import { composePoseFrames } from "./composePoseFrames";
 import { prepareJointConvention } from "./prepareJointConvention";
-import { prepareWriteArticulation } from "./writeArticulation";
+import { prepareWriteArticulation } from "./prepareWriteArticulation";
 
 /*
  * Copy a skeleton's static forward-kinematics data once.

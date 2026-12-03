@@ -1,14 +1,12 @@
-import type {
-  IAutoMovieRoomVisibility,
-  IAutoMovieRoomVisibilityQuery,
-  IAutoMovieFog,
-} from "@automovie/interface";
 import {
   IAutoMovieBuiltEnvironment,
-  IAutoMovieVector3,
-  IAutoMovieBuiltSpace,
   IAutoMovieBuiltOpening,
+  IAutoMovieBuiltSpace,
   IAutoMovieConnectorLanding,
+  type IAutoMovieFog,
+  type IAutoMovieRoomVisibility,
+  type IAutoMovieRoomVisibilityQuery,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";

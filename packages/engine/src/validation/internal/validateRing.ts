@@ -1,7 +1,7 @@
-import { IAutoMovieVector3 } from "@automovie/interface";
-import type {
-  IAutoMovieFootprintRing,
-  IAutoMovieViolationCollector,
+import {
+  type IAutoMovieFootprintRing,
+  IAutoMovieVector3,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEnginePlanarGeometry";
 import { AutoMovieEngineSpace } from "../../space";

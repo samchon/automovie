@@ -1,7 +1,7 @@
-import { IAutoMovieAffordance } from "@automovie/interface";
-import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieViolationAppendSink,
+import {
+  IAutoMovieAffordance,
+  type IAutoMovieAffordanceCoupling,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { AutoMovieEngineAffordanceArticulation } from "../AutoMovieEngineAffordanceArticulation";
 import { AutoMovieEngineAffordanceValidation } from "../AutoMovieEngineAffordanceValidation";

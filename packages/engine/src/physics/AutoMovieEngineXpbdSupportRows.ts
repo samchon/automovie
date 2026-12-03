@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuadraticRow,
+  IAutoMovieSolveQuadraticProgram,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
@@ -11,11 +15,9 @@ import { solveXpbdSupportLevels } from "./internal/solveXpbdSupportLevels";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { solveXpbdArticulationResponse } from "./internal/solveXpbdArticulationResponse";
 
-import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
-import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascade";
-import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarity";
+import { solveXpbdSupportCascadeImplementation } from "./internal/solveXpbdSupportCascadeImplementation";
+import { solveXpbdSupportComplementarityImplementation } from "./internal/solveXpbdSupportComplementarityImplementation";
 
 /**
  * The support rows of one articulation: which contacts take part, the rows each

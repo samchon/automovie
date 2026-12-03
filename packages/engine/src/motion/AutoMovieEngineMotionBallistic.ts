@@ -22,11 +22,7 @@ import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { AutoMovieEnginePhysicalProjectile } from "../physics/AutoMovieEnginePhysicalProjectile";
 import { resolveProjectileTangent } from "../physics/internal/resolveProjectileTangent";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  ballisticMagnusFactor,
-  prepareBallisticSpin,
-  prepareMagnusLeg,
-} from "./internal/ballisticSpin";
+import { ballisticSpin } from "./internal/ballisticSpin";
 
 /**
  * A ball's flight under gravity and optional Magnus lift, joined at impact
@@ -462,7 +458,7 @@ export namespace AutoMovieEngineMotionBallistic {
         "Supply a nonnegative ball radius, Magnus multiplier, density and friction, and positive mass, gyration and spin half-life.",
       );
     const factor: number =
-      spin === undefined ? 0 : ballisticMagnusFactor(spin, radius);
+      spin === undefined ? 0 : ballisticSpin.ballisticMagnusFactor(spin, radius);
     const halflife: number = spin?.halflife ?? Infinity;
     if (activeDrag !== undefined) {
       if (!(radius > 0 && radius < Infinity))
@@ -508,7 +504,7 @@ export namespace AutoMovieEngineMotionBallistic {
       const spinAt: ((t: number) => IAutoMovieVector3) | undefined =
         angular === undefined
           ? undefined
-          : prepareBallisticSpin(angular, halflife);
+          : ballisticSpin.prepareBallisticSpin(angular, halflife);
       const liftRate: IAutoMovieVector3 | undefined =
         factor === 0 || angular === undefined
           ? undefined
@@ -549,7 +545,7 @@ export namespace AutoMovieEngineMotionBallistic {
             AutoMovieEngineVector3.cross(liftRate, gravity),
           ) !== 0)
       ) {
-        const curved: ReturnType<typeof prepareMagnusLeg> = prepareMagnusLeg({
+        const curved: ReturnType<typeof ballisticSpin.prepareMagnusLeg> = ballisticSpin.prepareMagnusLeg({
           origin: p0,
           velocity: v0,
           gravity,
@@ -622,7 +618,7 @@ export namespace AutoMovieEngineMotionBallistic {
             prepareResting(p, tangent),
             angular === undefined
               ? undefined
-              : prepareBallisticSpin(angular, Infinity),
+              : ballisticSpin.prepareBallisticSpin(angular, Infinity),
           ),
         });
         break;

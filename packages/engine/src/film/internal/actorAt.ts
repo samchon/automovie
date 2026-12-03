@@ -6,7 +6,7 @@ import {
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { actorState } from "./actorState";
 import { prepareBakedTransform } from "./prepareBakedTransform";
-import { prepareBakedVelocity } from "./bakedVelocity";
+import { prepareBakedVelocity } from "./prepareBakedVelocity";
 import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";

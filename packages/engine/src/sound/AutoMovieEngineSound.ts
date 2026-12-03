@@ -1,57 +1,55 @@
-import type {
-  IAutoMovieApplyInteriorAcousticResponse,
-  IAutoMovieDeriveInteriorAcousticResponse,
-  IAutoMovieDeriveProductionSoundPlan,
-  IAutoMovieDeriveSoundPropagation,
-  IAutoMovieDialogueExpressionLayers,
-  IAutoMovieDialogueMouth,
-  IAutoMovieDialogueVisemeCompilation,
-  IAutoMovieDialogueVisemeTimeline,
-  IAutoMovieHumanVisemeWeights,
-  IAutoMovieJoinDialogueVisemes,
-  IAutoMovieLoudnessMeter,
-  IAutoMovieMasterProductionSound,
-  IAutoMovieMeasureLipSyncLag,
-  IAutoMovieProductionPhonemesToVisemes,
-  IAutoMovieProductionSoundRaster,
-  IAutoMovieProductionViseme,
-  IAutoMovieRenderProductionSound,
-  IAutoMovieRenderedProductionSound,
-  IAutoMovieSampleDialogueExpression,
-  IAutoMovieSampleDialogueMouth,
-  IAutoMovieAcousticSource,
-  IAutoMovieAcousticReceiver,
-  IAutoMovieModel,
-  IAutoMovieResolvedCamera,
-  IAutoMovieFootfall,
-  IAutoMoviePreparedSpace,
-  IAutoMovieSampledChannel,
-  IAutoMovieDialogueSpeakerBinding,
-  IAutoMovieDialogueMouthRange,
-  AutoMovieViseme,
-  IAutoMovieProductionSoundAnalysis,
-  IAutoMovieProductionPhonemeChunk,
-  IAutoMovieRandom,
-  IAutoMovieDialogueMouthTrack,
-} from "@automovie/interface";
 import {
+  type AutoMovieViseme,
+  type IAutoMovieAcousticReceiver,
+  IAutoMovieAcousticResponseProfile,
+  type IAutoMovieAcousticSource,
+  IAutoMovieAnalysisMetric,
+  IAutoMovieAnalysisRun,
+  type IAutoMovieApplyInteriorAcousticResponse,
+  IAutoMovieCamera,
+  IAutoMovieCompiledShotSource,
+  type IAutoMovieDeriveInteriorAcousticResponse,
+  type IAutoMovieDeriveProductionSoundPlan,
+  type IAutoMovieDeriveSoundPropagation,
+  type IAutoMovieDialogueExpressionLayers,
+  type IAutoMovieDialogueMouth,
+  type IAutoMovieDialogueMouthRange,
+  type IAutoMovieDialogueMouthTrack,
+  type IAutoMovieDialogueSpeakerBinding,
+  type IAutoMovieDialogueVisemeCompilation,
+  type IAutoMovieDialogueVisemeTimeline,
+  IAutoMovieFilmTimeline,
+  IAutoMovieFilmTimelineSegment,
+  type IAutoMovieFootfall,
+  type IAutoMovieHumanVisemeWeights,
+  type IAutoMovieJoinDialogueVisemes,
+  type IAutoMovieLoudnessMeter,
+  type IAutoMovieMasterProductionSound,
+  type IAutoMovieMeasureLipSyncLag,
+  type IAutoMovieModel,
+  type IAutoMoviePreparedSpace,
   IAutoMovieProductionAcousticResponse,
+  IAutoMovieProductionDialogueLine,
   IAutoMovieProductionFrameRate,
+  type IAutoMovieProductionPhonemeChunk,
+  type IAutoMovieProductionPhonemesToVisemes,
+  type IAutoMovieProductionSoundAnalysis,
+  IAutoMovieProductionSoundCue,
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
-  IAutoMovieAnalysisRun,
-  IAutoMovieAnalysisMetric,
-  IAutoMovieFilmTimelineSegment,
+  type IAutoMovieProductionSoundRaster,
+  type IAutoMovieProductionViseme,
+  type IAutoMovieRandom,
+  type IAutoMovieRenderProductionSound,
+  type IAutoMovieRenderedProductionSound,
+  type IAutoMovieResolvedCamera,
+  type IAutoMovieSampleDialogueExpression,
+  type IAutoMovieSampleDialogueMouth,
+  type IAutoMovieSampledChannel,
   IAutoMovieShotContract,
-  IAutoMovieCompiledShotSource,
-  IAutoMovieCamera,
-  IAutoMovieVector3,
   IAutoMovieShotEventContract,
-  IAutoMovieFilmTimeline,
-  IAutoMovieProductionSoundCue,
-  IAutoMovieProductionDialogueLine,
   IAutoMovieSoundPropagationProfile,
-  IAutoMovieAcousticResponseProfile,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AUTOMOVIE_DIALOGUE_ENVELOPE_JAW } from "./constants/AUTOMOVIE_DIALOGUE_ENVELOPE_JAW";
@@ -65,18 +63,18 @@ import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
-import { prepareDeriveProductionSoundFootfall } from "./internal/deriveProductionSoundFootfall";
+import { prepareDeriveProductionSoundFootfall } from "./internal/prepareDeriveProductionSoundFootfall";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { resolveProductionSoundEventCues } from "./internal/resolveProductionSoundEventCues";
 import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { prepareSampleSoundSubject } from "./internal/sampleSoundSubject";
+import { prepareSampleSoundSubject } from "./internal/prepareSampleSoundSubject";
 import { limitTruePeak } from "./internal/limitTruePeak";
 import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./internal/analyzeProductionSound";
 import { AutoMovieEngineLipSync } from "./AutoMovieEngineLipSync";
 import { AUTOMOVIE_IPA_VISEMES } from "./constants/AUTOMOVIE_IPA_VISEMES";
-import { productionContactTone, productionContactVoice } from "./internal/productionContactVoice";
+import { productionContactVoice } from "./internal/productionContactVoice";
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "./AutoMovieEngineProductionSoundEvidenceRasters";
 import { setPixel } from "./internal/setPixel";
 import { resolveProductionLoudness } from "./internal/resolveProductionLoudness";
@@ -972,7 +970,7 @@ export namespace AutoMovieEngineSound {
   ): number {
     switch (kind) {
       case "contact":
-        return productionContactTone(
+        return productionContactVoice.productionContactTone(
           productionContactVoice(undefined, Infinity),
           t,
           noise,
@@ -1789,7 +1787,7 @@ export namespace AutoMovieEngineSound {
         base =
           soundEventTone(event.kind, t, normalized, noise) *
           Math.exp(-5 * normalized);
-      } else base = productionContactTone(voice, t, noise);
+      } else base = productionContactVoice.productionContactTone(voice, t, noise);
       const impulse: number = index === 0 ? 1 : 0;
       const dry: number = level * (base * 0.28 + impulse * 0.5);
       filtered += spectralGain * (dry - filtered);

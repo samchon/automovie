@@ -1,16 +1,14 @@
-import type {
-  IAutoMovieFormationGrounding,
-  IAutoMovieFormationSlotPlacement,
-  IAutoMovieModelColumn,
-  IAutoMovieShotContract,
-  IAutoMovieValidateFormationOverlap,
-} from "@automovie/interface";
 import {
   IAutoMovieDiagnostic,
   IAutoMovieFormationDesign,
+  type IAutoMovieFormationGrounding,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
+  type IAutoMovieFormationSlotPlacement,
   IAutoMovieModel,
+  type IAutoMovieModelColumn,
+  type IAutoMovieShotContract,
+  type IAutoMovieValidateFormationOverlap,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";

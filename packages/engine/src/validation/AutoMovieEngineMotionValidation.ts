@@ -1,27 +1,25 @@
 import {
   IAutoMovieClip,
-  IAutoMovieDiagnostic,
-  IAutoMovieSkeleton,
-  IAutoMovieValidation,
-  IAutoMovieShotParticipant,
+  type IAutoMovieClipChannelGate,
+  type IAutoMovieClipShapeFault,
+  type IAutoMovieClipTrackShapeFaults,
   IAutoMovieCompiledFormation,
-  IAutoMovieFormationSlotMotion,
   IAutoMovieCompiledFormationHero,
-  IAutoMovieMotion,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieContinuityTolerances,
+  IAutoMovieDiagnostic,
+  IAutoMovieFormationSlotMotion,
   IAutoMovieKeyframe,
-} from "@automovie/interface";
-import type {
-  IAutoMovieClipChannelGate,
-  IAutoMovieClipShapeFault,
-  IAutoMovieClipTrackShapeFaults,
-  IAutoMovieConstraintViolation,
-  IAutoMovieShotContract,
-  IAutoMovieValidateContinuity,
-  IAutoMovieValidateFormationSlotMotions,
-  IAutoMovieValidateMotion,
-  IAutoMovieViolationCollector,
-  IAutoMovieTrack,
-  IAutoMovieContinuityTolerances,
+  IAutoMovieMotion,
+  type IAutoMovieShotContract,
+  IAutoMovieShotParticipant,
+  IAutoMovieSkeleton,
+  type IAutoMovieTrack,
+  type IAutoMovieValidateContinuity,
+  type IAutoMovieValidateFormationSlotMotions,
+  type IAutoMovieValidateMotion,
+  IAutoMovieValidation,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { pushViolation } from "./internal/pushViolation";
@@ -30,7 +28,7 @@ import { engineDiagnostic } from "./internal/engineDiagnostic";
 import { readContinuityTolerances } from "./internal/readContinuityTolerances";
 import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
 import { validateExpression } from "./internal/validateExpression";
-import { prepareValidatePose } from "./internal/validatePose";
+import { validatePose } from "./internal/validatePose";
 import { channelValueWidth } from "./internal/channelValueWidth";
 import { FORMATION_SLOT_EXCEPTION_LIMIT } from "./internal/FORMATION_SLOT_EXCEPTION_LIMIT";
 import { checkAngularSpeed } from "./internal/checkAngularSpeed";
@@ -77,7 +75,7 @@ export namespace AutoMovieEngineMotionValidation {
         motion.keyframes.length,
       );
 
-    let validateKeyframePose: ReturnType<typeof prepareValidatePose> | undefined;
+    let validateKeyframePose: ReturnType<typeof validatePose.prepareValidatePose> | undefined;
     let previousTime: number = -Infinity;
     motion.keyframes.forEach((kf: IAutoMovieKeyframe, i: number): void => {
       const kp: string = `${path}.keyframes[${i}]`;
@@ -97,7 +95,7 @@ export namespace AutoMovieEngineMotionValidation {
         );
       validateKeyframeBezier(kf, kp, collector);
 
-      validateKeyframePose ??= prepareValidatePose(skeleton);
+      validateKeyframePose ??= validatePose.prepareValidatePose(skeleton);
       validateKeyframePose({ pose: kf.pose, path: `${kp}.pose`, collector });
       if (kf.expression !== null)
         validateExpression({

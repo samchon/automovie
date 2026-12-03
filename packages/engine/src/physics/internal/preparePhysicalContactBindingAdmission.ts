@@ -10,7 +10,7 @@ import type {
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
 import { isPhysicalActuatorChain } from "./isPhysicalActuatorChain";
-import { preparePhysicalContactTargetBones } from "./physicalContactTargetBones";
+import { preparePhysicalContactTargetBones } from "./preparePhysicalContactTargetBones";
 import { physicalSupportIdentity } from "./physicalSupportIdentity";
 
 /*

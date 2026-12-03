@@ -5,24 +5,12 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../../math/AutoMovieEngineQuaternionNlerpDotThreshold";
-import {
-  MotionKeyFraction as F,
-  type IMotionKeyFraction as Fraction,
-} from "../../math/internal/motionKeyFraction";
+import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "../AutoMovieEngineMotionKeyCurve";
 import type { IAutoMovieEngineMotionKeyChannelRotation as Rotation } from "../IAutoMovieEngineMotionKeyChannelRotation";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-import {
-  bindMotionKeyMeasure,
-  type IMotionKeyClock,
-  type IMotionKeyLocation,
-  type IMotionKeyMeasure,
-} from "./prepareMotionKeyClock";
-import {
-  minimumJerkShare,
-  type ICompiledMotionKeyChannel,
-  type IMotionKeySourcePaths,
-} from "./prepareMotionKeySegments";
+import { prepareMotionKeyClock } from "./prepareMotionKeyClock";
+import { prepareMotionKeySegments } from "./prepareMotionKeySegments";
 
 interface IRotationSpan {
   readonly restsAtEnds: boolean;
@@ -32,7 +20,7 @@ interface IRotationSpan {
   readonly peak: number | undefined;
 }
 
-type Compiled = ICompiledMotionKeyChannel<
+type Compiled = prepareMotionKeySegments.ICompiledMotionKeyChannel<
   IAutoMovieQuaternion,
   IAutoMovieVector3 | undefined,
   Curve.IPreparedRotation
@@ -45,9 +33,9 @@ type Compiled = ICompiledMotionKeyChannel<
  * The moving Godot cubic preserves the value across log-chart choices.
  */
 export function prepareMotionKeyRotation(
-  clock: IMotionKeyClock,
+  clock: prepareMotionKeyClock.IMotionKeyClock,
   channel: Rotation,
-  paths: IMotionKeySourcePaths,
+  paths: prepareMotionKeySegments.IMotionKeySourcePaths,
 ): Compiled | IAutoMovieEngineRefusal<"domain"> {
   const values: IAutoMovieQuaternion[] = [];
   for (const [i, value] of channel.values.entries()) {
@@ -113,16 +101,16 @@ export function prepareMotionKeyRotation(
       speedBound: undefined,
     });
   }
-  const measure: IMotionKeyMeasure<
+  const measure: prepareMotionKeyClock.IMotionKeyMeasure<
     IAutoMovieQuaternion,
     IAutoMovieVector3 | undefined
   > = {
-    value: (at: IMotionKeyLocation): IAutoMovieQuaternion =>
+    value: (at: prepareMotionKeyClock.IMotionKeyLocation): IAutoMovieQuaternion =>
       at.type === "inside"
         ? spans[at.segment]!.at(at.share)
         : { ...values[at.key]! },
     rate: (
-      at: IMotionKeyLocation,
+      at: prepareMotionKeyClock.IMotionKeyLocation,
       incoming: boolean,
     ): IAutoMovieVector3 | undefined => {
       if (at.type === "inside") return spans[at.segment]!.rate?.(at.share);
@@ -150,7 +138,7 @@ export function prepareMotionKeyRotation(
       times: clock.times,
       segments,
       peak: (index: number): number | undefined => spans[index]?.peak,
-      ...bindMotionKeyMeasure(clock, measure),
+      ...prepareMotionKeyClock.bindMotionKeyMeasure(clock, measure),
     }),
   };
 }
@@ -177,21 +165,21 @@ function zero(): IAutoMovieVector3 {
 function prepareStop(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
-  h: Fraction,
+  h: F.IMotionKeyFraction,
 ): IRotationSpan {
   const arc: (u: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(a, b);
-  const at = (u: number): IAutoMovieQuaternion => arc(minimumJerkShare(u));
+  const at = (u: number): IAutoMovieQuaternion => arc(prepareMotionKeySegments.minimumJerkShare(u));
   const cosine: number = AutoMovieEngineQuaternion.dot(a, b);
   const chord: boolean = cosine > AutoMovieEngineQuaternionNlerpDotThreshold;
   const theta: number = chord ? 0 : Math.acos(cosine);
   const sine: number = chord ? 1 : Math.sin(theta);
-  const left: readonly Fraction[] = [a.x, a.y, a.z, a.w].map(F.from);
-  const right: readonly Fraction[] = [b.x, b.y, b.z, b.w].map(F.from);
-  const aa: Fraction = dot(left, left);
-  const bb: Fraction = dot(right, right);
-  const ab: Fraction = dot(left, right);
-  function component(i: number, j: number, k: number): Fraction {
+  const left: readonly F.IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(F.from);
+  const right: readonly F.IMotionKeyFraction[] = [b.x, b.y, b.z, b.w].map(F.from);
+  const aa: F.IMotionKeyFraction = dot(left, left);
+  const bb: F.IMotionKeyFraction = dot(right, right);
+  const ab: F.IMotionKeyFraction = dot(left, right);
+  function component(i: number, j: number, k: number): F.IMotionKeyFraction {
     return F.add(
       F.subtract(
         F.multiply(left[3]!, right[i]!),
@@ -203,23 +191,23 @@ function prepareStop(
       ),
     );
   }
-  const cross: readonly Fraction[] = [
+  const cross: readonly F.IMotionKeyFraction[] = [
     component(0, 1, 2),
     component(1, 2, 0),
     component(2, 0, 1),
   ];
-  const crossSquared: Fraction = dot(cross, cross);
+  const crossSquared: F.IMotionKeyFraction = dot(cross, cross);
   if (crossSquared.numerator === 0n)
     return { restsAtEnds: true, at, rate: zero, peak: 0, speedBound: 0 };
 
   // Q = normalize(a f + b g). The exact normalized-weight derivative is
   // 2 Im(b conj(a)) (f g' - g f') / |a f + b g|² in parent coordinates.
   const wronskian: number = chord ? 1 : theta / sine;
-  const gain: Fraction = F.divide(F.scale(F.from(wronskian), 15n, 4n), h);
-  const scaled: Fraction[] = cross.map(
-    (value: Fraction): Fraction => F.multiply(value, gain),
+  const gain: F.IMotionKeyFraction = F.divide(F.scale(F.from(wronskian), 15n, 4n), h);
+  const scaled: F.IMotionKeyFraction[] = cross.map(
+    (value: F.IMotionKeyFraction): F.IMotionKeyFraction => F.multiply(value, gain),
   );
-  const [x, y, z]: number[] = scaled.map((value: Fraction): number =>
+  const [x, y, z]: number[] = scaled.map((value: F.IMotionKeyFraction): number =>
     F.round(value),
   );
   const l: number = F.round(aa);
@@ -233,9 +221,9 @@ function prepareStop(
 
   // Positive weights sum to at least one. Project on a + b to bound the
   // norm below, and use theta / sin(theta) <= 2 on [0, pi/2].
-  const m: Fraction = F.minimum(F.add(aa, ab), F.add(bb, ab));
-  const k: Fraction = F.add(F.add(aa, bb), F.scale(ab, 2n));
-  const multiplier: Fraction = F.divide(
+  const m: F.IMotionKeyFraction = F.minimum(F.add(aa, ab), F.add(bb, ab));
+  const k: F.IMotionKeyFraction = F.add(F.add(aa, bb), F.scale(ab, 2n));
+  const multiplier: F.IMotionKeyFraction = F.divide(
     F.scale(k, chord ? 15n : 30n, 4n),
     F.multiply(h, F.multiply(m, m)),
   );
@@ -251,14 +239,14 @@ function prepareStop(
     speedBound !== undefined && [x!, y!, z!].every(Number.isFinite)
       ? (u: number): IAutoMovieVector3 => {
           const w: number = u * (1 - u);
-          const factor: number = (16 * w * w) / norm(minimumJerkShare(u));
+          const factor: number = (16 * w * w) / norm(prepareMotionKeySegments.minimumJerkShare(u));
           return { x: x! * factor, y: y! * factor, z: z! * factor };
         }
       : undefined;
 
   // The midpoint is the analytic stop maximum for unit endpoints. This
   // numerical estimate uses the prepared branch and normalization at it.
-  const midpointNorm: Fraction = F.from(norm(0.5));
+  const midpointNorm: F.IMotionKeyFraction = F.from(norm(0.5));
   const peak: number = F.sqrt(
     F.divide(dot(scaled, scaled), F.multiply(midpointNorm, midpointNorm)),
     0,
@@ -272,9 +260,9 @@ function prepareStop(
   };
 }
 
-function dot(a: readonly Fraction[], b: readonly Fraction[]): Fraction {
+function dot(a: readonly F.IMotionKeyFraction[], b: readonly F.IMotionKeyFraction[]): F.IMotionKeyFraction {
   return a.reduce(
-    (sum: Fraction, value: Fraction, i: number): Fraction =>
+    (sum: F.IMotionKeyFraction, value: F.IMotionKeyFraction, i: number): F.IMotionKeyFraction =>
       F.add(sum, F.multiply(value, b[i]!)),
     F.zero,
   );
@@ -289,41 +277,41 @@ function prepareSpherical(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
   post: IAutoMovieQuaternion,
-  behind: Fraction | undefined,
-  duration: Fraction,
-  beyond: Fraction | undefined,
+  behind: F.IMotionKeyFraction | undefined,
+  duration: F.IMotionKeyFraction,
+  beyond: F.IMotionKeyFraction | undefined,
 ): IRotationSpan["at"] | undefined {
   const arc: (u: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(a, b);
-  const hPre: Fraction = behind ?? F.zero;
-  const hPost: Fraction = beyond ?? F.zero;
-  const preShare: Fraction = F.divide(hPre, F.add(hPre, duration));
-  const postShare: Fraction = F.divide(duration, F.add(duration, hPost));
-  const left: Fraction =
+  const hPre: F.IMotionKeyFraction = behind ?? F.zero;
+  const hPost: F.IMotionKeyFraction = beyond ?? F.zero;
+  const preShare: F.IMotionKeyFraction = F.divide(hPre, F.add(hPre, duration));
+  const postShare: F.IMotionKeyFraction = F.divide(duration, F.add(duration, hPost));
+  const left: F.IMotionKeyFraction =
     behind === undefined ? F.zero : F.divide(duration, behind);
-  const right: Fraction =
+  const right: F.IMotionKeyFraction =
     beyond === undefined ? F.zero : F.divide(duration, beyond);
   const weights: ((u: number) => number)[] = [];
   for (let i: number = 0; i < 4; ++i) {
-    const unit: Fraction[] = [F.zero, F.zero, F.zero, F.zero];
+    const unit: F.IMotionKeyFraction[] = [F.zero, F.zero, F.zero, F.zero];
     unit[i] = F.one;
-    const [p, f, t, q]: Fraction[] = unit;
-    const a1: Fraction[] =
+    const [p, f, t, q]: F.IMotionKeyFraction[] = unit;
+    const a1: F.IMotionKeyFraction[] =
       behind === undefined ? [p!] : affine([p!], [f!], F.one, left);
-    const a2: Fraction[] = affine([f!], [t!], F.zero, F.one);
-    const a3: Fraction[] =
+    const a2: F.IMotionKeyFraction[] = affine([f!], [t!], F.zero, F.one);
+    const a3: F.IMotionKeyFraction[] =
       beyond === undefined
         ? [q!]
         : affine([t!], [q!], F.scale(right, -1n), right);
-    const b1: Fraction[] = affine(
+    const b1: F.IMotionKeyFraction[] = affine(
       a1,
       a2,
       preShare,
       F.subtract(F.one, preShare),
     );
-    const b2: Fraction[] = affine(a2, a3, F.zero, postShare);
+    const b2: F.IMotionKeyFraction[] = affine(a2, a3, F.zero, postShare);
     const coefficients: number[] = affine(b1, b2, F.zero, F.one).map(
-      (coefficient: Fraction): number => F.round(coefficient),
+      (coefficient: F.IMotionKeyFraction): number => F.round(coefficient),
     );
     if (
       coefficients.some(
@@ -362,16 +350,16 @@ function prepareSpherical(
 }
 
 function affine(
-  a: readonly Fraction[],
-  b: readonly Fraction[],
-  start: Fraction,
-  slope: Fraction,
-): Fraction[] {
+  a: readonly F.IMotionKeyFraction[],
+  b: readonly F.IMotionKeyFraction[],
+  start: F.IMotionKeyFraction,
+  slope: F.IMotionKeyFraction,
+): F.IMotionKeyFraction[] {
   const length: number = Math.max(a.length, b.length);
-  const values: Fraction[] = new Array<Fraction>(length + 1).fill(F.zero);
+  const values: F.IMotionKeyFraction[] = new Array<F.IMotionKeyFraction>(length + 1).fill(F.zero);
   for (let i: number = 0; i < length; ++i) {
-    const left: Fraction = a[i] ?? F.zero;
-    const difference: Fraction = F.subtract(b[i] ?? F.zero, left);
+    const left: F.IMotionKeyFraction = a[i] ?? F.zero;
+    const difference: F.IMotionKeyFraction = F.subtract(b[i] ?? F.zero, left);
     values[i] = F.add(values[i]!, F.add(left, F.multiply(start, difference)));
     values[i + 1] = F.multiply(slope, difference);
   }

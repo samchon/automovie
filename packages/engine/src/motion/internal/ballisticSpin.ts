@@ -44,125 +44,127 @@ interface IMagnusLegInput {
   readonly planes: readonly ISpinPlane[];
 }
 
-/** Prepare the sphere's Magnus force per unit mass and cross product. */
-export function ballisticMagnusFactor(
-  spin: AutoMovieEngineMotionBallistic.ISpin,
-  radius: number,
-): number {
-  const magnus: number = spin.magnus ?? 1;
-  const density: number = spin.density ?? AutoMovieEngineAir.DENSITY;
-  if (radius === 0 || magnus === 0 || density === 0) return 0;
-  // MuJoCo da8449a, engine_passive.c, mj_viscousForces (Apache-2.0).
-  // The spherical ellipsoid has volume 4πr³/3 and no Kutta lift.
-  return (magnus * density * ((4 / 3) * Math.PI * radius ** 3)) / spin.mass;
-}
+export namespace ballisticSpin {
+  /** Prepare the sphere's Magnus force per unit mass and cross product. */
+  export function ballisticMagnusFactor(
+    spin: AutoMovieEngineMotionBallistic.ISpin,
+    radius: number,
+  ): number {
+    const magnus: number = spin.magnus ?? 1;
+    const density: number = spin.density ?? AutoMovieEngineAir.DENSITY;
+    if (radius === 0 || magnus === 0 || density === 0) return 0;
+    // MuJoCo da8449a, engine_passive.c, mj_viscousForces (Apache-2.0).
+    // The spherical ellipsoid has volume 4πr³/3 and no Kutta lift.
+    return (magnus * density * ((4 / 3) * Math.PI * radius ** 3)) / spin.mass;
+  }
 
-/** Read the angular velocity of one aerial leg by elapsed seconds. */
-export function prepareBallisticSpin(
-  angular: IAutoMovieVector3,
-  halflife: number,
-): (t: number) => IAutoMovieVector3 {
-  if (halflife === Infinity) return (): IAutoMovieVector3 => ({ ...angular });
-  return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(angular, 2 ** (-t / halflife));
-}
+  /** Read the angular velocity of one aerial leg by elapsed seconds. */
+  export function prepareBallisticSpin(
+    angular: IAutoMovieVector3,
+    halflife: number,
+  ): (t: number) => IAutoMovieVector3 {
+    if (halflife === Infinity) return (): IAutoMovieVector3 => ({ ...angular });
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.scale(angular, 2 ** (-t / halflife));
+  }
 
-/** Bake the curved part of a ball flight through its first plane entry. */
-export function prepareMagnusLeg(input: IMagnusLegInput): IMagnusLeg {
-  const {
-    gravity,
-    radius,
-    span,
-    planes,
-    liftRate,
-    turnRate,
-    halflife,
-    spinAt,
-  }: IMagnusLegInput = input;
-  if (!(Math.max(span, turnRate) < Infinity))
-    throw new RangeError("Use a representable lift over a finite flight span.");
-  const h: number =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
-  const steps: IMagnusStep[] = [];
-  let state: AutoMovieEngineMotionBallistic.IState = {
-    position: input.origin,
-    velocity: input.velocity,
-  };
-  let hit: number = Infinity;
-  let plane: number = -1;
-  function f(
-    t: number,
-    x: readonly number[],
-  ): IAutoMovieIntegrateMotionTrajectory.IRate {
-    const velocity: IAutoMovieVector3 = { x: x[3]!, y: x[4]!, z: x[5]! };
-    const acceleration: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  /** Bake the curved part of a ball flight through its first plane entry. */
+  export function prepareMagnusLeg(input: IMagnusLegInput): IMagnusLeg {
+    const {
       gravity,
-      AutoMovieEngineVector3.cross(liftRate, velocity),
-      2 ** (-t / halflife),
-    );
-    return {
-      dx: [
-        velocity.x,
-        velocity.y,
-        velocity.z,
-        acceleration.x,
-        acceleration.y,
-        acceleration.z,
-      ],
-    };
-  }
-  for (let start: number = 0; start < span && plane < 0;) {
-    // Resolve the turning scale as well as fast spin decay. After 32 half-lives
-    // its remaining angular impulse is below 2^-32 of the initial impulse.
-    const phaseRate: number = turnRate * 2 ** (-start / halflife);
-    const decayStep: number = start < 32 * halflife ? halflife / 8 : Infinity;
-    const end: number = Math.min(
+      radius,
       span,
-      start + Math.min(h, 0.025 / phaseRate, decayStep),
-    );
-    if (!(end > start))
-      throw new RangeError("Magnus flight step must advance time.");
-    const width: number = end - start;
-    const { position: p, velocity: v }: AutoMovieEngineMotionBallistic.IState =
-      state;
-    const x: number[] =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-        f,
-        x0: [p.x, p.y, p.z, v.x, v.y, v.z],
-        start,
-        end,
-        h: width,
-      }).at(end).x;
-    const next: AutoMovieEngineMotionBallistic.IState = {
-      position: { x: x[0]!, y: x[1]!, z: x[2]! },
-      velocity: { x: x[3]!, y: x[4]!, z: x[5]! },
+      planes,
+      liftRate,
+      turnRate,
+      halflife,
+      spinAt,
+    }: IMagnusLegInput = input;
+    if (!(Math.max(span, turnRate) < Infinity))
+      throw new RangeError("Use a representable lift over a finite flight span.");
+    const h: number =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    const steps: IMagnusStep[] = [];
+    let state: AutoMovieEngineMotionBallistic.IState = {
+      position: input.origin,
+      velocity: input.velocity,
     };
-    const step: IMagnusStep = prepareStep(start, width, state, next);
-    steps.push(step);
-    for (const [index, surface] of planes.entries()) {
-      const root: number = firstEntry(step, surface, radius);
-      if (root < hit) {
-        hit = root;
-        plane = index;
-      }
+    let hit: number = Infinity;
+    let plane: number = -1;
+    function f(
+      t: number,
+      x: readonly number[],
+    ): IAutoMovieIntegrateMotionTrajectory.IRate {
+      const velocity: IAutoMovieVector3 = { x: x[3]!, y: x[4]!, z: x[5]! };
+      const acceleration: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        gravity,
+        AutoMovieEngineVector3.cross(liftRate, velocity),
+        2 ** (-t / halflife),
+      );
+      return {
+        dx: [
+          velocity.x,
+          velocity.y,
+          velocity.z,
+          acceleration.x,
+          acceleration.y,
+          acceleration.z,
+        ],
+      };
     }
-    state = next;
-    start = end;
+    for (let start: number = 0; start < span && plane < 0;) {
+      // Resolve the turning scale as well as fast spin decay. After 32 half-lives
+      // its remaining angular impulse is below 2^-32 of the initial impulse.
+      const phaseRate: number = turnRate * 2 ** (-start / halflife);
+      const decayStep: number = start < 32 * halflife ? halflife / 8 : Infinity;
+      const end: number = Math.min(
+        span,
+        start + Math.min(h, 0.025 / phaseRate, decayStep),
+      );
+      if (!(end > start))
+        throw new RangeError("Magnus flight step must advance time.");
+      const width: number = end - start;
+      const { position: p, velocity: v }: AutoMovieEngineMotionBallistic.IState =
+        state;
+      const x: number[] =
+        AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+          f,
+          x0: [p.x, p.y, p.z, v.x, v.y, v.z],
+          start,
+          end,
+          h: width,
+        }).at(end).x;
+      const next: AutoMovieEngineMotionBallistic.IState = {
+        position: { x: x[0]!, y: x[1]!, z: x[2]! },
+        velocity: { x: x[3]!, y: x[4]!, z: x[5]! },
+      };
+      const step: IMagnusStep = prepareStep(start, width, state, next);
+      steps.push(step);
+      for (const [index, surface] of planes.entries()) {
+        const root: number = firstEntry(step, surface, radius);
+        if (root < hit) {
+          hit = root;
+          plane = index;
+        }
+      }
+      state = next;
+      start = end;
+    }
+    const firstAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        steps.length,
+        (i: number): number => steps[i]!.start,
+      );
+    return {
+      hit,
+      plane,
+      state: (t: number): AutoMovieEngineMotionBallistic.IState => {
+        const elapsed: number = Math.min(t, hit);
+        const step: IMagnusStep = steps[Math.max(0, firstAfter(elapsed) - 1)]!;
+        return { ...readStep(step, elapsed), angular: spinAt(elapsed) };
+      },
+    };
   }
-  const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      steps.length,
-      (i: number): number => steps[i]!.start,
-    );
-  return {
-    hit,
-    plane,
-    state: (t: number): AutoMovieEngineMotionBallistic.IState => {
-      const elapsed: number = Math.min(t, hit);
-      const step: IMagnusStep = steps[Math.max(0, firstAfter(elapsed) - 1)]!;
-      return { ...readStep(step, elapsed), angular: spinAt(elapsed) };
-    },
-  };
 }
 
 /** Prepare the position Hermite and its derivative from the same two knots. */

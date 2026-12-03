@@ -9,11 +9,8 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import {
-  type IPlacedShapeSupport,
-  preparePlaceShapeSupport,
-} from "./internal/placeShapeSupport";
-import { prepareReadShapeSupport } from "./internal/readShapeSupport";
+import { preparePlaceShapeSupport } from "./internal/preparePlaceShapeSupport";
+import { prepareReadShapeSupport } from "./internal/prepareReadShapeSupport";
 
 /**
  * One convex collider of the engine's extended position-based dynamics world
@@ -54,12 +51,12 @@ export class AutoMovieEngineXpbdCollider {
    */
   private readonly place: (
     pose: IAutoMovieRigidTransform,
-  ) => IPlacedShapeSupport;
+  ) => preparePlaceShapeSupport.IPlacedShapeSupport;
   /*
    * The placed shape's support point.
    */
   private readonly read: (
-    placed: IPlacedShapeSupport,
+    placed: preparePlaceShapeSupport.IPlacedShapeSupport,
   ) => (direction: IAutoMovieVector3) => IAutoMovieVector3;
   /**
    * Create a collider on a body.

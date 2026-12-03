@@ -36,7 +36,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../space";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
@@ -53,7 +53,7 @@ import { gateArticulation } from "./internal/gateArticulation";
 import { gateImportedAppearance } from "./internal/gateImportedAppearance";
 import { indexBy } from "./internal/indexBy";
 import { locatedEnvironment } from "./internal/locatedEnvironment";
-import { preparePropSupportProbes } from "./internal/propSupportProbes";
+import { preparePropSupportProbes } from "./internal/preparePropSupportProbes";
 import { reportDuplicates } from "./internal/reportDuplicates";
 import { transformOf } from "./internal/transformOf";
 import { validatePlacement } from "./internal/validatePlacement";
@@ -264,7 +264,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: prepareSurfaceGround(entry.surface)(anchor.x, anchor.z),
+            y: readSurfaceGround.prepareSurfaceGround(entry.surface)(anchor.x, anchor.z),
             z: anchor.z,
           },
           { x: 0, y: 0, z: 0, w: 1 },
@@ -577,7 +577,7 @@ export namespace AutoMovieEngineProp {
   export function preparePropSupportGap(
     face: IAutoMoviePropSupportFace,
   ): (bounds: IAutoMoviePropBox) => number | null {
-    const ground: (x: number, z: number) => number = prepareSurfaceGround(
+    const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
       face.height,
     );
     const probes = preparePropSupportProbes(face);

@@ -4,18 +4,8 @@ import { AutoMovieEngineFilmTolerance } from "../../constants/AutoMovieEngineFil
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionPath as Path } from "../AutoMovieEngineMotionPath";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../AutoMovieEngineMotionTraffic";
-import {
-  type ITrafficChange,
-  type ITrafficKey,
-  prepareMotionTrafficDrive,
-} from "./prepareMotionTrafficDrive";
-import {
-  type ITrafficInputs,
-  type ITrafficLane,
-  type ITrafficVehicle,
-  type TrafficRefusal,
-  prepareMotionTrafficInputs,
-} from "./prepareMotionTrafficInputs";
+import { prepareMotionTrafficDrive } from "./prepareMotionTrafficDrive";
+import { prepareMotionTrafficInputs } from "./prepareMotionTrafficInputs";
 import { refuseKernel } from "./refuseKernel";
 
 interface IPosition {
@@ -37,15 +27,15 @@ interface ITail {
 
 interface ICar {
   readonly id: number;
-  readonly data: ITrafficVehicle;
-  readonly keys: ITrafficKey[];
+  readonly data: prepareMotionTrafficInputs.ITrafficVehicle;
+  readonly keys: prepareMotionTrafficDrive.ITrafficKey[];
   readonly events: Traffic.IEvent[];
   lane: number;
   distance: number;
   speed: number;
   routeIndex: number;
   tails: ITail[];
-  change: ITrafficChange | undefined;
+  change: prepareMotionTrafficDrive.ITrafficChange | undefined;
   braking: boolean;
   left: boolean;
 }
@@ -57,7 +47,7 @@ interface IBound {
 }
 
 interface IChoice {
-  readonly change: ITrafficChange;
+  readonly change: prepareMotionTrafficDrive.ITrafficChange;
   readonly event: "changeLeft" | "changeRight";
   readonly gain: number;
 }
@@ -66,12 +56,12 @@ interface IChoice {
 export function prepareMotionTraffic(
   props: Traffic.IProps,
   defaults: Traffic.IDriver,
-): IAutoMovieMotionPreparationSuccess<Traffic.IDrive[]> | TrafficRefusal {
-  const inputs: ITrafficInputs | TrafficRefusal = prepareMotionTrafficInputs(props, defaults);
+): IAutoMovieMotionPreparationSuccess<Traffic.IDrive[]> | prepareMotionTrafficInputs.TrafficRefusal {
+  const inputs: prepareMotionTrafficInputs.ITrafficInputs | prepareMotionTrafficInputs.TrafficRefusal = prepareMotionTrafficInputs(props, defaults);
   if ("success" in inputs) return inputs;
   const { lanes, vehicles, signals, crossings, keys } = inputs;
   if (vehicles.length === 0) return { success: true, value: [] };
-  const cars: ICar[] = vehicles.map((data: ITrafficVehicle, id: number): ICar => ({
+  const cars: ICar[] = vehicles.map((data: prepareMotionTrafficInputs.ITrafficVehicle, id: number): ICar => ({
     id, data, lane: data.lane, distance: data.source.distance, speed: data.source.speed,
     keys: [], events: [], routeIndex: 0, tails: [], change: undefined, braking: false, left: false,
   }));
@@ -80,7 +70,7 @@ export function prepareMotionTraffic(
   for (;;) {
     const active: ICar[] = cars.filter((car: ICar): boolean => !car.left && car.data.source.start <= time);
     for (const car of active) {
-      const change: ITrafficChange | undefined = car.change;
+      const change: prepareMotionTrafficDrive.ITrafficChange | undefined = car.change;
       if (change !== undefined && change.end <= time) {
         car.lane = change.lane;
         car.distance += change.shift;
@@ -92,10 +82,10 @@ export function prepareMotionTraffic(
     }
     const lights: ReturnType<Traffic.ISignal["light"]>[] = signals.map(({ source }): ReturnType<Traffic.ISignal["light"]> => source.light(time));
     let placed: IPosition[][] = positions(lanes, active);
-    const hit: TrafficRefusal | undefined = overlap(placed, cars, lanes);
+    const hit: prepareMotionTrafficInputs.TrafficRefusal | undefined = overlap(placed, cars, lanes);
     if (hit !== undefined) return hit;
     for (const car of active) {
-      const lane: ITrafficLane = lanes[car.lane]!;
+      const lane: prepareMotionTrafficInputs.ITrafficLane = lanes[car.lane]!;
       if (
         car.change !== undefined ||
         car.distance < lane.source.path.length ||
@@ -113,7 +103,7 @@ export function prepareMotionTraffic(
         continue;
       }
       const route: number | undefined = lane.next.length > 1 ? car.data.route[car.routeIndex] : undefined;
-      const next: number = route ?? lane.next[0]!;
+      const next: number = (route ?? lane.next[0])!;
       if (!lane.next.includes(next) || car.data.source.width > lanes[next]!.source.width)
         return refuseKernel("vehicles", `vehicles[${car.id}].route`, car.routeIndex,
           "Choose a connected branch wide enough for the vehicle.");
@@ -271,11 +261,11 @@ function chooseChange(
   car: ICar,
   time: number,
   end: number,
-  lanes: readonly ITrafficLane[],
+  lanes: readonly prepareMotionTrafficInputs.ITrafficLane[],
   cars: readonly ICar[],
   placed: readonly IPosition[][],
 ): IChoice | undefined {
-  const lane: ITrafficLane = lanes[car.lane]!;
+  const lane: prepareMotionTrafficInputs.ITrafficLane = lanes[car.lane]!;
   const { driver, source, haste } = car.data;
   const finish: number = time + driver.change;
   if (!(finish > time && finish <= end) || (lane.left === undefined && lane.right === undefined)) return undefined;
@@ -287,7 +277,7 @@ function chooseChange(
   for (const side of ["left", "right"] as const) {
     const slot: number | undefined = lane[side];
     if (slot === undefined) continue;
-    const other: ITrafficLane = lanes[slot]!;
+    const other: prepareMotionTrafficInputs.ITrafficLane = lanes[slot]!;
     if (source.width > other.source.width) continue;
     const nearest: Path.INearest = other.source.path.nearest(original.point);
     const travel: number = Math.max(car.speed, lane.source.limit * haste, other.source.limit * haste) * driver.change;
@@ -329,13 +319,13 @@ function row(car: ICar, front: number): IPosition {
   return { id: car.id, front, rear: front - car.data.source.length, speed: car.speed };
 }
 
-function place(placed: IPosition[][], lanes: readonly ITrafficLane[], lane: number, car: ICar, front: number): void {
+function place(placed: IPosition[][], lanes: readonly prepareMotionTrafficInputs.ITrafficLane[], lane: number, car: ICar, front: number): void {
   const path: Path.IPrepared = lanes[lane]!.source.path;
   placed[lane]!.push(row(car, front));
   if (path.closed) placed[lane]!.push(row(car, front - path.length), row(car, front + path.length));
 }
 
-function positions(lanes: readonly ITrafficLane[], cars: readonly ICar[]): IPosition[][] {
+function positions(lanes: readonly prepareMotionTrafficInputs.ITrafficLane[], cars: readonly ICar[]): IPosition[][] {
   const placed: IPosition[][] = lanes.map((): IPosition[] => []);
   for (const car of cars) {
     if (car.left) continue;
@@ -353,7 +343,7 @@ function blocked(rows: readonly IPosition[], car: ICar, front: number): boolean 
   );
 }
 
-function overlap(placed: readonly IPosition[][], cars: readonly ICar[], lanes: readonly ITrafficLane[]): TrafficRefusal | undefined {
+function overlap(placed: readonly IPosition[][], cars: readonly ICar[], lanes: readonly prepareMotionTrafficInputs.ITrafficLane[]): prepareMotionTrafficInputs.TrafficRefusal | undefined {
   for (const [lane, positions] of placed.entries())
     for (const position of positions) {
       const car: ICar = cars[position.id]!;
@@ -380,7 +370,7 @@ function neighbors(positions: readonly IPosition[], id: number, front: number): 
   return { leader, follower };
 }
 
-function readKey(car: ICar, time: number, rows: readonly IPosition[], speed: number, speeds: readonly number[]): ITrafficKey {
+function readKey(car: ICar, time: number, rows: readonly IPosition[], speed: number, speeds: readonly number[]): prepareMotionTrafficDrive.ITrafficKey {
   const leader: IPosition | undefined = neighbors(rows, car.id, car.distance).leader;
   return { time, lane: car.lane, distance: car.distance, speed,
     gap: leader === undefined ? Infinity : Math.max(0, leader.rear - car.distance),

@@ -16,12 +16,9 @@ import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngin
 
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 
-import {
-  type IOrientChainEffector,
-  prepareOrientChainEffector,
-} from "./orientChainEffector";
+import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
 import { prepareChainFitRig } from "./prepareChainFitRig";
-import { prepareBoneMap } from "./resolveBoneMap";
+import { prepareBoneMap } from "./prepareBoneMap";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
 
@@ -273,7 +270,7 @@ export namespace prepareChainFit {
     /*
      * The orientation of a fitted pose's effector.
      */
-    orient: IOrientChainEffector;
+    orient: prepareOrientChainEffector.IOrientChainEffector;
 
     /*
      * The source effector's position, model metres, read after analytic target

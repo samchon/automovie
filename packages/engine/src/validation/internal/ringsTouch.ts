@@ -1,5 +1,7 @@
-import type { IAutoMovieFootprintRing } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  type IAutoMovieFootprintRing,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMovieEngineSpace } from "../../space";
 
 /*

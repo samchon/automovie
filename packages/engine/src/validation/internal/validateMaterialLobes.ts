@@ -1,8 +1,9 @@
-import type {
-  IAutoMovieValidateMaterialLobes,
-  IAutoMovieViolationAppendRangeItemsSink,
+import {
+  IAutoMovieMaterial,
+  IAutoMovieModelPart,
+  type IAutoMovieValidateMaterialLobes,
+  type IAutoMovieViolationAppendRangeItemsSink,
 } from "@automovie/interface";
-import { IAutoMovieMaterial, IAutoMovieModelPart } from "@automovie/interface";
 import { AutoMovieEngineValidation } from "../AutoMovieEngineValidation";
 
 /**

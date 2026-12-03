@@ -1,5 +1,7 @@
-import type { IAutoMovieClosestSegmentPoints } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  type IAutoMovieClosestSegmentPoints,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { along } from "./along";
 import { AXES } from "./AXES";
 import { blend } from "./blend";

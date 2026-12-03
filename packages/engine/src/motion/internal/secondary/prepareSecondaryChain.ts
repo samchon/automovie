@@ -9,14 +9,8 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../../../math/internal/shortestArcBetween";
-import {
-  type dampedOscillator,
-  prepareDampedOscillator,
-} from "./dampedOscillator";
-import {
-  type ProjectSecondaryCollider,
-  prepareProjectSecondaryCollider,
-} from "./projectSecondaryCollider";
+import { dampedOscillator } from "./dampedOscillator";
+import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollider";
 
 /*
  * Prepare a dangling chain's response to its anchor once, then read its pose
@@ -149,7 +143,7 @@ export function prepareSecondaryChain(
   function sample(t: number): IAutoMovieSecondaryChain.IPose {
     const anchor: IAutoMovieTransform = anchorAt(t);
     const centre: IAutoMovieQuaternion = rotationAt(t);
-    const colliders: readonly ProjectSecondaryCollider[] =
+    const colliders: readonly prepareProjectSecondaryCollider.ProjectSecondaryCollider[] =
       collidersAt?.(t).map(prepareProjectSecondaryCollider) ?? [];
     const index: number = t <= first ? -1 : t >= last ? count : locate(t);
     const local: number = index < 0 ? 0 : t - times[index]!;
@@ -289,7 +283,7 @@ function prepareDisplacement(
     state: dampedOscillator.IState,
     alpha: IAutoMovieVector3,
     beta: IAutoMovieVector3,
-  ) => (t: number) => dampedOscillator.IState = prepareDampedOscillator(
+  ) => (t: number) => dampedOscillator.IState = dampedOscillator.prepareDampedOscillator(
     omega,
     joint.damping,
   );

@@ -1,15 +1,16 @@
-import { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
-import type {
-  IAutoMovieAffordanceCoupling,
-  IAutoMovieAffordanceTravelRange,
-  IAutoMovieViolationAppendRotationSink,
+import {
+  IAutoMovieAffordance,
+  type IAutoMovieAffordanceCoupling,
+  type IAutoMovieAffordanceTravelRange,
+  IAutoMovieVector3,
+  type IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { prepareInterpolateAffordanceTravel } from "./internal/interpolateAffordanceTravel";
+import { prepareInterpolateAffordanceTravel } from "./internal/prepareInterpolateAffordanceTravel";
 import { DIMENSIONS } from "./internal/DIMENSIONS";
 import { REVERSIBLE } from "./internal/REVERSIBLE";
-import { prepareEndpoint } from "./internal/endpoint";
+import { prepareEndpoint } from "./internal/prepareEndpoint";
 import { usableSpan } from "./internal/usableSpan";
 import { validateOutline } from "./internal/validateOutline";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";

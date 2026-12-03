@@ -1,5 +1,7 @@
-import { IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieCollisionResponse } from "@automovie/interface";
+import {
+  type IAutoMovieCollisionResponse,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";

@@ -1,20 +1,18 @@
-import type {
-  IAutoMovieFormationSlotPlacement,
-  IAutoMovieShotContract,
-  IAutoMovieValidateFormationGround,
-} from "@automovie/interface";
 import {
   IAutoMovieDiagnostic,
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
+  type IAutoMovieFormationSlotPlacement,
+  type IAutoMovieShotContract,
   IAutoMovieSpace,
+  type IAutoMovieValidateFormationGround,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { engineDiagnostic } from "./engineDiagnostic";
-import { prepareFormationGroundEscape } from "./formationGroundEscape";
+import { prepareFormationGroundEscape } from "./prepareFormationGroundEscape";
 import { formationGroundMembers } from "./formationGroundMembers";
 import { formationGroundSampleTimes } from "./formationGroundSampleTimes";
 import { formationSlotGroundSampleTimes } from "./formationSlotGroundSampleTimes";

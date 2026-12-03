@@ -1,25 +1,23 @@
 import {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieCapsuleProxy,
   IAutoMovieClip,
+  type IAutoMovieDetectFreeFall,
+  type IAutoMovieDetectSupportToppling,
+  type IAutoMovieFootContactWindow,
+  type IAutoMovieFreeFallResult,
+  type IAutoMovieHullEdge,
+  IAutoMovieInteractionEvent,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieSupportResult,
+  type IAutoMovieValidateBalanceSupport,
+  type IAutoMovieValidateFootSkate,
+  type IAutoMovieValidateGroundContact,
   IAutoMovieValidation,
   IAutoMovieVector3,
-  IAutoMovieInteractionEvent,
-  IAutoMovieBone,
-} from "@automovie/interface";
-import type {
-  IAutoMovieDetectFreeFall,
-  IAutoMovieDetectSupportToppling,
-  IAutoMovieFreeFallResult,
-  IAutoMovieSupportResult,
-  IAutoMovieValidateBalanceSupport,
-  IAutoMovieValidateFootSkate,
-  IAutoMovieValidateGroundContact,
-  IAutoMovieViolationCollector,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieResolvedBone,
-  IAutoMovieHullEdge,
-  IAutoMovieFootContactWindow,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
@@ -49,8 +47,8 @@ import { SUPPORT_BONE_REACHABLE } from "./internal/SUPPORT_BONE_REACHABLE";
 import { empty } from "./internal/empty";
 import { horizontalSpeed } from "./internal/horizontalSpeed";
 import { sampleWindow } from "./internal/sampleWindow";
-import { prepareWeightedCenterOfMass } from "./internal/weightedCenterOfMass";
-import { prepareValidationPose } from "./internal/resolveMap";
+import { prepareWeightedCenterOfMass } from "./internal/prepareWeightedCenterOfMass";
+import { prepareValidationPose } from "./internal/prepareValidationPose";
 import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
 
 /** Validate support, balance, ground contact and foot skate. */

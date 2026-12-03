@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../AutoMovieEngineVector3";
-import { prepareShortestArcTurn } from "./shortestArcTurn";
+import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
 /*
  * Shortest-arc rotation from finite vector `a` to finite vector `b`, using

@@ -1,13 +1,14 @@
-import { IAutoMovieSkeleton, IAutoMovieValidation } from "@automovie/interface";
-import type {
-  IAutoMovieColor,
-  IAutoMovieConstraintViolation,
-  IAutoMovieExpression,
-  IAutoMoviePose,
-  IAutoMovieValidateTransformScalars,
-  IAutoMovieValidateUniqueBy,
-  IAutoMovieViolationAppendRangeItemsSink,
-  IAutoMovieViolationAppendSink,
+import {
+  type IAutoMovieColor,
+  type IAutoMovieConstraintViolation,
+  type IAutoMovieExpression,
+  type IAutoMoviePose,
+  IAutoMovieSkeleton,
+  type IAutoMovieValidateTransformScalars,
+  type IAutoMovieValidateUniqueBy,
+  IAutoMovieValidation,
+  type IAutoMovieViolationAppendRangeItemsSink,
+  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { pushViolation } from "./internal/pushViolation";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";

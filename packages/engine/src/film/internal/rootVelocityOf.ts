@@ -5,7 +5,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareMirrorClipTime } from "../../math/internal/normalizeClipTime";
+import { normalizeClipTime } from "../../math/internal/normalizeClipTime";
 import { AutoMovieEngineVelocityDt } from "../AutoMovieEngineVelocityDt";
 import { velocityOver } from "./velocityOver";
 
@@ -55,7 +55,7 @@ export function rootVelocityOf(
     );
   }
   if (clip.loop === "mirror" && clip.duration > 0 && localTime > 0) {
-    const { time, reversedFromLeft } = prepareMirrorClipTime(clip.duration)(
+    const { time, reversedFromLeft } = normalizeClipTime.prepareMirrorClipTime(clip.duration)(
       localTime,
     );
     const unlooped: IAutoMovieMotion = { ...clip, loop: "none" };

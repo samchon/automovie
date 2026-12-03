@@ -17,8 +17,8 @@ import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../IAutoMovieEnginePhysicalBinding";
-import { preparePhysicalBodyWithdrawn } from "./physicalBodyWithdrawn";
-import type { PreparePhysicalReleaseSampler } from "./preparePhysicalReleaseReceiptIndex";
+import { preparePhysicalBodyWithdrawn } from "./preparePhysicalBodyWithdrawn";
+import type { preparePhysicalReleaseReceiptIndex } from "./preparePhysicalReleaseReceiptIndex";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
@@ -75,7 +75,7 @@ export namespace settlePhysicalBodies {
     contacts: readonly IAutoMovieContactReceipt[];
 
     /** Indexed release for a native run, when its bodies declare a policy. */
-    prepareReleaseSampler?: PreparePhysicalReleaseSampler;
+    prepareReleaseSampler?: preparePhysicalReleaseReceiptIndex.PreparePhysicalReleaseSampler;
 
     /*
      * The run's recovery state by body.

@@ -1,4 +1,3 @@
-import type { IAutoMovieShotContract } from "@automovie/interface";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationLod,
@@ -8,6 +7,7 @@ import {
   IAutoMovieFormationMotion,
   IAutoMovieGait,
   IAutoMovieModel,
+  type IAutoMovieShotContract,
   IAutoMovieShotParticipant,
 } from "@automovie/interface";
 import { AutoMovieEngineModel } from "../../model/AutoMovieEngineModel";

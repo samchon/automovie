@@ -12,16 +12,10 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import {
-  type ISteerCrowdContactLaw,
-  prepareSteerCrowdContact,
-} from "./internal/prepareSteerCrowdContact";
+import { prepareSteerCrowdContact } from "./internal/prepareSteerCrowdContact";
 import { steerAutoMovieCrowdGeometry } from "./internal/steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./internal/steerCrowdContacts";
-import {
-  prepareSteerCrowdNeighbours,
-  type steerCrowdNeighbours,
-} from "./internal/steerCrowdNeighbours";
+import { steerCrowdNeighbours } from "./internal/steerCrowdNeighbours";
 
 /** Public crowd steering operations for Engine Motion. */
 export namespace AutoMovieEngineMotionCrowd {
@@ -173,7 +167,7 @@ export namespace AutoMovieEngineMotionCrowd {
 
     const settings: IAutoMovieSteerCrowd.IPanic | undefined = props.panic;
     const contactStart: number = settings?.start ?? props.start;
-    const contact: ISteerCrowdContactLaw | undefined =
+    const contact: prepareSteerCrowdContact.ISteerCrowdContactLaw | undefined =
       settings !== undefined && contactStart < props.end
         ? prepareSteerCrowdContact(settings)
         : undefined;
@@ -241,7 +235,7 @@ export namespace AutoMovieEngineMotionCrowd {
     const neighbours: (
       x: readonly number[],
       cell: number,
-    ) => steerCrowdNeighbours.Query = prepareSteerCrowdNeighbours(n);
+    ) => steerCrowdNeighbours.Query = steerCrowdNeighbours.prepareSteerCrowdNeighbours(n);
     const pushed: (
       hit: steerAutoMovieCrowdGeometry.IHit | null,
     ) => IPush | null = preparePush(t0);
@@ -285,7 +279,7 @@ export namespace AutoMovieEngineMotionCrowd {
     function rate(
       t: number,
       x: readonly number[],
-      law: ISteerCrowdContactLaw | undefined,
+      law: prepareSteerCrowdContact.ISteerCrowdContactLaw | undefined,
     ): IAutoMovieIntegrateMotionTrajectory.IRate {
       // The neighbour cut. Two discs whose gap `d - R` exceeds `|v_k - v_j| t0`
       // cannot touch within the horizon at their current velocities, since their
@@ -310,7 +304,7 @@ export namespace AutoMovieEngineMotionCrowd {
       const placed: readonly IPlaced[] = obstacleReaders.map(
         ({ place }: IObstacleReader): IPlaced => place(t),
       );
-      const acceleration: ISteerCrowdContactLaw["acceleration"] =
+      const acceleration: prepareSteerCrowdContact.ISteerCrowdContactLaw["acceleration"] =
         law?.acceleration;
       const normal: IPush | undefined =
         acceleration === undefined || placed.length === 0
@@ -506,7 +500,7 @@ export namespace AutoMovieEngineMotionCrowd {
       start: number,
       end: number,
       initial: readonly number[],
-      law: ISteerCrowdContactLaw | undefined,
+      law: prepareSteerCrowdContact.ISteerCrowdContactLaw | undefined,
     ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
       return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: (

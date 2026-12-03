@@ -11,7 +11,7 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { prepareFitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWholeBodyTarget";
+import { prepareFitPhysicalWholeBodyTarget } from "../physics/internal/prepareFitPhysicalWholeBodyTarget";
 
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {

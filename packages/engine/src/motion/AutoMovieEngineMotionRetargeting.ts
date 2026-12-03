@@ -1,31 +1,29 @@
-import type {
-  IAutoMovieHumanoidRetargetProps,
-  IAutoMovieHumanoidRetargetResult,
-  IAutoMovieHumanoidRigCharacterization,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMoviePlantChain,
-  IAutoMoviePose,
-  IAutoMoviePreserveRetargetContacts,
-  IAutoMovieResolvedBone,
-  IAutoMovieRestFrame,
-  IAutoMovieRetargetContactProps,
-  IAutoMovieRetargetHandContact,
-  IAutoMovieSkeletonTopology,
-  IAutoMovieValidation,
-  IAutoMovieVector3,
-  IAutoMovieViolationAppendRangeSink,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieConstraintViolation,
+  type IAutoMovieHumanoidRetargetProps,
+  type IAutoMovieHumanoidRetargetResult,
+  type IAutoMovieHumanoidRigCharacterization,
   IAutoMovieJointAxes,
   IAutoMovieKeyframe,
+  IAutoMovieMotion,
+  type IAutoMovieMotionPreparationSuccess,
+  type IAutoMoviePlantChain,
+  type IAutoMoviePose,
+  type IAutoMoviePreserveRetargetContacts,
   IAutoMovieProfileBinding,
+  type IAutoMovieResolvedBone,
+  type IAutoMovieRestFrame,
+  type IAutoMovieRetargetContactProps,
+  type IAutoMovieRetargetHandContact,
   IAutoMovieSkeleton,
+  type IAutoMovieSkeletonTopology,
+  type IAutoMovieValidation,
+  type IAutoMovieVector3,
+  type IAutoMovieViolationAppendRangeSink,
+  type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { IAutoMovieMotion } from "@automovie/interface";
 
 import { prepareRetargetChains } from "./internal/prepareRetargetChains";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
@@ -44,7 +42,7 @@ import { AutoMovieEngineMotionPlanting } from "./AutoMovieEngineMotionPlanting";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareSolveChainFit } from "./internal/solveChainFit";
+import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */
 export namespace AutoMovieEngineMotionRetargeting {

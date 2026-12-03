@@ -5,17 +5,9 @@ import type {
 
 import { AutoMovieEngineSpace } from "../AutoMovieEngineSpace";
 
-/** Closed axis-aligned XZ bounds. */
-export interface IGroundImprintBounds {
-  left: number;
-  right: number;
-  near: number;
-  far: number;
-}
-
 interface IGridFootprint {
-  bounds: IGroundImprintBounds;
-  parts: readonly IGroundImprintBounds[];
+  bounds: prepareGroundImprintGrid.IGroundImprintBounds;
+  parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[];
   area: number;
   weight: (x: number, z: number) => number;
 }
@@ -56,8 +48,8 @@ export function prepareGroundImprintGrid(
     AutoMovieEngineSpace.footprintRing(points);
   const pieces: IAutoMovieVector3[][] =
     AutoMovieEngineSpace.footprintConvexPieces({ outer: ring, holes: [] });
-  const grid: IGroundImprintBounds[] = pieces.map(boundsOf);
-  const nodes: IGroundImprintBounds[] = [];
+  const grid: prepareGroundImprintGrid.IGroundImprintBounds[] = pieces.map(boundsOf);
+  const nodes: prepareGroundImprintGrid.IGroundImprintBounds[] = [];
   for (const part of grid) {
     addNodes(part.left + 1, part.right - 1, part.near + 1, part.far - 1);
     for (const next of grid) {
@@ -73,15 +65,15 @@ export function prepareGroundImprintGrid(
   }
   if (nodes.length === 0) return null;
 
-  const parts: IGroundImprintBounds[] = grid.map(
-    (part: IGroundImprintBounds): IGroundImprintBounds => ({
+  const parts: prepareGroundImprintGrid.IGroundImprintBounds[] = grid.map(
+    (part: prepareGroundImprintGrid.IGroundImprintBounds): prepareGroundImprintGrid.IGroundImprintBounds => ({
       left: (part.left + originX) * spacing,
       right: (part.right + originX) * spacing,
       near: (part.near + originZ) * spacing,
       far: (part.far + originZ) * spacing,
     }),
   );
-  const bounds: IGroundImprintBounds = boundsOf(outline);
+  const bounds: prepareGroundImprintGrid.IGroundImprintBounds = boundsOf(outline);
   const area: number = (Math.abs(ring.doubleArea) / 2) * spacing * spacing;
   return { bounds, parts, area, weight };
 
@@ -120,7 +112,17 @@ export function prepareGroundImprintGrid(
   }
 }
 
-function boundsOf(points: readonly IAutoMovieVector3[]): IGroundImprintBounds {
+export namespace prepareGroundImprintGrid {
+  /** Closed axis-aligned XZ bounds. */
+  export interface IGroundImprintBounds {
+    left: number;
+    right: number;
+    near: number;
+    far: number;
+  }
+}
+
+function boundsOf(points: readonly IAutoMovieVector3[]): prepareGroundImprintGrid.IGroundImprintBounds {
   let left: number = Infinity;
   let right: number = -Infinity;
   let near: number = Infinity;

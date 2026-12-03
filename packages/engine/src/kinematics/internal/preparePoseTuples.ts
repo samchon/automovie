@@ -11,7 +11,7 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { composePoseFrames } from "./composePoseFrames";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
+import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 
 /*
  * Fix the demanded bones, then admit each tuple table's values in their order,

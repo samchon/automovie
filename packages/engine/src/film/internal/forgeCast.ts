@@ -1,7 +1,7 @@
-import { IAutoMovieScript } from "@automovie/interface";
-import type {
-  IAutoMovieForgePlan,
-  IAutoMovieForgedCast,
+import {
+  type IAutoMovieForgePlan,
+  type IAutoMovieForgedCast,
+  IAutoMovieScript,
 } from "@automovie/interface";
 import { admitForgedCastEntries } from "./admitForgedCastEntries";
 

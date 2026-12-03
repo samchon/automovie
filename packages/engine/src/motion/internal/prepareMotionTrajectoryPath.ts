@@ -9,9 +9,9 @@ import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import type { IMotionTrajectoryPathStraight } from "./IMotionTrajectoryPathStraight";
 import type { IMotionTrajectoryPathTurn } from "./IMotionTrajectoryPathTurn";
-import { prepareAdvanceMotionTrajectoryPath } from "./advanceMotionTrajectoryPath";
-import { prepareIntegrateMotionTrajectoryCurve } from "./integrateMotionTrajectoryCurve";
-import { prepareMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
+import { prepareAdvanceMotionTrajectoryPath } from "./prepareAdvanceMotionTrajectoryPath";
+import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
+import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /*

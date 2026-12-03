@@ -20,11 +20,8 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
-import { prepareResolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
-import {
-  type IFramesReader,
-  prepareResolvePreparedChainFrames,
-} from "./internal/resolvePreparedChainFrames";
+import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
+import { prepareResolvePreparedChainFrames } from "./internal/prepareResolvePreparedChainFrames";
 
 /** A distal pose and its selected solve's completed effector projection. */
 export namespace AutoMovieEngineMotionChainTwist {
@@ -359,7 +356,7 @@ function preparePreparedPlaced(
   prepared: IAutoMoviePreparedChainPlant,
   rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
 ): (pose: IAutoMoviePose) => IPlaced {
-  const frames: IFramesReader =
+  const frames: prepareResolvePreparedChainFrames.IFramesReader =
     prepareResolvePreparedChainFrames({
       prepared,
       jointAxes: axes,
@@ -402,7 +399,7 @@ function preparePlaced(
     pose: IAutoMoviePose,
     lower: IAutoMovieChainBone,
     end: IAutoMovieChainBone,
-  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation({
+  ) => IAutoMovieQuaternion = resolveChainEffectorBaseRotation.prepareResolveChainEffectorBaseRotation({
     ...props,
     topology,
     jointAxes: axes,

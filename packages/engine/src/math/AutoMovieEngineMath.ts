@@ -1,54 +1,52 @@
-import type {
-  IAutoMovieAngleRange,
-  IAutoMovieBinary64Dyadic,
-  IAutoMovieClosestSegmentPoints,
-  IAutoMovieColor,
-  IAutoMovieCreateQuadraticFactor,
-  IAutoMovieCreateQuadraticMemory,
-  IAutoMovieFitRigidMeshTransform,
-  IAutoMovieHullEdge,
-  IAutoMovieJacobianCofactor,
-  IAutoMovieMeasureQuadraticState,
-  IAutoMovieQrDesignBudget,
-  IAutoMovieQrDesignReduction,
-  IAutoMovieQuadraticConicProgram,
-  IAutoMovieQuadraticConstraintBasis,
-  IAutoMovieQuadraticPolishingResult,
-  IAutoMovieQuadraticRefinementInterval,
-  IAutoMovieQuadraticRefinementNativeCall,
-  IAutoMovieQuadraticRefinementOptions,
-  IAutoMovieQuadraticRefinementResult,
-  IAutoMovieQuadraticRow,
-  IAutoMovieQuadraticState,
-  IAutoMovieQuadraticWorkingSetStep,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedPhysicalVertices,
-  IAutoMovieRigidTransformVelocity,
-  IAutoMovieRootSearch,
-  IAutoMovieRootSearchEvaluation,
-  IAutoMovieRootSearchLimit,
-  IAutoMovieRootSearchSuccess,
-  IAutoMovieSimplexAtom,
-  IAutoMovieSimplexBudget,
-  IAutoMovieSimplexMinimum,
-  IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
-  IAutoMovieSolveBoundedDisplacement,
-  IAutoMovieSolveHalfPlaneProgram,
-  IAutoMovieSolveQuadraticKernel,
-  IAutoMovieSolveQuadraticProgram,
-  IAutoMovieSubjectBox,
-  IAutoMovieSwingTwistResult,
-  IAutoMovieTetrahedralizedMesh,
-  IAutoMovieTransform,
-  IAutoMovieViolationCollector,
-  IAutoMovieWeldMeshVertices,
-} from "@automovie/interface";
 import {
+  type IAutoMovieAngleRange,
+  type IAutoMovieBinary64Dyadic,
+  type IAutoMovieClosestSegmentPoints,
+  type IAutoMovieColor,
+  type IAutoMovieCreateQuadraticFactor,
+  type IAutoMovieCreateQuadraticMemory,
+  type IAutoMovieFitRigidMeshTransform,
+  type IAutoMovieHullEdge,
+  type IAutoMovieJacobianCofactor,
+  type IAutoMovieMeasureQuadraticState,
+  IAutoMovieMesh,
   IAutoMovieMeshPhysicalVertices,
+  type IAutoMovieQrDesignBudget,
+  type IAutoMovieQrDesignReduction,
+  type IAutoMovieQuadraticConicProgram,
+  type IAutoMovieQuadraticConstraintBasis,
+  type IAutoMovieQuadraticPolishingResult,
+  type IAutoMovieQuadraticRefinementInterval,
+  type IAutoMovieQuadraticRefinementNativeCall,
+  type IAutoMovieQuadraticRefinementOptions,
+  type IAutoMovieQuadraticRefinementResult,
+  type IAutoMovieQuadraticRow,
+  type IAutoMovieQuadraticState,
+  type IAutoMovieQuadraticWorkingSetStep,
+  type IAutoMovieQuaternion,
+  type IAutoMovieResolvedPhysicalVertices,
+  type IAutoMovieRigidTransformVelocity,
+  type IAutoMovieRootSearch,
+  type IAutoMovieRootSearchEvaluation,
+  type IAutoMovieRootSearchLimit,
+  type IAutoMovieRootSearchSuccess,
+  type IAutoMovieSimplexAtom,
+  type IAutoMovieSimplexBudget,
+  type IAutoMovieSimplexMinimum,
+  type IAutoMovieSingularDecomposition,
+  type IAutoMovieSingularMatrixBudget,
+  type IAutoMovieSolveBoundedDisplacement,
+  type IAutoMovieSolveHalfPlaneProgram,
+  type IAutoMovieSolveQuadraticKernel,
+  type IAutoMovieSolveQuadraticProgram,
+  type IAutoMovieSubjectBox,
+  type IAutoMovieSwingTwistResult,
+  type IAutoMovieTetrahedralizedMesh,
+  type IAutoMovieTransform,
   IAutoMovieVector3,
+  type IAutoMovieViolationCollector,
+  type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
-import { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
 import { AutoMovieEngineQuadraticInfinity } from "../constants/AutoMovieEngineQuadraticInfinity";
@@ -59,25 +57,19 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
-import { MotionKeyFraction } from "./internal/motionKeyFraction";
-import {
-  preparePointSegmentLength,
-  preparePointSegmentSquaredLength,
-} from "./internal/pointSegmentParameter";
+import { MotionKeyFraction } from "./internal/MotionKeyFraction";
+import { pointSegmentParameter } from "./internal/pointSegmentParameter";
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
 import { overflowsBinary64 as isBinary64Overflow } from "./internal/overflowsBinary64";
 import { readBasisQuaternion } from "./internal/readBasisQuaternion";
-import {
-  closestPreparedSegmentPoints,
-  prepareClosestSegment,
-} from "./internal/solveClosestSegmentParameters";
+import { solveClosestSegmentParameters } from "./internal/solveClosestSegmentParameters";
 import { solveDenseSystem } from "./internal/solveDenseSystem";
-import { encloseUnitPolynomialRoots } from "./internal/solveUnitPolynomialRoots";
+import { solveUnitPolynomialRoots } from "./internal/solveUnitPolynomialRoots";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
 import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
 import { shortestArcBetween } from "./internal/shortestArcBetween";
-import { prepareSplitSwingTwist } from "./internal/splitSwingTwist";
-import { prepareSwingTwistProjection } from "./internal/swingTwistProjection";
+import { prepareSplitSwingTwist } from "./internal/prepareSplitSwingTwist";
+import { prepareSwingTwistProjection } from "./internal/prepareSwingTwistProjection";
 import { closestSegmentDistanceSquared } from "./internal/closestSegmentDistanceSquared";
 import { srgbHexChannel } from "./internal/srgbHexChannel";
 
@@ -819,11 +811,11 @@ export namespace AutoMovieEngineMath {
   ): (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3 {
     const flatStart: IAutoMovieVector3 = { x: start.x, y: 0, z: start.z };
     const flatEnd: IAutoMovieVector3 = { x: end.x, y: 0, z: end.z };
-    const flat = prepareClosestSegment(flatStart, flatEnd);
+    const flat = solveClosestSegmentParameters.prepareClosestSegment(flatStart, flatEnd);
     return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
       const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
-      return closestPreparedSegmentPoints(
-        prepareClosestSegment(query, query),
+      return solveClosestSegmentParameters.closestPreparedSegmentPoints(
+        solveClosestSegmentParameters.prepareClosestSegment(query, query),
         flat,
       ).pointB;
     };
@@ -863,9 +855,9 @@ export namespace AutoMovieEngineMath {
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
   ): IAutoMovieClosestSegmentPoints {
-    return closestPreparedSegmentPoints(
-      prepareClosestSegment(a, b),
-      prepareClosestSegment(c, d),
+    return solveClosestSegmentParameters.closestPreparedSegmentPoints(
+      solveClosestSegmentParameters.prepareClosestSegment(a, b),
+      solveClosestSegmentParameters.prepareClosestSegment(c, d),
     );
   }
 
@@ -3002,7 +2994,7 @@ export namespace AutoMovieEngineMath {
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): (point: IAutoMovieVector3) => number {
-    return preparePointSegmentLength(start, end);
+    return pointSegmentParameter.preparePointSegmentLength(start, end);
   }
 
   /**
@@ -3517,7 +3509,7 @@ export namespace AutoMovieEngineMath {
           cut !== 0 && Math.abs(boundary[i]!) <= signError,
       )
     ) {
-      const exact = encloseUnitPolynomialRoots(
+      const exact = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(
         input.slice(0, degree + 1).map(MotionKeyFraction.from),
         0,
         1,
@@ -4160,7 +4152,7 @@ export namespace AutoMovieEngineMath {
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): (point: IAutoMovieVector3) => number {
-    return preparePointSegmentSquaredLength(start, end);
+    return pointSegmentParameter.preparePointSegmentSquaredLength(start, end);
   }
 
   /**

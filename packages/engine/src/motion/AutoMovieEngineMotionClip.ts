@@ -46,12 +46,12 @@ import type { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoM
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { prepareActorWeightedArmPose } from "../perform/internal/actorWeightedArmPose";
+import { prepareActorWeightedArmPose } from "../perform/internal/prepareActorWeightedArmPose";
 import { AutoMovieEngineMotionRootNodeId } from "../resolve/AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { prepareLerpChannelValues } from "../resolve/internal/lerpChannelValues";
-import { prepareSlerpChannelValues } from "../resolve/internal/slerpChannelValues";
+import { lerpChannelValues } from "../resolve/internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "../resolve/internal/prepareSlerpChannelValues";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
@@ -1218,7 +1218,7 @@ export namespace AutoMovieEngineMotionClip {
           : AutoMovieEngineQuaternion.identity(),
       };
     });
-    const reference = props.reference ?? frames[0]!;
+    const reference: IAutoMovieRigidTransform = (props.reference ?? frames[0])!;
     const inverse = AutoMovieEngineQuaternion.inverse(reference.rotation);
     const axes = props.translation ?? ["x", "z"];
     const roots = frames.map((frame): IAutoMovieRigidTransform => {
@@ -1423,7 +1423,7 @@ function reduceTrack(
       const span: number = times[to]! - start;
       const read = rotation
         ? prepareSlerpChannelValues(left, right)
-        : prepareLerpChannelValues(left, right);
+        : lerpChannelValues.prepareLerpChannelValues(left, right);
       return (sample: number): number => {
         const u: number = (times[sample]! - start) / span;
         const source: number[] = rows[sample]!;

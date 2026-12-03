@@ -1,5 +1,5 @@
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { prepareSurfaceGround } from "./internal/readSurfaceGround";
+import { readSurfaceGround } from "./internal/readSurfaceGround";
 
 import {
   type AutoMovieRingPlacement,
@@ -352,7 +352,7 @@ export namespace AutoMovieEngineSpace {
   export function prepareSurfaceHeightAt(
     surface: IAutoMovieHeightSurface,
   ): (x: number, z: number) => number {
-    return prepareSurfaceGround(surface);
+    return readSurfaceGround.prepareSurfaceGround(surface);
   }
 }
 
@@ -417,7 +417,7 @@ function prepareTopmostSurface<Tag>(
       surface,
       tag: tag(surface),
       contains: AutoMovieEngineSpace.prepareFootprintContains(footprint),
-      height: prepareSurfaceGround(surface),
+      height: readSurfaceGround.prepareSurfaceGround(surface),
     }),
   );
   return (x: number, z: number): ITopmostSurface<Tag> | null => {

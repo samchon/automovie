@@ -21,7 +21,7 @@ import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { createGeometryActorReader } from "./createGeometryActorReader";
-import { prepareGeometryGround } from "./readGeometryGround";
+import { prepareGeometryGround } from "./prepareGeometryGround";
 
 /*
  * Measure one materialized formation at shot-local seconds: representative

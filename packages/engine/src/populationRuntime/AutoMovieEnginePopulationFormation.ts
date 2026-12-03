@@ -1,31 +1,29 @@
-import type {
-  IAutoMovieFormationBounds,
-  IAutoMovieFormationCadenceSegment,
-  IAutoMovieFormationGroundRelief,
-  IAutoMovieFormationGrounding,
-  IAutoMovieFormationLodInput,
-  IAutoMovieFormationLodSelection,
-  IAutoMovieFormationMotionState,
-  IAutoMovieFormationPlacement,
-  IAutoMovieFormationReform,
-  IAutoMovieFormationSlot,
-  IAutoMovieFormationSlotPlacement,
-  IAutoMovieFormationSlotRecord,
-  IAutoMovieFormationStageMarkSet,
-  IAutoMovieGroundQueryPoint,
-  IAutoMoviePlaceFormationSlot,
-  IAutoMovieSampledFormationMotion,
-  IAutoMovieTransform,
-} from "@automovie/interface";
 import {
+  IAutoMovieCompiledFormationLod,
+  type IAutoMovieFormationBounds,
+  type IAutoMovieFormationCadenceSegment,
   IAutoMovieFormationDesign,
+  type IAutoMovieFormationGroundRelief,
+  type IAutoMovieFormationGrounding,
+  IAutoMovieFormationLayout,
+  type IAutoMovieFormationLodInput,
+  type IAutoMovieFormationLodSelection,
   IAutoMovieFormationMotion,
+  type IAutoMovieFormationMotionState,
+  type IAutoMovieFormationPlacement,
+  type IAutoMovieFormationReform,
+  type IAutoMovieFormationSlot,
   IAutoMovieFormationSlotMotion,
+  type IAutoMovieFormationSlotPlacement,
+  type IAutoMovieFormationSlotRecord,
   IAutoMovieFormationSlotState,
+  type IAutoMovieFormationStageMarkSet,
+  type IAutoMovieGroundQueryPoint,
+  type IAutoMoviePlaceFormationSlot,
+  type IAutoMovieSampledFormationMotion,
+  type IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieWorldSurface,
-  IAutoMovieFormationLayout,
-  IAutoMovieCompiledFormationLod,
 } from "@automovie/interface";
 
 import { IAutoMovieEngineIdentityFormationSlotState } from "../constants/IAutoMovieEngineIdentityFormationSlotState";
@@ -34,7 +32,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
-import { prepareReadGroundHeight } from "../space/world/internal/readGroundHeight";
+import { prepareReadGroundHeight } from "../space/world/internal/prepareReadGroundHeight";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 

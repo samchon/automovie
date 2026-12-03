@@ -19,10 +19,7 @@ import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionC
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareAnchoredPeristalticWave } from "./internal/prepareAnchoredPeristalticWave";
-import {
-  prepareChainAlong,
-  type IChainLinkOffsets,
-} from "./internal/prepareChainAlong";
+import { prepareChainAlong } from "./internal/prepareChainAlong";
 import { preparePeristalticWave } from "./internal/preparePeristalticWave";
 import { refuseKernel } from "./internal/refuseKernel";
 
@@ -317,7 +314,7 @@ export namespace AutoMovieEngineMotionChain {
         minimum: 1,
         unit: "links",
       });
-    const offsets: IChainLinkOffsets[] = [];
+    const offsets: prepareChainAlong.IChainLinkOffsets[] = [];
     let length: number = 0;
     for (const [index, link] of links.entries()) {
       if (!(link.length > 0 && Number.isFinite(link.length)))

@@ -12,20 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  MotionKeyFraction as Exact,
-  type IMotionKeyFraction,
-} from "../../math/internal/motionKeyFraction";
-import {
-  binary64TimeGrid,
-  encloseUnitPolynomialRoots,
-} from "../../math/internal/solveUnitPolynomialRoots";
+import { MotionKeyFraction as Exact } from "../../math/internal/MotionKeyFraction";
+import { solveUnitPolynomialRoots } from "../../math/internal/solveUnitPolynomialRoots";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionBound } from "../AutoMovieEngineMotionBound";
-import {
-  admitMotionSpeedSpans,
-  prepareMotionTravel,
-} from "./prepareMotionTravel";
+import { prepareMotionTravel } from "./prepareMotionTravel";
 
 /** Binds local sphere geometry once, before binding the two world paths. */
 export function prepareSphereImpact(
@@ -322,7 +313,7 @@ export function prepareSphereImpact(
     },
   };
 }
-type Scalar = IMotionKeyFraction;
+type Scalar = Exact.IMotionKeyFraction;
 type Vector = readonly [Scalar, Scalar, Scalar];
 type Cubic = readonly [Vector, Vector, Vector, Vector];
 type Path = IAutoMovieResolveContactEvents.IContinuousPath;
@@ -383,7 +374,7 @@ function prepareCenter(
   if (path.type === "polynomial-translation")
     return prepareHermiteCenter(path, offset, axis);
   if (path.type === "rigid") {
-    const coverage = admitMotionSpeedSpans(path.speed);
+    const coverage = prepareMotionTravel.admitMotionSpeedSpans(path.speed);
     if (!coverage.success)
       return { ...coverage, axis: `${axis}.${coverage.axis}` };
     const at: (t: number) => IAutoMovieRigidTransform = path.at;
@@ -656,7 +647,7 @@ function preparePolynomialEntries(
           m === n ? term : Exact.scale(term, 2n),
         );
       }
-    const roots = encloseUnitPolynomialRoots(
+    const roots = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(
       squaredGap,
       from,
       to,
@@ -917,7 +908,7 @@ function encloseRoot(
 ): IAutoMovieMotionInterval {
   if (compare(start) === 0) return { start, end: start };
   if (compare(end) === 0) return { start: end, end };
-  const grid = binary64TimeGrid();
+  const grid = solveUnitPolynomialRoots.binary64TimeGrid();
   let low: bigint = grid.index(start);
   let high: bigint = grid.index(end);
   while (high - low > 1n) {

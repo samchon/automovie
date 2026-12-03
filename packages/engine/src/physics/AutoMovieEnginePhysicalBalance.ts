@@ -1,19 +1,26 @@
-import {
-  type IAutoMoviePhysicalBalance,
-  type IAutoMoviePhysicalBalanceBracing,
-  type IAutoMoviePhysicalBalanceExhaustion,
-  type IAutoMoviePhysicalBalanceReference,
-  type IAutoMoviePlanPhysicalBalanceTargets,
-  type IAutoMoviePlanPhysicalSupportTargets,
-  type IAutoMovieAdvancePhysicalBalance,
-  type IAutoMovieCollectPhysicalSupports,
-  type IAutoMovieContactReceipt,
-  type IAutoMoviePhysicalProfile,
-  type IAutoMoviePhysicalRecoveryPolicy,
-  type IAutoMoviePhysicalRecoveryState,
-  type IAutoMoviePhysicalSupportPatch,
-  type IAutoMovieRigidTransform,
-  type IAutoMovieVector3,
+import type {
+  IAutoMovieAdvancePhysicalBalance,
+  IAutoMovieCollectPhysicalSupports,
+  IAutoMovieContactReceipt,
+  IAutoMovieFootfallPattern,
+  IAutoMoviePhysicalBalance,
+  IAutoMoviePhysicalBalanceBracing,
+  IAutoMoviePhysicalBalanceExhaustion,
+  IAutoMoviePhysicalBalanceReference,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalRecoveryPolicy,
+  IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSupportPatch,
+  IAutoMoviePhysicalTargetInterval,
+  IAutoMoviePlanPhysicalBalanceTargets,
+  IAutoMoviePlanPhysicalFloorSupportTargets,
+  IAutoMoviePlanPhysicalSupportTargets,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+  IAutoMovieStepPlanner,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
@@ -25,19 +32,15 @@ import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhy
 import {
   physicalBalanceAssessment,
 } from "./internal/physicalBalanceAssessment";
-import {
-  physicalAuthoredCapture,
-  preparePhysicalAuthoredCapture,
-} from "./internal/physicalAuthoredCapture";
+import { physicalAuthoredCapture } from "./internal/physicalAuthoredCapture";
 import { AutoMovieEnginePhysicalSupportCollector } from "./AutoMovieEnginePhysicalSupportCollector";
 import { AutoMovieEnginePhysicalSupportSole } from "./AutoMovieEnginePhysicalSupportSole";
-import { preparePhysicalBalanceStanceImplementation } from "./internal/physicalBalanceStance";
-import { preparePhysicalBalancePlanImplementation } from "./internal/physicalBalancePlan";
-import { preparePhysicalBalanceSwingImplementation } from "./internal/physicalBalanceSwing";
+import { physicalBalanceStance } from "./internal/physicalBalanceStance";
+import { preparePhysicalBalancePlanImplementation } from "./internal/preparePhysicalBalancePlanImplementation";
+import { preparePhysicalBalanceSwingImplementation } from "./internal/preparePhysicalBalanceSwingImplementation";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
-import { preparePhysicalBalanceSettleImplementation } from "./internal/physicalBalanceSettle";
+import { preparePhysicalBalanceSettleImplementation } from "./internal/preparePhysicalBalanceSettleImplementation";
 
-import type { IAutoMovieStepPlanner } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalStanceSeat } from "./AutoMovieEnginePhysicalStanceSeat";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
@@ -45,22 +48,16 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalBalancePair } from "./internal/physicalBalancePair";
 import { physicalBalanceCandidate } from "./internal/physicalBalanceCandidate";
 
-import type { IAutoMoviePhysicalTargetInterval } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
 
-import type { IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
-import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
 import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
 
-import type { IAutoMovieFootfallPattern } from "@automovie/interface";
-import type { IAutoMoviePlanPhysicalFloorSupportTargets } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 
-import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import { AutoMovieEnginePhysicalSwingReference } from "./AutoMovieEnginePhysicalSwingReference";
@@ -217,7 +214,7 @@ export namespace AutoMovieEnginePhysicalBalance {
       "profile" | "limbs" | "legMass" | "policy" | "gravity"
     >,
   ): (input: IStanceInput) => IStance {
-    return preparePhysicalBalanceStanceImplementation(fixed);
+    return physicalBalanceStance.preparePhysicalBalanceStanceImplementation(fixed);
   }
 
   /**
@@ -2850,8 +2847,8 @@ function prepareDisturbance(
   const planOmega: ReturnType<
     typeof AutoMovieEnginePhysicalBalance.preparePlanOmega
   > = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
-  const capture: ReturnType<typeof preparePhysicalAuthoredCapture> =
-    preparePhysicalAuthoredCapture(profile);
+  const capture: ReturnType<typeof physicalAuthoredCapture.preparePhysicalAuthoredCapture> =
+    physicalAuthoredCapture.preparePhysicalAuthoredCapture(profile);
   const feet: IDisturbanceFoot[] = limbs.map(
     (limb, index): IDisturbanceFoot => ({
       foot: AutoMovieEnginePhysicalSupportSole.prepareFoot(

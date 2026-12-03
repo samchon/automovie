@@ -1,5 +1,8 @@
-import { IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
-import type { IAutoMovieViolationCollector } from "@automovie/interface";
+import {
+  IAutoMovieSurface,
+  IAutoMovieVector3,
+  type IAutoMovieViolationCollector,
+} from "@automovie/interface";
 import { AutoMovieEngineProductionValidation } from "../AutoMovieEngineProductionValidation";
 import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 

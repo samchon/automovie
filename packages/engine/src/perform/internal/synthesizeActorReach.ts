@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineMotionClip } from "../../motion/AutoMovieEngineMotionClip";
-import { prepareActorPointInModelSpace } from "./actorPointInModelSpace";
+import { prepareActorPointInModelSpace } from "./prepareActorPointInModelSpace";
 
 /*
  * Synthesize native point, strike and reach arm targets for one actor action.

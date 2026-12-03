@@ -9,9 +9,9 @@ import type {
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { prepareAdmitPreparedJoints } from "./admitPreparedJoints";
+import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
+import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 
 /*
  * Admit one fixed source and its root once, for queries that append edits to

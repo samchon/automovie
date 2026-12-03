@@ -4,7 +4,7 @@ import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePh
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
-import { prepareSortedPlanarHull } from "../math/internal/walkSortedPlanarHull";
+import { prepareSortedPlanarHull } from "../math/internal/prepareSortedPlanarHull";
 import {
   AutoMovieEnginePhysicalPlanarPolygonEdges,
 } from "./AutoMovieEnginePhysicalPlanarPolygonEdges";

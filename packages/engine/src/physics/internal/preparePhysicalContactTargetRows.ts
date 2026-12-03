@@ -14,10 +14,7 @@ import type {
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
-import {
-  preparePhysicalGeometryContact,
-  preparePhysicalGeometryShape,
-} from "./preparePhysicalGeometryQueries";
+import { preparePhysicalGeometryQueries } from "./preparePhysicalGeometryQueries";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
@@ -226,12 +223,13 @@ function prepareSelf(
     );
   const pairs: IBindSelfRow[] = [];
   if (!fixed.selfAvoidance) return { shapeCount: shapes.length, pairs };
-  const prepared: (ReturnType<typeof preparePhysicalGeometryShape> | undefined)[] = [];
-  function geometryAt(index: number): ReturnType<typeof preparePhysicalGeometryShape> {
-    return prepared[index] ??= preparePhysicalGeometryShape(fixed.geometry, {
+  const prepared: (ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryShape> | undefined)[] = [];
+  function geometryAt(index: number): ReturnType<typeof preparePhysicalGeometryQueries.preparePhysicalGeometryShape> {
+    prepared[index] ??= preparePhysicalGeometryQueries.preparePhysicalGeometryShape(fixed.geometry, {
       body: fixed.body,
       ...shapes[index]!,
     });
+    return prepared[index]!;
   }
   for (const [first, a] of shapes.entries())
     for (let second = first + 1; second < shapes.length; ++second) {
@@ -240,7 +238,7 @@ function prepareSelf(
         continue;
       const geometryA = geometryAt(first);
       const geometryB = geometryAt(second);
-      const contact = preparePhysicalGeometryContact(fixed.geometry, geometryA, geometryB);
+      const contact = preparePhysicalGeometryQueries.preparePhysicalGeometryContact(fixed.geometry, geometryA, geometryB);
       const linearize = AutoMovieEnginePhysics.prepareLinearizePhysicalSeparation(
         fixed.geometry, geometryA.collider, geometryB.collider,
       );

@@ -10,52 +10,9 @@ import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEng
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 
-/** A prop phase whose driver is either slip velocity or centre velocity. */
-export interface IPhysicalPropRollPhase {
-  /** Frame and rates at the phase boundary. */
-  from: IAutoMovieMotionFrameSample;
-
-  /** Initial velocity on which Coulomb drag acts. */
-  driver: IAutoMovieVector3;
-
-  /** Constant drive and opposing Coulomb acceleration. */
-  pull: IAutoMovieVector3;
-  brake: number;
-
-  /** Centre acceleration independent of the driver. */
-  coast: IAutoMovieVector3;
-
-  /** Fraction of driver acceleration passed through to the centre. */
-  carry: number;
-
-  /** Angular rate as a function of centre velocity and elapsed time. */
-  spin: (velocity: IAutoMovieVector3, t: number) => IAutoMovieVector3;
-}
-
-/** Time at which Coulomb drag brings the driver to zero without reversal. */
-export function physicalPropRollStop(
-  velocity: IAutoMovieVector3,
-  pull: IAutoMovieVector3,
-  brake: number,
-): number {
-  const drive: number = Vector.length(pull);
-  const speed: number = Vector.length(velocity);
-  if (brake < drive) return Infinity;
-  if (speed === 0) return 0;
-  if (brake === 0) return Infinity;
-  const alignment: number = Vector.dot(pull, velocity);
-  if (Vector.length(Vector.cross(pull, velocity)) === 0) {
-    const deceleration: number = brake + (alignment < 0 ? drive : -drive);
-    return speed / deceleration;
-  }
-  if (brake === drive) return Infinity;
-  // Aghamohammadi and Aghamohammadi, arXiv:1106.2247v1, Eq. (20).
-  return (speed + alignment / brake) / ((brake - drive) * (1 + drive / brake));
-}
-
 /** Prepare a closed form for straight travel or dense output for a curved phase. */
 export function preparePhysicalPropRollPhase(
-  phase: IPhysicalPropRollPhase,
+  phase: preparePhysicalPropRollPhase.IPhysicalPropRollPhase,
   duration: number,
 ): (t: number) => IAutoMovieMotionFrameSample {
   const { from, driver, pull, brake, coast, carry, spin } = phase;
@@ -178,4 +135,49 @@ export function preparePhysicalPropRollPhase(
       acceleration: Vector.addScaled(coast, changeAt(current), carry),
     };
   };
+}
+
+export namespace preparePhysicalPropRollPhase {
+  /** A prop phase whose driver is either slip velocity or centre velocity. */
+  export interface IPhysicalPropRollPhase {
+    /** Frame and rates at the phase boundary. */
+    from: IAutoMovieMotionFrameSample;
+
+    /** Initial velocity on which Coulomb drag acts. */
+    driver: IAutoMovieVector3;
+
+    /** Constant drive and opposing Coulomb acceleration. */
+    pull: IAutoMovieVector3;
+    brake: number;
+
+    /** Centre acceleration independent of the driver. */
+    coast: IAutoMovieVector3;
+
+    /** Fraction of driver acceleration passed through to the centre. */
+    carry: number;
+
+    /** Angular rate as a function of centre velocity and elapsed time. */
+    spin: (velocity: IAutoMovieVector3, t: number) => IAutoMovieVector3;
+  }
+
+  /** Time at which Coulomb drag brings the driver to zero without reversal. */
+  export function physicalPropRollStop(
+    velocity: IAutoMovieVector3,
+    pull: IAutoMovieVector3,
+    brake: number,
+  ): number {
+    const drive: number = Vector.length(pull);
+    const speed: number = Vector.length(velocity);
+    if (brake < drive) return Infinity;
+    if (speed === 0) return 0;
+    if (brake === 0) return Infinity;
+    const alignment: number = Vector.dot(pull, velocity);
+    if (Vector.length(Vector.cross(pull, velocity)) === 0) {
+      const deceleration: number = brake + (alignment < 0 ? drive : -drive);
+      return speed / deceleration;
+    }
+    if (brake === drive) return Infinity;
+    // Aghamohammadi and Aghamohammadi, arXiv:1106.2247v1, Eq. (20).
+    return (speed + alignment / brake) / ((brake - drive) * (1 + drive / brake));
+  }
 }

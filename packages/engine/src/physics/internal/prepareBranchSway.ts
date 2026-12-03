@@ -9,9 +9,6 @@ import { refuseKernel } from "../../motion/internal/refuseKernel";
 import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
 import type { AutoMovieEngineWind } from "../AutoMovieEngineWind";
 
-/** A private spectral reader on fields made by the wind owner. */
-export const windSpectrum: unique symbol = Symbol("windSpectrum");
-
 /** A cosine term with phase decreasing at the stated rate, radians per second. */
 interface IHarmonic {
   amplitude: number;
@@ -25,15 +22,10 @@ interface ISpectrum {
   harmonics: readonly IHarmonic[];
 }
 
-/** A public velocity field with optional prepared spectral data. */
-export interface IPreparedWindField extends AutoMovieEngineWind.IField {
-  [windSpectrum]?: (point: IAutoMovieVector3) => ISpectrum;
-}
-
 /** Bind the beam geometry and the wind response before sampling. */
 export function prepareBranchSway(
   branch: AutoMovieEngineWind.IBranch,
-  field: IPreparedWindField,
+  field: prepareBranchSway.IPreparedWindField,
 ):
   | IAutoMovieMotionPreparationSuccess<(t: number) => AutoMovieEngineWind.IBend>
   | IAutoMovieEngineRefusal<"branch"> {
@@ -112,7 +104,7 @@ export function prepareBranchSway(
   };
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
-  const spectrum: ISpectrum | undefined = field[windSpectrum]?.(midpoint);
+  const spectrum: ISpectrum | undefined = field[prepareBranchSway.windSpectrum]?.(midpoint);
   if (spectrum === undefined) {
     return {
       success: true,
@@ -165,6 +157,16 @@ export function prepareBranchSway(
       return bend(lateral, pressure, axis);
     },
   };
+}
+
+export namespace prepareBranchSway {
+  /** A private spectral reader on fields made by the wind owner. */
+  export const windSpectrum: unique symbol = Symbol("windSpectrum");
+
+  /** A public velocity field with optional prepared spectral data. */
+  export interface IPreparedWindField extends AutoMovieEngineWind.IField {
+    [prepareBranchSway.windSpectrum]?: (point: IAutoMovieVector3) => ISpectrum;
+  }
 }
 
 /** Integrate the free-tip displacement factor for a uniformly loaded cone. */

@@ -14,12 +14,7 @@ import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { motionProfilePendulum } from "./internal/motionProfilePendulum";
 import { motionProfileRest } from "./internal/motionProfileRest";
-import {
-  type ITransferBlock,
-  prepareTransferBlock,
-  synchronizeTransferTime,
-  transferAtDuration,
-} from "./internal/motionProfileTransfer";
+import { motionProfileTransfer } from "./internal/motionProfileTransfer";
 
 /**
  * One joint's travel as a closed form of film seconds, for any entity: the
@@ -296,11 +291,11 @@ function movingTransfer(input: AutoMovieEngineMotionProfile.ITransfer):
     const source = joints[reference];
     const combined = { ...source, from: { ...source.from, value: 0 }, to: { ...source.to, value: axis[0] },
       rate: cap("rate"), acceleration: cap("acceleration"), jerk: cap("jerk") };
-    const block = prepareTransferBlock(combined);
+    const block = motionProfileTransfer.prepareTransferBlock(combined);
     if (!block || (duration !== undefined && duration < block.fastest.end))
       return insufficient(duration ?? 0, block?.fastest.end);
-    const interval = synchronizeTransferTime([block], duration ?? 0);
-    const plan = transferAtDuration(combined, block, interval);
+    const interval = motionProfileTransfer.synchronizeTransferTime([block], duration ?? 0);
+    const plan = motionProfileTransfer.transferAtDuration(combined, block, interval);
     if (!plan) return insufficient(interval);
     const origins = joints.map((joint) => joint.from.value);
     for (const [i, joint] of joints.entries()) {
@@ -321,23 +316,23 @@ function movingTransfer(input: AutoMovieEngineMotionProfile.ITransfer):
           acceleration: gains[i] * s.acceleration };
       } } };
   }
-  const independent: ITransferBlock[] = [];
+  const independent: motionProfileTransfer.ITransferBlock[] = [];
   for (const joint of joints) {
-    const block = prepareTransferBlock(joint);
+    const block = motionProfileTransfer.prepareTransferBlock(joint);
     if (!block) return insufficient(duration ?? 0);
     independent.push(block);
   }
   const minimum = Math.max(...independent.map((block) => block.fastest.end));
   if (duration !== undefined && duration < minimum) return insufficient(duration, minimum);
   const common = synchronize === "time"
-    ? synchronizeTransferTime(independent, duration ?? minimum)
+    ? motionProfileTransfer.synchronizeTransferTime(independent, duration ?? minimum)
     : undefined;
   const arrivals: number[] = [];
   const readers: Array<(t: number) => IAutoMovieMotionProfile.IState> = [];
   for (const [i, joint] of joints.entries()) {
     const block = independent[i];
-    const interval = common ?? synchronizeTransferTime([block], duration ?? 0);
-    const plan = transferAtDuration(joint, block, interval);
+    const interval = common ?? motionProfileTransfer.synchronizeTransferTime([block], duration ?? 0);
+    const plan = motionProfileTransfer.transferAtDuration(joint, block, interval);
     if (!plan) return insufficient(interval);
     const failure = transferBounds(joint, i, plan.minimum, plan.maximum);
     if (failure) return failure;

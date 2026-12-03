@@ -12,8 +12,8 @@ import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineEnvelope as Envelope } from "../AutoMovieEngineEnvelope";
 import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../AutoMovieEngineMotionRotorcraft";
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
-import { prepareCubic, type IPreparedCubic } from "./bakeMotionPath";
-import type { IPathCubic } from "./catmullRomSegment";
+import { bakeMotionPath } from "./bakeMotionPath";
+import type { catmullRomSegment } from "./catmullRomSegment";
 import { refuseKernel } from "./refuseKernel";
 
 /** The three independent readers for a single cue interval. */
@@ -141,7 +141,7 @@ export function prepareRotorcraftAutorotation(
         "Keep the vertical rate controls nonpositive between these cues.",
       );
 
-    const coefficients: IPathCubic = {
+    const coefficients: catmullRomSegment.IPathCubic = {
       x: axis("x"),
       y: axis("y"),
       z: axis("z"),
@@ -160,7 +160,7 @@ export function prepareRotorcraftAutorotation(
         key.time,
         "Use cue positions, velocities and times with bounded derivatives.",
       );
-    const body: IPreparedCubic = prepareCubic(coefficients);
+    const body: bakeMotionPath.IPreparedCubic = bakeMotionPath.prepareCubic(coefficients);
     const pitch: (u: number) => number = Envelope.prepareLerp(from.pitch, key.pitch);
     const pitchRate: IAutoMovieVector3 = V.scale(
       right,

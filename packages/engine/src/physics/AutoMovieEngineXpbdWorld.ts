@@ -14,9 +14,9 @@ import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
-import { prepareRespondXpbdArticulation } from "./internal/respondXpbdArticulation";
+import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
-import { prepareSolveXpbdContactVelocities } from "./internal/solveXpbdContactVelocities";
+import { prepareSolveXpbdContactVelocities } from "./internal/prepareSolveXpbdContactVelocities";
 import { solveXpbdContacts } from "./internal/solveXpbdContacts";
 import { solveXpbdJoints } from "./internal/solveXpbdJoints";
 
@@ -261,7 +261,7 @@ export class AutoMovieEngineXpbdWorld {
       AutoMovieEngineVector3.length(this.gravity),
     );
     const acceleration: number = h ** 4;
-    const respond = prepareRespondXpbdArticulation();
+    const respond = respondXpbdArticulation.prepareRespondXpbdArticulation();
     const motors = solveXpbdJoints.prepareMotors(h);
     return (predicted) => {
       for (const body of this.bodies) {

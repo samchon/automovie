@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
-import type { IMotionTrajectoryIntervalResult } from "./MotionTrajectoryInterval";
+import type { prepareMotionTrajectoryInterval } from "./prepareMotionTrajectoryInterval";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
 
@@ -86,7 +86,7 @@ export namespace MotionTrajectoryQuaternion {
     steps: readonly MotionTrajectoryRead.IDenseStep[],
     end: IAutoMovieQuaternion | null,
   ): (
-    located: IMotionTrajectoryIntervalResult | undefined,
+    located: prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult | undefined,
   ) => IAutoMovieQuaternion | null {
     const turns: readonly ((u: number) => IAutoMovieQuaternion | null)[] =
       steps.map(
@@ -102,7 +102,7 @@ export namespace MotionTrajectoryQuaternion {
         },
       );
     return (
-      located: IMotionTrajectoryIntervalResult | undefined,
+      located: prepareMotionTrajectoryInterval.IMotionTrajectoryIntervalResult | undefined,
     ): IAutoMovieQuaternion | null =>
       located === undefined ? end : turns[located.index]!(located.u);
   }

@@ -14,7 +14,7 @@ import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
 import { prepareMotionTrajectoryPath } from "./prepareMotionTrajectoryPath";
-import { prepareMotionTrajectoryCurvature } from "./readMotionTrajectoryCurvature";
+import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
 import { readMotionTrajectorySteepestRate } from "./readMotionTrajectorySteepestRate";
 import { refuseTrajectory } from "./refuseTrajectory";
 

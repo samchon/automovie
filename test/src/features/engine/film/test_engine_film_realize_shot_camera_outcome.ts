@@ -6,10 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  prepareRealizeShotCameraOutcome,
-  type realizeShotCameraOutcome,
-} from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
+import { realizeShotCameraOutcome } from "../../../../../packages/engine/src/film/internal/realizeShotCameraOutcome";
 import { nclose } from "../../internal/nclose";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
@@ -117,7 +114,7 @@ export function test_engine_film_realize_shot_camera_outcome(): void {
     input: Partial<realizeShotCameraOutcome.IInput> = {},
     time: number = 1,
   ): realizeShotCameraOutcome.IOutcome {
-    return prepareRealizeShotCameraOutcome(
+    return realizeShotCameraOutcome.prepareRealizeShotCameraOutcome(
       {
         requiredSubjects: subjects,
         cameras: [CAMERA],

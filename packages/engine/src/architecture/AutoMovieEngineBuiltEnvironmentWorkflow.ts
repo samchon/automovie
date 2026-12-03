@@ -48,8 +48,8 @@ import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
-import { preparePropSupportProbes } from "../film/internal/propSupportProbes";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
+import { preparePropSupportProbes } from "../film/internal/preparePropSupportProbes";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineSpace } from "../space";
 import { modelRestPartsExtent } from "../film/internal/modelRestPartsExtent";
@@ -1260,7 +1260,7 @@ function precedes(
  * the face.
  */
 function prepareUndersideGap(face: IAutoMoviePropSupportFace): ReadSupportGap {
-  const height: (x: number, z: number) => number = prepareSurfaceGround(face.height);
+  const height: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(face.height);
   const probes = preparePropSupportProbes(face);
   return (bounds): number | null => {
     let gap: number | null = null;

@@ -1,19 +1,17 @@
 import {
-  IAutoMovieSemanticMaskEntry,
-  IAutoMovieSemanticMask,
   AutoMovieSemanticKind,
-  IAutoMovieSemanticMaskSlot,
-  IAutoMovieSpace,
-  IAutoMovieBuiltEnvironment,
   IAutoMovieBuildingUnit,
   IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
-  IAutoMovieSemanticMaskGap,
   IAutoMovieCompiledInstanceSet,
-} from "@automovie/interface";
-import type {
-  IAutoMovieRenderSubject,
-  IAutoMovieSemanticMaskResolution,
+  type IAutoMovieRenderSubject,
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+  IAutoMovieSemanticMaskGap,
+  type IAutoMovieSemanticMaskResolution,
+  IAutoMovieSemanticMaskSlot,
+  IAutoMovieSpace,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSemanticMaskMaxEntries } from "./AutoMovieEngineSemanticMaskMaxEntries";

@@ -13,29 +13,11 @@ import type { AutoMovieEngineMotionPath as Path } from "../AutoMovieEngineMotion
 import { AutoMovieEngineMotionSampling } from "../AutoMovieEngineMotionSampling";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../AutoMovieEngineMotionTraffic";
 
-export interface ITrafficChange {
-  readonly lane: number;
-  readonly shift: number;
-  readonly start: number;
-  readonly end: number;
-  readonly duration: number;
-}
-
-export interface ITrafficKey {
-  readonly time: number;
-  readonly lane: number;
-  readonly distance: number;
-  readonly speed: number;
-  readonly gap: number;
-  readonly gapRate: number;
-  readonly change?: ITrafficChange;
-}
-
 /** Read retained integrator spans without touching driver state or signals. */
 export function prepareMotionTrafficDrive(
   id: string,
   lanes: readonly Traffic.ILane[],
-  keys: readonly ITrafficKey[],
+  keys: readonly prepareMotionTrafficDrive.ITrafficKey[],
   events: readonly Traffic.IEvent[],
 ): Traffic.IDrive {
   const start: number = keys[0]!.time;
@@ -47,13 +29,13 @@ export function prepareMotionTrafficDrive(
     );
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  function keyAt(t: number): ITrafficKey {
+  function keyAt(t: number): prepareMotionTrafficDrive.ITrafficKey {
     return keys[Math.max(0, after(t) - 1)]!;
   }
-  function elapsed(key: ITrafficKey, t: number): number {
+  function elapsed(key: prepareMotionTrafficDrive.ITrafficKey, t: number): number {
     return Math.max(0, Math.min(end, t) - key.time);
   }
-  function travel(key: ITrafficKey, t: number): number {
+  function travel(key: prepareMotionTrafficDrive.ITrafficKey, t: number): number {
     return key.distance + key.speed * elapsed(key, t);
   }
 
@@ -68,11 +50,11 @@ export function prepareMotionTrafficDrive(
     lane: (t: number): string => lanes[keyAt(t).lane]!.id,
     distance: (t: number): number => travel(keyAt(t), t),
     gap: (t: number): number => {
-      const key: ITrafficKey = keyAt(t);
+      const key: prepareMotionTrafficDrive.ITrafficKey = keyAt(t);
       return key.gap + key.gapRate * elapsed(key, t);
     },
     at: (t: number): IAutoMovieMotionFrameSample => {
-      const key: ITrafficKey = keyAt(t);
+      const key: prepareMotionTrafficDrive.ITrafficKey = keyAt(t);
       const time: number = Math.max(start, Math.min(end, t));
       const held: boolean = t < start || t >= end;
       const speed: number = held ? 0 : key.speed;
@@ -87,7 +69,7 @@ export function prepareMotionTrafficDrive(
         V.scale(source.curvature, speed),
       );
       if (key.change !== undefined) {
-        const change: ITrafficChange = key.change;
+        const change: prepareMotionTrafficDrive.ITrafficChange = key.change;
         const target: Path.ISample = lanes[change.lane]!.path.at(
           station + change.shift,
         );
@@ -135,4 +117,24 @@ export function prepareMotionTrafficDrive(
       };
     },
   };
+}
+
+export namespace prepareMotionTrafficDrive {
+  export interface ITrafficChange {
+    readonly lane: number;
+    readonly shift: number;
+    readonly start: number;
+    readonly end: number;
+    readonly duration: number;
+  }
+
+  export interface ITrafficKey {
+    readonly time: number;
+    readonly lane: number;
+    readonly distance: number;
+    readonly speed: number;
+    readonly gap: number;
+    readonly gapRate: number;
+    readonly change?: prepareMotionTrafficDrive.ITrafficChange;
+  }
 }

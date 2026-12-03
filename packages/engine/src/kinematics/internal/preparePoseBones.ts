@@ -10,9 +10,9 @@ import type {
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { prepareAdmitPreparedJoints } from "./admitPreparedJoints";
+import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "./readPreparedPoseBones";
+import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 
 /*
  * Fix the requested bones of a rig once, for complete poses and for readings

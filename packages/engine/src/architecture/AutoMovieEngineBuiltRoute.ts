@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 import { builtRouteFloor } from "./internal/builtRouteFloor";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../space/internal/readSurfaceGround";
 import { builtRouteSimplify } from "./internal/builtRouteSimplify";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { builtRouteHeap } from "./internal/builtRouteHeap";
@@ -485,7 +485,7 @@ function floorReader(
       )) {
       const surface: IAutoMovieSurface = entry.surface;
       const ground: (x: number, z: number) => number =
-        prepareSurfaceGround(surface);
+        readSurfaceGround.prepareSurfaceGround(surface);
       const floor: builtRouteFloor.IFloor = builtRouteFloor({
         space,
         surface,

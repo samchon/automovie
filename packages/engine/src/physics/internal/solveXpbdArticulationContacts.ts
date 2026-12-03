@@ -10,7 +10,7 @@ import {
 import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 import { solveXpbdArticulationTask } from "./solveXpbdArticulationTask";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
-import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarity";
+import { solveXpbdSupportComplementarityImplementation } from "./solveXpbdSupportComplementarityImplementation";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by

@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
-import type { prepareSampleSoundSubject } from "./sampleSoundSubject";
+import type { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
 import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
 /*

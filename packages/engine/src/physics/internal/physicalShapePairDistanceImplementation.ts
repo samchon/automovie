@@ -12,10 +12,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import {
-  preparePhysicalShapeFrame,
-  type physicalShapeFrame,
-} from "./physicalShapeFrame";
+import { physicalShapeFrame } from "./physicalShapeFrame";
 import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -66,7 +63,7 @@ function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
  */
 function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
   return {
-    frame: preparePhysicalShapeFrame(shape),
+    frame: physicalShapeFrame.preparePhysicalShapeFrame(shape),
     wires: PhysicalShapePairDistanceImplementationData.frameOf(shape),
     bounds:
       physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame(shape),
@@ -144,7 +141,7 @@ function readSide(
 const MINIMUM_NORMAL: number = 2 ** -1022;
 
 interface IShapeDistance {
-  frame: ReturnType<typeof preparePhysicalShapeFrame>;
+  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires;
   bounds: ReturnType<
     typeof physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame

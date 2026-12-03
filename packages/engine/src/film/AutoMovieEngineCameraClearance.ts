@@ -33,7 +33,7 @@ import { admitObstacles } from "./internal/admitObstacles";
 import { cameraClearanceSampleTimes } from "./internal/cameraClearanceSampleTimes";
 import { inflateBox } from "./internal/inflateBox";
 import { measureObstacles } from "./internal/measureObstacles";
-import { prepareMovingBounds } from "./internal/movingBounds";
+import { prepareMovingBounds } from "./internal/prepareMovingBounds";
 import { refuseEvaluation } from "./internal/refuseEvaluation";
 import { rotationArcMargin } from "./internal/rotationArcMargin";
 import { segmentIntersectsBox } from "./internal/segmentIntersectsBox";

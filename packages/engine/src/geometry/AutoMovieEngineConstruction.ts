@@ -107,7 +107,7 @@ import { AutoMovieEngineConstructionSplitCompose } from "./AutoMovieEngineConstr
 import { AutoMovieConstructionSplitHost } from "./construction/AutoMovieConstructionSplitHost";
 import { AutoMovieEngineConstructionSplitSeam } from "./AutoMovieEngineConstructionSplitSeam";
 import { AutoMovieEngineConstructionSplitEdge } from "./AutoMovieEngineConstructionSplitEdge";
-import type { Loop } from "./construction/internal/constructionSplitRealize";
+import type { Loop } from "./construction/internal/Loop";
 import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineViewOutline } from "./AutoMovieEngineViewOutline";

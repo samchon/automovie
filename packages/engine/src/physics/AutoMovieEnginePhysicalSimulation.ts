@@ -1,20 +1,20 @@
-import type { IAutoMoviePhysicalControllerCheckpoint } from "@automovie/interface";
-import {
-  type IAutoMovieAuditPhysicalOutcomes,
-  type IAutoMovieContactReceipt,
-  type IAutoMoviePerformanceMode,
-  type IAutoMoviePhysicalCoupledTargetFit,
-  type IAutoMoviePhysicalFrame,
-  type IAutoMoviePhysicalHandoff,
-  type IAutoMoviePhysicalOwnershipEvent,
-  type IAutoMoviePhysicalProfile,
-  type IAutoMoviePhysicalSimulation,
-  type IAutoMoviePhysicalSimulationInput,
-  type IAutoMoviePhysicsCache,
-  type IAutoMovieProjectPhysicalTargets,
-  type IAutoMovieRigidTransform,
-  type IAutoMovieSamplePhysicalTarget,
-  type IAutoMovieVector3,
+import type {
+  IAutoMovieAuditPhysicalOutcomes,
+  IAutoMovieContactReceipt,
+  IAutoMoviePerformanceMode,
+  IAutoMoviePhysicalControllerCheckpoint,
+  IAutoMoviePhysicalCoupledTargetFit,
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalHandoff,
+  IAutoMoviePhysicalOwnershipEvent,
+  IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePhysicsCache,
+  IAutoMovieProjectPhysicalTargets,
+  IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -35,27 +35,23 @@ import { admitPhysicalBody } from "./internal/admitPhysicalBody";
 import { admitPhysicalOutcomes } from "./internal/admitPhysicalOutcomes";
 import { admitPhysicalSimulation } from "./internal/admitPhysicalSimulation";
 import { admitPhysicalTargets } from "./internal/admitPhysicalTargets";
-import { prepareAssertPhysicalReturnPath } from "./internal/assertPhysicalReturnPath";
+import { prepareAssertPhysicalReturnPath } from "./internal/prepareAssertPhysicalReturnPath";
 import { auditPhysicalOutcomes } from "./internal/auditPhysicalOutcomes";
 import { bindPhysicalWorld } from "./internal/bindPhysicalWorld";
 import { capturePhysicalSimulationCheckpoint } from "./internal/capturePhysicalSimulationCheckpoint";
 import { checkpointPhysicalSimulation } from "./internal/checkpointPhysicalSimulation";
 import { computePhysicalKinematicFrames } from "./internal/computePhysicalKinematicFrames";
-import {
-  prepareFitPhysicalWholeBodyTarget,
-} from "./internal/fitPhysicalWholeBodyTarget";
+import { prepareFitPhysicalWholeBodyTarget } from "./internal/prepareFitPhysicalWholeBodyTarget";
 import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
 import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
 import { physicalInputDigest } from "./internal/physicalInputDigest";
 import { preparePhysicalCoupledTargetSchedule } from "./internal/preparePhysicalCoupledTargetSchedule";
 import { preparePhysicalReleaseReceiptIndex } from "./internal/preparePhysicalReleaseReceiptIndex";
 import { preparePhysicalSupportReceiptIndex } from "./internal/preparePhysicalSupportReceiptIndex";
-import {
-  preparePhysicalTargetSampler,
-} from "./internal/preparePhysicalTargetSampler";
-import { prepareProjectPhysicalTargets } from "./internal/projectPhysicalTargets";
-import { prepareReadPhysicalFrame } from "./internal/readPhysicalFrame";
-import { prepareReadPhysicalScene } from "./internal/readPhysicalScene";
+import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
+import { prepareProjectPhysicalTargets } from "./internal/prepareProjectPhysicalTargets";
+import { prepareReadPhysicalFrame } from "./internal/prepareReadPhysicalFrame";
+import { prepareReadPhysicalScene } from "./internal/prepareReadPhysicalScene";
 import {
   resolvePhysicalPerformanceMode,
 } from "./internal/resolvePhysicalPerformanceMode";
@@ -63,11 +59,11 @@ import {
 import { restorePhysicalSimulationCheckpoint } from "./internal/restorePhysicalSimulationCheckpoint";
 import {
   prepareSamplePhysicalAuthoredTargets,
-} from "./internal/samplePhysicalAuthoredTargets";
-import { prepareSamplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
-import { prepareSeedPhysicalChainTarget } from "./internal/seedPhysicalChainTarget";
+} from "./internal/prepareSamplePhysicalAuthoredTargets";
+import { samplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareSeedPhysicalChainTarget } from "./internal/prepareSeedPhysicalChainTarget";
 import { settlePhysicalBodies } from "./internal/settlePhysicalBodies";
-import { prepareTrackPhysicalWorld } from "./internal/trackPhysicalWorld";
+import { prepareTrackPhysicalWorld } from "./internal/prepareTrackPhysicalWorld";
 import { yieldPhysicalSimulation } from "./internal/yieldPhysicalSimulation";
 import { AutoMovieEnginePhysicalTracking } from "./AutoMovieEnginePhysicalTracking";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
@@ -348,7 +344,7 @@ export class AutoMovieEnginePhysicalSimulation {
     body: string,
     bone: string,
   ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"] {
-    return prepareSamplePhysicalOwnership(events, duration);
+    return samplePhysicalOwnership.prepareSamplePhysicalOwnership(events, duration);
   }
 
   /**

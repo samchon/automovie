@@ -7,11 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
-import {
-  type IMotionTrajectoryDenseBuilder,
-  type IMotionTrajectoryDenseResult,
-  prepareMotionTrajectoryDense,
-} from "./MotionTrajectoryDense";
+import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
 import { MotionTrajectoryPartition } from "./MotionTrajectoryPartition";
 import { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";
@@ -77,7 +73,7 @@ export namespace MotionTrajectoryStepper {
       : null;
     let k1: IAutoMovieIntegrateMotionTrajectory.IRate = rate(t, x, q);
     let rateQ: IAutoMovieQuaternion | null = q;
-    const buildDense: IMotionTrajectoryDenseBuilder =
+    const buildDense: prepareMotionTrajectoryDense.IMotionTrajectoryDenseBuilder =
       prepareMotionTrajectoryDense({
         empty: emptyTerms,
         rate,
@@ -243,7 +239,7 @@ export namespace MotionTrajectoryStepper {
         AutoMovieEngineMotionTrajectoryFailure["rejection"]
       >["probe"];
       if (norm <= 1) {
-        const built: IMotionTrajectoryDenseResult | null =
+        const built: prepareMotionTrajectoryDense.IMotionTrajectoryDenseResult | null =
           buildDense({
             t,
             h,

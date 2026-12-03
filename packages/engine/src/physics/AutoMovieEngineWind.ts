@@ -7,11 +7,7 @@ import type {
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineSpectralField } from "../random/AutoMovieEngineSpectralField";
 import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
-import {
-  type IPreparedWindField,
-  prepareBranchSway,
-  windSpectrum,
-} from "./internal/prepareBranchSway";
+import { prepareBranchSway } from "./internal/prepareBranchSway";
 
 /** Ambient air velocity and the aerodynamic load on a surface element. */
 export namespace AutoMovieEngineWind {
@@ -181,7 +177,7 @@ export namespace AutoMovieEngineWind {
         );
         const shearAt = (y: number): number =>
           exponent === 0 ? 1 : (Math.max(0, y) / height) ** exponent;
-        const value: IPreparedWindField = {
+        const value: prepareBranchSway.IPreparedWindField = {
           peak: exponent > 0 ? Infinity : speed * (1 + normalization * amplitudeBound),
           at: (point, t) => {
             const distance: number =
@@ -193,7 +189,7 @@ export namespace AutoMovieEngineWind {
             const scale: number = (1 + normalization * gust) * shearAt(point.y);
             return { x: mean.x * scale, y: mean.y * scale, z: mean.z * scale };
           },
-          [windSpectrum]: (point) => {
+          [prepareBranchSway.windSpectrum]: (point) => {
             const along: number =
               (direction.x * point.x + direction.y * point.y + direction.z * point.z) /
               length;
@@ -212,10 +208,10 @@ export namespace AutoMovieEngineWind {
       }
     }
     if (speed === 0 || shear === undefined || shear.exponent === 0) {
-      const value: IPreparedWindField = {
+      const value: prepareBranchSway.IPreparedWindField = {
         peak: speed,
         at: (): IAutoMovieVector3 => ({ ...mean }),
-        [windSpectrum]: () => ({ mean: { ...mean }, harmonics: [] }),
+        [prepareBranchSway.windSpectrum]: () => ({ mean: { ...mean }, harmonics: [] }),
       };
       return { success: true, value };
     }
@@ -228,10 +224,10 @@ export namespace AutoMovieEngineWind {
         z: mean.z === 0 ? 0 : mean.z * scale,
       };
     };
-    const value: IPreparedWindField = {
+    const value: prepareBranchSway.IPreparedWindField = {
       peak: Infinity,
       at,
-      [windSpectrum]: (point) => ({ mean: at(point), harmonics: [] }),
+      [prepareBranchSway.windSpectrum]: (point) => ({ mean: at(point), harmonics: [] }),
     };
     return { success: true, value };
   }

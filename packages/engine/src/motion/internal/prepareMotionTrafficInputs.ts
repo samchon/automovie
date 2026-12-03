@@ -7,54 +7,11 @@ import type { AutoMovieEngineMotionTraffic as Traffic } from "../AutoMovieEngine
 import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
 import { refuseKernel } from "./refuseKernel";
 
-export type TrafficRefusal = IAutoMovieEngineRefusal<Traffic.RefusalKind>;
-
-export interface ITrafficLane {
-  readonly source: Traffic.ILane;
-  readonly left?: number;
-  readonly right?: number;
-  readonly next: readonly number[];
-  readonly controls: number[];
-}
-
-export interface ITrafficVehicle {
-  readonly source: Traffic.IVehicle;
-  readonly lane: number;
-  readonly route: readonly number[];
-  readonly haste: number;
-  readonly driver: Traffic.IDriver;
-  readonly closing: number;
-}
-
-export interface ITrafficSignal {
-  readonly lane: number;
-  readonly source: Traffic.ISignal;
-}
-
-export interface ITrafficSpan {
-  readonly lane: number;
-  readonly from: number;
-  readonly to: number;
-}
-
-export interface ITrafficCrossing {
-  readonly spans: readonly ITrafficSpan[];
-  readonly priority: boolean;
-}
-
-export interface ITrafficInputs {
-  readonly lanes: readonly ITrafficLane[];
-  readonly vehicles: readonly ITrafficVehicle[];
-  readonly signals: readonly ITrafficSignal[];
-  readonly crossings: readonly ITrafficCrossing[];
-  readonly keys: readonly number[];
-}
-
 /** Admit the network geometry and bind each name to a preparation slot. */
 export function prepareMotionTrafficInputs(
   props: Traffic.IProps,
   defaults: Traffic.IDriver,
-): ITrafficInputs | TrafficRefusal {
+): prepareMotionTrafficInputs.ITrafficInputs | prepareMotionTrafficInputs.TrafficRefusal {
   const { start, end } = props;
   const step: number = props.step ?? 0.1;
   const count: number = Math.ceil((end - start) / step);
@@ -76,7 +33,7 @@ export function prepareMotionTrafficInputs(
     if (!(lane.width > 0 && lane.limit > 0))
       return refuseKernel("lanes", `lanes[${index}]`, index, "Give a positive width and speed limit.");
   }
-  const lanes: ITrafficLane[] = [];
+  const lanes: prepareMotionTrafficInputs.ITrafficLane[] = [];
   for (const [index, lane] of props.lanes.entries()) {
     const left: number | undefined = lane.left === undefined ? undefined : slots.get(lane.left);
     const right: number | undefined = lane.right === undefined ? undefined : slots.get(lane.right);
@@ -106,7 +63,7 @@ export function prepareMotionTrafficInputs(
     if (time < end) keys.push(time);
   }
   const ids: Set<string> = new Set();
-  const vehicles: ITrafficVehicle[] = [];
+  const vehicles: prepareMotionTrafficInputs.ITrafficVehicle[] = [];
   for (const [index, vehicle] of props.vehicles.entries()) {
     const axis: string = `vehicles[${index}]`;
     const lane: number | undefined = slots.get(vehicle.lane);
@@ -146,23 +103,23 @@ export function prepareMotionTrafficInputs(
     keys.push(vehicle.start);
   }
 
-  const signals: ITrafficSignal[] = [];
+  const signals: prepareMotionTrafficInputs.ITrafficSignal[] = [];
   for (const [index, source] of (props.signals ?? []).entries()) {
     const lane: number | undefined = slots.get(source.lane);
-    const record: ITrafficLane | undefined = lane === undefined ? undefined : lanes[lane];
+    const record: prepareMotionTrafficInputs.ITrafficLane | undefined = lane === undefined ? undefined : lanes[lane];
     if (lane === undefined || record === undefined || !(source.distance >= 0 && source.distance <= record.source.path.length))
       return refuseKernel("lanes", `signals[${index}]`, source.distance, "Place the stop line on an existing lane.");
     record.controls.push(source.distance);
     signals.push({ lane, source });
   }
 
-  const crossings: ITrafficCrossing[] = [];
+  const crossings: prepareMotionTrafficInputs.ITrafficCrossing[] = [];
   for (const [index, crossing] of (props.crossings ?? []).entries()) {
-    const spans: ITrafficSpan[] = [];
+    const spans: prepareMotionTrafficInputs.ITrafficSpan[] = [];
     const seen: Set<number> = new Set();
     for (const span of crossing.spans) {
       const lane: number | undefined = slots.get(span.lane);
-      const record: ITrafficLane | undefined = lane === undefined ? undefined : lanes[lane];
+      const record: prepareMotionTrafficInputs.ITrafficLane | undefined = lane === undefined ? undefined : lanes[lane];
       if (lane === undefined || record === undefined || seen.has(lane) ||
           !(span.from >= 0 && span.from < span.to && span.to <= record.source.path.length))
         return refuseKernel("lanes", `crossings[${index}].spans`, span.from,
@@ -178,6 +135,51 @@ export function prepareMotionTrafficInputs(
   keys.sort((a: number, b: number): number => a - b);
   return { lanes, vehicles, signals, crossings,
     keys: keys.filter((time: number, index: number): boolean => index === 0 || time > keys[index - 1]!) };
+}
+
+export namespace prepareMotionTrafficInputs {
+  export type TrafficRefusal = IAutoMovieEngineRefusal<Traffic.RefusalKind>;
+
+  export interface ITrafficLane {
+    readonly source: Traffic.ILane;
+    readonly left?: number;
+    readonly right?: number;
+    readonly next: readonly number[];
+    readonly controls: number[];
+  }
+
+  export interface ITrafficVehicle {
+    readonly source: Traffic.IVehicle;
+    readonly lane: number;
+    readonly route: readonly number[];
+    readonly haste: number;
+    readonly driver: Traffic.IDriver;
+    readonly closing: number;
+  }
+
+  export interface ITrafficSignal {
+    readonly lane: number;
+    readonly source: Traffic.ISignal;
+  }
+
+  export interface ITrafficSpan {
+    readonly lane: number;
+    readonly from: number;
+    readonly to: number;
+  }
+
+  export interface ITrafficCrossing {
+    readonly spans: readonly prepareMotionTrafficInputs.ITrafficSpan[];
+    readonly priority: boolean;
+  }
+
+  export interface ITrafficInputs {
+    readonly lanes: readonly prepareMotionTrafficInputs.ITrafficLane[];
+    readonly vehicles: readonly prepareMotionTrafficInputs.ITrafficVehicle[];
+    readonly signals: readonly prepareMotionTrafficInputs.ITrafficSignal[];
+    readonly crossings: readonly prepareMotionTrafficInputs.ITrafficCrossing[];
+    readonly keys: readonly number[];
+  }
 }
 
 /** Vary each authored driver figure independently in its own seeded stream. */
