@@ -98,6 +98,29 @@ export function test_engine_motion_rotorcraft(): void {
       nclose(plan.rotors(2)[0]!, 1, 1e-12),
   );
 
+  const accelerated: AutoMovieEngineMotionRotorcraft.IProps = {
+    ...props,
+    rotors: props.rotors.map((r) => ({ ...r, speed: 2 })),
+    waypoints: [
+      { time: 0, position: zero, velocity: zero },
+      { time: 2, position: { x: 8, y: 0, z: 0 }, velocity: { x: 8, y: 0, z: 0 } },
+    ],
+  };
+  const flight = AutoMovieEngineMotionRotorcraft.prepare(accelerated);
+  if (!flight.success) throw new Error(flight.fix);
+  const bank = Math.atan(4 / 9.80665);
+  const sample = flight.value.at(1);
+  TestValidator.predicate(
+    "four metres per second squared banks the thrust axis toward +X",
+    nclose(flight.value.tilt, bank * 180 / Math.PI, 1e-10) &&
+      qclose(sample.transform.rotation, { x: 0, y: 0, z: -Math.sin(bank / 2), w: Math.cos(bank / 2) }, 1e-12) &&
+      vclose(sample.transform.position, { x: 2, y: 0, z: 0 }, 1e-12) &&
+      vclose(sample.velocity, { x: 4, y: 0, z: 0 }, 1e-12) &&
+      nclose(flight.value.rotors(1)[0]!, Math.sqrt(1 / Math.cos(bank)), 1e-12),
+  );
+  const steep = AutoMovieEngineMotionRotorcraft.prepare({ ...accelerated, tilt: 10 });
+  TestValidator.predicate("the required bank exceeds ten degrees", !steep.success && steep.type === "tilt");
+
   const limited: ReturnType<typeof AutoMovieEngineMotionRotorcraft.prepare> =
     AutoMovieEngineMotionRotorcraft.prepare({
       ...props,

@@ -6,12 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { prepareRotorcraftAutorotation } from "./internal/prepareRotorcraftAutorotation";
+import { prepareRotorcraftVariableArc } from "./internal/prepareRotorcraftVariableArc";
 import { refuseKernel } from "./internal/refuseKernel";
 
 /** Rotorcraft body frames and blade angles by local seconds. */
@@ -51,7 +53,10 @@ export namespace AutoMovieEngineMotionRotorcraft {
 
   /** A craft and the path it flies. */
   export interface IProps {
-    /** At least two stationary waypoints on the hover clock. */
+    /**
+     * At least two waypoints on one hover or cubic flight arc. A moving arc
+     * needs both endpoint velocities. Interior waypoints mark states on it.
+     */
     waypoints: readonly IWaypoint[];
 
     /** The mass, kilograms, positive. */
@@ -79,40 +84,62 @@ export namespace AutoMovieEngineMotionRotorcraft {
     tilt: number;
   }
 
-  /** A descent without power. */
+  /** A single-rotor descent authored for a shot. */
   export interface IAutorotation {
-    /** Where the engine fails, world metres. */
+    /** The displayed entry position, world metres. */
     position: IAutoMovieVector3;
 
-    /** The velocity there, metres per second. */
+    /** The displayed entry velocity, world metres per second. */
     velocity: IAutoMovieVector3;
 
-    /** The second the engine fails on the enclosing flight's clock. */
+    /** The entry second on the enclosing flight's clock. */
     time: number;
 
     /** The ground's height, world metres. */
     ground: number;
 
-    /** The mass, kilograms, positive. */
-    mass: number;
-
-    /** The rotor's radius, metres, positive. */
-    radius: number;
-
-    /** The rotor's moment of inertia about its mast, kilogram square metres. */
-    inertia: number;
-
-    /** The rotor's normal speed, radians per second, positive. */
+    /** The rotor's displayed entry speed, radians per second, nonnegative. */
     speed: number;
 
-    /** The glide's forward speed, metres per second, positive. */
-    glide: number;
+    /** The rotor's direction viewed from body +Y. */
+    spin: IRotor["spin"];
 
-    /** The height the flare begins at, metres, positive. */
+    /** Fixed heading in degrees about +Y, from +Z toward +X. */
+    heading: number;
+
+    /** Entry pitch in degrees about body +X, within [-180, 180]. */
+    pitch: number;
+
+    /** The flare marker's height above the ground, metres, positive. */
     flare: number;
 
-    /** The greatest sink at touchdown, metres per second, positive. */
+    /** The shot's maximum downward arrival speed, metres per second. */
     sink: number;
+
+    /** Flare, cushion and touchdown keys in that order. */
+    keys: readonly [
+      flare: IAutorotationKey,
+      cushion: IAutorotationKey,
+      touchdown: IAutorotationKey,
+    ];
+  }
+
+  /** A body and blade cue on the enclosing flight's clock. */
+  export interface IAutorotationKey {
+    /** The cue's second, strictly after the preceding one. */
+    time: number;
+
+    /** World metres. Flare lies on its marker, touchdown on the ground. */
+    position: IAutoMovieVector3;
+
+    /** World metres per second, with a continuous descent between keys. */
+    velocity: IAutoMovieVector3;
+
+    /** Degrees about body +X within [-180, 180], with zero rate at the cue. */
+    pitch: number;
+
+    /** Displayed rotor speed, radians per second, nonnegative. */
+    speed: number;
   }
 
   /** Why a flight is refused. */
@@ -125,20 +152,26 @@ export namespace AutoMovieEngineMotionRotorcraft {
     | "sink";
 
   /**
-   * Prepares a stationary quadrotor hover.
+   * Prepares a fixed-heading hover or one cubic quadrotor flight arc.
    *
-   * The craft stays level at one position and heading. Four matched rotors
+   * Body +Y follows acceleration minus gravity. Four matched rotors
    * sit on two noncollinear arms centred on the centre of mass in XZ.
    * Opposite rotors spin together. The two arms counter-rotate.
+   *
+   * The cubic matches endpoint positions and velocities. Keep rotor speeds
+   * clear of their limits when the thrust direction changes, so the
+   * continuous allocation check can certify them. Blade travel is integrated
+   * in preparation.
+   *
+   * Follows Mellinger and Kumar (2011), "Minimum snap trajectory generation
+   * and control for quadrotors", section III.
    *
    * Adapts Drake a09e1934c7efe9350ce61edb978375f6c9386862,
    * `examples/quadrotor/quadrotor_plant.cc`, `StabilizingLQRController` and
    * `QuadrotorPlant::DoCalcTimeDerivatives`, BSD-3.
    *
    * Emits `waypoint1`, `waypoint2`, and later waypoint instants.
-   * A rotor speed limit below the hover speed refuses as `thrust`.
-   *
-   * @todo Certify continuous rotor allocation and limits for moving waypoints.
+   * Refuses infeasible or uncertified rotor allocation as `thrust`.
    */
   export function prepare(
     props: IProps,
@@ -181,34 +214,56 @@ export namespace AutoMovieEngineMotionRotorcraft {
         "Give positive principal moments of inertia.",
       );
 
+    const vector = AutoMovieEngineVector3;
+    const last = waypoints[waypoints.length - 1]!;
+    const velocity = vector.copy(first.velocity ?? vector.create());
+    const acceleration =
+      first.velocity && last.velocity && last.time > 0
+        ? vector.scale(vector.subtract(last.velocity, velocity), 1 / last.time)
+        : vector.create();
+    const moving = first.velocity !== undefined && last.velocity !== undefined;
+    const origin = vector.copy(first.position);
+    const positionAt = (t: number): IAutoMovieVector3 =>
+      vector.addScaled(vector.addScaled(origin, velocity, t), acceleration, 0.5 * t * t);
+    const velocityAt = (t: number): IAutoMovieVector3 =>
+      vector.addScaled(velocity, acceleration, t);
+
     const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
     let heading: number | undefined;
     let end: number = first.time;
+    let variable: boolean = false;
     for (let i: number = 0; i < waypoints.length; ++i) {
       const point: IWaypoint = waypoints[i]!;
-      if (i > 0 && point.time <= end)
+      if (i > 0 && !(point.time > end && Number.isFinite(point.time)))
         return refuseKernel(
           "waypoints",
           `waypoints[${i}].time`,
           point.time,
           `Use a time greater than ${end} seconds.`,
         );
-      if (!AutoMovieEngineVector3.equals(first.position, point.position))
-        return refuseKernel(
-          "waypoints",
-          `waypoints[${i}].position`,
-          AutoMovieEngineVector3.distance(first.position, point.position),
-          "Use the same position at every hover waypoint.",
-        );
-      if (point.velocity !== undefined) {
-        const speed: number = AutoMovieEngineVector3.length(point.velocity);
-        if (speed !== 0)
+      const expected = moving ? positionAt(point.time) : origin;
+      if (!vector.equals(expected, point.position)) {
+        if (!moving)
           return refuseKernel(
             "waypoints",
-            `waypoints[${i}].velocity`,
-            speed,
-            "Use zero velocity at a stationary hover waypoint.",
+            `waypoints[${i}].position`,
+            vector.distance(expected, point.position),
+            "Give both endpoint velocities for motion.",
           );
+        variable = true;
+      }
+      if (point.velocity !== undefined) {
+        const speed: number = vector.distance(point.velocity, moving ? velocityAt(point.time) : vector.create());
+        if (speed !== 0) {
+          if (!moving)
+            return refuseKernel(
+              "waypoints",
+              `waypoints[${i}].velocity`,
+              speed,
+              "Give both endpoint velocities for motion.",
+            );
+          variable = true;
+        }
       }
       if (point.heading !== undefined) {
         if (heading !== undefined && (point.heading - heading) % 360 !== 0)
@@ -216,7 +271,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
             "waypoints",
             `waypoints[${i}].heading`,
             point.heading,
-            "Use one heading throughout the hover.",
+            "Use one heading throughout the flight.",
           );
         heading = point.heading % 360;
       }
@@ -231,7 +286,13 @@ export namespace AutoMovieEngineMotionRotorcraft {
         rotors.length,
         "Use four matched rotors on two centred arms, with opposite spins between arms.",
       );
-    const force: number = (mass * AutoMovieEngineGravity.STANDARD) / 4;
+    if (variable)
+      return prepareRotorcraftVariableArc(props, instants, heading ?? 0);
+    const lift = { ...acceleration, y: acceleration.y + AutoMovieEngineGravity.STANDARD };
+    const actualTilt = Math.atan2(Math.hypot(lift.x, lift.z), lift.y) * 180 / Math.PI;
+    if (!(lift.y > 0 && actualTilt <= tilt))
+      return refuseKernel("tilt", "tilt", actualTilt, "Reduce acceleration or raise the tilt limit.");
+    const force = mass * vector.length(lift) / 4;
     const speed: number = Math.sqrt(force / rotors[0]!.thrust);
     const degreesPerSecond: number = (speed * 180) / Math.PI;
     const readAngles: ((t: number) => number)[] = [];
@@ -252,13 +313,14 @@ export namespace AutoMovieEngineMotionRotorcraft {
       endAngles.push(rate * end);
     }
 
-    const position: IAutoMovieVector3 = AutoMovieEngineVector3.copy(
-      first.position,
-    );
-    const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-        heading ?? 0,
-      );
+    const yaw = (heading ?? 0) * Math.PI / 180;
+    const up = vector.normalize(lift);
+    const x = vector.normalize(vector.cross(up, {
+      x: Math.sin(yaw),
+      y: -(up.x * Math.sin(yaw) + up.z * Math.cos(yaw)) / up.y,
+      z: Math.cos(yaw),
+    }));
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(x, up, vector.cross(x, up));
     const active: number[] = readAngles.map((): number => speed);
     const stopped: number[] = readAngles.map((): number => 0);
     return {
@@ -267,15 +329,15 @@ export namespace AutoMovieEngineMotionRotorcraft {
         start: 0,
         end,
         instants,
-        tilt: 0,
-        at: (): IAutoMovieMotionFrameSample => ({
+        tilt: actualTilt,
+        at: (t: number): IAutoMovieMotionFrameSample => ({
           transform: {
-            position: AutoMovieEngineVector3.copy(position),
+            position: positionAt(Math.max(0, Math.min(end, t))),
             rotation: AutoMovieEngineQuaternion.copy(rotation),
           },
-          velocity: AutoMovieEngineVector3.create(),
+          velocity: t < 0 || t > end ? vector.create() : velocityAt(t),
           angularVelocity: AutoMovieEngineVector3.create(),
-          acceleration: AutoMovieEngineVector3.create(),
+          acceleration: t < 0 || t > end ? vector.create() : vector.copy(acceleration),
         }),
         rotors: (t: number): number[] =>
           (t < 0 || t > end ? stopped : active).slice(),
@@ -323,25 +385,28 @@ export namespace AutoMovieEngineMotionRotorcraft {
   }
 
   /**
-   * Plans a glide, flare and touchdown after the engine fails.
+   * Prepares a rotorcraft descent from authored body and blade keys.
    *
-   * It claims the craft's frame, the rotor's speed and turn, and instants
-   * `entry`, `flare`, `cushion` and `touchdown`.
+   * The entry, flare, cushion and touchdown cues follow the depicted sequence
+   * in the FAA Helicopter Flying Handbook, FAA-H-8083-21B, chapter 11.
+   * The plan and its readers use the enclosing flight's seconds.
    *
-   * Follows the FAA Helicopter Flying Handbook, FAA-H-8083-21B, chapter 11,
-   * autorotation.
-   *
-   * @param props The craft at the failure and its landing.
-   * @returns The descent, or a refusal: `height` (axis `position.y`) too low to
-   *   flare: start higher; `sink` (axis `sink`) past its limit: raise `flare`
-   *   or the rotor's inertia.
-   * @todo Supply aircraft-specific rotor energy and thrust limits for flare and cushion.
+   * A cubic joins each pair of body positions and velocities. Pitch eases
+   * between cues and blade travel integrates linearly keyed speed. Touchdown
+   * reports the incoming velocity, followed by a held pose and angle.
    */
   export function autorotate(
     props: IAutorotation,
   ):
     | IAutoMovieMotionPreparationSuccess<IPlan>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionRotorcraft.autorotate", [props]);
+    if (!(props.position.y - props.ground > Math.max(0, props.flare)))
+      return refuseKernel(
+        "height",
+        "position.y",
+        props.position.y,
+        "Place the entry above the shot's ground and flare marker.",
+      );
+    return prepareRotorcraftAutorotation(props);
   }
 }
