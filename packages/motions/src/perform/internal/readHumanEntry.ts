@@ -144,7 +144,7 @@ export function prepareReadHumanEntry(
     );
   return (t: number, blend?: number): IAutoMovieMotionHumanEntryState => {
     const read: prepareContinueHumanFrame.IContinued =
-      blend === undefined ? shown(t) : continued(t, blend);
+      blend === undefined || blend === 0 ? shown(t) : continued(t, blend);
     const { state, samples }: prepareContinueHumanFrame.IContinued = read;
     const instant: IAutoMovieResolvedBones = feetOf(state.pose);
     const feet: readonly IAutoMovieResolvedBones[] = samples.map(

@@ -8,7 +8,6 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
-import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
  * Declares where a law's action may be cut into another: the legal window in
@@ -19,8 +18,8 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
  * matching foot event; a cut the table does not declare is refused when the
  * performance is built.
  *
- * Use `row` for each declared cut and `table` to collect a law's rows into
- * its `interrupts` (`IAutoMovieMotionHumanAuthoring.ILaw`). A row names its
+ * Use `row` for each declared cut and `table` to collect the rows for
+ * `IAutoMovieMotionHumanAuthoring.IPrepare.interrupts`. A row names its
  * window by shares of the source in [0, 1], by the source's event names (the
  * phases' instants, such as `release`) or by a named window (`fromStroke`),
  * its entry by a share or a target event name, and its blend in seconds or by
@@ -110,6 +109,7 @@ export namespace AutoMovieMotionHumanCut {
       entry,
       ...(props.keep === undefined ? {} : { keep: props.keep }),
       ...(duration === undefined ? {} : { blend: duration }),
+      ...(props.marker === undefined ? {} : { marker: props.marker }),
     };
   }
 
@@ -122,7 +122,7 @@ export namespace AutoMovieMotionHumanCut {
    * name the same two events.
    *
    * @param props The rows.
-   * @returns The table, for `IAutoMovieMotionHumanAuthoring.ILaw.interrupts`.
+   * @returns The table typed as `IAutoMovieMotionHumanActionLaw.interrupts`.
    * @throws {AutoMovieMotionHumanRefusal} `cut` for two rows on one target
    *   over overlapping windows (axis `rows[i]`; give the target one row per
    *   window, or windows that do not overlap); and whatever {@link row}
@@ -162,32 +162,38 @@ export namespace AutoMovieMotionHumanCut {
   /**
    * Declare a cut from one cycle to another at an event both publish.
    *
-   * Use it for walk to run, a gait change or a repeated dance step, then collect it
-   * with `table`. For any other cut use `row`.
+   * Declare the row in `table` and schedule the source cut at an occurrence of
+   * `marker`, for example `until({ type: "event", event: "leftHeelStrike2" })`.
+   * The cut must be inside the declared window and at an event named `marker`
+   * or `marker` followed by digits. The target enters at its earliest matching
+   * event. Give the two motions matching support goals at that boundary.
    *
-   * The cut waits in the source for the next `marker` inside the window, and enters
-   * the target at its own first `marker`. What `keep` names, the stance foot unless
-   * told otherwise, stays planted across it. The named blends are the `cut.*`
-   * defaults. Skill and seed change nothing.
-   *
-   * Modeled on Godot `7c97c29`, `AnimationNodeSync` in
-   * `scene/animation/animation_blend_tree.h`.
+   * The row names `stanceFoot` in `keep` and the `smooth` blend unless given.
+   * Follows the shared markers of Unreal Engine Sync Groups. Godot's
+   * `AnimationNodeSync` (`8bcb798`, `scene/animation/animation_blend_tree.h`)
+   * supplies the synchronization setting for blend nodes.
    *
    * @param props The target, marker, window, blend and what it keeps.
    * @returns The row, for `table`.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `window.start` or
    *   `window.end` outside 0 to 1 or reversed: give shares in order; `parameter` on
-   *   `blend` below 0: give 0 or more seconds.
-   * @todo Not implemented: the call throws until its body lands.
+   *   `blend` below 0: give 0 or more seconds. Placement refuses a source cut
+   *   off the marker or a target without the marker.
    */
   export function phase(
     props: IAutoMovieMotionHumanCut.IPhase,
   ): IAutoMovieMotionHumanCut.IRow {
-    // Calls AutoMovieEngineMotionCycle.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanCut.phase",
-      [props],
-    );
+    const authored: IAutoMovieMotionHumanCut.IRow = {
+      target: props.target,
+      kind: "phase",
+      window: props.window ?? "anytime",
+      marker: props.marker,
+      entry: props.marker,
+      blend: props.blend ?? "smooth",
+      keep: props.keep ?? ["stanceFoot"],
+    };
+    row(authored);
+    return authored;
   }
 }
 

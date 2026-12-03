@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
@@ -26,7 +27,8 @@ import { preparePosedHumanFrame } from "./readHumanFrame";
  * fits continued from its cut fits, so the offset keeps the motion rather than
  * differences in fit resolution, and the entered side includes its carries and
  * overlays, whose arm placement a bare posture's offset would add a second time.
- * A redirection keys its target from the entry state, so it takes none.
+ * A redirection keys its target from the entry state. A zero-duration blend
+ * also needs no decaying offset or continued fits.
  */
 export function prepareHumanTransition(
   person: Pick<IAutoMovieMotionHumanSegment.IPerson, "performer">,
@@ -40,16 +42,23 @@ export function prepareHumanTransition(
     row?.kind ?? "inertialize";
   const blend: number = row?.blend ?? BLEND;
   const cut: number = segment.entryTime;
-  if (kind === "redirect") return { kind, duration: blend, source, cut };
+  if (kind === "redirect" || blend === 0)
+    return { kind, duration: blend, source, cut };
   const rig: IAutoMoviePoseRig = humanRig(person.performer.body);
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(person.performer.body);
   const { read }: IAutoMovieMotionHumanComposed = source.composed;
+  // An overlay ending at the cut still belongs to the outgoing pose.
+  const outgoing: number = Math.max(
+    source.entryTime,
+    AutoMovieEngineMath.adjacentFloat64(cut, false),
+  );
   const left: IAutoMoviePoseState = prepareContinueHumanFrame(
     (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
-    ): IAutoMovieMotionHumanComposed.IShown => read(t, undefined, near),
+    ): IAutoMovieMotionHumanComposed.IShown =>
+      read(t === cut ? outgoing : t, undefined, near),
     posed,
     "before",
     rig,
